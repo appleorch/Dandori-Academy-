@@ -795,7 +795,7 @@ function Gloomwood({ crusade, onDone }: { crusade: Crusade; onDone: (c: Crusade)
         </div>
       )}
       {c.phase === 'map' && (
-        <button type="button" className="secondary" onClick={() => onDone({ ...run.current, over: null })}>
+        <button type="button" className="secondary lh-back" onClick={() => onDone({ ...run.current, over: null })}>
           Turn back home with the haul
         </button>
       )}
@@ -891,9 +891,9 @@ function drawRoom(canvas: HTMLCanvasElement | null, c: Crusade): void {
     pen.closePath();
     pen.fill();
   }
-  const glow = pen.createRadialGradient(c.x * u, c.y * u, u * 2, c.x * u, c.y * u, u * 9);
+  const glow = pen.createRadialGradient(c.x * u, c.y * u, u * 4, c.x * u, c.y * u, u * 16);
   glow.addColorStop(0, 'rgba(6, 8, 6, 0)');
-  glow.addColorStop(1, 'rgba(6, 8, 6, 0.8)');
+  glow.addColorStop(1, 'rgba(6, 8, 6, 0.45)');
   pen.fillStyle = glow;
   pen.fillRect(0, 0, canvas.width, canvas.height);
 }

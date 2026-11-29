@@ -169,13 +169,22 @@ export function makeMap(seed: number): MapNode[][] {
   const c = { rng: seed >>> 0 };
   const kinds: NodeKind[] = ['fight', 'fight', 'elite', 'boon', 'rest', 'forage', 'cage'];
   const layers: MapNode[][] = [];
+  let boons = 0;
   for (let l = 0; l < 4; l++) {
     const count = l === 0 ? 2 : 2 + Math.floor(rand(c) * 2);
     const layer: MapNode[] = [];
     for (let i = 0; i < count; i++) {
-      // The first layer is always a fight; the third always offers a boon somewhere.
-      let kind: NodeKind = l === 0 ? 'fight' : kinds[Math.floor(rand(c) * kinds.length)];
+      // The first layer is always a fight; the third always offers a boon somewhere. No layer
+      // repeats a kind (but fights), and a map has at most two wayside shrines.
+      let kind: NodeKind = 'fight';
       if (l === 2 && i === 0) kind = 'boon';
+      else if (l > 0) {
+        const open = kinds.filter(
+          (k) => k === 'fight' || (!layer.some((n) => n.kind === k) && !(k === 'boon' && boons >= 2)),
+        );
+        kind = open[Math.floor(rand(c) * open.length)];
+      }
+      if (kind === 'boon') boons++;
       layer.push({ kind, links: [] });
     }
     layers.push(layer);

@@ -4772,6 +4772,11 @@ button.chip.any-kind.chosen {
 .lh-boons {
   width: min(520px, 100%);
 }
+.lh-screen .lh-back {
+  width: auto;
+  align-items: center;
+  margin-top: 8px;
+}
 .lh-head .small,
 .lh-run-actions .lh-swing {
   width: auto;
