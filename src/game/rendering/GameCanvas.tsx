@@ -55,6 +55,7 @@ import { QualityTuner } from './QualityTuner';
 import { t } from '../../i18n/i18n';
 import { campaignAbilities, caveField, type CampaignState } from '../campaign/campaign';
 import { decodeFog } from '../campaign/fog';
+import { boostFor, fieldLimitFor } from '../campaign/homeBase';
 
 /** The story's day: the Clock's gifts so far, and what has been seen of the section already. */
 function storyOptions(state: CampaignState, level: LevelDefinition) {
@@ -62,6 +63,9 @@ function storyOptions(state: CampaignState, level: LevelDefinition) {
     abilities: campaignAbilities(state),
     explored: decodeFog(state.seen, level),
     items: state.items,
+    // The home base: training and the Bunkhouse.
+    boost: boostFor(state.buildings),
+    fieldLimit: fieldLimitFor(state.buildings),
   };
 }
 import { PerfOverlay } from '../../ui/PerfOverlay';
@@ -188,6 +192,10 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
   useEffect(() => {
     fx.calm = reducedMotion;
   }, [fx, reducedMotion]);
+  // In the story, what comes home is money.
+  useEffect(() => {
+    fx.money = expedition?.surface.story ?? false;
+  }, [fx, expedition]);
 
   // The whistle never outlives the day it was blown in.
   useEffect(() => {

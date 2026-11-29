@@ -1,4 +1,3 @@
-import { WORKER } from '../core/config';
 import { removeWorker } from '../workers/squad';
 import type { SproutKind } from '../workers/sprouts';
 import { defineLevel, LEVELS, type LevelDefinition } from '../world/level';
@@ -267,7 +266,7 @@ interface Traveller {
 
 function arrive(sim: Simulation, kinds: readonly Traveller[], at: { x: number; z: number }): void {
   kinds.forEach(({ kind, growth }, i) => {
-    if (sim.workers.size >= WORKER.maxOnField) {
+    if (sim.workers.size >= sim.fieldLimit) {
       sim.kiln.queue.push(kind);
       return;
     }

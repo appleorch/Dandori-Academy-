@@ -4797,3 +4797,135 @@ button.chip.any-kind.chosen {
   opacity: 0.4;
   cursor: default;
 }
+
+/* The story's home base. */
+.money-chip {
+  color: #ffe08a;
+}
+.home-base-go {
+  width: 100%;
+  margin: 8px 0;
+}
+.base-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 12px;
+  flex-wrap: wrap;
+}
+.base-tabs .base-tab {
+  width: auto;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-weight: 700;
+}
+.base-tabs .base-tab.active {
+  background: #ffd27a;
+  color: #2a1a08;
+}
+.base-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 14px;
+  align-items: start;
+}
+.base-grounds {
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  user-select: none;
+}
+.base-grass {
+  fill: #5d8a46;
+}
+.base-path {
+  stroke: #c9a77a;
+  stroke-width: 26;
+  stroke-linecap: round;
+  fill: none;
+  opacity: 0.7;
+}
+.base-plot {
+  cursor: pointer;
+}
+.base-plot:focus-visible {
+  outline: none;
+}
+.base-plot-ground {
+  fill: rgba(40, 60, 30, 0.35);
+}
+.base-plot.selected .base-plot-ground,
+.base-plot:focus-visible .base-plot-ground {
+  fill: rgba(255, 225, 140, 0.55);
+}
+.base-plot-empty {
+  fill: rgba(255, 255, 255, 0.12);
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-dasharray: 5 4;
+  stroke-width: 2;
+}
+.base-plot.ready .base-plot-empty {
+  stroke: #ffe08a;
+}
+.base-plot-plus {
+  fill: rgba(255, 255, 255, 0.85);
+  font-size: 22px;
+  font-weight: 700;
+}
+.base-plot-name {
+  fill: #fff8e4;
+  font-size: 13px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: rgba(30, 40, 20, 0.8);
+  stroke-width: 3px;
+}
+.base-plot .pip {
+  fill: rgba(0, 0, 0, 0.35);
+  stroke: rgba(255, 255, 255, 0.6);
+}
+.base-plot .pip.on {
+  fill: #ffd257;
+}
+.base-panel button.primary {
+  width: 100%;
+}
+.base-shop h2 {
+  margin: 14px 0 6px;
+  font-size: 1.05rem;
+}
+.base-wares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.base-wares .ware {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+}
+.base-wares .ware small {
+  opacity: 0.75;
+}
+.base-wares .ware.active {
+  outline: 2px solid #ffd257;
+}
+.swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid;
+  display: inline-block;
+}
+.base-stock {
+  margin-top: 14px;
+}
+@media (max-width: 820px) {
+  .base-layout {
+    grid-template-columns: 1fr;
+  }
+}

@@ -504,6 +504,30 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
             <th scope="row">{t('ui.resultsScreen.otherRelicsFoundToday')}</th>
             <td>{report.relics}</td>
           </tr>
+          <tr className="met">
+            <th scope="row">{t('ui.resultsScreen.coinsEarned')}</th>
+            <td>
+              🪙 {report.money} <small>({t('ui.resultsScreen.coinsInHand', { coins: report.purse })})</small>
+            </td>
+          </tr>
+          {report.recovered > 0 && (
+            <tr className="met">
+              <th scope="row">{t('ui.resultsScreen.restWard')}</th>
+              <td>+{report.recovered}</td>
+            </tr>
+          )}
+          {report.nursed > 0 && (
+            <tr className="met">
+              <th scope="row">{t('ui.resultsScreen.nursery')}</th>
+              <td>+{report.nursed}</td>
+            </tr>
+          )}
+          {report.fed > 0 && (
+            <tr>
+              <th scope="row">{t('ui.resultsScreen.nectar')}</th>
+              <td>{report.fed}</td>
+            </tr>
+          )}
           <tr>
             <th scope="row">{t('ui.resultsScreen.sproutlingsHomeBySunset')}</th>
             <td>{home}</td>

@@ -267,10 +267,13 @@ export function CampScreen() {
             ) : (
               <p>{sectionBrief(section)}</p>
             )}
+            <button type="button" className="primary home-base-go" onClick={() => showScreen('homeBase')}>
+              {t('camp.homeBase', { coins: state.money })}
+            </button>
             <div className="camp-stock" aria-label={t('camp.kilnLabel')}>
               <p className="eyebrow">{t('camp.kiln')}</p>
               <ul>
-                {SPROUT_KINDS.map((kind) => (
+                {SPROUT_KINDS.filter((kind) => kind !== 'thorn' || state.stock.thorn > 0).map((kind) => (
                   <li key={kind} className={state.stock[kind] > 0 ? kind : `${kind} none`}>
                     <KindGlyph kind={kind} /> {state.stock[kind]} {kindPlural(kind)}
                   </li>

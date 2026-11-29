@@ -23,6 +23,7 @@ const SPIRIT_COLOURS: Record<SproutKind, readonly [number, number, number]> = {
   dew: [0.55, 0.8, 1],
   stone: [0.85, 0.8, 0.72],
   spark: [1, 0.92, 0.45],
+  thorn: [0.7, 0.45, 1],
 };
 const SPIRITS = Object.fromEntries(
   Object.entries(SPIRIT_COLOURS).map(([kind, color]) => [
@@ -163,6 +164,8 @@ export class Feedback {
    * Sounds and popups are unchanged.
    */
   calm = false;
+  /** The story: what comes home is money, and the popups say so. */
+  money = false;
   /** Height of the ground at a point, so effects on raised terraces sit on them. */
   ground: (x: number, z: number) => number = () => 0;
   /** Where the listener stands: the Warden. Sounds are panned and faded from here. */
@@ -197,7 +200,8 @@ export class Feedback {
       this.particles.burst(event.x, reaction.height + lift, event.z, burst);
     }
     if (reaction?.shake && !this.calm) this.shake = Math.max(this.shake, reaction.shake);
-    if (event.type === 'deliver') this.popup(`+${event.amount}`, event.x, event.z);
+    if (event.type === 'deliver')
+      this.popup(this.money ? `+${event.amount} coins` : `+${event.amount}`, event.x, event.z, this.money ? '#ffe08a' : '#ffd257');
     if (event.type === 'chain') {
       this.popup(
         `Chain ×${event.amount}`,

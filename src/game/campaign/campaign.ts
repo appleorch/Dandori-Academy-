@@ -7,6 +7,22 @@ import { decodeFog, encodeFog, mergeFog } from './fog';
 import { CAMPAIGN_SECTIONS, sectionById, type CampaignSection } from './sections';
 import { endingFor, type Ending } from './endings';
 import { abilitiesFor, UPGRADE_EFFECT, type Ability } from './upgrades';
+import {
+  BUILDINGS,
+  cannotBuild,
+  COSMETICS,
+  levelOf,
+  NECTAR_GARDEN,
+  NURSERY,
+  REST_WARD,
+  SPRAY_PRICES,
+  THORN_KILN_GIFT,
+  SHOP_OUTFITS,
+  type BuildingId,
+  type Buildings,
+  type CosmeticSlot,
+} from './homeBase';
+import { SHARD_VALUE_PER_WEIGHT } from '../core/config';
 import { wardenLog } from '../story/wardenLog';
 import { relicFor } from '../story/relics';
 import { t } from '../../i18n/i18n';
@@ -28,6 +44,7 @@ export const STARTING_STOCK: Readonly<Record<SproutKind, number>> = {
   dew: 0,
   stone: 0,
   spark: 0,
+  thorn: 0,
 };
 
 /** How hard the story is, chosen when it begins (see `settleDay` and `dayField`). */
@@ -101,6 +118,15 @@ export interface CampaignState {
   pins: Record<string, { x: number; z: number }[]>;
   /** How the last few days went, oldest first: for the base camp's advice (see advice.ts). */
   form: DayForm[];
+  /** Coins in hand, from the days' finds, to spend at the home base; and all ever earned. */
+  money: number;
+  earned: number;
+  /** The home base's buildings, by level (see homeBase.ts). */
+  buildings: Buildings;
+  /** Cosmetics and outfits bought at the Trading Post, by id. */
+  owned: string[];
+  /** The cosmetic worn or painted in each slot, if any. */
+  looks: Partial<Record<CosmeticSlot, string>>;
 }
 
 /** One day's dandori in three numbers. */
@@ -148,6 +174,11 @@ export function newCampaign(difficulty: StoryDifficulty = 'normal'): CampaignSta
     history: [],
     pins: {},
     form: [],
+    money: 0,
+    earned: 0,
+    buildings: {},
+    owned: [],
+    looks: {},
   };
 }
 
@@ -312,7 +343,7 @@ export function dayParty(
       SPROUT_KINDS.filter((kind) => stock[kind] > 0).map((kind) => [kind, stock[kind]]),
     );
   }
-  const party: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0 };
+  const party: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
   let taken = 0;
   while (taken < WORKER.maxOnField) {
     for (const kind of SPROUT_KINDS) {
@@ -464,6 +495,13 @@ export interface CampaignReport {
   beacons: number;
   /** True on the day the last part came home. */
   finishedToday: boolean;
+  /** Coins earned today, and in hand after. */
+  money: number;
+  purse: number;
+  /** Overnight at the home base: raised in the Nursery, brought round in the Rest Ward, fed. */
+  nursed: number;
+  recovered: number;
+  fed: number;
 }
 
 /** Whether a Sproutling at (x, z) is safe for the night. */
@@ -600,8 +638,8 @@ export function settleDay(
   const homeRadius = campaignAbilities(state).has('sunset')
     ? SAFE_RADIUS * UPGRADE_EFFECT.sunsetRadius
     : SAFE_RADIUS;
-  const survivors: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0 };
-  const grownHome: Record<SproutKind, number[]> = { ember: [], dew: [], stone: [], spark: [] };
+  const survivors: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
+  const grownHome: Record<SproutKind, number[]> = { ember: [], dew: [], stone: [], spark: [], thorn: [] };
   let leftBehind = 0;
   let rescued = 0;
   const { difficulty } = state;
@@ -637,22 +675,30 @@ export function settleDay(
   }
   // Those who stayed in the Kiln today (past the field's limit) are still there.
   const party = field.level.squad ?? {};
-  const stock = Object.fromEntries(
+  const homeBySunset = Object.fromEntries(
     SPROUT_KINDS.map((kind) => [
       kind,
       Math.max(0, state.stock[kind] - (party[kind] ?? 0)) + survivors[kind],
     ]),
   ) as Record<SproutKind, number>;
   // Everyone who lives through the day grows a day older, those who stayed in the Kiln too.
-  const growth = fitGrowth(
-    stock,
-    Object.fromEntries(
-      SPROUT_KINDS.map((kind) => [
-        kind,
-        [...grownHome[kind], ...state.growth[kind].slice(party[kind] ?? 0)].map((g) => g + 1),
-      ]),
-    ),
-  );
+  const grownBySunset = Object.fromEntries(
+    SPROUT_KINDS.map((kind) => [
+      kind,
+      [...grownHome[kind], ...state.growth[kind].slice(party[kind] ?? 0)].map((g) => g + 1),
+    ]),
+  ) as Record<SproutKind, number[]>;
+  // Overnight at the home base: the Rest Ward, the Nursery and the Nectar Garden.
+  const night = overnight(state, homeBySunset, grownBySunset, sim.stats.workersLost + leftBehind);
+  const stock = night.stock;
+  const growth = fitGrowth(stock, night.growth);
+  // Money: everything brought home today, up here and in the caves below.
+  const caveValue = caveFinds.reduce((sum, find) => {
+    const id = find.slice(find.indexOf(':') + 1);
+    const spawn = (section.caves ?? []).flatMap((cave) => cave.treasures).find((t) => t.id === id);
+    return sum + (spawn ? spawn.weight * SHARD_VALUE_PER_WEIGHT : 0);
+  }, 0);
+  const earnedToday = Math.round(sim.stats.treasureValue + caveValue);
 
   const partsHome = section.parts.filter((id) => parts[id] !== undefined).length;
   const finishedToday = state.finished === null && partsHome === section.parts.length;
@@ -672,6 +718,11 @@ export function settleDay(
     items: { emberbrew: sim.items.emberbrew, stillwater: sim.items.stillwater },
     plan: state.plan,
     history: [...state.history, stockTotal(stock)].slice(-LOG_KEPT),
+    money: state.money + earnedToday,
+    earned: state.earned + earnedToday,
+    buildings: state.buildings,
+    owned: state.owned,
+    looks: state.looks,
     pins: state.pins,
     form: [
       ...state.form,
@@ -740,8 +791,150 @@ export function settleDay(
       bridges,
       beacons,
       finishedToday,
+      money: earnedToday,
+      purse: state.money + earnedToday,
+      nursed: night.nursed,
+      recovered: night.recovered,
+      fed: night.fed,
     },
   };
+}
+
+/** Hands `count` out across the kinds by weight, the largest shares first; all to `fallback` if none. */
+function spread(
+  count: number,
+  weights: Record<SproutKind, number>,
+  fallback: SproutKind,
+): Record<SproutKind, number> {
+  const out = Object.fromEntries(SPROUT_KINDS.map((kind) => [kind, 0])) as Record<SproutKind, number>;
+  const total = SPROUT_KINDS.reduce((sum, kind) => sum + weights[kind], 0);
+  if (count <= 0) return out;
+  if (total <= 0) {
+    out[fallback] = count;
+    return out;
+  }
+  let given = 0;
+  for (const kind of SPROUT_KINDS) {
+    out[kind] = Math.floor((count * weights[kind]) / total);
+    given += out[kind];
+  }
+  const order = [...SPROUT_KINDS].sort((a, b) => weights[b] - weights[a]);
+  for (let i = 0; given < count; i++, given++) out[order[i % order.length]]++;
+  return out;
+}
+
+/**
+ * What the home base does overnight: the Rest Ward brings round a share of the day's losses (of
+ * the kinds that were lost), the Nursery raises a few of whichever kind is fewest, and the Nectar
+ * Garden feeds the least grown, who grow a day.
+ */
+export function overnight(
+  state: Pick<CampaignState, 'stock' | 'buildings'>,
+  stock: Record<SproutKind, number>,
+  growth: Record<SproutKind, number[]>,
+  lostToday: number,
+): {
+  stock: Record<SproutKind, number>;
+  growth: Record<SproutKind, number[]>;
+  nursed: number;
+  recovered: number;
+  fed: number;
+} {
+  const next = { ...stock };
+  const grown = Object.fromEntries(
+    SPROUT_KINDS.map((kind) => [kind, [...growth[kind]]]),
+  ) as Record<SproutKind, number[]>;
+  const level = (id: BuildingId) => levelOf(state.buildings, id);
+  // The Rest Ward: those lost today, kind by kind, as far as the day shows it.
+  const recovered = Math.floor(lostToday * REST_WARD[level('restWard')]);
+  const lostKinds = Object.fromEntries(
+    SPROUT_KINDS.map((kind) => [kind, Math.max(0, state.stock[kind] - stock[kind])]),
+  ) as Record<SproutKind, number>;
+  const back = spread(recovered, lostKinds, 'ember');
+  for (const kind of SPROUT_KINDS) {
+    next[kind] += back[kind];
+    for (let i = 0; i < back[kind]; i++) grown[kind].push(0);
+  }
+  // The Nursery: one at a time, always the kind there are fewest of (of those the Warden has).
+  const nursed = NURSERY[level('nursery')];
+  const kinds = SPROUT_KINDS.filter((kind) => next[kind] > 0 || state.stock[kind] > 0);
+  for (let i = 0; i < nursed; i++) {
+    const fewest = (kinds.length > 0 ? kinds : (['ember'] as const)).reduce((a, b) =>
+      next[b] < next[a] ? b : a,
+    );
+    next[fewest]++;
+    grown[fewest].push(0);
+  }
+  // The Nectar Garden: the least grown Sproutlings grow a day.
+  const feed = NECTAR_GARDEN[level('nectarGarden')];
+  const everyone = SPROUT_KINDS.flatMap((kind) => grown[kind].map((g, i) => ({ kind, i, g })));
+  everyone.sort((a, b) => a.g - b.g);
+  const fed = Math.min(feed, everyone.length);
+  for (const one of everyone.slice(0, fed)) grown[one.kind][one.i]++;
+  return { stock: next, growth: grown, nursed, recovered, fed };
+}
+
+/** What the Warden has, for the home base. */
+export function baseStanding(state: CampaignState) {
+  return {
+    money: state.money,
+    buildings: state.buildings,
+    partsHome: allPartsHome(state),
+    kinds: new Set(SPROUT_KINDS.filter((kind) => state.stock[kind] > 0)),
+  };
+}
+
+/** Builds (or raises a level of) a building at the home base, if it can be had. */
+export function buildAtBase(state: CampaignState, id: BuildingId): CampaignState {
+  if (cannotBuild(baseStanding(state), id)) return state;
+  const level = levelOf(state.buildings, id);
+  const cost = BUILDINGS[id].levels[level].cost;
+  const next: CampaignState = {
+    ...state,
+    money: state.money - cost,
+    buildings: { ...state.buildings, [id]: level + 1 },
+  };
+  // The Thornling Kiln brings its first Thornlings with it.
+  if (id === 'thornKiln') {
+    const stock = { ...next.stock, thorn: next.stock.thorn + THORN_KILN_GIFT };
+    return { ...next, stock, growth: fitGrowth(stock, next.growth) };
+  }
+  return next;
+}
+
+/** Buys a spray at the Trading Post. */
+export function buySpray(state: CampaignState, spray: keyof typeof SPRAY_PRICES): CampaignState {
+  const price = SPRAY_PRICES[spray];
+  if (levelOf(state.buildings, 'tradingPost') === 0 || state.money < price) return state;
+  return {
+    ...state,
+    money: state.money - price,
+    items: { ...state.items, [spray]: state.items[spray] + 1 },
+  };
+}
+
+/** The price of a cosmetic or outfit sold at the Trading Post, or null if it is not sold. */
+export function priceOf(id: string): number | null {
+  return (
+    COSMETICS.find((c) => c.id === id)?.price ?? SHOP_OUTFITS.find((o) => o.id === id)?.price ?? null
+  );
+}
+
+/** Buys a cosmetic or an outfit at the Trading Post. */
+export function buyCosmetic(state: CampaignState, id: string): CampaignState {
+  const price = priceOf(id);
+  if (price === null || state.owned.includes(id)) return state;
+  if (levelOf(state.buildings, 'tradingPost') === 0 || state.money < price) return state;
+  return { ...state, money: state.money - price, owned: [...state.owned, id] };
+}
+
+/** Wears or paints a cosmetic already bought (or takes it off, with null). */
+export function equipCosmetic(state: CampaignState, slot: CosmeticSlot, id: string | null): CampaignState {
+  if (id !== null && !state.owned.includes(id)) return state;
+  const looks = Object.fromEntries(
+    Object.entries({ ...state.looks, [slot]: id }).filter(([, value]) => value !== null),
+  ) as Partial<Record<CosmeticSlot, string>>;
+  return { ...state, looks };
 }
 
 /** How much of a section is done: parts, every other relic, and beasts beaten. */
@@ -899,5 +1092,46 @@ export function parseCampaign(value: unknown): CampaignState | null {
       lost: count(totals.lost),
       leftBehind: count(totals.leftBehind),
     },
+    ...parseBase(raw, count, record),
   };
+}
+
+/** Coins a story saved before the home base starts with, to build back what it had: per part home. */
+export const OLD_STORY_GRANT = { base: 600, perPart: 450 } as const;
+
+/** The home base's part of a stored story: money, buildings and cosmetics. */
+function parseBase(
+  raw: Record<string, unknown>,
+  count: (n: unknown) => number,
+  record: (r: unknown) => Record<string, number>,
+): Pick<CampaignState, 'money' | 'earned' | 'buildings' | 'owned' | 'looks'> {
+  const strings = (list: unknown) =>
+    Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  if (raw.buildings === undefined) {
+    // From before the home base: a grant for the parts already home, as the Kiln's stock was
+    // grown under the old, stronger rules.
+    const others =
+      typeof raw.others === 'object' && raw.others !== null
+        ? Object.values(raw.others as Record<string, { parts?: unknown }>).reduce(
+            (sum, other) => sum + Object.keys(record(other?.parts)).length,
+            0,
+          )
+        : 0;
+    const parts = Object.keys(record(raw.parts)).length + others;
+    const started = count(raw.day) > 0;
+    const grant = started ? OLD_STORY_GRANT.base + OLD_STORY_GRANT.perPart * parts : 0;
+    return { money: grant, earned: grant, buildings: {}, owned: [], looks: {} };
+  }
+  const buildings: Buildings = {};
+  for (const [id, level] of Object.entries(record(raw.buildings))) {
+    if (id in BUILDINGS) buildings[id as BuildingId] = Math.min(count(level), BUILDINGS[id as BuildingId].levels.length);
+  }
+  const owned = strings(raw.owned).filter((id) => priceOf(id) !== null);
+  const looksRaw = typeof raw.looks === 'object' && raw.looks !== null ? (raw.looks as Record<string, unknown>) : {};
+  const looks: Partial<Record<CosmeticSlot, string>> = {};
+  for (const slot of ['kiln', 'home', 'sprout'] as const) {
+    const id = looksRaw[slot];
+    if (typeof id === 'string' && owned.includes(id)) looks[slot] = id;
+  }
+  return { money: count(raw.money), earned: count(raw.earned), buildings, owned, looks };
 }

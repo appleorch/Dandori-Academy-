@@ -5,6 +5,7 @@ import { useGameStore } from './game/core/gameStore';
 import { levelForMode } from './game/modes/battle';
 import { forDifficulty, LEVELS, levelById } from './game/world/level';
 import { dayField } from './game/campaign/campaign';
+import { HomeBase } from './ui/HomeBase';
 import { CampScreen } from './ui/CampScreen';
 import { SaveRecoveryNotice } from './ui/SaveRecoveryNotice';
 import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
@@ -199,6 +200,7 @@ export function App() {
       {phase === 'menu' && !titleDone && <TitleScreen />}
       {phase === 'menu' && titleDone && <MainMenu />}
       {phase === 'camp' && <CampScreen />}
+      {phase === 'homeBase' && <HomeBase />}
       {phase === 'map' && <StoryMap />}
       {phase === 'challenges' && <ChallengeSelect />}
       {phase === 'battles' && <BattleSelect />}

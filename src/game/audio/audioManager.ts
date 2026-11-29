@@ -178,6 +178,7 @@ const VOICES: Record<
   dew: { pitch: 620, wave: 'sine', formants: [800, 2000], wobble: 22 },
   stone: { pitch: 240, wave: 'sawtooth', formants: [520, 1300], wobble: 0 },
   spark: { pitch: 720, wave: 'square', formants: [1400, 3200], wobble: 6 },
+  thorn: { pitch: 430, wave: 'sawtooth', formants: [900, 2400], wobble: 12 },
 };
 
 /** Each line as syllables: [pitch from, pitch to (times the voice's pitch), length, delay]. */

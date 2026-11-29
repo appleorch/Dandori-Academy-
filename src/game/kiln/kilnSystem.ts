@@ -1,4 +1,4 @@
-import { KILN, WORKER } from '../core/config';
+import { KILN } from '../core/config';
 import type { Simulation } from '../simulation/Simulation';
 import { spawnWorker } from '../world/spawn';
 import { UPGRADE_EFFECT } from '../campaign/upgrades';
@@ -14,7 +14,7 @@ export function updateKiln(sim: Simulation, dt: number): void {
   // to be plucked, one after another. Past the field's limit the rest wait inside the Kiln.
   if (sim.story) {
     kiln.spawnTimer = Math.max(0, kiln.spawnTimer - dt);
-    while (kiln.queue.length > 0 && sim.workers.size >= WORKER.maxOnField) {
+    while (kiln.queue.length > 0 && sim.workers.size >= sim.fieldLimit) {
       const kind = kiln.queue.shift();
       if (!kind) break;
       sim.kilnStore.push({ kind, growth: 0 });
@@ -45,7 +45,7 @@ export function updateKiln(sim: Simulation, dt: number): void {
     return;
   }
   kiln.spawnTimer = Math.max(0, kiln.spawnTimer - dt);
-  if (kiln.queue.length === 0 || kiln.spawnTimer > 0 || sim.workers.size >= WORKER.maxOnField) {
+  if (kiln.queue.length === 0 || kiln.spawnTimer > 0 || sim.workers.size >= sim.fieldLimit) {
     return;
   }
 

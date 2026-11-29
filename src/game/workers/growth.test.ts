@@ -90,20 +90,20 @@ describe('in the story', () => {
 
 describe('the story remembers growth', () => {
   it('reads a save from before stages with everyone a leaf', () => {
-    const old = { ...newCampaign(), stock: { ember: 3, dew: 1, stone: 0, spark: 0 } } as Record<
+    const old = { ...newCampaign(), stock: { ember: 3, dew: 1, stone: 0, spark: 0, thorn: 0 } } as Record<
       string,
       unknown
     >;
     delete old.growth;
     const parsed = parseCampaign(JSON.parse(JSON.stringify(old)));
-    expect(parsed?.growth).toEqual({ ember: [0, 0, 0], dew: [0], stone: [], spark: [] });
+    expect(parsed?.growth).toEqual({ ember: [0, 0, 0], dew: [0], stone: [], spark: [], thorn: [] });
   });
 
   it('sends the most grown out first and ages everyone who lives through the day', () => {
     const state = {
       ...newCampaign(),
-      stock: { ember: 2, dew: 0, stone: 0, spark: 0 },
-      growth: { ember: [3, 0], dew: [], stone: [], spark: [] },
+      stock: { ember: 2, dew: 0, stone: 0, spark: 0, thorn: 0 },
+      growth: { ember: [3, 0], dew: [], stone: [], spark: [], thorn: [] },
     };
     const field = dayField(state);
     expect(field.level.squadGrowth?.ember).toEqual([3, 0]);

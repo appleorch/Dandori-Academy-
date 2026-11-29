@@ -86,11 +86,11 @@ describe('squad control', () => {
     const state = {
       ...newCampaign(),
       tutorial: 'done' as const,
-      stock: { ember: 30, dew: 0, stone: 0, spark: 0 },
+      stock: { ember: 30, dew: 0, stone: 0, spark: 0, thorn: 0 },
     };
     const level = dayField({
       ...state,
-      growth: { ember: Array(30).fill(0), dew: [], stone: [], spark: [] },
+      growth: { ember: Array(30).fill(0), dew: [], stone: [], spark: [], thorn: [] },
     }).level;
     const sim = new Simulation(level, {
       endsWhen: MODES.campaign.endsWhen,

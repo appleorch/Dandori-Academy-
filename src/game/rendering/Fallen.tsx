@@ -26,6 +26,7 @@ const BODY: Record<SproutKind, Color> = {
   dew: new Color('#5aa6e8'),
   stone: new Color('#9a8f80'),
   spark: new Color('#f0c83a'),
+  thorn: new Color('#8a4fc0'),
 };
 const ASH = new Color('#2a1d14');
 const FLASH = new Color('#fffbe0');

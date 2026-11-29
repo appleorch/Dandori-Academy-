@@ -10,7 +10,7 @@ import { rectBox } from '../world/carve';
 import { LEVELS, type LevelDefinition } from '../world/level';
 import { spawnHazard, spawnWorker } from '../world/spawn';
 import { joinSquad, removeWorker, setIdle } from './squad';
-import { SPROUT_KINDS, SPROUTS, squadSize } from './sprouts';
+import { FIELD_KINDS, SPROUT_KINDS, SPROUTS, squadSize } from './sprouts';
 
 beforeAll(async () => {
   await initPhysics();
@@ -61,12 +61,15 @@ describe('the kinds of Sproutling', () => {
       ['stone'],
     ]);
     expect(farthest).toBe('spark');
-    expect(new Set(SPROUT_KINDS.map((k) => SPROUTS[k].name)).size).toBe(4);
+    // The story's Thornlings: bramble and poison are theirs alone.
+    expect(SPROUT_KINDS.filter((k) => SPROUTS[k].bramble > 1)).toEqual(['thorn']);
+    expect(SPROUT_KINDS.filter((k) => SPROUTS[k].poison > 0)).toEqual(['thorn']);
+    expect(new Set(SPROUT_KINDS.map((k) => SPROUTS[k].name)).size).toBe(SPROUT_KINDS.length);
   });
 
   it('start the day in the squad the lesson asks for', () => {
     const sim = new Simulation(FIELD);
-    for (const kind of SPROUT_KINDS) expect(workersOf(sim, kind).length).toBe(2);
+    for (const kind of FIELD_KINDS) expect(workersOf(sim, kind).length).toBe(2);
     expect(squadSize(FIELD.squad ?? {})).toBe(FIELD.startingWorkers);
     sim.dispose();
   });

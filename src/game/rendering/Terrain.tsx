@@ -6,6 +6,8 @@ import { wallLook } from './Architecture';
 import { rockGeometry } from './rocks';
 import { gameTextures, turfTextures } from './textures';
 import { themeOf } from './theme';
+import { useGameStore } from '../core/gameStore';
+import { cosmeticById } from '../campaign/homeBase';
 import { groundMaterial, splatMap } from './ground';
 
 /** World units covered by one repeat of the grass texture. */
@@ -18,6 +20,11 @@ const LEG_ANGLES = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
  */
 function KilnMesh({ x, z }: { x: number; z: number }) {
   const { clay } = gameTextures();
+  // The story's Kiln paint, bought at the home base's Trading Post.
+  const paintId = useGameStore((state) =>
+    state.playMode === 'campaign' ? state.save.campaign.looks.kiln : undefined,
+  );
+  const paint = cosmeticById(paintId);
   const glow = useRef<MeshStandardMaterial>(null);
   const smoke = useRef<Group>(null);
   const flames = useRef<Group>(null);
@@ -54,7 +61,13 @@ function KilnMesh({ x, z }: { x: number; z: number }) {
       ))}
       <mesh position={[0, 2.5, 0]} castShadow receiveShadow>
         <sphereGeometry args={[1.55, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial map={clay.color} bumpMap={clay.bump} bumpScale={2} roughness={0.85} />
+        <meshStandardMaterial
+          map={paint ? null : clay.color}
+          bumpMap={clay.bump}
+          bumpScale={2}
+          roughness={0.85}
+          color={paint?.colour ?? '#ffffff'}
+        />
       </mesh>
       <mesh position={[0, 3.95, 0]} castShadow>
         <cylinderGeometry args={[0.28, 0.38, 0.8, 16]} />
@@ -64,8 +77,8 @@ function KilnMesh({ x, z }: { x: number; z: number }) {
         <cylinderGeometry args={[1.55, 1.2, 0.3, 32]} />
         <meshStandardMaterial
           ref={glow}
-          color="#ffb347"
-          emissive="#ff7a1a"
+          color={paint?.trim ?? '#ffb347'}
+          emissive={paint?.trim ?? '#ff7a1a'}
           emissiveIntensity={1.6}
         />
       </mesh>

@@ -4,8 +4,9 @@ import { CHALLENGE_LEVELS, LEVELS } from '../world/level';
 import { sectionCompletion } from '../campaign/campaign';
 import { RELIC_SETS, setProgress } from '../story/relicSets';
 import { recoveredRelics } from '../story/relics';
+import { SHOP_OUTFITS } from '../campaign/homeBase';
 
-/** One look for the Warden. Purely cosmetic; earned, never bought. */
+/** One look for the Warden. Purely cosmetic: earned, or bought in the story. */
 export interface Outfit {
   id: string;
   name: string;
@@ -380,6 +381,21 @@ export const OUTFITS: readonly Outfit[] = [
     unlocked: (save) => setProgress(relicSet, recoveredRelics(save.treasuresCollected)) >= 8,
   })),
   ...MORE,
+  // Bought at the story's Trading Post, with money from the day's finds.
+  ...SHOP_OUTFITS.map(
+    (look): Outfit => ({
+      id: look.id,
+      name: look.name,
+      requirement: `Buy it at the home base’s Trading Post (${look.price} coins).`,
+      suit: look.suit,
+      trim: look.trim,
+      hat: look.hat,
+      lamp: look.lamp,
+      hatStyle: look.hatStyle,
+      cape: look.cape,
+      unlocked: (save) => save.campaign.owned.includes(look.id),
+    }),
+  ),
 ];
 
 /** The outfit to wear: the chosen one if it is unlocked, otherwise the cadet's. */

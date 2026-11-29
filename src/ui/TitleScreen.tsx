@@ -14,7 +14,7 @@ const MILLERS = Array.from({ length: 16 }, (_, i) => ({
   kind: (['ember', 'dew', 'stone', 'spark'] as const)[i % 4],
 }));
 
-const KIND_COLOURS = { ember: '#ff7a3d', dew: '#5cc4ff', stone: '#b9a48a', spark: '#ffe066' };
+const KIND_COLOURS = { ember: '#ff7a3d', dew: '#5cc4ff', stone: '#b9a48a', spark: '#ffe066', thorn: '#9a6ad0' };
 
 /** The courtyard in 3D, loaded only when it will be shown. */
 const TitleScene3D = lazy(() => import('./TitleScene3D'));

@@ -70,8 +70,8 @@ export function damageEnemy(
   amount: number,
   kind: SproutKind = 'ember',
 ): void {
-  const crystal = (enemy.shape as GateSpawn | null)?.style === 'crystal';
-  let share = crystal ? SPROUTS[kind].crystal : 1;
+  const style = (enemy.shape as GateSpawn | null)?.style;
+  let share = style === 'crystal' ? SPROUTS[kind].crystal : style === 'bramble' ? SPROUTS[kind].bramble : 1;
   // The Hollow Warden: in each phase only one kind truly hurts it.
   if (enemy.kind === 'hollowwarden' && kind !== wardenWeakness(enemy)) share *= WARDEN_GLANCING;
   enemy.hp -= amount * share * damageTaken(sim, entity, enemy);

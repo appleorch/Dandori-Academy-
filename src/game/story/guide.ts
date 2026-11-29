@@ -139,6 +139,8 @@ export const KIND_TRIES: Record<Exclude<SproutKind, 'ember'>, string> = {
     'Stonelings lift like two. There is a heavy shard by the Kiln that wants four hands: try two Stonelings.',
   spark:
     'Sparklings fly farthest. The ledge in this ground\u2019s corner is out of every other kind\u2019s reach: try a Sparkling.',
+  thorn:
+    'Thornlings tear through bramble three times as fast as anyone, and whatever bites one regrets it. Find a bramble gate.',
 };
 
 /** The first day's gentle warning, three minutes before sunset. */

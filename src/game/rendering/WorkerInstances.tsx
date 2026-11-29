@@ -11,6 +11,7 @@ import {
   type MeshStandardMaterial,
 } from 'three';
 import { WORKER } from '../core/config';
+import { cosmeticById } from '../campaign/homeBase';
 import { useGameStore } from '../core/gameStore';
 import type { Entity } from '../core/ecs';
 import type { Worker, WorkerState } from '../simulation/components';
@@ -88,9 +89,10 @@ const CROWN_SHAPE: Record<
   dew: { on: 'stalk', y: 0.12, size: 1.2, spin: 1, glow: 1.9 },
   stone: { on: 'head', y: 0.66, size: 1.05, spin: 0, glow: 1.3 },
   spark: { on: 'stalk', y: 0.13, size: 1.45, spin: 0, glow: 1.6 },
+  thorn: { on: 'stalk', y: 0.12, size: 1.3, spin: 0.6, glow: 1.4 },
 };
 /** Stonelings are a size bigger. */
-const BULK: Record<SproutKind, number> = { ember: 1, dew: 1, stone: 1.18, spark: 0.95 };
+const BULK: Record<SproutKind, number> = { ember: 1, dew: 1, stone: 1.18, spark: 0.95, thorn: 0.95 };
 const FIRE = new Color('#ff7a1a');
 const EYE_WHITE = new Color('#fff8ec');
 /** A grown Sproutling's head: a closed pink bud, then a flower in a shade of its kind. */
@@ -100,6 +102,7 @@ const BLOOM_PETAL: Record<SproutKind, Color> = {
   dew: new Color('#dcecff'),
   stone: new Color('#f4ecdc'),
   spark: new Color('#fff4c0'),
+  thorn: new Color('#e8d4ff'),
 };
 const DANGER = new Color('#ffffff');
 const dummy = new Object3D();
@@ -216,6 +219,8 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     droplet: useRef<InstancedMesh>(null),
     pebble: useRef<InstancedMesh>(null),
     spark: useRef<InstancedMesh>(null),
+    burr: useRef<InstancedMesh>(null),
+    scarf: useRef<InstancedMesh>(null),
     blaze: useRef<InstancedMesh>(null),
     stalk: useRef<InstancedMesh>(null),
     leaf: useRef<InstancedMesh>(null),
@@ -252,6 +257,14 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
   const crownShapes = useMemo(() => crownGeometries(), []);
   const palette = useGameStore((state) => state.settings.palette);
   const tints = useMemo(() => tintsFor(palette), [palette]);
+  // The story's scarves, if one is worn: in two colours, every other Sproutling in the trim.
+  const scarfLook = useGameStore((state) =>
+    state.playMode === 'campaign' ? state.save.campaign.looks.sprout : undefined,
+  );
+  const scarf = useMemo(() => {
+    const look = cosmeticById(scarfLook);
+    return look ? { colour: new Color(look.colour), trim: new Color(look.trim) } : null;
+  }, [scarfLook]);
 
   useFrame(({ clock }, frameDelta) => {
     const m = {
@@ -260,6 +273,8 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       droplet: refs.droplet.current,
       pebble: refs.pebble.current,
       spark: refs.spark.current,
+      burr: refs.burr.current,
+      scarf: refs.scarf.current,
       blaze: refs.blaze.current,
       stalk: refs.stalk.current,
       leaf: refs.leaf.current,
@@ -291,7 +306,7 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     let stars = 0;
     let ribbons = 0;
     // Each kind's crown is its own instanced mesh, filled in its own order.
-    const crowns: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0 };
+    const crowns: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
     let blazes = 0;
     let flowers = 0;
     // A haul just came home: everyone idle near the Kiln cheers.
@@ -571,6 +586,12 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         mesh.arm.setColorAt(index * 2 + s, color);
       }
 
+      // ---- A scarf, bought at the story's Trading Post ----
+      if (scarf) {
+        place(mesh.scarf, index, 0, 0.5, 0, Math.PI / 2, 0, 0);
+        mesh.scarf.setColorAt(index, (index + entity) % 2 === 0 ? scarf.colour : scarf.trim);
+      }
+
       // ---- Basket on its back ----
       place(mesh.basket, index, 0, 0.22, -0.2, -0.25, 0, 0);
       place(mesh.rim, index, 0, 0.44, -0.255, -0.25 + Math.PI / 2, 0, 0);
@@ -629,7 +650,9 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
             ? mesh.droplet
             : kind === 'stone'
               ? mesh.pebble
-              : mesh.spark;
+              : kind === 'thorn'
+                ? mesh.burr
+                : mesh.spark;
       const slot = crowns[kind]++;
       const shape = CROWN_SHAPE[kind];
       // Embers flicker, droplets wobble, pebbles sit still, sparks crackle.
@@ -808,6 +831,8 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     mesh.droplet.count = crowns.dew;
     mesh.pebble.count = crowns.stone;
     mesh.spark.count = crowns.spark;
+    mesh.burr.count = crowns.thorn;
+    mesh.scarf.count = scarf ? index : 0;
     mesh.blaze.count = blazes;
     for (const two of [mesh.eye, mesh.pupil, mesh.arm, mesh.leg, mesh.foot, mesh.leaf]) {
       two.count = index * 2;
@@ -872,6 +897,17 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         frustumCulled={false}
       >
         <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh
+        ref={refs.burr}
+        args={[crownShapes.thorn, undefined, MAX]}
+        frustumCulled={false}
+      >
+        <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh ref={refs.scarf} args={[undefined, undefined, MAX]} frustumCulled={false}>
+        <torusGeometry args={[0.235, 0.055, 6, 18]} />
+        <meshStandardMaterial roughness={0.8} />
       </instancedMesh>
       <instancedMesh ref={refs.blaze} args={[undefined, undefined, MAX * 3]} frustumCulled={false}>
         <coneGeometry args={[0.12, 0.4, 6]} />

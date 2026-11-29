@@ -118,11 +118,11 @@ describe('a story day', () => {
   });
 
   it('sends out no more than the field holds, and keeps the rest in the Kiln', () => {
-    const party = dayParty({ ember: 90, dew: 20, stone: 10, spark: 5 });
+    const party = dayParty({ ember: 90, dew: 20, stone: 10, spark: 5, thorn: 0 });
     const out = Object.values(party).reduce((sum, n) => sum + (n ?? 0), 0);
     expect(out).toBe(100);
     expect(party.spark).toBe(5);
-    expect(dayParty({ ember: 0, dew: 0, stone: 0, spark: 0 })).toEqual({ ember: 1 });
+    expect(dayParty({ ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 })).toEqual({ ember: 1 });
   });
 
   it('loses at sunset whoever is out in the field, and keeps the squad and those by the Kiln', () => {

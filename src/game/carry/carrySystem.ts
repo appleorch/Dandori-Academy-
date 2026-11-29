@@ -52,8 +52,10 @@ export function carrySpeed(sim: Simulation, carryable: Carryable): number {
 function crewStage(sim: Simulation, carryable: Carryable): number {
   if (carryable.carriers.length === 0) return 1;
   let sum = 0;
-  for (const entity of carryable.carriers)
-    sum += STAGE_SPEED[stageOf(sim.workers.require(entity).growth)];
+  for (const entity of carryable.carriers) {
+    const worker = sim.workers.require(entity);
+    sum += STAGE_SPEED[stageOf(worker.growth)] * sim.boost.carry[worker.kind];
+  }
   return sum / carryable.carriers.length;
 }
 

@@ -15,6 +15,7 @@ import {
   spawnTreasure,
 } from '../world/spawn';
 import { dropDewdrop } from '../workers/growth';
+import { SPROUTS } from '../workers/sprouts';
 import { beastBrain, flightHeight, nearWater, onBeastDefeated } from './beasts';
 import { ENEMY, ENEMY_SPECS, HAZARDS, type EnemySpec } from './enemyKinds';
 
@@ -146,6 +147,8 @@ function bite(sim: Simulation, enemy: Enemy, at: Transform): void {
       continue;
     const prey = sim.transforms.require(entity);
     if (Math.hypot(prey.x - mouthX, prey.z - mouthZ) <= ENEMY.biteRange) {
+      // A Thornling bitten poisons the biter.
+      enemy.hp -= SPROUTS[worker.kind].poison;
       killWorker(sim, entity, worker, 'eaten');
       eaten++;
     }

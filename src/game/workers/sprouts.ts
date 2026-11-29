@@ -4,7 +4,9 @@
  * live here, in one table, so a capability is never spread across systems as a special case.
  */
 
-export const SPROUT_KINDS = ['ember', 'dew', 'stone', 'spark'] as const;
+export const SPROUT_KINDS = ['ember', 'dew', 'stone', 'spark', 'thorn'] as const;
+/** Kinds found out in the fields of every mode. Thornlings are the story's alone, raised at home. */
+export const FIELD_KINDS = ['ember', 'dew', 'stone', 'spark'] as const;
 export type SproutKind = (typeof SPROUT_KINDS)[number];
 
 /** The general name, for when it does not matter which kind. */
@@ -31,6 +33,10 @@ export interface SproutSpec {
   /** It can walk through water, carry through water, and drips do not knock it over. */
   wades: boolean;
   shockproof: boolean;
+  /** Multiplier on its damage to a bramble gate. */
+  bramble: number;
+  /** Damage dealt to whatever bites it. */
+  poison: number;
 }
 
 export const SPROUTS: Record<SproutKind, SproutSpec> = {
@@ -47,6 +53,8 @@ export const SPROUTS: Record<SproutKind, SproutSpec> = {
     fireproof: true,
     wades: false,
     shockproof: false,
+    bramble: 1,
+    poison: 0,
   },
   dew: {
     name: 'Dewling',
@@ -61,6 +69,8 @@ export const SPROUTS: Record<SproutKind, SproutSpec> = {
     fireproof: false,
     wades: true,
     shockproof: false,
+    bramble: 1,
+    poison: 0,
   },
   stone: {
     name: 'Stoneling',
@@ -75,6 +85,8 @@ export const SPROUTS: Record<SproutKind, SproutSpec> = {
     fireproof: false,
     wades: false,
     shockproof: false,
+    bramble: 1,
+    poison: 0,
   },
   spark: {
     name: 'Sparkling',
@@ -89,6 +101,24 @@ export const SPROUTS: Record<SproutKind, SproutSpec> = {
     fireproof: false,
     wades: false,
     shockproof: true,
+    bramble: 1,
+    poison: 0,
+  },
+  thorn: {
+    name: 'Thornling',
+    plural: 'Thornlings',
+    knack: 'Tears through bramble, and poisons whatever bites it.',
+    strength: 1,
+    attack: 1.1,
+    impact: 1.2,
+    speed: 1.05,
+    throwRange: 11,
+    crystal: 0.2,
+    fireproof: false,
+    wades: false,
+    shockproof: false,
+    bramble: 3,
+    poison: 45,
   },
 };
 

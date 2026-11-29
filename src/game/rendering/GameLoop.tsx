@@ -223,7 +223,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
   // kind's first try, and the first day's sunset warning.
   const guide = useRef<GuideProgress | null | undefined>(undefined);
   const known = useRef(new Set<SproutKind>());
-  const kindTry = useRef<{ kind: 'dew' | 'stone' | 'spark'; shown: number } | null>(null);
+  const kindTry = useRef<{ kind: Exclude<SproutKind, 'ember'>; shown: number } | null>(null);
   const warned = useRef(false);
   const warnFor = useRef(0);
   const heard = useRef(new Map<number, { alert: boolean; state: string; hp: number }>());

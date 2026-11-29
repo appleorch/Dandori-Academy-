@@ -110,12 +110,29 @@ export interface SimOptions {
   explored?: Uint8Array;
   /** Story only: sprays brought along. */
   items?: { emberbrew: number; stillwater: number };
+  /** Story only: how the home base's training has each kind walking, striking and carrying. */
+  boost?: SproutBoost;
+  /** Story only: how many Sproutlings the field holds today (the home base's Bunkhouse). */
+  fieldLimit?: number;
   /**
    * Local co-op: a second Warden played by a second player at the same time, with half the
    * squad. Each step takes both players' inputs (see `step`).
    */
   coop?: boolean;
 }
+
+/** Multipliers on each kind's walking, striking and carrying, from the story's home base. */
+export interface SproutBoost {
+  speed: Record<SproutKind, number>;
+  attack: Record<SproutKind, number>;
+  carry: Record<SproutKind, number>;
+}
+
+const evenly = (): Record<SproutKind, number> =>
+  Object.fromEntries(SPROUT_KINDS.map((kind) => [kind, 1])) as Record<SproutKind, number>;
+
+/** No boost at all: every mode but the story. */
+export const NO_BOOST: SproutBoost = { speed: evenly(), attack: evenly(), carry: evenly() };
 
 /** What one Warden carries that the other does not: kept for the Warden not being stepped. */
 interface WardenSide {
@@ -312,6 +329,10 @@ export class Simulation {
    * (`callOut`) and sent back in (`sendIn`). They are safe there at sunset.
    */
   readonly kilnStore: { kind: SproutKind; growth: number }[] = [];
+  /** Each kind's walking, striking and carrying (the story's home base; even everywhere else). */
+  readonly boost: SproutBoost;
+  /** How many Sproutlings the field holds: `WORKER.maxOnField`, or less early in the story. */
+  readonly fieldLimit: number;
   /** The story: where the Great Clock stands, beside the Kiln (scenery; nothing collides). */
   clockSpot: Point | null = null;
   /** Recent losses, newest last, for drawing each one's last moment (never read by the rules). */
@@ -335,6 +356,10 @@ export class Simulation {
       ? (options.items?.stillwater ?? 0)
       : (level.items?.stillwater ?? 0);
     this.abilities = this.story ? (options.abilities ?? new Set()) : new Set();
+    this.boost = this.story ? (options.boost ?? NO_BOOST) : NO_BOOST;
+    this.fieldLimit = this.story
+      ? Math.min(WORKER.maxOnField, options.fieldLimit ?? WORKER.maxOnField)
+      : WORKER.maxOnField;
     this.explored = this.story ? (options.explored ?? emptyFog(level)) : null;
     this.dewdrops = [];
     this.hard = level.difficulty === 'hard';
@@ -622,7 +647,7 @@ export class Simulation {
    */
   callOut(count: number, kind?: SproutKind): number {
     let called = 0;
-    const room = WORKER.maxOnField - this.workers.size;
+    const room = this.fieldLimit - this.workers.size;
     const order = this.kilnStore
       .map((sprout, i) => ({ ...sprout, i }))
       .filter((sprout) => kind === undefined || sprout.kind === kind)
@@ -666,7 +691,7 @@ export class Simulation {
 
   /** Sproutlings waiting in the Kiln, by kind. */
   kilnCounts(): Record<SproutKind, number> {
-    const counts: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0 };
+    const counts: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
     for (const sprout of this.kilnStore) counts[sprout.kind]++;
     return counts;
   }

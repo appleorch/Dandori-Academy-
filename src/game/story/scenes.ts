@@ -182,7 +182,7 @@ export function partScene(count: number, partName: string, part?: string): Scene
 }
 
 /** The first of each kind brought into the story: a word from Tindle and Ashwick. */
-export const KIND_SCENES: Record<'dew' | 'stone' | 'spark', Scene> = {
+export const KIND_SCENES: Record<'dew' | 'stone' | 'spark' | 'thorn', Scene> = {
   dew: {
     id: 'kind-dew',
     lines: [
@@ -214,6 +214,16 @@ export const KIND_SCENES: Record<'dew' | 'stone' | 'spark', Scene> = {
       {
         who: 'ashwick',
         text: 'A Sparkling. Sparks cannot hurt it, and it flies farthest when thrown. Use that.',
+      },
+    ],
+  },
+  thorn: {
+    id: 'kind-thorn',
+    lines: [
+      { who: 'tindle', camera: 'kiln', text: 'This one is prickly. I am not hugging it. I am hugging it a little.' },
+      {
+        who: 'ashwick',
+        text: 'A Thornling, raised at home. Bramble gives way to it, and anything that bites one learns better.',
       },
     ],
   },

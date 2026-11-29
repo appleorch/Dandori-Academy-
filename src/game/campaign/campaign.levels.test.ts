@@ -31,12 +31,14 @@ const GROWN = {
   dew: Array(10).fill(0),
   stone: Array(4).fill(0),
   spark: Array(4).fill(0),
+  thorn: [] as number[],
 };
 const GROWN_LATE = {
   ember: Array(20).fill(0),
   dew: Array(8).fill(0),
   stone: Array(6).fill(0),
   spark: Array(6).fill(0),
+  thorn: [] as number[],
 };
 
 /* Whole story days played by the test player: slow, so it runs with `npm run test:levels`. */
@@ -76,12 +78,13 @@ describe('the Sunken Orchard over five days', () => {
       {
         ...newCampaign(),
         parts: Object.fromEntries(quad.parts.slice(0, 6).map((id) => [id, 1])),
-        stock: { ember: 20, dew: 10, stone: 4, spark: 4 },
+        stock: { ember: 20, dew: 10, stone: 4, spark: 4, thorn: 0 },
         growth: {
           ember: Array(20).fill(0),
           dew: Array(10).fill(0),
           stone: [0, 0, 0, 0],
           spark: [0, 0, 0, 0],
+          thorn: [],
         },
       },
       'orchard',
@@ -90,7 +93,7 @@ describe('the Sunken Orchard over five days', () => {
     for (let day = 0; day < 5; day++) {
       // The test player never heads home at sunset, so the Kiln is restocked each morning: this
       // measures how far the Orchard can be explored, not how well the test player gets home.
-      state = { ...state, stock: { ember: 20, dew: 10, stone: 4, spark: 4 }, growth: GROWN };
+      state = { ...state, stock: { ember: 20, dew: 10, stone: 4, spark: 4, thorn: 0 }, growth: GROWN };
       const { field, sim } = story(state);
       expect(field.section.id).toBe('orchard');
       playGreedy(sim);
@@ -121,19 +124,20 @@ describe.each(['foundry', 'observatory'])('the %s over three days', (id) => {
       {
         ...newCampaign(),
         parts: Object.fromEntries(earlier.slice(0, 24).map((part) => [part, 1])),
-        stock: { ember: 20, dew: 8, stone: 6, spark: 6 },
+        stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 },
         growth: {
           ember: Array(20).fill(0),
           dew: Array(8).fill(0),
           stone: Array(6).fill(0),
           spark: Array(6).fill(0),
+          thorn: [],
         },
       },
       id,
     );
     const found: number[] = [];
     for (let day = 0; day < 3; day++) {
-      state = { ...state, stock: { ember: 20, dew: 8, stone: 6, spark: 6 }, growth: GROWN_LATE };
+      state = { ...state, stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 }, growth: GROWN_LATE };
       const { field, sim } = story(state);
       expect(field.section.id).toBe(id);
       playGreedy(sim);

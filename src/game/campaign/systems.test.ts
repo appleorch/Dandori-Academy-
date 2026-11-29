@@ -106,8 +106,8 @@ describe('sprays', () => {
 
 describe('the Kiln’s plan', () => {
   it('sends out only as many of each kind as planned', () => {
-    const stock = { ember: 20, dew: 10, stone: 5, spark: 0 };
-    expect(dayParty(stock, { ember: 4, dew: 10, stone: 0, spark: 0 })).toEqual({
+    const stock = { ember: 20, dew: 10, stone: 5, spark: 0, thorn: 0 };
+    expect(dayParty(stock, { ember: 4, dew: 10, stone: 0, spark: 0, thorn: 0 })).toEqual({
       ember: 4,
       dew: 10,
     });
@@ -118,7 +118,7 @@ describe('the Kiln’s plan', () => {
     const state = {
       ...newCampaign(),
       items: { emberbrew: 2, stillwater: 1 },
-      plan: { ember: 5, dew: 0, stone: 0, spark: 0 },
+      plan: { ember: 5, dew: 0, stone: 0, spark: 0, thorn: 0 },
       history: [10, 12, 9],
     };
     const back = parseCampaign(JSON.parse(JSON.stringify(state)));

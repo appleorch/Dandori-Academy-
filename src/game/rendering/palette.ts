@@ -98,6 +98,14 @@ export const PALETTE_SETS: Record<PaletteName, Palette> = {
         crownCold: '#a8a070',
         text: '#ffe68a',
       },
+      thorn: {
+        body: '#3a1d5c',
+        work: '#2a1446',
+        idle: '#9a84b8',
+        crown: '#7ad36a',
+        crownCold: '#8a9a88',
+        text: '#d0a8ff',
+      },
     },
     hazards: {
       danger: '#ff5a3c',
@@ -123,6 +131,7 @@ export const PALETTE_SETS: Record<PaletteName, Palette> = {
       dew: kind('#1f6ef0', '#8ac4ff'),
       stone: kind('#717181', '#d8d8e4'),
       spark: kind('#f9f008', '#fffa9a'),
+      thorn: kind('#ffffcc', '#ffffe8'),
     },
     hazards: {
       danger: '#ff2fd0',
@@ -148,6 +157,7 @@ export const PALETTE_SETS: Record<PaletteName, Palette> = {
       dew: kind('#1dbaf2', '#a0ecff'),
       stone: kind('#4d4d4d', '#b8b8b8'),
       spark: kind('#f4dc57', '#fff3b0'),
+      thorn: kind('#cc00ff', '#ecb0ff'),
     },
     hazards: {
       danger: '#ff1a3c',

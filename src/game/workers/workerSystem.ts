@@ -29,7 +29,13 @@ export function navFor(sim: Simulation, worker: Worker, at: Transform): NavGrid 
 
 function speedOf(sim: Simulation, worker: Worker): number {
   const brew = sim.brewTimer > 0 ? BREW.speed : 1;
-  return WORKER.speed * SPROUTS[worker.kind].speed * STAGE_SPEED[stageOf(worker.growth)] * brew;
+  return (
+    WORKER.speed *
+    SPROUTS[worker.kind].speed *
+    STAGE_SPEED[stageOf(worker.growth)] *
+    brew *
+    sim.boost.speed[worker.kind]
+  );
 }
 
 function walkToward(
@@ -322,6 +328,7 @@ export function updateWorkers(sim: Simulation, dt: number): void {
           sim.enemies.require(worker.target),
           WORKER.attackDps *
             SPROUTS[worker.kind].attack *
+            sim.boost.attack[worker.kind] *
             (sim.brewTimer > 0 ? BREW.attack : 1) *
             dt,
           worker.kind,

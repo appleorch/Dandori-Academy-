@@ -1,5 +1,5 @@
 import type { InputState } from '../commands/input';
-import { SPROUT_KINDS } from '../workers/sprouts';
+import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 
 /**
  * A day's inputs, one per simulation step, packed small. The simulation is deterministic, so
@@ -19,6 +19,13 @@ const STICK = 100;
 const MAGIC = 0x44; // 'D'
 /** The kind index that stands for 'any kind' (after the four kinds). */
 const ANY_KIND = 4;
+/** Kinds added after `ANY_KIND` was fixed are written past it, so older logs still read the same. */
+const kindIndex = (kind: SproutKind): number => {
+  const i = SPROUT_KINDS.indexOf(kind);
+  return i < ANY_KIND ? i : i + 1;
+};
+const kindAt = (index: number): SproutKind | undefined =>
+  SPROUT_KINDS[index < ANY_KIND ? index : index - 1];
 const FORMAT = 1;
 
 /** The input as the simulation is given it: the cursor and the stick on the log's grid. */
@@ -128,7 +135,7 @@ export function packInputs(inputs: readonly InputState[]): Uint8Array {
       (moved ? 128 : 0);
     out.push(flags);
     if (input.selectKind !== null)
-      out.push(input.selectKind === 'any' ? ANY_KIND : SPROUT_KINDS.indexOf(input.selectKind));
+      out.push(input.selectKind === 'any' ? ANY_KIND : kindIndex(input.selectKind));
     if (moved) {
       out.push(int8(input.moveX));
       out.push(int8(input.moveZ));
@@ -160,7 +167,7 @@ export function unpackInputs(bytes: Uint8Array): InputState[] {
   while (out.length < total) {
     const flags = read.byte();
     const index = flags & 64 ? read.byte() : -1;
-    const kind = index < 0 ? null : index === ANY_KIND ? ('any' as const) : SPROUT_KINDS[index];
+    const kind = index < 0 ? null : index === ANY_KIND ? ('any' as const) : kindAt(index);
     if (kind === undefined) throw new Error('An unknown kind in the input log.');
     if (flags & 128) {
       mx = fromInt8(read.byte());

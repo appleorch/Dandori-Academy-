@@ -87,6 +87,7 @@ function deviceDefaults(): Settings {
 export type MenuScreen =
   | 'menu'
   | 'camp'
+  | 'homeBase'
   | 'map'
   | 'challenges'
   | 'battles'
@@ -378,6 +379,8 @@ interface GameStore {
   skipTutorial: (skip: boolean) => void;
   /** Story: pins a spot on the current section's map, or takes a pin away. */
   togglePin: (x: number, z: number) => void;
+  /** The home base: any change to the story made there (build, buy, wear), saved at once. */
+  changeCampaign: (change: (state: CampaignState) => CampaignState) => void;
   /** Story: sets how many of each kind go out each morning (null: everyone). */
   setPlan: (plan: Record<SproutKind, number> | null) => void;
   /** Story: explores another (open) section from tomorrow. */
@@ -407,7 +410,7 @@ function browserStorage(): Storage | null {
 }
 
 function squadKinds(sim: Simulation): Record<SproutKind, number> {
-  const counts: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0 };
+  const counts: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
   for (const [, worker] of sim.workers.entries())
     if (worker.state === 'follow') counts[worker.kind]++;
   return counts;
@@ -834,6 +837,14 @@ export const useGameStore = create<GameStore>((set, get) => {
         ...get().save,
         campaign: { ...campaign, tutorial: skip ? ('skipped' as const) : ('pending' as const) },
       };
+      persist(save);
+      set({ save });
+    },
+    changeCampaign: (change) => {
+      const before = get().save.campaign;
+      const after = change(before);
+      if (after === before) return;
+      const save = { ...get().save, campaign: after };
       persist(save);
       set({ save });
     },
