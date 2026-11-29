@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.49.0',
+    date: '2026-11-29',
+    changes: [
+      'Story: no more plucking. Each morning your Sproutlings wait inside the Kiln, and new ones go in there as it grows them. Stand at the Kiln to call them out (ten, all, or one of a kind) and to send the squad back in, from a panel of buttons that works on touch screens too. Those inside are safe at sunset.',
+      'Something flutters about the base camp, later in the Story.',
+    ],
+  },
+  {
     version: '0.48.0',
     date: '2026-11-27',
     changes: [

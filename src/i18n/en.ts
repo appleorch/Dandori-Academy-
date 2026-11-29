@@ -132,6 +132,7 @@ export const EN = {
   'pause.back': 'Back',
 
   // The story's base camp.
+  'camp.moth': 'A moth',
   'camp.title': 'Story',
   'camp.day': 'Day {day}',
   'camp.partsHome': '{count} of {total} Clock parts home',

@@ -286,6 +286,10 @@ interface GameStore {
   nearAscent: boolean;
   /** True while the back room is open, over whatever screen was showing. */
   pokerOpen: boolean;
+  /** Lantern Hollow, found by catching the camp's moth: open over everything else. */
+  hollowOpen: boolean;
+  openHollow: () => void;
+  closeHollow: () => void;
   /** An online battle: the lockstep with the other browser, which side this is, and news. */
   online: { lockstep: Lockstep; host: boolean; status: string | null } | null;
   startOnline: (transport: Transport, host: boolean, levelId: string, mode: BattleId) => void;
@@ -557,6 +561,9 @@ export const useGameStore = create<GameStore>((set, get) => {
     nearDescent: null,
     nearAscent: false,
     pokerOpen: false,
+    hollowOpen: false,
+    openHollow: () => set({ hollowOpen: true }),
+    closeHollow: () => set({ hollowOpen: false }),
     titleDone: false,
     replay: null,
     coop: false,

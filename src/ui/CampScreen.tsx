@@ -1,6 +1,7 @@
 import { adviceFor } from '../game/campaign/advice';
 import { CoopSwitch } from './CoopSwitch';
 import { useState } from 'react';
+import { audio } from '../game/audio/audioManager';
 import {
   allPartsHome,
   campaignAbilities,
@@ -201,6 +202,41 @@ function SectionMap({
  * The story's base camp, between days: the section and how much of it is done, the Kiln's
  * stock for tomorrow, the Great Clock's parts, and the way into the next day.
  */
+/** The camp's moth appears from this day on (zero-based: the fifth day). */
+const MOTH_DAY = 4;
+/** Catches it takes. */
+const MOTH_CATCHES = 3;
+
+/**
+ * A little moth fluttering about the camp's heading. Catch it three times and it leads the way
+ * down to Lantern Hollow. A secret: it says nothing about itself.
+ */
+function CampMoth() {
+  const openHollow = useGameStore((state) => state.openHollow);
+  const [caught, setCaught] = useState(0);
+  return (
+    <button
+      type="button"
+      className={`camp-moth caught-${caught}`}
+      aria-label={t('camp.moth')}
+      onClick={() => {
+        const next = caught + 1;
+        audio.play('select');
+        if (next >= MOTH_CATCHES) {
+          setCaught(0);
+          openHollow();
+        } else setCaught(next);
+      }}
+    >
+      <svg viewBox="-10 -8 20 16" aria-hidden="true">
+        <ellipse cx="-4" cy="-1" rx="5" ry="4" fill="#f3e2b8" />
+        <ellipse cx="4" cy="-1" rx="5" ry="4" fill="#f3e2b8" />
+        <ellipse cx="0" cy="0" rx="1.4" ry="4" fill="#6b5a44" />
+      </svg>
+    </button>
+  );
+}
+
 export function CampScreen() {
   const state = useGameStore((store) => store.save.campaign);
   const startDay = useGameStore((store) => store.startDay);
@@ -238,6 +274,7 @@ export function CampScreen() {
         <div className="lesson-head">
           <h1>{t('camp.title')}</h1>
           <span className="camp-day">{t('camp.day', { day: state.day + 1 })}</span>
+          {state.day >= MOTH_DAY && <CampMoth />}
           <span className="camp-day camp-deadline">
             {left === null
               ? t('camp.relaxed')

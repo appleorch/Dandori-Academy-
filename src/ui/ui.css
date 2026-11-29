@@ -4515,3 +4515,214 @@ button.chip.any-kind.chosen {
   font-size: var(--text-sm);
   color: var(--ink-soft);
 }
+
+/* The camp's moth: flutters about the heading. Catch it three times. */
+.camp-moth {
+  width: 30px;
+  height: 24px;
+  padding: 0;
+  margin: 0 0 0 8px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  animation: camp-moth-flit 3.4s ease-in-out infinite;
+}
+.camp-moth:hover,
+.camp-moth:focus-visible {
+  background: transparent;
+}
+.camp-moth svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 4px rgba(255, 230, 160, 0.8));
+}
+.camp-moth.caught-1 {
+  animation-duration: 2.6s;
+}
+.camp-moth.caught-2 {
+  animation-duration: 1.8s;
+}
+@keyframes camp-moth-flit {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-8deg);
+  }
+  25% {
+    transform: translate(28px, -6px) rotate(10deg);
+  }
+  50% {
+    transform: translate(50px, 4px) rotate(-6deg);
+  }
+  75% {
+    transform: translate(18px, 8px) rotate(8deg);
+  }
+}
+.reduced-motion .camp-moth {
+  animation: none;
+}
+
+/* Lantern Hollow. */
+.lh-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: auto;
+  background: #0f1510;
+}
+.lh-screen {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  color: #f3e9d2;
+  background: radial-gradient(ellipse at 50% 0%, #2a3a24 0%, #0f1510 70%);
+  font-family: inherit;
+}
+.lh-panel {
+  width: min(900px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lh-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lh-head h1 {
+  margin: 0;
+  color: #ffd27a;
+  text-shadow: 0 0 16px rgba(255, 210, 122, 0.5);
+}
+.lh-head button {
+  margin-left: auto;
+}
+.lh-stock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  opacity: 0.9;
+}
+.lh-flock {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+.lh-flock li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.lh-glimmer {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  grid-row: span 3;
+}
+.lh-name {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.lh-name small {
+  opacity: 0.7;
+}
+.lh-need {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+.lh-need-label {
+  width: 3.4em;
+  opacity: 0.75;
+}
+.lh-need-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.lh-need-bar span {
+  display: block;
+  height: 100%;
+}
+.lh-actions,
+.lh-build {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lh-actions button,
+.lh-build button {
+  width: auto;
+  margin: 0;
+}
+.lh-go {
+  background: #ffd27a;
+  color: #2a1a08;
+}
+.lh-log {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.lh-help,
+.lh-empty {
+  font-size: 0.85rem;
+  opacity: 0.7;
+  margin: 0;
+}
+.lh-run {
+  gap: 8px;
+}
+.lh-run-head {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+.lh-canvas {
+  width: min(880px, 100%);
+  height: auto;
+  aspect-ratio: 22 / 13;
+  border-radius: 14px;
+  touch-action: none;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.6);
+}
+.lh-run-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.lh-swing {
+  width: auto;
+  min-width: 120px;
+  min-height: 52px;
+  background: #ffd27a;
+  color: #2a1a08;
+  touch-action: manipulation;
+}
+.lh-over {
+  text-align: center;
+}
+.lh-screen button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

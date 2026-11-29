@@ -36,6 +36,8 @@ const GameCanvas = lazy(() =>
   import('./game/rendering/GameCanvas').then((m) => ({ default: m.GameCanvas })),
 );
 const PokerRoom = lazy(() => import('./poker/PokerRoom').then((m) => ({ default: m.PokerRoom })));
+/** Found by catching the camp's moth. Loaded only when somebody does. */
+const LanternHollow = lazy(() => import('./lanternhollow/LanternHollow'));
 const AchievementsScreen = lazy(() =>
   import('./ui/AchievementsScreen').then((m) => ({ default: m.AchievementsScreen })),
 );
@@ -77,6 +79,8 @@ export function App() {
   const paused = useGameStore((state) => state.paused);
   const briefing = useGameStore((state) => state.briefing);
   const pokerOpen = useGameStore((state) => state.pokerOpen);
+  const hollowOpen = useGameStore((state) => state.hollowOpen);
+  const closeHollow = useGameStore((state) => state.closeHollow);
   const titleDone = useGameStore((state) => state.titleDone);
   const replay = useGameStore((state) => state.replay);
   const photo = useGameStore((state) => state.photo !== null);
@@ -233,6 +237,13 @@ export function App() {
         <Suspense fallback={<ScreenLoading />}>
           <PokerRoom />
         </Suspense>
+      )}
+      {hollowOpen && (
+        <div className="lh-overlay">
+          <Suspense fallback={<ScreenLoading />}>
+            <LanternHollow onLeave={closeHollow} />
+          </Suspense>
+        </div>
       )}
     </Fragment>
   );
