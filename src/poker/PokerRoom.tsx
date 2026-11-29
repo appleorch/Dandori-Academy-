@@ -242,10 +242,12 @@ export function PokerRoom() {
     [game, view, grant, bump],
   );
 
+  const discover = useGameStore((state) => state.discover);
   const through = useCallback(() => {
     setCaption(null);
     setAway('beyond');
-  }, []);
+    discover('squarehollow');
+  }, [discover]);
 
   // Back through the door and into the chair, as if nothing happened.
   const comeBack = useCallback(() => {

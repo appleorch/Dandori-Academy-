@@ -1,4 +1,5 @@
 import { t } from '../i18n/i18n';
+import { MenuMoth } from './MenuMoth';
 import { useState } from 'react';
 import type { Transport } from '../game/net/lockstep';
 import { cleanRoomCode, hostRoom, joinRoom, newRoomCode } from '../game/net/rtc';
@@ -241,6 +242,7 @@ export function BattleSelect() {
           </ol>
         )}
       </div>
+      <MenuMoth page="battles" />
     </main>
   );
 }

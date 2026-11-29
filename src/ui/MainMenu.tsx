@@ -7,6 +7,8 @@ import { hasMedal, nextStoryLesson } from './lessonAccess';
 import { Crest, EXTRA_SCREENS } from './MenuNav';
 import { t } from '../i18n/i18n';
 import { fieldName, modeName, modeSummary, sectionName } from '../i18n/gameText';
+import { MenuMoth } from './MenuMoth';
+import { SECRETS, secretFound } from './SecretsMenu';
 
 interface ModeCard {
   screen: MenuScreen;
@@ -26,9 +28,8 @@ export function MainMenu() {
   const lastPlayed = useGameStore((state) => state.levelId);
   const startDay = useGameStore((state) => state.startDay);
   const showScreen = useGameStore((state) => state.showScreen);
-  const openPoker = useGameStore((state) => state.openPoker);
   const earned = useGameStore((state) => Object.keys(state.save.achievements).length);
-  const knowsTheRoom = useGameStore((state) => 'back-room' in state.save.achievements);
+  const anySecret = SECRETS.some((id) => secretFound(save.secrets, save.achievements, id));
   const next = nextStoryLesson(save, lastPlayed);
   const fresh = save.campaign.day === 0 && save.totals.days === 0;
   const cleared = MAIN_LEVELS.filter((level) => storyCleared(save, level.id)).length;
@@ -144,13 +145,14 @@ export function MainMenu() {
               {screen === 'achievements' && <span className="tab-count">{earned}</span>}
             </button>
           ))}
-          {knowsTheRoom && (
-            <button type="button" className="extra" onClick={openPoker}>
-              {t('nav.backRoom')}
+          {anySecret && (
+            <button type="button" className="extra" onClick={() => showScreen('secrets')}>
+              {t('secrets.title')}
             </button>
           )}
         </nav>
       </div>
+      <MenuMoth page="menu" />
     </main>
   );
 }

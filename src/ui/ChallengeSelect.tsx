@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MenuMoth } from './MenuMoth';
 import { useGameStore } from '../game/core/gameStore';
 import {
   CHALLENGE_IDS,
@@ -167,6 +168,7 @@ export function ChallengeSelect() {
           })}
         </ol>
       </div>
+      <MenuMoth page="challenges" />
     </main>
   );
 }

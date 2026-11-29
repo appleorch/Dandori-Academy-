@@ -6,6 +6,7 @@ import { levelForMode } from './game/modes/battle';
 import { forDifficulty, LEVELS, levelById } from './game/world/level';
 import { dayField } from './game/campaign/campaign';
 import { HomeBase } from './ui/HomeBase';
+import { SecretsMenu } from './ui/SecretsMenu';
 import { CampScreen } from './ui/CampScreen';
 import { SaveRecoveryNotice } from './ui/SaveRecoveryNotice';
 import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
@@ -39,6 +40,7 @@ const GameCanvas = lazy(() =>
 const PokerRoom = lazy(() => import('./poker/PokerRoom').then((m) => ({ default: m.PokerRoom })));
 /** Found by catching the camp's moth. Loaded only when somebody does. */
 const LanternHollow = lazy(() => import('./lanternhollow/LanternHollow'));
+const Squarehollow = lazy(() => import('./squarehollow/Squarehollow'));
 const AchievementsScreen = lazy(() =>
   import('./ui/AchievementsScreen').then((m) => ({ default: m.AchievementsScreen })),
 );
@@ -81,6 +83,8 @@ export function App() {
   const briefing = useGameStore((state) => state.briefing);
   const pokerOpen = useGameStore((state) => state.pokerOpen);
   const hollowOpen = useGameStore((state) => state.hollowOpen);
+  const squareOpen = useGameStore((state) => state.squareOpen);
+  const closeSquare = useGameStore((state) => state.closeSquare);
   const closeHollow = useGameStore((state) => state.closeHollow);
   const titleDone = useGameStore((state) => state.titleDone);
   const replay = useGameStore((state) => state.replay);
@@ -201,6 +205,7 @@ export function App() {
       {phase === 'menu' && titleDone && <MainMenu />}
       {phase === 'camp' && <CampScreen />}
       {phase === 'homeBase' && <HomeBase />}
+      {phase === 'secrets' && <SecretsMenu />}
       {phase === 'map' && <StoryMap />}
       {phase === 'challenges' && <ChallengeSelect />}
       {phase === 'battles' && <BattleSelect />}
@@ -238,6 +243,11 @@ export function App() {
       {pokerOpen && (
         <Suspense fallback={<ScreenLoading />}>
           <PokerRoom />
+        </Suspense>
+      )}
+      {squareOpen && (
+        <Suspense fallback={<ScreenLoading />}>
+          <Squarehollow onLeave={closeSquare} />
         </Suspense>
       )}
       {hollowOpen && (

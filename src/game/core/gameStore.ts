@@ -88,6 +88,7 @@ export type MenuScreen =
   | 'menu'
   | 'camp'
   | 'homeBase'
+  | 'secrets'
   | 'map'
   | 'challenges'
   | 'battles'
@@ -294,10 +295,16 @@ interface GameStore {
   nearAscent: boolean;
   /** True while the back room is open, over whatever screen was showing. */
   pokerOpen: boolean;
-  /** Lantern Hollow, found by catching the camp's moth: open over everything else. */
+  /** Lantern Hollow, found by catching the menus' moth: open over everything else. */
   hollowOpen: boolean;
   openHollow: () => void;
   closeHollow: () => void;
+  /** Square Hollow, opened straight from the Secrets menu once found through the back room. */
+  squareOpen: boolean;
+  openSquare: () => void;
+  closeSquare: () => void;
+  /** Records a secret found (or a page the moth was caught on), once. */
+  discover: (id: string) => void;
   /** An online battle: the lockstep with the other browser, which side this is, and news. */
   online: { lockstep: Lockstep; host: boolean; status: string | null } | null;
   startOnline: (transport: Transport, host: boolean, levelId: string, mode: BattleId) => void;
@@ -577,8 +584,21 @@ export const useGameStore = create<GameStore>((set, get) => {
     pokerOpen: false,
     hollowOpen: false,
     // The day waits while the Warden is down in the hollow.
-    openHollow: () => set((state) => ({ hollowOpen: true, paused: state.phase === 'playing' })),
+    openHollow: () => {
+      get().discover('lanternhollow');
+      set((state) => ({ hollowOpen: true, paused: state.phase === 'playing' }));
+    },
     closeHollow: () => set({ hollowOpen: false }),
+    squareOpen: false,
+    openSquare: () => set({ squareOpen: true }),
+    closeSquare: () => set({ squareOpen: false }),
+    discover: (id) => {
+      const before = get().save;
+      if (before.secrets.includes(id)) return;
+      const save = { ...before, secrets: [...before.secrets, id] };
+      persist(save);
+      set({ save });
+    },
     titleDone: false,
     replay: null,
     coop: false,
@@ -787,7 +807,10 @@ export const useGameStore = create<GameStore>((set, get) => {
       if (near !== get().nearAscent) set({ nearAscent: near });
     },
 
-    openPoker: () => set((state) => ({ pokerOpen: true, paused: state.phase === 'playing' })),
+    openPoker: () => {
+      get().discover('poker');
+      set((state) => ({ pokerOpen: true, paused: state.phase === 'playing' }));
+    },
 
     closePoker: () => set({ pokerOpen: false }),
 

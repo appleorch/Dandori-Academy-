@@ -108,6 +108,11 @@ export interface SaveData {
   bossIntros: string[];
   /** Story scenes already played (see story/scenes.ts): each plays once per save. */
   scenesSeen: string[];
+  /**
+   * The secrets found (see ui/SecretsMenu.tsx): `poker`, `squarehollow`, `lanternhollow`; and the
+   * menu pages the moth has been caught on, as `moth:<page>`.
+   */
+  secrets: string[];
   /** Time Attack: the Warden's path through the fastest clear, by split key, for its ghost. */
   ghosts: Record<string, string>;
   /** Kinds of beast beaten at least once, which open their Field Guide entries. */
@@ -255,6 +260,7 @@ export function emptySave(): SaveData {
     campaign: newCampaign(),
     bossIntros: [],
     scenesSeen: [],
+    secrets: [],
     beastsBeaten: [],
     ghosts: {},
   };
@@ -397,6 +403,9 @@ export function parseSave(value: unknown): SaveData | null {
     ghosts: isStringRecord(value.ghosts) ? value.ghosts : {},
     scenesSeen: Array.isArray(value.scenesSeen)
       ? value.scenesSeen.filter((id): id is string => typeof id === 'string')
+      : [],
+    secrets: Array.isArray(value.secrets)
+      ? value.secrets.filter((id): id is string => typeof id === 'string')
       : [],
     beastsBeaten: Array.isArray(value.beastsBeaten)
       ? value.beastsBeaten.filter((id): id is string => typeof id === 'string')
@@ -666,6 +675,7 @@ export function recordDay(save: SaveData, day: DayRecord): SaveData {
     campaign: day.campaign ?? save.campaign,
     bossIntros: save.bossIntros,
     scenesSeen: save.scenesSeen,
+    secrets: save.secrets,
     // A new fastest clear keeps its path for the ghost.
     ghosts:
       story && day.track && fasterSplits(save.bestSplits, key, day.splits) !== save.bestSplits
