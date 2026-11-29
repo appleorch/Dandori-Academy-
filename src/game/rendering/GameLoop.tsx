@@ -669,7 +669,9 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       return;
     }
     if (atKiln && pressed && !atDoor && !atStair && !atAscent) {
-      const moved = sim.callOut(KILN_CALL);
+      // Ten of the kind in hand, or of any kind when none of it are inside.
+      const inHand = sim.kilnCounts()[sim.selected] > 0 ? sim.selected : undefined;
+      const moved = sim.callOut(KILN_CALL, inHand);
       if (moved > 0) {
         audio.play('pluck');
         fx.popup(`${moved} called out`, sim.level.kiln.x, sim.level.kiln.z, '#ffe2a0');

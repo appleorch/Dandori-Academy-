@@ -5,6 +5,7 @@ import { audio } from '../game/audio/audioManager';
 import { useGameStore, type BossSnapshot, type HudSnapshot } from '../game/core/gameStore';
 import { fieldTitle, formatTime } from './format';
 import { currentSection } from '../game/campaign/campaign';
+import { STORY_CAVES } from '../game/campaign/sections';
 import type { InputController } from '../game/commands/input';
 import { SPROUT_KINDS, SPROUTS } from '../game/workers/sprouts';
 import { isChallenge, medalTargets, MODES } from '../game/modes/modes';
@@ -50,31 +51,42 @@ const GUARD_TEXT: Record<BossSnapshot['guard'], MessageKey> = {
 function KilnPanel({ hud, touch }: { hud: HudSnapshot; touch: boolean }) {
   const orderKiln = useGameStore((state) => state.orderKiln);
   const inside = SPROUT_KINDS.reduce((sum, kind) => sum + hud.kilnStock[kind], 0);
+  // The action key calls out ten of the kind in hand, or of any kind if none of it are inside.
+  const keyed =
+    hud.kilnStock[hud.selected] > 0 ? hud.selected : SPROUT_KINDS.find((k) => hud.kilnStock[k] > 0);
   return (
     <div className="kiln-panel" role="group" aria-label={t('hud.kiln.title', { count: inside })}>
       <strong>{t('hud.kiln.title', { count: inside })}</strong>
-      <div className="kiln-kinds">
+      <ul className="kiln-kinds">
         {SPROUT_KINDS.filter((kind) => hud.kilnStock[kind] > 0).map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            className="chip"
-            title={t('hud.kiln.callKind', { kind: SPROUTS[kind].name })}
-            onClick={() => orderKiln({ type: 'call', count: 1, kind })}
-          >
-            <KindGlyph kind={kind} /> {hud.kilnStock[kind]}
-          </button>
+          <li key={kind}>
+            <span className="kiln-count">
+              <KindGlyph kind={kind} /> {hud.kilnStock[kind]}
+            </span>
+            {[1, 10].map((count) => (
+              <button
+                key={count}
+                type="button"
+                className="chip"
+                aria-label={t('hud.kiln.callSome', { count, kind: SPROUTS[kind].plural })}
+                onClick={() => orderKiln({ type: 'call', count, kind })}
+              >
+                +{count}
+                {count === 10 && kind === keyed && !touch && <ActionPrompt action="interact" />}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="chip"
+              aria-label={t('hud.kiln.callEvery', { kind: SPROUTS[kind].plural })}
+              onClick={() => orderKiln({ type: 'call', count: Infinity, kind })}
+            >
+              {t('hud.kiln.all')}
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
       <div className="kiln-actions">
-        <button
-          type="button"
-          className="chip knock"
-          disabled={inside === 0}
-          onClick={() => orderKiln({ type: 'call', count: 10 })}
-        >
-          {t('hud.kiln.callTen')} {!touch && <ActionPrompt action="interact" />}
-        </button>
         <button
           type="button"
           className="chip knock"
@@ -93,6 +105,17 @@ function KilnPanel({ hud, touch }: { hud: HudSnapshot; touch: boolean }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** The name of the place a way down leads to, wherever it is written. */
+function placeName(id: string, level: LevelDefinition | null): string {
+  return (
+    levelById(id)?.name ??
+    STORY_CAVES.find((cave) => cave.id === id)?.name ??
+    (level?.floors ?? []).find((floor) => floor.id === id)?.name ??
+    levelById(level?.id ?? '')?.floors?.find((floor) => floor.id === id)?.name ??
+    t('hud.theWayDown')
   );
 }
 
@@ -124,7 +147,9 @@ export function Hud({
   const openPoker = useGameStore((state) => state.openPoker);
   const nearDescent = useGameStore((state) => state.nearDescent);
   const nearAscent = useGameStore((state) => state.nearAscent);
-  const below = nearDescent ? levelById(nearDescent) : undefined;
+  // A way down may lead to a lesson's cave, a story cave or an Expedition's next floor: the
+  // button shows whichever it is, and shows even when the place has no name to give.
+  const below = nearDescent ? { name: placeName(nearDescent, level) } : undefined;
   const campaign = useGameStore((state) => state.save.campaign);
   const [details, toggleDetails] = useHudDetails();
   useEffect(() => {

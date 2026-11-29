@@ -8,11 +8,21 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.50.0',
+    date: '2026-11-29',
+    changes: [
+      'Story: every Sproutling you have waits in the Kiln each morning, every kind, with no choosing a party first.',
+      'The Kiln panel calls out by kind: one, ten or all of each, as well as everyone at once. The action key calls ten of the kind in hand.',
+      'Ways down into caves can now be taken with a tap, on touch screens: the button shows for every cave and Expedition floor.',
+      'The moth at the base camp shows from the third day, and is easier to spot.',
+    ],
+  },
+  {
     version: '0.49.0',
     date: '2026-11-29',
     changes: [
       'Story: no more plucking. Each morning your Sproutlings wait inside the Kiln, and new ones go in there as it grows them. Stand at the Kiln to call them out (ten, all, or one of a kind) and to send the squad back in, from a panel of buttons that works on touch screens too. Those inside are safe at sunset.',
-      'Something flutters about the base camp, later in the Story.',
+      'Something flutters about the base camp, from the third day of the Story.',
     ],
   },
   {

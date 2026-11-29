@@ -1349,7 +1349,23 @@ button.chip.knock {
   color: #fff6dc;
   pointer-events: auto;
 }
-.kiln-panel .kiln-kinds,
+.kiln-panel .kiln-kinds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kiln-panel .kiln-kinds li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kiln-panel .kiln-count {
+  min-width: 3.4em;
+  font-weight: 700;
+}
 .kiln-panel .kiln-actions {
   display: flex;
   flex-wrap: wrap;
@@ -4518,8 +4534,8 @@ button.chip.any-kind.chosen {
 
 /* The camp's moth: flutters about the heading. Catch it three times. */
 .camp-moth {
-  width: 30px;
-  height: 24px;
+  width: 44px;
+  height: 36px;
   padding: 0;
   margin: 0 0 0 8px;
   background: transparent;

@@ -6,7 +6,6 @@ import {
   allPartsHome,
   campaignAbilities,
   currentSection,
-  dayParty,
   partsOutOfReach,
   sectionCompletion,
   sectionOpen,
@@ -202,8 +201,8 @@ function SectionMap({
  * The story's base camp, between days: the section and how much of it is done, the Kiln's
  * stock for tomorrow, the Great Clock's parts, and the way into the next day.
  */
-/** The camp's moth appears from this day on (zero-based: the fifth day). */
-const MOTH_DAY = 4;
+/** The camp's moth appears from this day on (zero-based: the third day). */
+const MOTH_DAY = 2;
 /** Catches it takes. */
 const MOTH_CATCHES = 3;
 
@@ -247,15 +246,12 @@ export function CampScreen() {
   const showScreen = useGameStore((store) => store.showScreen);
   const relaxed = state.difficulty === 'relaxed';
   const advice = adviceFor(state);
-  const setPlan = useGameStore((store) => store.setPlan);
   const pinAt = useGameStore((store) => store.togglePin);
   const restartCampaign = useGameStore((store) => store.restartCampaign);
   const [confirming, setConfirming] = useState(false);
   const section = currentSection(state);
   const progress = sectionProgress(state);
   const total = stockTotal(state.stock);
-  const party = dayParty(state.stock, state.plan);
-  const going = SPROUT_KINDS.reduce((sum, kind) => sum + (party[kind] ?? 0), 0);
   const home = allPartsHome(state);
   const left = daysLeft(state.day, relaxed);
   const gifts = campaignAbilities(state);
@@ -318,41 +314,13 @@ export function CampScreen() {
                 ))}
               </ul>
               {total === 0 && <p className="note warn">{t('camp.kilnEmpty')}</p>}
-              <details className="camp-plan">
-                <summary>{t('camp.plan')}</summary>
-                <p className="note">{t('camp.planNote')}</p>
-                {SPROUT_KINDS.filter((kind) => state.stock[kind] > 0).map((kind) => (
-                  <label key={kind}>
-                    <KindGlyph kind={kind} /> {kindPlural(kind)}
-                    <input
-                      type="number"
-                      min={0}
-                      max={state.stock[kind]}
-                      value={state.plan?.[kind] ?? state.stock[kind]}
-                      onChange={(event) => {
-                        const value = Math.max(
-                          0,
-                          Math.min(state.stock[kind], Number(event.target.value) || 0),
-                        );
-                        const base = state.plan ?? { ...state.stock };
-                        setPlan({ ...base, [kind]: value });
-                      }}
-                    />
-                  </label>
-                ))}
-                <button type="button" className="secondary small" onClick={() => setPlan(null)}>
-                  {t('camp.planEveryone')}
-                </button>
-              </details>
+              <p className="note">{t('camp.kilnAll')}</p>
               {(state.items.emberbrew > 0 || state.items.stillwater > 0) && (
                 <p className="note">
                   {t('camp.items', { ember: state.items.emberbrew, still: state.items.stillwater })}
                 </p>
               )}
               {state.history.length > 1 && <KilnHistory history={state.history} />}
-              {going < total && (
-                <p className="note">{t('camp.overflow', { going, waiting: total - going })}</p>
-              )}
             </div>
             {state.day === 0 ? (
               <fieldset className="story-difficulty">

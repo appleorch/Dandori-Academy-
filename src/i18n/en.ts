@@ -77,10 +77,12 @@ export const EN = {
   'hud.stillwater': 'Stillwater ×{count}',
   'hud.brewed': '· brewed up {seconds}s',
   'hud.telescope': 'Look through the telescope',
+  'hud.theWayDown': 'the way down',
   'hud.kiln.title': 'The Kiln: {count} inside',
-  'hud.kiln.callKind': 'Call out one {kind}',
-  'hud.kiln.callTen': 'Call out 10',
-  'hud.kiln.callAll': 'Call out all',
+  'hud.kiln.callSome': 'Call out {count} {kind}',
+  'hud.kiln.callEvery': 'Call out every one of the {kind}',
+  'hud.kiln.all': 'All',
+  'hud.kiln.callAll': 'Call out everyone',
   'hud.kiln.sendIn': 'Send the squad in',
   'hud.knock': 'Knock on the little door',
   'hud.goDown': 'Go down to {place} (the day above waits)',
@@ -133,6 +135,7 @@ export const EN = {
 
   // The story's base camp.
   'camp.moth': 'A moth',
+  'camp.kilnAll': 'Everyone waits in the Kiln: call out whoever the day needs, of any kind, as you go.',
   'camp.title': 'Story',
   'camp.day': 'Day {day}',
   'camp.partsHome': '{count} of {total} Clock parts home',

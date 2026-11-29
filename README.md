@@ -328,9 +328,11 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
   in the Quad. An empty Kiln still coaxes out one Emberling.
 - **The Kiln's store.** Each morning the squad waits inside the Kiln, and new Sproutlings go in
   there as the Kiln grows them. Standing at the Kiln, the Warden calls them out from the HUD's Kiln
-  panel (ten, all, or one of a kind; every button a tap, so it works on touch screens) or ten at a
-  press of the interact key (E, or X on a pad), and sends the squad back in from the same panel.
-  Those inside are safe at sunset (`Simulation.kilnStore`, `callOut`, `sendIn`).
+  panel (one, ten or all of each kind, or everyone; every button a tap, so it works on touch
+  screens) or ten of the kind in hand at a press of the interact key (E, or X on a pad), and sends
+  the squad back in from the same panel. The whole stock waits there each morning, every kind:
+  there is no choosing a party before the day. Those inside are safe at sunset
+  (`Simulation.kilnStore`, `callOut`, `sendIn`).
 - **Growing.** Every Sproutling grows from leaf to bud to bloom: by living through days (bud after
   two, bloom after four) or a stage at once by drinking a Dewdrop, the nectar that grows on a few
   plants in the Quad every morning and drops from beaten beasts. Buds walk and carry 15% faster,

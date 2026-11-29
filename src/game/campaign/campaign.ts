@@ -370,7 +370,17 @@ export function dayField(state: CampaignState): DayField {
   const pods = remaining(base.pods, 'pod', done);
   const logs = remaining(base.logs, 'log', done);
   const saps = remaining(base.saps, 'sap', done);
-  const party = dayParty(state.stock, state.plan);
+  // The whole stock waits in the Kiln, every kind, to be called out as the day needs: there is
+  // no choosing a party before the day. (An empty Kiln still lends one Emberling.)
+  const party: Squad =
+    stockTotal(state.stock) === 0
+      ? { ember: 1 }
+      : Object.fromEntries(
+          SPROUT_KINDS.filter((kind) => state.stock[kind] > 0).map((kind) => [
+            kind,
+            state.stock[kind],
+          ]),
+        );
   const outOfReach = partsOutOfReach(state);
   const spec: LevelSpec = {
     ...base,

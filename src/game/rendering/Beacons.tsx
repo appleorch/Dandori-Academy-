@@ -207,7 +207,8 @@ function Descent({ at, up = false }: { at: Point; up?: boolean }) {
       <TextSprite
         y={2.6}
         getText={() =>
-          up ? (near ? 'Go up: E' : 'The way up') : near ? 'Go down: E' : 'A way down'
+          // The HUD's button names the key, where there is one: the label works on any screen.
+          up ? (near ? 'Go up' : 'The way up') : near ? 'Go down' : 'A way down'
         }
         color="#bcd0ff"
       />
