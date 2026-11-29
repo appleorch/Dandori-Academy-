@@ -1,7 +1,7 @@
 import { updateCaptain } from '../captain/captainSystem';
 import { updateCarrying } from '../carry/carrySystem';
 import { NO_INPUT, type InputState } from '../commands/input';
-import { CAPTAIN, KILN, SIM_DT } from '../core/config';
+import { CAPTAIN, KILN, SIM_DT, WORKER } from '../core/config';
 import type { GateSpawn, TreasureSpawn } from '../world/levelTypes';
 import { HARD } from '../core/difficulty';
 import { EcsWorld, type Entity, type Store } from '../core/ecs';
@@ -22,7 +22,7 @@ import { NavGrid, type Box, type Point } from '../navigation/NavGrid';
 import { FlowField } from '../pathfinding/flowField';
 import { updateSelection, updateThrowing } from '../throwing/throwSystem';
 import { updateWhistle } from '../whistle/whistleSystem';
-import { dismissSquad, rushSquad, type DeathCause } from '../workers/squad';
+import { dismissSquad, removeWorker, rushSquad, type DeathCause } from '../workers/squad';
 import { updateWorkers } from '../workers/workerSystem';
 import { shardCount, type LevelDefinition } from '../world/level';
 import { Beacon, updateBeacons } from '../carry/beacon';
@@ -53,6 +53,9 @@ import type { SimEvent, SimEventType } from './events';
 /** The sprays and the second Warden: how long, how far, and when two Wardens merge. */
 const ITEM = { brewSeconds: 20, stillSeconds: 8, stillRange: 12, mergeRange: 3 } as const;
 /** Emberbrew's boost to walking and to striking. */
+/** How close the Warden must stand to the Kiln to call Sproutlings out or send them in. */
+export const KILN_REACH = 6;
+
 export const BREW = { speed: 4 / 3, attack: 1.5 } as const;
 import { PhysicsWorld } from './physics';
 
@@ -96,7 +99,7 @@ export interface SimOptions {
   /** Whether the Kiln grows new Sproutlings. Off for a fixed-squad trial. */
   growth?: boolean;
   /**
-   * The story: Sproutlings start as sprouts by the Kiln to be plucked, new ones come up the same
+   * The story: Sproutlings start inside the Kiln to be called out, new ones go in there the same
    * way, and beaten beasts drop Dewdrops that grow them. Off everywhere paces are measured.
    */
   story?: boolean;
@@ -303,6 +306,11 @@ export class Simulation {
   telescopeAimed = false;
   /** Dewdrops lying on the field, waiting to be drunk. */
   readonly dewdrops: Point[];
+  /**
+   * The story's Sproutlings waiting inside the Kiln, called out by the Warden standing at it
+   * (`callOut`) and sent back in (`sendIn`). They are safe there at sunset.
+   */
+  readonly kilnStore: { kind: SproutKind; growth: number }[] = [];
   /** Recent losses, newest last, for drawing each one's last moment (never read by the rules). */
   readonly fallen: { x: number; z: number; kind: SproutKind; cause: DeathCause; tick: number }[] =
     [];
@@ -416,14 +424,8 @@ export class Simulation {
       const growth = level.squadGrowth?.[kind]?.[nth] ?? 0;
       const angle = (i / kinds.length) * Math.PI * 2;
       if (this.story) {
-        // The story's squad waits in the ground round the Kiln, in rings, to be plucked.
-        const ring = KILN.spawnRing + 0.6 + Math.floor(i / 12) * 0.9;
-        const turn = ((i % 12) / 12) * Math.PI * 2 + Math.floor(i / 12) * 0.26;
-        const spot = this.nav.nearestWalkable(
-          level.kiln.x + Math.sin(turn) * ring,
-          level.kiln.z + Math.cos(turn) * ring,
-        );
-        spawnWorker(this, spot.x, spot.z, 'planted', kind, growth);
+        // The story's squad waits inside the Kiln, to be called out by the Warden.
+        this.kilnStore.push({ kind, growth });
         return;
       }
       const spot = this.nav.nearestWalkable(
@@ -604,6 +606,67 @@ export class Simulation {
   }
 
   /** Sorts the squad by kind behind the Warden, or mixes it again. */
+  /** Whether the Warden stands close enough to the Kiln to call Sproutlings out or send them in. */
+  atKiln(): boolean {
+    const { x, z } = this.captainTransform;
+    return Math.hypot(x - this.level.kiln.x, z - this.level.kiln.z) <= KILN_REACH;
+  }
+
+  /**
+   * Calls up to `count` Sproutlings out of the Kiln into the squad, of one kind or any, as many
+   * as the field has room for. Those grown most come first. Returns how many came out.
+   */
+  callOut(count: number, kind?: SproutKind): number {
+    let called = 0;
+    const room = WORKER.maxOnField - this.workers.size;
+    const order = this.kilnStore
+      .map((sprout, i) => ({ ...sprout, i }))
+      .filter((sprout) => kind === undefined || sprout.kind === kind)
+      .sort((a, b) => b.growth - a.growth)
+      .slice(0, Math.max(0, Math.min(count, room)));
+    const taken = new Set(order.map((sprout) => sprout.i));
+    const { x, z } = this.level.kiln;
+    order.forEach((sprout, n) => {
+      const turn = (n / Math.max(1, order.length)) * Math.PI * 2;
+      const spot = this.nav.nearestWalkable(
+        x + Math.sin(turn) * KILN.spawnRing,
+        z + Math.cos(turn) * KILN.spawnRing,
+      );
+      spawnWorker(this, spot.x, spot.z, 'follow', sprout.kind, sprout.growth);
+      called++;
+    });
+    if (called > 0) {
+      for (let i = this.kilnStore.length - 1; i >= 0; i--)
+        if (taken.has(i)) this.kilnStore.splice(i, 1);
+      this.entityVersion++;
+      this.emit('spawn', x, z, called);
+    }
+    return called;
+  }
+
+  /** Sends the squad following the Warden back into the Kiln. Returns how many went in. */
+  sendIn(): number {
+    let sent = 0;
+    for (const [entity, worker] of [...this.workers.entries()]) {
+      if (worker.state !== 'follow' || worker.party !== this.activeWarden) continue;
+      this.kilnStore.push({ kind: worker.kind, growth: worker.growth });
+      removeWorker(this, entity, worker);
+      sent++;
+    }
+    if (sent > 0) {
+      this.entityVersion++;
+      this.emit('spawn', this.level.kiln.x, this.level.kiln.z, sent);
+    }
+    return sent;
+  }
+
+  /** Sproutlings waiting in the Kiln, by kind. */
+  kilnCounts(): Record<SproutKind, number> {
+    const counts: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0 };
+    for (const sprout of this.kilnStore) counts[sprout.kind]++;
+    return counts;
+  }
+
   sortSquad(): void {
     this.squadSorted = !this.squadSorted;
     this.emit('select', this.captainTransform.x, this.captainTransform.z, 1);
@@ -722,7 +785,12 @@ export class Simulation {
     if (this.ended) return;
     if (this.goalMet()) {
       this.ended = 'allCollected';
-    } else if (this.workers.size === 0 && this.kiln.queue.length === 0) {
+    } else if (
+      this.workers.size === 0 &&
+      this.kiln.queue.length === 0 &&
+      // Those waiting inside the Kiln are not lost.
+      this.kilnStore.length === 0
+    ) {
       this.ended = 'wipedOut';
     } else if (this.timeLeft === 0 && !this.untimed) {
       this.ended = 'timeUp';

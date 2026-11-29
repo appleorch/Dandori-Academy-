@@ -2,7 +2,7 @@ import { t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/en';
 import { useEffect } from 'react';
 import { audio } from '../game/audio/audioManager';
-import { useGameStore, type BossSnapshot } from '../game/core/gameStore';
+import { useGameStore, type BossSnapshot, type HudSnapshot } from '../game/core/gameStore';
 import { fieldTitle, formatTime } from './format';
 import { currentSection } from '../game/campaign/campaign';
 import type { InputController } from '../game/commands/input';
@@ -42,6 +42,60 @@ const GUARD_TEXT: Record<BossSnapshot['guard'], MessageKey> = {
 
 /** In-day overlay: clock, treasure progress, a day bar marked with each rank's deadline, where
  * the workforce is, and the pause button. */
+/**
+ * The story's Kiln, while the Warden stands at it: who is waiting inside, by kind, and buttons
+ * to call them out (ten, all, or one of a kind) or send the squad back in. Every button is a tap,
+ * so the panel works the same on a touch screen.
+ */
+function KilnPanel({ hud, touch }: { hud: HudSnapshot; touch: boolean }) {
+  const orderKiln = useGameStore((state) => state.orderKiln);
+  const inside = SPROUT_KINDS.reduce((sum, kind) => sum + hud.kilnStock[kind], 0);
+  return (
+    <div className="kiln-panel" role="group" aria-label={t('hud.kiln.title', { count: inside })}>
+      <strong>{t('hud.kiln.title', { count: inside })}</strong>
+      <div className="kiln-kinds">
+        {SPROUT_KINDS.filter((kind) => hud.kilnStock[kind] > 0).map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            className="chip"
+            title={t('hud.kiln.callKind', { kind: SPROUTS[kind].name })}
+            onClick={() => orderKiln({ type: 'call', count: 1, kind })}
+          >
+            <KindGlyph kind={kind} /> {hud.kilnStock[kind]}
+          </button>
+        ))}
+      </div>
+      <div className="kiln-actions">
+        <button
+          type="button"
+          className="chip knock"
+          disabled={inside === 0}
+          onClick={() => orderKiln({ type: 'call', count: 10 })}
+        >
+          {t('hud.kiln.callTen')} {!touch && <ActionPrompt action="interact" />}
+        </button>
+        <button
+          type="button"
+          className="chip knock"
+          disabled={inside === 0}
+          onClick={() => orderKiln({ type: 'call', count: Infinity })}
+        >
+          {t('hud.kiln.callAll')}
+        </button>
+        <button
+          type="button"
+          className="chip"
+          disabled={hud.squad === 0}
+          onClick={() => orderKiln({ type: 'in' })}
+        >
+          {t('hud.kiln.sendIn')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Hud({
   level,
   touch,
@@ -63,7 +117,7 @@ export function Hud({
   const skipTutorial = useGameStore((state) => state.skipTutorial);
   const sprocket = useGameStore((state) => state.sprocket);
   const nearSecret = useGameStore((state) => state.nearSecret);
-  const nearSprout = useGameStore((state) => state.nearSprout);
+  const nearKiln = useGameStore((state) => state.nearKiln);
   const nearTelescope = useGameStore((state) => state.nearTelescope);
   const bossIntro = useGameStore((state) => state.bossIntro);
   const showBossIntro = useGameStore((state) => state.showBossIntro);
@@ -398,11 +452,7 @@ export function Hud({
               {t('hud.telescope')} {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
-          {nearSprout && !nearSecret && !nearTelescope && (
-            <button type="button" className="chip knock" onClick={() => input?.queueInteract()}>
-              {t('hud.pluck')} {!touch && <ActionPrompt action="interact" />}
-            </button>
-          )}
+          {nearKiln && !nearSecret && !nearTelescope && <KilnPanel hud={hud} touch={touch} />}
           {nearSecret && (
             <button type="button" className="chip knock" onClick={openPoker}>
               {t('hud.knock')} {!touch && <ActionPrompt action="interact" />}

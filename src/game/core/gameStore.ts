@@ -127,6 +127,9 @@ export const PHOTO_FILTERS: Record<PhotoFilter, string> = {
 };
 
 /** Low-frequency copy of simulation state for the HUD. */
+/** An order at the Kiln: call Sproutlings out (of one kind, or any), or send the squad in. */
+export type KilnOrder = { type: 'call'; count: number; kind?: SproutKind } | { type: 'in' };
+
 export interface HudSnapshot {
   timeLeft: number;
   /** Seconds since the day began: the clock shown on a day with no clock of its own. */
@@ -161,6 +164,8 @@ export interface HudSnapshot {
   /** Throwing whoever stands nearest, whatever their kind; and the squad walking sorted by kind. */
   throwAny: boolean;
   sorted: boolean;
+  /** Story: Sproutlings waiting in the Kiln, by kind. */
+  kilnStock: Record<SproutKind, number>;
   /** The cave the Warden is in, by name, or null on the surface (whose clock is then stopped). */
   below: string | null;
   /** In a challenge: the score so far and the next medal. */
@@ -263,8 +268,12 @@ interface GameStore {
   sprocket: (Line & { id: number }) | null;
   /** True while the Warden stands at the little door. */
   nearSecret: boolean;
-  /** Story: a sprout is in the Warden's reach to pluck. */
-  nearSprout: boolean;
+  /** Story: the Warden stands at the Kiln, where Sproutlings are called out and sent in. */
+  nearKiln: boolean;
+  /** Story: orders given at the Kiln from the HUD, for the loop to carry out on its next frame. */
+  kilnOrders: KilnOrder[];
+  orderKiln: (order: KilnOrder) => void;
+  takeKilnOrders: () => KilnOrder[];
   /** Story: the Warden stands by a telescope not yet looked through. */
   nearTelescope: boolean;
   /** A boss being introduced: the day waits while its name card shows. */
@@ -329,7 +338,7 @@ interface GameStore {
   setHint: (hint: string | null) => void;
   say: (line: Line) => void;
   setNearSecret: (near: boolean) => void;
-  setNearSprout: (near: boolean) => void;
+  setNearKiln: (near: boolean) => void;
   setNearTelescope: (near: boolean) => void;
   /** Starts a boss's intro and remembers it was shown on this field; null ends it. */
   showBossIntro: (intro: BossIntro | null) => void;
@@ -437,6 +446,7 @@ function snapshot(sim: Simulation): HudSnapshot {
     selected: sim.selected,
     throwAny: sim.throwAny,
     sorted: sim.squadSorted,
+    kilnStock: sim.kilnCounts(),
     chain: sim.chain >= 2 && sim.elapsed - sim.lastDelivery <= CHAIN.window ? sim.chain : 0,
   };
 }
@@ -533,7 +543,14 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
     sprocket: null,
     nearSecret: false,
-    nearSprout: false,
+    nearKiln: false,
+    kilnOrders: [],
+    orderKiln: (order) => set((state) => ({ kilnOrders: [...state.kilnOrders, order] })),
+    takeKilnOrders: () => {
+      const orders = get().kilnOrders;
+      if (orders.length > 0) set({ kilnOrders: [] });
+      return orders;
+    },
     nearTelescope: false,
     bossIntro: null,
     scene: null,
@@ -630,7 +647,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         hint: null,
         sprocket: null,
         nearSecret: false,
-        nearSprout: false,
+        nearKiln: false,
         bossIntro: null,
         scene: null,
         nearDescent: null,
@@ -678,8 +695,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     setNearSecret: (near) => {
       if (near !== get().nearSecret) set({ nearSecret: near });
     },
-    setNearSprout: (near) => {
-      if (near !== get().nearSprout) set({ nearSprout: near });
+    setNearKiln: (near) => {
+      if (near !== get().nearKiln) set({ nearKiln: near });
     },
     setNearTelescope: (near) => {
       if (near !== get().nearTelescope) set({ nearTelescope: near });
@@ -974,7 +991,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         paused: false,
         hint: null,
         nearSecret: false,
-        nearSprout: false,
+        nearKiln: false,
         bossIntro: null,
         scene: null,
         nearDescent: null,

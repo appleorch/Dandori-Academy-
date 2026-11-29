@@ -49,6 +49,7 @@ describe('the second Warden', () => {
 
   it('switches, splits the squad, and merges again when the Wardens meet', () => {
     const sim = story();
+    sim.callOut(Infinity);
     for (const [, w] of sim.workers.entries()) w.state = 'follow';
     const start = { ...sim.captainTransform };
     const other = sim.otherWarden;

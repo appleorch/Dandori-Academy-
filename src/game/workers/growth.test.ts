@@ -5,7 +5,7 @@ import { MODES } from '../modes/modes';
 import { initPhysics } from '../simulation/physics';
 import { Simulation } from '../simulation/Simulation';
 import { LEVELS, type LevelDefinition } from '../world/level';
-import { dropDewdrop, pluckNearest, updateDewdrops } from './growth';
+import { dropDewdrop, updateDewdrops } from './growth';
 import { BLOOM_DAYS, BUD_DAYS, drinkDewdrop, STAGE_SPEED, stageOf } from './sprouts';
 
 beforeAll(async () => {
@@ -57,23 +57,27 @@ describe('outside the story', () => {
 });
 
 describe('in the story', () => {
-  it('plants the squad round the Kiln, out of the whistle, to be plucked by hand', () => {
+  it('keeps the squad in the Kiln, called out and sent back in by the Warden standing at it', () => {
     const sim = new Simulation(FIELD, { story: true });
-    expect(workers(sim).every((w) => w.state === 'planted')).toBe(true);
-    expect(workers(sim).map((w) => w.growth)).toEqual([5, 2, 0, 0]);
-    for (let i = 0; i < 60; i++)
-      sim.step({ ...NO_INPUT, whistleHeld: true, cursorX: FIELD.kiln.x, cursorZ: FIELD.kiln.z });
-    expect(workers(sim).every((w) => w.state === 'planted')).toBe(true);
-    const [first] = [...sim.workers.entries()];
-    const sprout = sim.transforms.require(first[0]);
-    sim.captainTransform.x = sprout.x + 1;
-    sim.captainTransform.z = sprout.z;
-    expect(pluckNearest(sim)).toBe(true);
-    expect(workers(sim).filter((w) => w.state === 'follow')).toHaveLength(1);
+    expect(workers(sim)).toHaveLength(0);
+    expect(sim.kilnStore.map((s) => s.growth)).toEqual([5, 2, 0, 0]);
+    expect(sim.kilnCounts().ember + sim.kilnCounts().dew + sim.kilnCounts().stone).toBe(4);
+    // Nobody on the field is no wipe-out while the Kiln holds a squad.
+    for (let i = 0; i < 60; i++) sim.step({ ...NO_INPUT, cursorX: 0, cursorZ: 0 });
+    expect(sim.ended).toBeNull();
+    // The most grown come out first, straight into the squad.
+    expect(sim.callOut(2)).toBe(2);
+    expect(workers(sim).every((w) => w.state === 'follow')).toBe(true);
+    expect(workers(sim).map((w) => w.growth).sort((a, b) => b - a)).toEqual([5, 2]);
+    expect(sim.sendIn()).toBe(2);
+    expect(workers(sim)).toHaveLength(0);
+    expect(sim.kilnStore).toHaveLength(4);
+    expect(sim.callOut(10)).toBe(4);
   });
 
   it('lets the first Sproutling to reach a Dewdrop drink it and grow', () => {
     const sim = new Simulation(FIELD, { story: true });
+    sim.callOut(Infinity);
     const [entity, worker] = [...sim.workers.entries()][3];
     const at = sim.transforms.require(entity);
     worker.state = 'idle';

@@ -28,7 +28,6 @@ import { recordSteps } from './perf';
 /** Seconds between a carrying crew's chants, and how near the Warden one must be to hear it. */
 const HEAVE_SECONDS = 1.1;
 const HEAVE_RANGE = 16;
-import { PLUCK_INTERVAL, pluckNearest, sproutInReach } from '../workers/growth';
 import { Recorder, replayable } from '../replay/replay';
 import { bestKey, LAST_KEY, putReplay } from '../replay/replayStore';
 import { GAME_VERSION } from '../core/changelog';
@@ -63,6 +62,8 @@ const FAST_FORWARD = 3;
 const STRIDE = 1.5;
 /** How close the Warden must stand to the little door to knock. */
 const SECRET_RANGE = 2.6;
+/** Sproutlings a press of the action key calls out of the Kiln. */
+const KILN_CALL = 10;
 const probe = new Vector3();
 
 /** Ashwick names the controls the player has bound, on whatever they are holding right now. */
@@ -201,7 +202,6 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
   );
   const [headmaster] = useState(() => new Headmaster(surface));
   const frame = useRef(0);
-  const pluckWait = useRef(0);
   const introTime = useRef(0);
   const sceneTime = useRef(0);
   const sceneLine = useRef(-1);
@@ -616,8 +616,6 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     if (atStair && store.nearDescent === null) audio.play('beaconLit');
     store.setNearDescent(atStair && descent ? descent.to : null);
     store.setNearAscent(atAscent);
-    // In the story, the interact key plucks the sprout nearest the Warden; held, it sweeps
-    // through a whole patch, one sprout at a time.
     // The story's own actions: switch Warden, split the squad, spray.
     if (sim.story) {
       if (input.take('switchWarden') && sim.switchWarden()) audio.play('select');
@@ -641,7 +639,23 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       fx.popup('Stillwater!', spot.x, spot.z, '#9ad0ff');
     }
     const pressed = input.takeInteract();
-    store.setNearSprout(sim.story && sproutInReach(sim));
+    // The story's Kiln: Sproutlings wait inside it, called out and sent in by the Warden standing
+    // at it, from the HUD's Kiln panel or (a press of the action key) ten at a time.
+    const atKiln = sim.story && sim.atKiln();
+    store.setNearKiln(atKiln);
+    for (const order of store.takeKilnOrders()) {
+      if (!sim.story || !atKiln) continue;
+      const moved = order.type === 'in' ? sim.sendIn() : sim.callOut(order.count, order.kind);
+      if (moved > 0) {
+        audio.play(order.type === 'in' ? 'rescued' : 'pluck');
+        fx.popup(
+          order.type === 'in' ? `${moved} into the Kiln` : `${moved} called out`,
+          sim.level.kiln.x,
+          sim.level.kiln.z,
+          '#ffe2a0',
+        );
+      }
+    }
     // The Observatory's telescope: look through it and hidden treasure appears.
     const scope = sim.level.telescope;
     const atScope =
@@ -654,10 +668,11 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       fx.popup('Something glints out there…', scope.x, scope.z, '#9ad0ff');
       return;
     }
-    if (sim.story && !atDoor && !atStair && !atAscent) {
-      pluckWait.current = Math.max(0, pluckWait.current - delta);
-      if ((pressed || input.held('interact')) && pluckWait.current === 0 && pluckNearest(sim)) {
-        pluckWait.current = PLUCK_INTERVAL;
+    if (atKiln && pressed && !atDoor && !atStair && !atAscent) {
+      const moved = sim.callOut(KILN_CALL);
+      if (moved > 0) {
+        audio.play('pluck');
+        fx.popup(`${moved} called out`, sim.level.kiln.x, sim.level.kiln.z, '#ffe2a0');
       }
     } else if (pressed) {
       if (atDoor) {

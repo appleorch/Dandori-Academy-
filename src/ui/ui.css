@@ -1337,6 +1337,39 @@ button.chip.knock {
   animation: crest-flicker 1.6s ease-in-out infinite;
 }
 
+/* The story's Kiln panel, while the Warden stands at the Kiln. */
+.kiln-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(26, 18, 10, 0.78);
+  color: #fff6dc;
+  pointer-events: auto;
+}
+.kiln-panel .kiln-kinds,
+.kiln-panel .kiln-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.kiln-panel button.chip {
+  width: auto;
+  margin: 0;
+  pointer-events: auto;
+  min-height: 36px;
+  background: #ffcf7a;
+  color: #2a1a08;
+  animation: none;
+}
+.kiln-panel button.chip:disabled {
+  opacity: 0.45;
+  animation: none;
+}
+
 .day-stats {
   margin: 10px 0 0;
   font-size: 0.82rem;

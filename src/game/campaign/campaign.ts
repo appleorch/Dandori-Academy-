@@ -615,10 +615,14 @@ export function settleDay(
         leftBehind++;
       }
     }
-    // The Kiln keeps whatever it had not yet grown.
+    // The Kiln keeps whatever it had not yet grown, and everyone waiting inside it.
     for (const kind of sim.kiln.queue) {
       survivors[kind]++;
       grownHome[kind].push(0);
+    }
+    for (const sprout of sim.kilnStore) {
+      survivors[sprout.kind]++;
+      grownHome[sprout.kind].push(sprout.growth);
     }
   }
   // Those who stayed in the Kiln today (past the field's limit) are still there.

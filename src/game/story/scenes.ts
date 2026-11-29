@@ -51,7 +51,7 @@ const FIRST_MORNING: Scene = {
     },
     {
       who: 'ashwick',
-      text: 'Ashwick here. I am told I am “retired”. I am also told the radio still works. Your sprouts are in the ground by the Kiln: pluck them, then get to work.',
+      text: 'Ashwick here. I am told I am “retired”. I am also told the radio still works. Your Sproutlings are waiting in the Kiln: call them out, then get to work.',
     },
     {
       who: 'tindle',

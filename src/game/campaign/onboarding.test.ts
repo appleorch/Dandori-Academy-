@@ -28,9 +28,11 @@ const still = (sim: Simulation) => ({
 });
 
 /** Runs a day for `seconds` with nobody doing anything, and ends it at sunset. */
-function idleDay(state: CampaignState, seconds = 2) {
+function idleDay(state: CampaignState, seconds = 2, callOut = true) {
   const field = dayField(state);
   const sim = new Simulation(field.level, STORY);
+  // The day's squad starts in the Kiln: call everyone out, as a player would.
+  if (callOut) sim.callOut(Infinity);
   for (let i = 0; i < seconds * 60; i++) sim.step(still(sim));
   return { field, sim };
 }
@@ -73,7 +75,7 @@ describe('the guided morning', () => {
   });
 
   it('steps through its prompts as each thing is done, never asking twice', () => {
-    const { sim } = idleDay({ ...newCampaign(), tutorial: 'pending' }, 0);
+    const { sim } = idleDay({ ...newCampaign(), tutorial: 'pending' }, 0, false);
     let guide = newGuide(sim);
     expect(GUIDE_STEPS[guide.step]).toBe('move');
     sim.captainTransform.x += 10;

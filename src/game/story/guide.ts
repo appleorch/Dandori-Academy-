@@ -109,8 +109,8 @@ export function guideText(step: GuideStep, controls: CoachControls, touch: boole
         : `Walk about with ${move}. This lawn is yours to practise on.`;
     case 'pluck':
       return touch
-        ? 'Your sprouts are in the ground by the Kiln. Walk up and tap Pluck.'
-        : `Your sprouts are in the ground by the Kiln. Walk up to them and press ${name('interact')} to pluck them.`;
+        ? 'Your Sproutlings wait inside the Kiln. Walk up to it and tap Call out.'
+        : `Your Sproutlings wait inside the Kiln. Walk up to it and press ${name('interact')} to call them out.`;
     case 'throw':
       return touch
         ? 'Touch the shining relic and hold: your Sproutlings are thrown at it.'
@@ -122,7 +122,7 @@ export function guideText(step: GuideStep, controls: CoachControls, touch: boole
         ? 'Hold Whistle and drag it over anyone standing about, to call them back.'
         : `Anyone left standing about? Hold ${name('whistle')} to whistle them back into your squad.`;
     case 'pod':
-      return 'Carry a seed pod to the Kiln: it grows new sprouts by it, ready to pluck.';
+      return 'Carry a seed pod to the Kiln: it grows new Sproutlings inside, ready to call out.';
     case 'part':
       return 'A part of the Great Clock lies on this lawn, behind the old stone. Bring it home and the gate will open.';
     case 'open':

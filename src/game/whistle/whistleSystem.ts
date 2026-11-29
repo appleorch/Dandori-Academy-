@@ -20,7 +20,7 @@ export function updateWhistle(sim: Simulation, input: InputState, dt: number): v
         );
 
   for (const [entity, worker] of sim.workers.entries()) {
-    // The whistle calls; it does not pluck. Sprouts in the ground wait for the Warden's hand.
+    // The whistle calls those on the field; it never reaches anyone in the ground.
     if (worker.state === 'follow' || worker.state === 'thrown' || worker.state === 'planted')
       continue;
     const at = sim.transforms.require(entity);

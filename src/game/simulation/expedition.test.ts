@@ -134,7 +134,8 @@ describe('a cave with a way down of its own', () => {
     const field = dayField(state);
     const expedition = new Expedition(new Simulation(field.level, { story: true }));
     const surface = expedition.surface;
-    // A squad on its feet, and the Warden at the way down.
+    // A squad called out of the Kiln, and the Warden at the way down.
+    surface.callOut(Infinity);
     for (const [, worker] of surface.workers.entries()) worker.state = 'follow';
     const descent = field.level.descent;
     if (!descent) throw new Error('no way down');
