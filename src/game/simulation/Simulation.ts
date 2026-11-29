@@ -58,6 +58,7 @@ export const KILN_REACH = 6;
 
 export const BREW = { speed: 4 / 3, attack: 1.5 } as const;
 import { PhysicsWorld } from './physics';
+import { clockSpot } from '../kiln/kilns';
 
 /** The starting squad as a list of kinds: the lesson's make-up, or all Emberlings. */
 export function startingKinds(level: LevelDefinition): SproutKind[] {
@@ -311,6 +312,8 @@ export class Simulation {
    * (`callOut`) and sent back in (`sendIn`). They are safe there at sunset.
    */
   readonly kilnStore: { kind: SproutKind; growth: number }[] = [];
+  /** The story: where the Great Clock stands, beside the Kiln (scenery; nothing collides). */
+  clockSpot: Point | null = null;
   /** Recent losses, newest last, for drawing each one's last moment (never read by the rules). */
   readonly fallen: { x: number; z: number; kind: SproutKind; cause: DeathCause; tick: number }[] =
     [];
@@ -415,6 +418,7 @@ export class Simulation {
       this.otherWarden = this.nav.nearestWalkable(level.kiln.x + 4, level.kiln.z + 4);
     }
     this.cursor = { ...level.captain };
+    if (this.story) this.clockSpot = clockSpot(this.nav, level.kiln);
 
     const kinds = startingKinds(level);
     const seen: Partial<Record<SproutKind, number>> = {};

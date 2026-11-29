@@ -128,7 +128,11 @@ export const PHOTO_FILTERS: Record<PhotoFilter, string> = {
 
 /** Low-frequency copy of simulation state for the HUD. */
 /** An order at the Kiln: call Sproutlings out (of one kind, or any), or send the squad in. */
-export type KilnOrder = { type: 'call'; count: number; kind?: SproutKind } | { type: 'in' };
+export type KilnOrder =
+  | { type: 'call'; count: number; kind?: SproutKind }
+  | { type: 'in' }
+  /** Pluck every sprout in the Warden's reach (a tap, for touch screens). */
+  | { type: 'pluck' };
 
 export interface HudSnapshot {
   timeLeft: number;
@@ -270,6 +274,9 @@ interface GameStore {
   nearSecret: boolean;
   /** Story: the Warden stands at the Kiln, where Sproutlings are called out and sent in. */
   nearKiln: boolean;
+  /** Story: sprouts in the ground within the Warden's reach, to be plucked. */
+  nearSprouts: number;
+  setNearSprouts: (count: number) => void;
   /** Story: orders given at the Kiln from the HUD, for the loop to carry out on its next frame. */
   kilnOrders: KilnOrder[];
   orderKiln: (order: KilnOrder) => void;
@@ -548,6 +555,10 @@ export const useGameStore = create<GameStore>((set, get) => {
     sprocket: null,
     nearSecret: false,
     nearKiln: false,
+    nearSprouts: 0,
+    setNearSprouts: (count) => {
+      if (count !== get().nearSprouts) set({ nearSprouts: count });
+    },
     kilnOrders: [],
     orderKiln: (order) => set((state) => ({ kilnOrders: [...state.kilnOrders, order] })),
     takeKilnOrders: () => {
@@ -656,6 +667,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         sprocket: null,
         nearSecret: false,
         nearKiln: false,
+        nearSprouts: 0,
         bossIntro: null,
         scene: null,
         nearDescent: null,
@@ -1000,6 +1012,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         hint: null,
         nearSecret: false,
         nearKiln: false,
+        nearSprouts: 0,
         bossIntro: null,
         scene: null,
         nearDescent: null,

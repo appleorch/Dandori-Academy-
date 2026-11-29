@@ -158,6 +158,8 @@ function extendChain(sim: Simulation, at: Point): void {
 export function extinctKind(sim: Simulation): SproutKind | null {
   for (const kind of SPROUT_KINDS) {
     if (!sim.knownKinds.has(kind) || sim.kiln.queue.includes(kind)) continue;
+    // In the story a kind waiting inside the Kiln is not gone.
+    if (sim.kilnStore.some((sprout) => sprout.kind === kind)) continue;
     let alive = false;
     for (const [, worker] of sim.workers.entries()) {
       if (worker.kind === kind) {

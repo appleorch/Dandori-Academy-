@@ -28,6 +28,7 @@ import { recordSteps } from './perf';
 /** Seconds between a carrying crew's chants, and how near the Warden one must be to hear it. */
 const HEAVE_SECONDS = 1.1;
 const HEAVE_RANGE = 16;
+import { PLUCK_INTERVAL, pluck, sproutsNear } from '../workers/growth';
 import { Recorder, replayable } from '../replay/replay';
 import { bestKey, LAST_KEY, putReplay } from '../replay/replayStore';
 import { GAME_VERSION } from '../core/changelog';
@@ -202,6 +203,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
   );
   const [headmaster] = useState(() => new Headmaster(surface));
   const frame = useRef(0);
+  const pluckWait = useRef(0);
   const introTime = useRef(0);
   const sceneTime = useRef(0);
   const sceneLine = useRef(-1);
@@ -532,7 +534,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       if (sim.story && currentSection(store.save.campaign).parts.includes(id)) {
         partsToday.current++;
         const count = allPartsHome(store.save.campaign) + partsToday.current;
-        store.playScene(partScene(count, relic.name));
+        store.playScene(partScene(count, relic.name, id));
         audio.sting('part');
       }
     }
@@ -643,7 +645,14 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     // at it, from the HUD's Kiln panel or (a press of the action key) ten at a time.
     const atKiln = sim.story && sim.atKiln();
     store.setNearKiln(atKiln);
+    const sprouts = sim.story ? sproutsNear(sim) : 0;
+    store.setNearSprouts(sprouts);
     for (const order of store.takeKilnOrders()) {
+      if (order.type === 'pluck') {
+        const picked = sim.story ? pluck(sim, Infinity) : 0;
+        if (picked > 0) audio.play('pluck');
+        continue;
+      }
       if (!sim.story || !atKiln) continue;
       const moved = order.type === 'in' ? sim.sendIn() : sim.callOut(order.count, order.kind);
       if (moved > 0) {
@@ -668,7 +677,21 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       fx.popup('Something glints out there…', scope.x, scope.z, '#9ad0ff');
       return;
     }
-    if (atKiln && pressed && !atDoor && !atStair && !atAscent) {
+    // Sprouts in reach come first: a press plucks the nearest, and holding the key sweeps through
+    // a whole patch, one after another.
+    pluckWait.current = Math.max(0, pluckWait.current - delta);
+    if (
+      sprouts > 0 &&
+      !atDoor &&
+      !atStair &&
+      !atAscent &&
+      (pressed || (input.held('interact') && pluckWait.current === 0))
+    ) {
+      if (pluck(sim) > 0) {
+        pluckWait.current = PLUCK_INTERVAL;
+        audio.play('pluck');
+      }
+    } else if (atKiln && pressed && !atDoor && !atStair && !atAscent) {
       // Ten of the kind in hand, or of any kind when none of it are inside.
       const inHand = sim.kilnCounts()[sim.selected] > 0 ? sim.selected : undefined;
       const moved = sim.callOut(KILN_CALL, inHand);

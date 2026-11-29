@@ -61,6 +61,8 @@ export interface Worker {
   throwToZ: number;
   throwTime: number;
   throwDuration: number;
+  /** Story only: shot out of its Kiln as a seed, it lands planted rather than on its feet. */
+  seed: boolean;
   /** Where a charge order sent the worker, and how long it may keep running. */
   rushX: number;
   rushZ: number;

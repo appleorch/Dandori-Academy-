@@ -30,10 +30,11 @@ describe('story scenes', () => {
     expect(openingScene('observatory')?.lines.some((l) => l.text.includes('wrong way'))).toBe(true);
   });
 
-  it('marks each part’s return at the Kiln, with a line that changes as more come home', () => {
-    const first = partScene(1, 'The Click Spring');
+  it('marks each part’s return at the Great Clock, with a line that changes as more come home', () => {
+    const first = partScene(1, 'The Click Spring', 'part-click-spring');
     expect(first.lines[0].text).toBe('The Click Spring, home.');
-    expect(first.lines.every((line) => line.camera === 'kiln')).toBe(true);
+    expect(first.part).toBe('part-click-spring');
+    expect(first.lines.every((line) => line.camera === 'clock')).toBe(true);
     expect(partScene(2, 'x').lines[1].text).not.toBe(first.lines[1].text);
   });
 

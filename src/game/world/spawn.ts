@@ -48,6 +48,7 @@ export function spawnWorker(
     throwToZ: 0,
     throwTime: 0,
     throwDuration: 0,
+    seed: false,
     rushX: 0,
     rushZ: 0,
     rushTime: 0,

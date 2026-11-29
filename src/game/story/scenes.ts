@@ -9,7 +9,7 @@
 export type Speaker = 'sprocket' | 'ashwick' | 'tindle' | 'quill' | 'warden';
 
 /** Where the camera looks while a line is spoken. */
-export type SceneCamera = 'warden' | 'kiln' | 'wide' | { x: number; z: number };
+export type SceneCamera = 'warden' | 'kiln' | 'clock' | 'wide' | { x: number; z: number };
 
 export interface SceneLine {
   who: Speaker;
@@ -22,6 +22,8 @@ export interface SceneLine {
 export interface Scene {
   id: string;
   lines: readonly SceneLine[];
+  /** A Clock part home: the part flies from the Kiln into its place on the Great Clock. */
+  part?: string;
 }
 
 export const SPEAKER_NAMES: Record<Speaker, string> = {
@@ -167,13 +169,14 @@ export function openingScene(section: string): Scene | null {
 }
 
 /** The short scene as the `count`-th part comes home (1-based): the Kiln, and a line. */
-export function partScene(count: number, partName: string): Scene {
+export function partScene(count: number, partName: string, part?: string): Scene {
   const line = PART_LINES[(count - 1) % PART_LINES.length];
   return {
     id: `part-${count}`,
+    part,
     lines: [
-      { who: 'warden', camera: 'kiln', text: `${partName}, home.`, seconds: 2.5 },
-      { ...line, camera: 'kiln' },
+      { who: 'warden', camera: 'clock', text: `${partName}, home.`, seconds: 3.4 },
+      { ...line, camera: 'clock' },
     ],
   };
 }

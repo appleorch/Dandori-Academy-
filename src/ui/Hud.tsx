@@ -141,6 +141,9 @@ export function Hud({
   const sprocket = useGameStore((state) => state.sprocket);
   const nearSecret = useGameStore((state) => state.nearSecret);
   const nearKiln = useGameStore((state) => state.nearKiln);
+  const inScene = useGameStore((state) => state.scene !== null);
+  const nearSprouts = useGameStore((state) => state.nearSprouts);
+  const orderKiln = useGameStore((state) => state.orderKiln);
   const nearTelescope = useGameStore((state) => state.nearTelescope);
   const bossIntro = useGameStore((state) => state.bossIntro);
   const showBossIntro = useGameStore((state) => state.showBossIntro);
@@ -477,7 +480,12 @@ export function Hud({
               {t('hud.telescope')} {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
-          {nearKiln && !nearSecret && !nearTelescope && <KilnPanel hud={hud} touch={touch} />}
+          {nearSprouts > 0 && !inScene && !nearSecret && !nearTelescope && (
+            <button type="button" className="chip knock pluck" onClick={() => orderKiln({ type: 'pluck' })}>
+              {t('hud.pluck', { count: nearSprouts })} {!touch && <ActionPrompt action="interact" />}
+            </button>
+          )}
+          {nearKiln && !inScene && !nearSecret && !nearTelescope && <KilnPanel hud={hud} touch={touch} />}
           {nearSecret && (
             <button type="button" className="chip knock" onClick={openPoker}>
               {t('hud.knock')} {!touch && <ActionPrompt action="interact" />}

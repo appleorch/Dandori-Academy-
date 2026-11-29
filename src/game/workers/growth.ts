@@ -1,4 +1,6 @@
+import type { Entity } from '../core/ecs';
 import type { Point } from '../navigation/NavGrid';
+import { joinSquad } from './squad';
 import type { Simulation } from '../simulation/Simulation';
 import { drinkDewdrop, stageOf } from './sprouts';
 
@@ -35,4 +37,42 @@ export function updateDewdrops(sim: Simulation): void {
       break;
     }
   }
+}
+
+/** How far from the Warden a sprout can be plucked: far enough to work through a patch in one sweep. */
+export const PLUCK_RANGE = 6;
+/** Seconds between plucks while the action key is held: a sweep through a patch. */
+export const PLUCK_INTERVAL = 0.15;
+
+/** Sprouts in the ground within `range` of the Warden, nearest first. */
+function sproutsInReach(sim: Simulation, range: number): Entity[] {
+  const { x, z } = sim.captainTransform;
+  const found: { entity: Entity; dist: number }[] = [];
+  for (const [entity, worker] of sim.workers.entries()) {
+    if (worker.state !== 'planted') continue;
+    const at = sim.transforms.require(entity);
+    const dist = Math.hypot(at.x - x, at.z - z);
+    if (dist <= range) found.push({ entity, dist });
+  }
+  return found.sort((a, b) => a.dist - b.dist).map((f) => f.entity);
+}
+
+/**
+ * Plucks up to `count` sprouts nearest the Warden, within `range`; each joins the squad.
+ * Returns how many were plucked.
+ */
+export function pluck(sim: Simulation, count = 1, range = PLUCK_RANGE): number {
+  const picked = sproutsInReach(sim, range).slice(0, count);
+  for (const entity of picked) {
+    const worker = sim.workers.require(entity);
+    joinSquad(sim, entity, worker);
+    const at = sim.transforms.require(entity);
+    sim.emit('pluck', at.x, at.z, 0, worker.kind);
+  }
+  return picked.length;
+}
+
+/** How many sprouts are in the Warden's reach. */
+export function sproutsNear(sim: Simulation, range = PLUCK_RANGE): number {
+  return sproutsInReach(sim, range).length;
 }

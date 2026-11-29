@@ -100,6 +100,13 @@ function land(sim: Simulation, entity: Entity, worker: Worker, transform: Transf
   transform.x = worker.throwToX;
   transform.z = worker.throwToZ;
   transform.y = 0;
+  // A seed from the Kiln takes root where it lands, to be plucked.
+  if (worker.seed) {
+    worker.seed = false;
+    worker.state = 'planted';
+    sim.emit('land', transform.x, transform.z, 0, worker.kind);
+    return;
+  }
   for (const [enemyEntity, enemy] of sim.enemies.entries()) {
     const at = sim.transforms.require(enemyEntity);
     if (enemy.hp > 0 && canBeHit(enemy) && enemyReach(enemy, at, transform.x, transform.z) <= 1) {

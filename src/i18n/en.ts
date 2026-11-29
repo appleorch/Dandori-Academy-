@@ -84,6 +84,7 @@ export const EN = {
   'hud.kiln.all': 'All',
   'hud.kiln.callAll': 'Call out everyone',
   'hud.kiln.sendIn': 'Send the squad in',
+  'hud.pluck': 'Pluck {count}',
   'hud.knock': 'Knock on the little door',
   'hud.goDown': 'Go down to {place} (the day above waits)',
   'hud.goUp': 'Go back up',
