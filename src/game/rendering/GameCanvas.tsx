@@ -44,6 +44,7 @@ import { Dewdrops } from './Dewdrops';
 import { Fallen } from './Fallen';
 import { Conveyors } from './Conveyors';
 import { Telescope } from './Telescope';
+import { HollowMoth } from './HollowMoth';
 import { GhostWarden } from './GhostWarden';
 import { OtherWarden } from './OtherWarden';
 import { WorkerInstances } from './WorkerInstances';
@@ -320,6 +321,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             <Fallen sim={sim} />
             <Conveyors sim={sim} />
             <Telescope sim={sim} />
+            <HollowMoth sim={sim} />
             <GhostWarden sim={sim} />
             <OtherWarden sim={sim} />
             <Butterflies sim={sim} />

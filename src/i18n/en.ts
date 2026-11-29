@@ -134,7 +134,6 @@ export const EN = {
   'pause.back': 'Back',
 
   // The story's base camp.
-  'camp.moth': 'A moth',
   'camp.kilnAll': 'Everyone waits in the Kiln: call out whoever the day needs, of any kind, as you go.',
   'camp.title': 'Story',
   'camp.day': 'Day {day}',

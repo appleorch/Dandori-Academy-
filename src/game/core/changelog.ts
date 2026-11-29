@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.51.0',
+    date: '2026-11-29',
+    changes: [
+      'The moth has left the base camp page: it is in the Story’s fields now, very small, from the third day. Catch it three times.',
+      'What the moth leads to is rebuilt from the ground up: a living hollow where Glimmers work, eat, sleep and grow, a Shrine to gather glow at, doctrines, rites and buildings to place, and real runs into four regions of the Gloomwood, each with a branching map, a weapon, a dodge roll, telegraphed foes, boons, cages to open and a keeper at the end.',
+    ],
+  },
+  {
     version: '0.50.0',
     date: '2026-11-29',
     changes: [

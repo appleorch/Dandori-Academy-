@@ -4532,52 +4532,6 @@ button.chip.any-kind.chosen {
   color: var(--ink-soft);
 }
 
-/* The camp's moth: flutters about the heading. Catch it three times. */
-.camp-moth {
-  width: 44px;
-  height: 36px;
-  padding: 0;
-  margin: 0 0 0 8px;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  cursor: pointer;
-  animation: camp-moth-flit 3.4s ease-in-out infinite;
-}
-.camp-moth:hover,
-.camp-moth:focus-visible {
-  background: transparent;
-}
-.camp-moth svg {
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 0 4px rgba(255, 230, 160, 0.8));
-}
-.camp-moth.caught-1 {
-  animation-duration: 2.6s;
-}
-.camp-moth.caught-2 {
-  animation-duration: 1.8s;
-}
-@keyframes camp-moth-flit {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(-8deg);
-  }
-  25% {
-    transform: translate(28px, -6px) rotate(10deg);
-  }
-  50% {
-    transform: translate(50px, 4px) rotate(-6deg);
-  }
-  75% {
-    transform: translate(18px, 8px) rotate(8deg);
-  }
-}
-.reduced-motion .camp-moth {
-  animation: none;
-}
-
 /* Lantern Hollow. */
 .lh-overlay {
   position: fixed;
@@ -4616,43 +4570,12 @@ button.chip.any-kind.chosen {
 .lh-head button {
   margin-left: auto;
 }
-.lh-stock {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin: 0;
-  opacity: 0.9;
-}
-.lh-flock {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 8px;
-}
-.lh-flock li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 10px;
-  align-items: center;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-}
 .lh-glimmer {
-  width: 18px;
-  height: 18px;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  grid-row: span 3;
-}
-.lh-name {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-.lh-name small {
-  opacity: 0.7;
+  vertical-align: middle;
 }
 .lh-need {
   display: flex;
@@ -4674,17 +4597,6 @@ button.chip.any-kind.chosen {
 .lh-need-bar span {
   display: block;
   height: 100%;
-}
-.lh-actions,
-.lh-build {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.lh-actions button,
-.lh-build button {
-  width: auto;
-  margin: 0;
 }
 .lh-go {
   background: #ffd27a;
@@ -4737,6 +4649,144 @@ button.chip.any-kind.chosen {
 }
 .lh-over {
   text-align: center;
+}
+.lh-title {
+  margin: 0;
+  color: #ffd27a;
+  text-shadow: 0 0 16px rgba(255, 210, 122, 0.5);
+  font-size: 1.5rem;
+}
+.lh-home {
+  width: min(1240px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lh-dayline {
+  display: inline-block;
+  width: 60px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+  vertical-align: middle;
+}
+.lh-dayline span {
+  display: block;
+  height: 100%;
+  background: #ffd27a;
+}
+.lh-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 12px;
+  align-items: start;
+}
+.lh-home-canvas {
+  width: 100%;
+  aspect-ratio: 32 / 20;
+}
+.lh-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lh-side section,
+.lh-boons,
+.lh-doctrine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lh-side section {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.lh-side h2,
+.lh-boons h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #ffd27a;
+}
+.lh-screen button {
+  width: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.lh-screen button small {
+  opacity: 0.75;
+  font-weight: normal;
+}
+.lh-screen button.active {
+  outline: 2px solid #ffd27a;
+}
+.lh-sub {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+}
+.lh-jobs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.lh-regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+.lh-map {
+  width: min(880px, 100%);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+.lh-layer {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.lh-screen .lh-node {
+  width: 120px;
+  align-items: center;
+  text-align: center;
+  padding: 8px;
+}
+.lh-node-icon {
+  font-size: 1.6rem;
+}
+.lh-node.here {
+  outline: 2px solid #ffd27a;
+}
+.lh-node.past:not(.here) {
+  opacity: 0.25;
+}
+.lh-boons {
+  width: min(520px, 100%);
+}
+.lh-head .small,
+.lh-run-actions .lh-swing {
+  width: auto;
+  align-items: center;
+}
+@media (max-width: 820px) {
+  .lh-body {
+    grid-template-columns: 1fr;
+  }
+  .lh-screen .lh-node {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+    font-size: 0.8rem;
+  }
 }
 .lh-screen button:disabled {
   opacity: 0.4;

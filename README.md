@@ -853,8 +853,8 @@ src/
                   Emberling rig, the Warden, relic models (models/), particles and feedback
   poker/          a card game: rules engine, players and its own 3D room
   squarehollow/   what is behind the back room's other door: a block world, loaded on demand
-  lanternhollow/  a secret of the Story's camp: a little game of tending a flock of Glimmers and
-                  runs into the Gloomwood, loaded on demand
+  lanternhollow/  a secret of the Story's fields (a tiny moth): a hollow to keep for a flock of
+                  Glimmers (world.ts) and runs into the Gloomwood (crusade.ts), loaded on demand
   ui/             menus, HUD, briefing, journal, pause, results, achievements, settings
                   (with rebinding) and gamepad menu navigation
 ```

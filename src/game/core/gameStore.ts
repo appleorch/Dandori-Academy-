@@ -562,7 +562,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     nearAscent: false,
     pokerOpen: false,
     hollowOpen: false,
-    openHollow: () => set({ hollowOpen: true }),
+    // The day waits while the Warden is down in the hollow.
+    openHollow: () => set((state) => ({ hollowOpen: true, paused: state.phase === 'playing' })),
     closeHollow: () => set({ hollowOpen: false }),
     titleDone: false,
     replay: null,
