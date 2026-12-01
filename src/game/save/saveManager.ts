@@ -21,6 +21,8 @@ export interface SaveTotals {
   glowcaps: number;
   /** Times the Warden has gone down a way down and come back up. */
   caveTrips: number;
+  /** Story sprouts plucked from the ground, over every day. */
+  plucked: number;
 }
 
 /** What a day did that the achievements look for, beyond its score. Every field may be missing. */
@@ -40,7 +42,7 @@ export interface DayFeats {
   crystalBroken: number;
   rescued: number;
   grown: number;
-  /** How many of the four kinds were alive at the end. */
+  /** How many kinds were alive at the end. */
   kindsAlive: number;
   /** Caves gone down into and come back up from, and caves emptied of every relic. */
   caves: number;
@@ -49,6 +51,14 @@ export interface DayFeats {
   beasts: number;
   /** Longest chain of deliveries. */
   bestChain: number;
+  /** Bramble gates broken. */
+  brambleBroken?: number;
+  /** Story: sprouts plucked, and bites a Thornling poisoned. */
+  plucked?: number;
+  poisoned?: number;
+  /** Played as two Wardens on one screen, or against a rival online. */
+  coop?: boolean;
+  online?: boolean;
 }
 
 /**
@@ -247,6 +257,7 @@ export function emptySave(): SaveData {
       rescued: 0,
       glowcaps: 0,
       caveTrips: 0,
+      plucked: 0,
     },
     discovered: [],
     bestSplits: {},
@@ -691,6 +702,7 @@ export function recordDay(save: SaveData, day: DayRecord): SaveData {
       rescued: save.totals.rescued + (day.feats?.rescued ?? 0),
       glowcaps: save.totals.glowcaps + (day.feats?.glowcaps ?? 0),
       caveTrips: save.totals.caveTrips + (day.feats?.caves ?? 0),
+      plucked: save.totals.plucked + (day.feats?.plucked ?? 0),
     },
   };
 }

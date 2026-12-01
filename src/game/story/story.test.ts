@@ -123,6 +123,11 @@ describe('secret achievements', () => {
         'photographer',
         'replay-fan',
         'dark-door',
+        'square-hollow',
+        'lantern-hollow',
+        'all-secrets',
+        'gloom-keeper',
+        'gloom-all',
       ].sort(),
     );
     for (const achievement of secrets) expect(achievement.earned(emptySave(), null)).toBe(false);

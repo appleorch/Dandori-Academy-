@@ -109,6 +109,144 @@ const isDailyDay = (day: DayRecord) => day.levelId.startsWith('hunt-daily-');
 const storyDay = (day: DayRecord) => day.mode === 'campaign';
 const partsHome = (save: SaveData) => Object.keys(save.campaign.parts).length;
 
+/** Parts home in every section of the story. */
+function allParts(save: SaveData): number {
+  let count = Object.keys(save.campaign.parts).length;
+  for (const [id, record] of Object.entries(save.campaign.others)) {
+    if (id !== save.campaign.section) count += Object.keys(record.parts).length;
+  }
+  return count;
+}
+
+/** A section's parts home, wherever the expedition is now. */
+function sectionParts(save: SaveData, section: string): number {
+  const parts =
+    save.campaign.section === section ? save.campaign.parts : save.campaign.others[section]?.parts;
+  return Object.keys(parts ?? {}).length;
+}
+
+/** Levels built across the home base, and kinds of building put up. */
+const baseLevels = (save: SaveData) =>
+  Object.values(save.campaign.buildings).reduce((sum, level) => sum + (level ?? 0), 0);
+const baseKinds = (save: SaveData) =>
+  Object.values(save.campaign.buildings).filter((level) => (level ?? 0) > 0).length;
+
+/** The achievements added in 0.52.0. */
+function HOME_ACHIEVEMENTS(): Achievement[] {
+  const story = (d: DayRecord) => d.mode === 'campaign';
+  return [
+    // Plucking and the coloured Kilns.
+    feat('first-pluck', 'Pulled Up', 'Pluck a sprout the Kiln shot out.', (d) => story(d) && at(d, 'plucked') > 0),
+    feat(
+      'pluck-50',
+      'Weeding Season',
+      'Pluck fifty sprouts in one story day.',
+      (d) => story(d) && at(d, 'plucked') >= 50,
+    ),
+    counter('pluck-500', 'Green Fingers', 'Pluck five hundred sprouts in all.', 500, (s) =>
+      s.totals.plucked,
+    ),
+    feat(
+      'five-kinds',
+      'Five of a Kind',
+      'End a story day with all five kinds of Sproutling alive.',
+      (d) => story(d) && at(d, 'kindsAlive') >= 5,
+    ),
+    // The Great Clock, section by section and whole.
+    counter('orchard-parts', 'Striking Train', 'Bring all ten of the Sunken Orchard’s Clock parts home.', 10, (s) =>
+      sectionParts(s, 'orchard'),
+    ),
+    counter('foundry-parts', 'Case and Face', 'Bring all ten of the Clockwork Foundry’s Clock parts home.', 10, (s) =>
+      sectionParts(s, 'foundry'),
+    ),
+    counter('observatory-parts', 'The Heart of It', 'Bring all ten of the Frostglass Observatory’s parts home.', 10, (s) =>
+      sectionParts(s, 'observatory'),
+    ),
+    counter('parts-all', 'The Clock Strikes', 'Bring every one of the Great Clock’s 42 parts home.', 42, allParts),
+    {
+      id: 'ending-golden',
+      name: 'Golden Hour',
+      description: 'Reach the golden ending: the whole Clock home in good time.',
+      earned: (save) => save.campaign.ending === 'golden',
+    },
+    {
+      id: 'ending-late',
+      name: 'Better Late',
+      description: 'Reach an ending with the Clock whole, however long it took.',
+      earned: (save) => save.campaign.ending === 'late' || save.campaign.ending === 'golden',
+    },
+    // The newer bosses.
+    feat('galewing', 'Grounded', 'Defeat the Galewing.', (d) => d.bossesDefeated.includes('galewing')),
+    feat('mirelord', 'Drained', 'Defeat the Mire Lord.', (d) => d.bossesDefeated.includes('mirelord')),
+    feat('hollowwarden', 'Rewound', 'Defeat the Hollow Warden.', (d) =>
+      d.bossesDefeated.includes('hollowwarden'),
+    ),
+    // Money and the home base.
+    counter('coins-10k', 'Pocket Money', 'Earn 10,000 coins in the story.', 10000, (s) => s.campaign.earned),
+    counter('coins-100k', 'Treasury', 'Earn 100,000 coins in the story.', 100000, (s) => s.campaign.earned),
+    counter('first-building', 'Groundbreaking', 'Put up a building at the home base.', 1, baseKinds),
+    counter('every-building', 'Town Planner', 'Put up every kind of building at the home base.', 14, baseKinds),
+    counter('base-levels', 'Master Builder', 'Raise the home base’s buildings forty levels in all.', 40, baseLevels),
+    {
+      id: 'full-field',
+      name: 'Full House',
+      description: 'Raise the Bunkhouse until the field holds a hundred Sproutlings.',
+      earned: (save) => (save.campaign.buildings.bunkhouse ?? 0) >= 4,
+    },
+    {
+      id: 'fully-trained',
+      name: 'Fighting Fit',
+      description: 'Train every kind to full strength: the Drill Yard, Sparring Ring and Carrying Yard at their top.',
+      earned: (save) =>
+        (['drillYard', 'sparringRing', 'carryYard'] as const).every((id) => (save.campaign.buildings[id] ?? 0) >= 3),
+    },
+    counter('first-cosmetic', 'Window Shopping', 'Buy something to wear or paint at the Trading Post.', 1, (s) =>
+      s.campaign.owned.length,
+    ),
+    counter('wardrobe-full', 'Dressed for Every Day', 'Buy everything the Trading Post sells to wear or paint.', 21, (s) =>
+      s.campaign.owned.length,
+    ),
+    // Thornlings.
+    {
+      id: 'thornlings',
+      name: 'Prickly Customers',
+      description: 'Build the Thornling Kiln and raise a new kind.',
+      earned: (save) => (save.campaign.buildings.thornKiln ?? 0) > 0,
+    },
+    feat('bramble', 'Hedge Trimmer', 'Break a bramble gate.', (d) => at(d, 'brambleBroken') > 0),
+    feat('poison', 'Bitter Mouthful', 'Let a beast bite a Thornling, and regret it.', (d) => at(d, 'poisoned') > 0),
+    // Playing together.
+    feat('coop-day', 'Two Heads', 'Finish a day with a second Warden on the same screen.', (d) => d.feats?.coop === true),
+    feat('online-win', 'Across the Wire', 'Win a battle against a rival online.', (d) => d.battle === 'won' && d.feats?.online === true),
+    // The secrets.
+    {
+      id: 'square-hollow',
+      name: 'The Other Door',
+      description: 'Find Square Hollow.',
+      secret: true,
+      earned: (save) => save.secrets.includes('squarehollow'),
+    },
+    {
+      id: 'lantern-hollow',
+      name: 'Follow the Moth',
+      description: 'Catch the moth on every page it hides on, and follow it down.',
+      secret: true,
+      earned: (save) => save.secrets.includes('lanternhollow'),
+    },
+    {
+      id: 'all-secrets',
+      name: 'Keeper of Secrets',
+      description: 'Find all three of the academy’s secrets.',
+      secret: true,
+      earned: (save) =>
+        ['squarehollow', 'lanternhollow'].every((id) => save.secrets.includes(id)) &&
+        (save.secrets.includes('poker') || 'back-room' in save.achievements),
+    },
+    secret('gloom-keeper', 'Keeper of the Gloom', 'Beat a keeper of the Gloomwood in Lantern Hollow.'),
+    secret('gloom-all', 'Out of the Woods', 'Beat all four keepers of the Gloomwood.'),
+  ];
+}
+
 /** The achievements added in 0.40.0 (built late, as they use the helpers above). */
 function MORE_ACHIEVEMENTS(): Achievement[] {
   const found = (save: SaveData) => recoveredRelics(save.treasuresCollected);
@@ -339,7 +477,7 @@ function secret(id: string, name: string, description: string): Achievement {
 
 /** A feat the finished day recorded, or 0 if it predates that feat. */
 function at(day: DayRecord, key: keyof DayFeats): number {
-  return day.feats?.[key] ?? 0;
+  return Number(day.feats?.[key] ?? 0);
 }
 
 /** Ids of the side lessons, the caves: their relics are keyed by cave in the save. */
@@ -823,6 +961,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   // 0.40.0: forty more, over the daily challenge, Escort, relic sets, the story's new ways and
   // playing together.
   ...MORE_ACHIEVEMENTS(),
+  // 0.52.0: the home base, plucking, the Great Clock whole, Thornlings and the secrets; and
+  // what had gone without one: the later sections, the endings, the newer bosses, co-op.
+  ...HOME_ACHIEVEMENTS(),
 ];
 
 export interface UnlockResult {

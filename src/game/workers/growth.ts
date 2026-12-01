@@ -68,6 +68,7 @@ export function pluck(sim: Simulation, count = 1, range = PLUCK_RANGE): number {
     joinSquad(sim, entity, worker);
     const at = sim.transforms.require(entity);
     sim.emit('pluck', at.x, at.z, 0, worker.kind);
+    sim.stats.plucked++;
   }
   return picked.length;
 }

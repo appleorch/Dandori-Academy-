@@ -174,6 +174,9 @@ export interface SimStats {
   grown: number;
   /** Sproutlings whistled out of fire or water in time. */
   rescued: number;
+  /** Story: sprouts plucked from the ground, and beasts poisoned by a Thornling they bit. */
+  plucked: number;
+  poisoned: number;
   /** Sproutlings lost to fire or water. */
   perilLosses: number;
   /** Every haul delivered, in order. */
@@ -423,6 +426,8 @@ export class Simulation {
       },
       grown: 0,
       rescued: 0,
+      plucked: 0,
+      poisoned: 0,
       perilLosses: 0,
       deliveries: [],
       weightDelivered: 0,

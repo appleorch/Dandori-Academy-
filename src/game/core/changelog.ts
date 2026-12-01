@@ -8,6 +8,18 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.52.0',
+    date: '2026-12-01',
+    changes: [
+      'Story: each kind has its own coloured Kiln. New Sproutlings grown during a day are shot out of their kind’s Kiln and land as sprouts to pluck (a key press, held to sweep a patch, or a Pluck button on touch screens). Past the field’s limit they go straight into the Kiln.',
+      'The Great Clock stands beside the Kiln with a place for all 42 parts: faint until home, brass after. A part home flies into its place on camera (still skippable).',
+      'What comes home is money now. Between days, the new home base spends it on buildings: a bigger field, a Nursery, Rest Ward and Nectar Garden working overnight, training yards and kind halls, and a Trading Post with sprays, outfits, Kiln glazes, roof paints and Sproutling scarves. A new story starts weaker and smaller, and grows from there.',
+      'A new kind for the story, raised at the home base’s Thornling Kiln: Thornlings tear through bramble and poison whatever bites them.',
+      'The moth has left the Story: it hides, very small, on three menu pages. A Secrets menu leads back to each secret once found.',
+      'Thirty-two new achievements: plucking, the home base, the whole Clock, the later sections, the endings, the Galewing, Mire Lord and Hollow Warden, co-op, online wins and the secrets.',
+    ],
+  },
+  {
     version: '0.51.0',
     date: '2026-11-29',
     changes: [

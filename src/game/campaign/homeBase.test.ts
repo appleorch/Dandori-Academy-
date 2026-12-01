@@ -109,3 +109,22 @@ describe('the home base', () => {
     expect(parsed?.money).toBe(OLD_STORY_GRANT.base + OLD_STORY_GRANT.perPart * 2);
   });
 });
+
+describe('the home base’s achievements', () => {
+  it('are earned by building, buying and finding, outside any day', async () => {
+    const { unlockAchievements } = await import('../progression/achievements');
+    const { emptySave } = await import('../save/saveManager');
+    const save = emptySave();
+    const campaign = buildAtBase(rich(save.campaign), 'tradingPost');
+    const bought = buyCosmetic(campaign, 'kiln-ash');
+    const { unlocked } = unlockAchievements(
+      { ...save, campaign: bought, secrets: ['poker', 'squarehollow', 'lanternhollow'] },
+      null,
+      new Date(),
+    );
+    const ids = unlocked.map((a) => a.id);
+    expect(ids).toEqual(
+      expect.arrayContaining(['first-building', 'first-cosmetic', 'square-hollow', 'lantern-hollow', 'all-secrets']),
+    );
+  });
+});

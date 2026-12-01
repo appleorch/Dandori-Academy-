@@ -595,7 +595,11 @@ export const useGameStore = create<GameStore>((set, get) => {
     discover: (id) => {
       const before = get().save;
       if (before.secrets.includes(id)) return;
-      const save = { ...before, secrets: [...before.secrets, id] };
+      const save = unlockAchievements(
+        { ...before, secrets: [...before.secrets, id] },
+        null,
+        new Date(),
+      ).save;
       persist(save);
       set({ save });
     },
@@ -867,7 +871,8 @@ export const useGameStore = create<GameStore>((set, get) => {
       const before = get().save.campaign;
       const after = change(before);
       if (after === before) return;
-      const save = { ...get().save, campaign: after };
+      // Building and buying can earn achievements too.
+      const save = unlockAchievements({ ...get().save, campaign: after }, null, new Date()).save;
       persist(save);
       set({ save });
     },
@@ -986,7 +991,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         splits: cleared ? stats.deliveryTimes : undefined,
         track: cleared && mode === 'lessons' ? encodeTrack(sim.track) : undefined,
         extraTreasures: haul?.relics ?? [],
-        feats: dayFeats(sim, tally, haul),
+        feats: { ...dayFeats(sim, tally, haul), online: get().online !== null },
         campaign: settled?.state,
         // A challenge day goes on its board by score; a Time Attack clear by its time.
         run:

@@ -47,9 +47,13 @@ export function dayFeats(sim: Simulation, tally: DayTally, haul?: Haul): DayFeat
     if (jobs.coil) coilHome++;
   }
   const crystal = (sim.level.gates ?? []).filter((gate) => gate.style === 'crystal').length;
+  const bramble = (sim.level.gates ?? []).filter((gate) => gate.style === 'bramble').length;
   let crystalStanding = 0;
+  let brambleStanding = 0;
   for (const [, enemy] of sim.enemies.entries()) {
-    if ((enemy.shape as GateSpawn | null)?.style === 'crystal' && enemy.hp > 0) crystalStanding++;
+    const style = (enemy.shape as GateSpawn | null)?.style;
+    if (style === 'crystal' && enemy.hp > 0) crystalStanding++;
+    if (style === 'bramble' && enemy.hp > 0) brambleStanding++;
   }
   const kinds = new Set<string>();
   for (const [, worker] of sim.workers.entries()) kinds.add(worker.kind);
@@ -71,5 +75,9 @@ export function dayFeats(sim: Simulation, tally: DayTally, haul?: Haul): DayFeat
     cavesEmptied: haul?.emptied.length ?? 0,
     beasts: sim.level.enemies.filter((enemy) => enemy.kind !== 'mound').length,
     bestChain: sim.stats.bestChain,
+    brambleBroken: Math.max(0, bramble - brambleStanding),
+    plucked: sim.stats.plucked,
+    poisoned: sim.stats.poisoned,
+    coop: sim.coop,
   };
 }

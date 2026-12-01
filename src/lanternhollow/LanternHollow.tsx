@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { audio } from '../game/audio/audioManager';
+import { useGameStore } from '../game/core/gameStore';
 import {
   BOONS,
   BOSS_SLAM,
@@ -107,6 +108,7 @@ export default function LanternHollow({ onLeave }: { onLeave: () => void }) {
   const [world, setWorld] = useState<World>(load);
   const [crusade, setCrusade] = useState<Crusade | null>(null);
   const [picking, setPicking] = useState(false);
+  const grant = useGameStore((state) => state.grant);
   const leave = useCallback(() => {
     save(world);
     onLeave();
@@ -118,6 +120,8 @@ export default function LanternHollow({ onLeave }: { onLeave: () => void }) {
         crusade={crusade}
         onDone={(done) => {
           const next = homecoming(structuredClone(world), done.haul, done.over === 'fell', done.region);
+          if (done.haul.boss && done.over !== 'fell') grant('gloom-keeper');
+          if (next.bosses >= REGIONS.length) grant('gloom-all');
           save(next);
           setWorld(next);
           setCrusade(null);

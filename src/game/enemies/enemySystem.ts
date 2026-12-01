@@ -148,7 +148,10 @@ function bite(sim: Simulation, enemy: Enemy, at: Transform): void {
     const prey = sim.transforms.require(entity);
     if (Math.hypot(prey.x - mouthX, prey.z - mouthZ) <= ENEMY.biteRange) {
       // A Thornling bitten poisons the biter.
-      enemy.hp -= SPROUTS[worker.kind].poison;
+      if (SPROUTS[worker.kind].poison > 0) {
+        enemy.hp -= SPROUTS[worker.kind].poison;
+        sim.stats.poisoned++;
+      }
       killWorker(sim, entity, worker, 'eaten');
       eaten++;
     }

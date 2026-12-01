@@ -333,6 +333,24 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
   the squad back in from the same panel. The whole stock waits there each morning, every kind:
   there is no choosing a party before the day. Those inside are safe at sunset
   (`Simulation.kilnStore`, `callOut`, `sendIn`).
+- **Coloured Kilns and plucking.** Each kind has its own small coloured Kiln round the great one,
+  showing how many wait inside (`kiln/kilns.ts`, `rendering/KindKilns.tsx`). What the Kiln grows
+  during a day is shot out of its kind's Kiln as a seed and lands planted, to be plucked: the
+  interact key plucks the nearest sprout (held, it sweeps a patch), or tap Pluck on a touch screen
+  (`workers/growth.ts`). Past the field's limit new Sproutlings go straight into the Kiln. A haul
+  grows the kind most of its crew were; a kind waiting in the Kiln never counts as died out.
+- **The Great Clock** stands beside the Kiln with a place for every one of the story's 42 parts
+  (`campaign/greatClock.ts`, `rendering/GreatClock.tsx`): a faint outline until home, brass after,
+  its wheels turning. A part home flies from the Kiln into its place while the camera watches
+  (Skip ends it).
+- **Money and the home base.** What comes home is money (coins on the HUD and the results).
+  Between days, with no clock running, the home base (`campaign/homeBase.ts`, `ui/HomeBase.tsx`)
+  spends it on buildings: the Bunkhouse (the field holds 40 at first, up to 100), a Nursery, Rest
+  Ward and Nectar Garden that raise, bring round and feed Sproutlings overnight, three training
+  yards that bring every kind up from 82% to full strength, a hall per kind for at most 8% more,
+  and the Thornling Kiln, which raises **Thornlings**, a story-only kind that tears through bramble
+  three times as fast and poisons whatever bites it. The Trading Post sells sprays, Warden outfits,
+  Kiln glazes, roof paints and Sproutling scarves. Stories from before it get coins for their parts.
 - **Growing.** Every Sproutling grows from leaf to bud to bloom: by living through days (bud after
   two, bloom after four) or a stage at once by drinking a Dewdrop, the nectar that grows on a few
   plants in the Quad every morning and drops from beaten beasts. Buds walk and carry 15% faster,
@@ -853,7 +871,7 @@ src/
                   Emberling rig, the Warden, relic models (models/), particles and feedback
   poker/          a card game: rules engine, players and its own 3D room
   squarehollow/   what is behind the back room's other door: a block world, loaded on demand
-  lanternhollow/  a secret of the Story's fields (a tiny moth): a hollow to keep for a flock of
+  lanternhollow/  a secret of the menus (a tiny moth, on three pages): a hollow to keep for a flock of
                   Glimmers (world.ts) and runs into the Gloomwood (crusade.ts), loaded on demand
   ui/             menus, HUD, briefing, journal, pause, results, achievements, settings
                   (with rebinding) and gamepad menu navigation
