@@ -88,6 +88,38 @@ export class NavGrid {
     }
   }
 
+  /**
+   * Each cell's conveyor belt direction, if it lies on one (both 0 if not): read by the flow
+   * fields hauls follow, so a crew goes the way a belt runs rather than walking beside it.
+   */
+  beltX: Float32Array | null = null;
+  beltZ: Float32Array | null = null;
+
+  /** Marks the cells of each belt with the way it runs. */
+  setBelts(belts: readonly { x: number; z: number; w: number; d: number; dx: number; dz: number }[]): void {
+    if (belts.length === 0) {
+      this.beltX = this.beltZ = null;
+      return;
+    }
+    const bx = new Float32Array(this.cols * this.rows);
+    const bz = new Float32Array(this.cols * this.rows);
+    for (const belt of belts) {
+      const len = Math.hypot(belt.dx, belt.dz) || 1;
+      for (let cz = 0; cz < this.rows; cz++) {
+        for (let cx = 0; cx < this.cols; cx++) {
+          const x = this.minX + cx + 0.5;
+          const z = this.minZ + cz + 0.5;
+          if (Math.abs(x - belt.x) <= belt.w / 2 && Math.abs(z - belt.z) <= belt.d / 2) {
+            bx[cz * this.cols + cx] = belt.dx / len;
+            bz[cz * this.cols + cx] = belt.dz / len;
+          }
+        }
+      }
+    }
+    this.beltX = bx;
+    this.beltZ = bz;
+  }
+
   /** Marks the cells of each ledge with its drop direction. */
   setLedges(ledges: readonly Ledge[]): void {
     this.ledge.fill(0);

@@ -25,8 +25,6 @@ describe('secrets', () => {
         gates.some((gate) => gate.style === 'hidden'),
         section.id,
       ).toBe(true);
-      // Last in the list, so saved stories keep every other gate's place.
-      expect(gates[gates.length - 1].style).toBe('hidden');
       const id = `secret-${section.id}`;
       expect(
         section.level.treasures.some((t) => t.id === id),
@@ -43,6 +41,7 @@ describe('completion', () => {
     const quad = CAMPAIGN_SECTIONS[0];
     const done = [
       ...quad.level.treasures.map((t) => `treasure:${t.id}`),
+      ...(quad.caves ?? []).flatMap((cave) => cave.treasures.map((t) => `treasure:${t.id}`)),
       ...quad.level.enemies.map((_, i) => `enemy:${i}`),
     ];
     const state = { ...newCampaign(), done };

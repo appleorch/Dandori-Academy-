@@ -377,11 +377,13 @@ export class Simulation {
     this.wadeWalls = [...level.obstacles, ...(level.gates ?? [])];
     this.wadeNav = new NavGrid(level.width, level.depth, this.wadeWalls);
     this.wadeNav.setLedges(level.ledges ?? []);
-    this.wadeKilnField = new FlowField(this.wadeNav);
+    this.nav.setBelts(level.conveyors ?? []);
+    this.wadeNav.setBelts(level.conveyors ?? []);
+    this.wadeKilnField = new FlowField(this.wadeNav, true);
     this.wadeKilnField.compute(this.wadeNav.cellIndexAt(level.kiln.x, level.kiln.z));
     this.physics = new PhysicsWorld(level.width, level.depth, this.walls, level.captain, SIM_DT);
     this.rng = new Rng(level.seed);
-    this.kilnField = new FlowField(this.nav);
+    this.kilnField = new FlowField(this.nav, true);
     this.kilnField.compute(this.nav.cellIndexAt(level.kiln.x, level.kiln.z));
     this.squadField = new FlowField(this.nav);
     this.bridges = (level.bridges ?? []).map((bridge) => {

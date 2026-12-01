@@ -13,7 +13,7 @@ export class Beacon implements Point {
     readonly z: number,
     private readonly nav: NavGrid,
   ) {
-    this.field = new FlowField(nav);
+    this.field = new FlowField(nav, true);
     this.refresh();
   }
 

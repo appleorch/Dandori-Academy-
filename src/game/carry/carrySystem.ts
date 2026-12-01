@@ -278,6 +278,18 @@ function checkCrack(sim: Simulation, carryable: Carryable, at: Transform): void 
   carryable.moving = moving;
 }
 
+/** Whether a straight walk from one point to another goes over any conveyor belt. */
+function crossesBelt(nav: NavGrid, x0: number, z0: number, x1: number, z1: number): boolean {
+  if (!nav.beltX || !nav.beltZ) return false;
+  const steps = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.5);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const cell = nav.cellIndexAt(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
+    if (nav.beltX[cell] !== 0 || nav.beltZ[cell] !== 0) return true;
+  }
+  return false;
+}
+
 /** Moves every sufficiently staffed haul towards its destination and delivers arrivals. */
 export function updateCarrying(sim: Simulation, dt: number): void {
   sim.sapTimer = Math.max(0, sim.sapTimer - dt);
@@ -296,7 +308,9 @@ export function updateCarrying(sim: Simulation, dt: number): void {
       }
       let dirX = toX / dist;
       let dirZ = toZ / dist;
-      if (!to.nav.lineOfSight(at.x, at.z, to.x, to.z)) {
+      // Straight home when it is in sight, unless a conveyor belt lies between: then the route
+      // decides whether to ride it.
+      if (!to.nav.lineOfSight(at.x, at.z, to.x, to.z) || crossesBelt(to.nav, at.x, at.z, to.x, to.z)) {
         const cell = to.nav.cellIndexAt(at.x, at.z);
         dirX = to.field.dirX[cell];
         dirZ = to.field.dirZ[cell];

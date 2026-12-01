@@ -5,6 +5,7 @@ import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/leve
 import type { GateSpawn } from '../world/levelTypes';
 import { decodeFog, encodeFog, mergeFog } from './fog';
 import { CAMPAIGN_SECTIONS, sectionById, type CampaignSection } from './sections';
+import { QUAD_SHIFT } from './quad';
 import { endingFor, type Ending } from './endings';
 import { abilitiesFor, UPGRADE_EFFECT, type Ability } from './upgrades';
 import {
@@ -64,7 +65,13 @@ export const LAWN_FENCE: readonly GateSpawn[] = [
   { x: -75, z: -42, w: 50, d: 1, hp: 9999, style: 'fence' },
   { x: -50, z: -16, w: 1, d: 51, hp: 9999, style: 'fence' },
   { x: -75, z: 10, w: 50, d: 1, hp: 9999, style: 'fence' },
-];
+].map((fence): GateSpawn => ({
+  ...fence,
+  style: 'fence',
+  // The lawn moved with the rest of the old Quad when the Quad grew.
+  x: fence.x + QUAD_SHIFT.x,
+  z: fence.z + QUAD_SHIFT.z,
+}));
 
 export interface CampaignState {
   /** How hard this story is. */
