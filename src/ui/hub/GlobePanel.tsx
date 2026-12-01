@@ -74,7 +74,11 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
   };
   const toggle = (id: SupplyId) =>
     setPacked((list) =>
-      list.includes(id) ? list.filter((x) => x !== id) : list.length >= slots ? list : [...list, id],
+      list.includes(id)
+        ? list.filter((x) => x !== id)
+        : list.length >= slots
+          ? list
+          : [...list, id],
     );
   const owned = SUPPLY_IDS.filter((id) => (state.supplies[id] ?? 0) > 0);
   const chosen = CAMPAIGN_SECTIONS.find((s) => s.id === selected);
@@ -91,7 +95,9 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
             <li key={s.id}>
               <button
                 type="button"
-                className={s.id === selected ? 'secondary globe-place active' : 'secondary globe-place'}
+                className={
+                  s.id === selected ? 'secondary globe-place active' : 'secondary globe-place'
+                }
                 aria-pressed={s.id === selected}
                 onClick={() => pick(s.id)}
                 onMouseEnter={() => setHover(s.id)}
@@ -100,7 +106,9 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
                 {sectionName(s)}
                 <small>
                   {sectionOpen(state, s)
-                    ? t('camp.complete', { percent: Math.floor(sectionCompletion(state, s.id) * 100) })
+                    ? t('camp.complete', {
+                        percent: Math.floor(sectionCompletion(state, s.id) * 100),
+                      })
                     : t('hub.globe.locked', { count: s.opensAt ?? 0 })}
                 </small>
               </button>
@@ -109,17 +117,29 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
         </ol>
       </div>
       <aside className="globe-card" aria-live="polite">
-        <p className="eyebrow">{section.id === state.section ? t('hub.globe.lastHere') : t('hub.globe.place')}</p>
+        <p className="eyebrow">
+          {section.id === state.section ? t('hub.globe.lastHere') : t('hub.globe.place')}
+        </p>
         <h2>{sectionName(section)}</h2>
         {open ? (
           <>
             <p className="map-status">
               {progress.partsTotal > 0 && (
-                <span>{t('camp.partsHome', { count: progress.parts, total: progress.partsTotal })}</span>
+                <span>
+                  {t('camp.partsHome', { count: progress.parts, total: progress.partsTotal })}
+                </span>
               )}
-              <span>{t('camp.relics', { count: progress.relics, total: progress.relicsTotal })}</span>
-              <span>{t('camp.beasts', { count: progress.beasts, total: progress.beastsTotal })}</span>
-              <span>{t('camp.explored', { percent: Math.round(explored(decodeFog(view.seen, section.level)) * 100) })}</span>
+              <span>
+                {t('camp.relics', { count: progress.relics, total: progress.relicsTotal })}
+              </span>
+              <span>
+                {t('camp.beasts', { count: progress.beasts, total: progress.beastsTotal })}
+              </span>
+              <span>
+                {t('camp.explored', {
+                  percent: Math.round(explored(decodeFog(view.seen, section.level)) * 100),
+                })}
+              </span>
             </p>
             <div className="globe-map">
               <SectionMap state={view} />
@@ -183,7 +203,10 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
           <button type="button" className="primary" disabled={!canGo} onClick={go} autoFocus>
             {state.day === 0
               ? t('camp.begin')
-              : t('hub.globe.setOff', { day: state.day + 1, place: chosen ? sectionName(chosen) : '' })}
+              : t('hub.globe.setOff', {
+                  day: state.day + 1,
+                  place: chosen ? sectionName(chosen) : '',
+                })}
           </button>
           <button type="button" className="secondary" onClick={onClose}>
             {t('hub.back')}

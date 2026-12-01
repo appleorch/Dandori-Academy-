@@ -355,6 +355,13 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
 - **The Autumn Wilds** (`campaign/wilds.ts`, 360 by 300) is a fifth section with no Clock parts,
   open from thirty parts home: a hedge maze, the Ridge, a ruined chapel and its Crypt, a deer
   park behind a ha-ha (a `pit` wall: thrown over, never carried across) kept by the Bellwether.
+- **The home base as a place** (`game/hub/`, `ui/hub/`, 0.55): the story's grounds as a 3D level
+  to walk round (`layout.ts`: plots, landmarks, districts and their gates, what can be used;
+  `walk.ts`: keys, stick and tap-to-walk on the nav grid). Buildings are drawn by stage and level
+  (`BuildingMesh.tsx`: ruin, lot, site, built), rooms to walk into (`Interior.tsx`), residents'
+  lines (`talk.ts`), and the ship's globe (`ui/hub/GlobePanel.tsx`) where a day is set off with
+  supplies packed (`setOff` in campaign.ts). Paid-for buildings are `sites` until the next day is
+  settled (`finishBuilding`). The old camp screen is the Ledger.
 - **The Grounds Collection** (`story/groundsRelics.ts`): 96 story-only relics, dealt out first, so
   no relic name repeats anywhere in the story.
 - **Requests** from the recent rounds of feedback are tracked in `docs-design/REQUESTS.md`.

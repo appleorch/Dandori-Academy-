@@ -787,6 +787,7 @@ export const EN = {
   'hub.leave': 'Step outside',
   'hub.ledger': 'Ledger',
   'hub.map': 'Map (M)',
+  'hub.homeAgain': 'Home from day {day}',
   'hub.mapClose': 'Close the map',
   'hub.setOffButton': 'To the ship',
   'hub.parts': 'Clock {parts}/{of}',

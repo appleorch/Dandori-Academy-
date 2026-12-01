@@ -8,6 +8,18 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.55.0',
+    date: '2026-12-01',
+    changes: [
+      'The home base is a place now: walk the grounds by the lake (keys, a stick, or tap where to go), with the Great Clock’s tower in the middle, Sprout Row, the Yards, the Hall Terrace, Thorn Glen and the Banner Green. Press M for a map of it all.',
+      'Buildings stand as they are: run-down ruins, cleared lots waiting, building sites in scaffolding, and buildings that grow a storey, a chimney, a turret and a vane as they are raised. What is paid for is built while you are out, and shown finished when you come home.',
+      'Walk into the buildings: build and raise them from inside, shop at the Trading Post’s counter, change clothes in your cottage, and see every relic found on its plinth in the vault.',
+      'The day starts at the ship: its globe shows every section and how much of it is found. Hover or tap once for its numbers, map and what is still out; tap again to set off.',
+      'Supplies, one day’s use each, few at a time: Lantern Oil, Nectar Flask, Survey Map and Seed Pouch, packed in the ship’s hold. A new building, the Ship’s Hold, makes room for more.',
+      'Tindle, Proctor Ashwick and Headmaster Sprocket live at the base and have things to say; banners rise on the green as sections are finished; the Hall Terrace and Thorn Glen open as Clock parts come home. The old camp screen is the Ledger.',
+    ],
+  },
+  {
     version: '0.54.0',
     date: '2026-12-01',
     changes: [

@@ -26,7 +26,11 @@ const withParts = (state: CampaignState, n: number): CampaignState => ({
 });
 
 /** Walks from a point to another by taps alone; true if it gets there. */
-function reach(state: CampaignState, from: { x: number; z: number }, to: { x: number; z: number }): boolean {
+function reach(
+  state: CampaignState,
+  from: { x: number; z: number },
+  to: { x: number; z: number },
+): boolean {
   const walker = new HubWalker(hubSolids(state), from);
   walker.walkTo(to.x, to.z);
   for (let i = 0; i < 60 * 40; i++) {
@@ -40,9 +44,13 @@ function reach(state: CampaignState, from: { x: number; z: number }, to: { x: nu
 describe('the home base grounds', () => {
   it('has a plot for every building, none overlapping another or a landmark', () => {
     expect(Object.keys(PLOTS).sort()).toEqual([...BUILDING_ORDER].sort());
-    const boxes = [...Object.values(PLOTS), ...Object.values(LANDMARKS).filter((b) => b !== LANDMARKS.pier)];
+    const boxes = [
+      ...Object.values(PLOTS),
+      ...Object.values(LANDMARKS).filter((b) => b !== LANDMARKS.pier),
+    ];
     for (let i = 0; i < boxes.length; i++) {
-      for (let j = i + 1; j < boxes.length; j++) expect(overlap(boxes[i], boxes[j]), `${i} ${j}`).toBe(false);
+      for (let j = i + 1; j < boxes.length; j++)
+        expect(overlap(boxes[i], boxes[j]), `${i} ${j}`).toBe(false);
     }
   });
 
@@ -71,7 +79,10 @@ describe('the home base grounds', () => {
     expect(plotLook(state, 'thornKiln').stage).toBe('ruin');
     const site = { ...state, sites: { tradingPost: 1 } };
     expect(plotLook(site, 'tradingPost')).toEqual({ stage: 'site', level: 0, next: 1 });
-    expect(plotLook({ ...state, buildings: { tradingPost: 1 } }, 'tradingPost')).toEqual({ stage: 'built', level: 1 });
+    expect(plotLook({ ...state, buildings: { tradingPost: 1 } }, 'tradingPost')).toEqual({
+      stage: 'built',
+      level: 1,
+    });
   });
 
   it('finds what is within reach, and raises no banner at the start', () => {

@@ -69,7 +69,9 @@ function Marker({
         </mesh>
         <mesh position={[0.14, 0, -0.66]}>
           <boxGeometry args={[0.26, 0.02, 0.16]} />
-          <meshStandardMaterial color={place.open ? (place.here ? '#ffffff' : '#c8432f') : '#4a4a50'} />
+          <meshStandardMaterial
+            color={place.open ? (place.here ? '#ffffff' : '#c8432f') : '#4a4a50'}
+          />
         </mesh>
       </group>
     </group>
@@ -123,7 +125,13 @@ function Globe({
         </mesh>
       ))}
       {places.map((place) => (
-        <Marker key={place.id} place={place} selected={place.id === selected} onHover={onHover} onPick={onPick} />
+        <Marker
+          key={place.id}
+          place={place}
+          selected={place.id === selected}
+          onHover={onHover}
+          onPick={onPick}
+        />
       ))}
     </group>
   );

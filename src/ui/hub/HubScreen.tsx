@@ -20,11 +20,13 @@ import {
   type HubTarget,
 } from '../../game/hub/layout';
 import { HubWalker } from '../../game/hub/walk';
+import { SPROUT_KINDS, type SproutKind } from '../../game/workers/sprouts';
 import type { MessageKey } from '../../i18n/en';
 import { t } from '../../i18n/i18n';
 import { EndingScreen } from '../EndingScreen';
 import { useHomecoming } from '../Homecoming';
 import { GlobePanel } from './GlobePanel';
+import { hubPad } from '../usePadNavigation';
 import {
   BoardPanel,
   BuildingPanel,
@@ -95,15 +97,25 @@ export function HubScreen() {
 
   // The day's haul arriving: parts onto the Clock, relics into the vault, Sproutlings home.
   const [arriving] = useState(state.homecoming);
-  const homecoming = useHomecoming(arriving, allPartsHome(state) - (arriving?.parts.length ?? 0), () =>
-    change((s) => (s.homecoming ? { ...s, homecoming: null } : s)),
+  const homecoming = useHomecoming(
+    arriving,
+    allPartsHome(state) - (arriving?.parts.length ?? 0),
+    () => change((s) => (s.homecoming ? { ...s, homecoming: null } : s)),
   );
   const playing = homecoming.stage !== 'done' && arriving !== null;
   // Then a look at each building finished while the Warden was out.
-  const [tour, setTour] = useState<{ id: BuildingId; level: number }[]>(() => arriving?.built ?? []);
+  const [tour, setTour] = useState<{ id: BuildingId; level: number }[]>(
+    () => arriving?.built ?? [],
+  );
 
-  const warden = useRef({ x: (arriving ? HUB_ARRIVAL : HUB_START).x, z: (arriving ? HUB_ARRIVAL : HUB_START).z, facing: Math.PI });
-  const openKey = (Object.keys(AREA_GATES) as AreaId[]).map((a) => (areaOpen(state, a) ? '1' : '0')).join('');
+  const warden = useRef({
+    x: (arriving ? HUB_ARRIVAL : HUB_START).x,
+    z: (arriving ? HUB_ARRIVAL : HUB_START).z,
+    facing: Math.PI,
+  });
+  const openKey = (Object.keys(AREA_GATES) as AreaId[])
+    .map((a) => (areaOpen(state, a) ? '1' : '0'))
+    .join('');
   const walker = useRef<HubWalker | null>(null);
   useMemo(() => {
     walker.current = new HubWalker(hubSolids(state), warden.current, warden.current.facing);
@@ -148,7 +160,7 @@ export function HubScreen() {
           ? { x: LANDMARKS.clock.x, y: 5, z: LANDMARKS.clock.z, back: 16, up: 4 }
           : homecoming.stage === 'vault'
             ? { x: LANDMARKS.vault.x, y: 2, z: LANDMARKS.vault.z, back: 12, up: 6 }
-            : { x: 0, y: 1, z: 10, back: 18, up: 12 };
+            : { x: 0, y: 1, z: 2, back: 18, up: 12 };
       return;
     }
     if (tour.length > 0) {
@@ -163,7 +175,8 @@ export function HubScreen() {
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
-      const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+      const typing =
+        event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
       if (typing) return;
       if (KEYS[event.code]) {
         keys.current.add(event.code);
@@ -174,13 +187,12 @@ export function HubScreen() {
         setOverview((on) => !on);
         return;
       }
-      if (event.code === 'Escape') {
-        if (globe) setGlobe(false);
-        else if (panel) close();
-        return;
-      }
-      const onPage = event.target === document.body || (event.target as HTMLElement)?.tagName === 'CANVAS';
-      if ((event.code === 'KeyE' || ((event.code === 'Enter' || event.code === 'Space') && onPage)) && !busyRef.current) {
+      const onPage =
+        event.target === document.body || (event.target as HTMLElement)?.tagName === 'CANVAS';
+      if (
+        (event.code === 'KeyE' || ((event.code === 'Enter' || event.code === 'Space') && onPage)) &&
+        !busyRef.current
+      ) {
         const target = nearRef.current;
         if (target) {
           event.preventDefault();
@@ -198,7 +210,26 @@ export function HubScreen() {
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
     };
-  }, [globe, panel, close, enter]);
+  }, [enter]);
+
+  // Escape and a pad's B close what is open before leaving the base; the stick walks.
+  useEffect(() => {
+    hubPad.walking = !busy && !overview;
+    hubPad.back = () => {
+      if (globe) setGlobe(false);
+      else if (panel) close();
+      else if (overview) setOverview(false);
+      else return false;
+      return true;
+    };
+  }, [busy, overview, globe, panel, close]);
+  useEffect(
+    () => () => {
+      hubPad.walking = false;
+      hubPad.back = null;
+    },
+    [],
+  );
 
   const onFrame = useCallback(
     (dt: number) => {
@@ -214,7 +245,10 @@ export function HubScreen() {
             pz += dir[1];
           }
         }
-        const pad = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads()[0] : null;
+        const pad =
+          typeof navigator !== 'undefined' && navigator.getGamepads
+            ? navigator.getGamepads()[0]
+            : null;
         if (pad) {
           const ax = pad.axes[0] ?? 0;
           const az = pad.axes[1] ?? 0;
@@ -261,16 +295,23 @@ export function HubScreen() {
   }
 
   const installed = new Set(
-    [...Object.keys(state.parts), ...Object.values(state.others).flatMap((record) => Object.keys(record.parts))].filter(
-      (id) => !playing || !arriving.parts.includes(id) || homecoming.landed.has(id),
-    ),
+    [
+      ...Object.keys(state.parts),
+      ...Object.values(state.others).flatMap((record) => Object.keys(record.parts)),
+    ].filter((id) => !playing || !arriving.parts.includes(id) || homecoming.landed.has(id)),
   );
   const relicCount = foundRelics(state).length;
   const insideLevel = panel?.kind === 'building' ? levelOf(state.buildings, panel.id) : 2;
 
   return (
     <main className="hub-screen">
-      <Suspense fallback={<div className="loading-kiln" role="status">{t('loading.screen')}</div>}>
+      <Suspense
+        fallback={
+          <div className="loading-kiln" role="status">
+            {t('loading.screen')}
+          </div>
+        }
+      >
         <HubCanvas
           paused={globe}
           inside={panel && hasInterior(panel) ? panel : null}
@@ -289,8 +330,22 @@ export function HubScreen() {
             pending.current = null;
             walker.current?.walkTo(x, z);
           }}
-          onBuilding={(id) => walkTo(targets.find((tg) => tg.spot.kind === 'building' && tg.spot.id === id))}
+          onBuilding={(id) =>
+            walkTo(targets.find((tg) => tg.spot.kind === 'building' && tg.spot.id === id))
+          }
           onShip={() => walkTo(targets.find((tg) => tg.spot.kind === 'ship'))}
+          onSpot={(kind) => walkTo(targets.find((tg) => tg.spot.kind === kind))}
+          arriving={
+            playing
+              ? {
+                  stage: homecoming.stage,
+                  relics: arriving.relics.length,
+                  sprouts: SPROUT_KINDS.flatMap((kind) =>
+                    Array<SproutKind>(arriving.sprouts[kind]).fill(kind),
+                  ),
+                }
+              : null
+          }
         />
       </Suspense>
       <header className="hub-hud">
@@ -300,13 +355,25 @@ export function HubScreen() {
         <h1>{t('base.title')}</h1>
         <span className="camp-day">{t('camp.day', { day: state.day + 1 })}</span>
         <span className="camp-day money-chip">{t('hud.money', { coins: state.money })}</span>
-        <span className="camp-day">{t('hub.parts', { parts: allPartsHome(state), of: totalParts() })}</span>
+        <span className="camp-day">
+          {t('hub.parts', { parts: allPartsHome(state), of: totalParts() })}
+        </span>
         <span className="camp-day">{t('hub.kilnChip', { count: stockTotal(state.stock) })}</span>
         <span className="hub-hud-actions">
-          <button type="button" className="primary" onClick={() => !playing && setGlobe(true)} disabled={playing}>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => !playing && setGlobe(true)}
+            disabled={playing}
+          >
             {t('hub.setOffButton')}
           </button>
-          <button type="button" className="secondary" aria-pressed={overview} onClick={() => setOverview((on) => !on)}>
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={overview}
+            onClick={() => setOverview((on) => !on)}
+          >
             {overview ? t('hub.mapClose') : t('hub.map')}
           </button>
           <button type="button" className="secondary" onClick={() => showScreen('ledger')}>
@@ -322,22 +389,32 @@ export function HubScreen() {
       {!busy && !near && state.day === 0 && <p className="hub-hint">{t('hub.firstHint')}</p>}
       {(playing || tour.length > 0) && (
         <div className="clock-caption hub-caption" role="status">
-          {playing && homecoming.caption && (
-            <>
-              <strong>{homecoming.caption.title}</strong>
-              <p>
-                {homecoming.caption.who && <em>{homecoming.caption.who}: </em>}
-                {homecoming.caption.text}
-              </p>
-            </>
-          )}
+          {playing &&
+            (homecoming.caption ? (
+              <>
+                <strong>{homecoming.caption.title}</strong>
+                <p>
+                  {homecoming.caption.who && <em>{homecoming.caption.who}: </em>}
+                  {homecoming.caption.text}
+                </p>
+              </>
+            ) : (
+              <strong>{t('hub.homeAgain', { day: arriving.day })}</strong>
+            ))}
           {!playing && tour[0] && (
             <>
               <strong>{t('hub.builtTitle', { name: BUILDINGS[tour[0].id].name })}</strong>
-              <p>{t('hub.builtText', { level: tour[0].level, effect: BUILDINGS[tour[0].id].effect(tour[0].level) })}</p>
+              <p>
+                {t('hub.builtText', {
+                  level: tour[0].level,
+                  effect: BUILDINGS[tour[0].id].effect(tour[0].level),
+                })}
+              </p>
             </>
           )}
-          {playing && arriving.coins > 0 && <span className="clock-coins">+{arriving.coins} 🪙</span>}
+          {playing && arriving.coins > 0 && (
+            <span className="clock-coins">+{arriving.coins} 🪙</span>
+          )}
           <button
             type="button"
             className="secondary small"
@@ -366,7 +443,9 @@ export function HubScreen() {
           {panel.kind === 'clock' && <ClockPanel state={state} />}
           {panel.kind === 'vault' && <VaultPanel state={state} />}
           {panel.kind === 'kiln' && <KilnPanel state={state} />}
-          {panel.kind === 'board' && <BoardPanel state={state} onLedger={() => showScreen('ledger')} />}
+          {panel.kind === 'board' && (
+            <BoardPanel state={state} onLedger={() => showScreen('ledger')} />
+          )}
           {panel.kind === 'resident' && <ResidentPanel state={state} id={panel.id} />}
           <div className="menu-actions">
             <button type="button" className="primary" onClick={close}>

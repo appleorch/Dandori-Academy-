@@ -38,13 +38,20 @@ const CAMERA_UP = 24;
 function Water() {
   const surface = useRef<Mesh>(null);
   useFrame(({ clock }) => {
-    if (surface.current) surface.current.position.y = 0.06 + Math.sin(clock.elapsedTime * 0.8) * 0.02;
+    if (surface.current)
+      surface.current.position.y = 0.06 + Math.sin(clock.elapsedTime * 0.8) * 0.02;
   });
   return (
     <group>
       <mesh ref={surface} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, -60]} receiveShadow>
         <planeGeometry args={[200, 36]} />
-        <meshStandardMaterial color="#4a90b8" roughness={0.25} metalness={0.1} transparent opacity={0.88} />
+        <meshStandardMaterial
+          color="#4a90b8"
+          roughness={0.25}
+          metalness={0.1}
+          transparent
+          opacity={0.88}
+        />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 46]}>
         <planeGeometry args={[12, 6]} />
@@ -71,16 +78,34 @@ function Dock({ onPick }: { onPick: (e: ThreeEvent<MouseEvent>) => void }) {
     <group>
       <group position={[pier.x, 0, pier.z]}>
         {Array.from({ length: 9 }, (_, i) => (
-          <Block key={i} at={[0, 0.35, -pier.d / 2 + 0.5 + i]} size={[pier.w, 0.18, 0.9]} colour={i % 2 ? '#a07a52' : '#94704a'} />
+          <Block
+            key={i}
+            at={[0, 0.35, -pier.d / 2 + 0.5 + i]}
+            size={[pier.w, 0.18, 0.9]}
+            colour={i % 2 ? '#a07a52' : '#94704a'}
+          />
         ))}
         {[-1, 1].map((sx) =>
-          [-3, 1, 4].map((z) => <Post key={`${sx}${z}`} at={[(sx * pier.w) / 2, -0.5, z]} radius={0.18} height={1.4} colour="#6a4a2a" />),
+          [-3, 1, 4].map((z) => (
+            <Post
+              key={`${sx}${z}`}
+              at={[(sx * pier.w) / 2, -0.5, z]}
+              radius={0.18}
+              height={1.4}
+              colour="#6a4a2a"
+            />
+          )),
         )}
       </group>
       <group ref={ship} position={[hull.x, 0, hull.z]} onClick={onPick}>
         {/* The hull, broad and round-bowed, with a rail and a cabin aft. */}
         <Block at={[0, 0.5, 0]} size={[hull.w, 1.6, hull.d - 2]} colour="#7a4a2a" />
-        <mesh position={[0, 0.5, -hull.d / 2 + 1]} rotation={[0, 0, 0]} scale={[hull.w / 2, 0.8, 1.6]} castShadow>
+        <mesh
+          position={[0, 0.5, -hull.d / 2 + 1]}
+          rotation={[0, 0, 0]}
+          scale={[hull.w / 2, 0.8, 1.6]}
+          castShadow
+        >
           <sphereGeometry args={[1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
           <meshStandardMaterial color="#7a4a2a" />
         </mesh>
@@ -168,7 +193,13 @@ function NoticeBoard() {
       <Post at={[1.3, 0, 0]} radius={0.1} height={2.2} colour="#5a3a22" />
       <Block at={[0, 1.6, 0.05]} size={[2.8, 1.3, 0.12]} colour="#a07a52" />
       {[-0.8, 0, 0.8].map((x, i) => (
-        <Block key={x} at={[x, 1.6 + (i % 2) * 0.15, 0.13]} size={[0.6, 0.75, 0.02]} colour="#f4ecd8" turn={0} />
+        <Block
+          key={x}
+          at={[x, 1.6 + (i % 2) * 0.15, 0.13]}
+          size={[0.6, 0.75, 0.02]}
+          colour="#f4ecd8"
+          turn={0}
+        />
       ))}
       <Block at={[0, 2.35, 0]} size={[3, 0.18, 0.5]} colour="#6a4426" />
     </group>
@@ -187,14 +218,26 @@ function Banners({ states }: { states: readonly ('raised' | 'furled' | 'locked')
     <group>
       {BANNERS.map((at, i) => (
         <group key={i} position={[at.x, 0, at.z]}>
-          <Post at={[0, 0, 0]} radius={0.08} height={states[i] === 'locked' ? 1.2 : 5} colour="#4a3426" />
+          <Post
+            at={[0, 0, 0]}
+            radius={0.08}
+            height={states[i] === 'locked' ? 1.2 : 5}
+            colour="#4a3426"
+          />
           {states[i] === 'raised' && (
             <mesh ref={(m) => (cloth.current[i] = m)} position={[0.8, 4.2, 0]} castShadow>
               <boxGeometry args={[1.6, 1.4, 0.05]} />
               <meshStandardMaterial color={SECTION_COLOURS[i % SECTION_COLOURS.length]} />
             </mesh>
           )}
-          {states[i] === 'furled' && <Post at={[0.12, 1.4, 0]} radius={0.16} height={2.6} colour={SECTION_COLOURS[i % SECTION_COLOURS.length]} />}
+          {states[i] === 'furled' && (
+            <Post
+              at={[0.12, 1.4, 0]}
+              radius={0.16}
+              height={2.6}
+              colour={SECTION_COLOURS[i % SECTION_COLOURS.length]}
+            />
+          )}
         </group>
       ))}
     </group>
@@ -202,7 +245,13 @@ function Banners({ states }: { states: readonly ('raised' | 'furled' | 'locked')
 }
 
 /** Someone who lives here: a small figure in a coat and hat, turning to face the Warden. */
-function Resident({ id, warden }: { id: ResidentId; warden: MutableRefObject<{ x: number; z: number }> }) {
+function Resident({
+  id,
+  warden,
+}: {
+  id: ResidentId;
+  warden: MutableRefObject<{ x: number; z: number }>;
+}) {
   const body = useRef<Group>(null);
   const spot = RESIDENTS[id];
   useFrame(({ clock }) => {
@@ -210,7 +259,8 @@ function Resident({ id, warden }: { id: ResidentId; warden: MutableRefObject<{ x
     if (!node) return;
     node.position.y = Math.abs(Math.sin(clock.elapsedTime * 1.6 + spot.x)) * 0.05;
     const want = Math.atan2(warden.current.x - spot.x, warden.current.z - spot.z);
-    node.rotation.y += Math.atan2(Math.sin(want - node.rotation.y), Math.cos(want - node.rotation.y)) * 0.08;
+    node.rotation.y +=
+      Math.atan2(Math.sin(want - node.rotation.y), Math.cos(want - node.rotation.y)) * 0.08;
   });
   const hat = id === 'tindle' ? '#3a2a1a' : id === 'ashwick' ? '#2a3a4a' : '#7a3a1a';
   return (
@@ -247,9 +297,23 @@ function AreaBarrier({ area }: { area: AreaId }) {
         const x = -box.w / 2 + ((i * 7) % 9) * (box.w / 8);
         const s = 0.6 + ((i * 5) % 4) * 0.25;
         return gate.look === 'rubble' ? (
-          <Block key={i} at={[x, s / 2 + (i % 3) * 0.3, ((i * 3) % 5) * 0.3 - 0.6]} size={[s * 1.4, s, s]} colour={i % 2 ? '#8a8078' : '#a09888'} turn={i} />
+          <Block
+            key={i}
+            at={[x, s / 2 + (i % 3) * 0.3, ((i * 3) % 5) * 0.3 - 0.6]}
+            size={[s * 1.4, s, s]}
+            colour={i % 2 ? '#8a8078' : '#a09888'}
+            turn={i}
+          />
         ) : (
-          <Post key={i} at={[x, 0, ((i * 3) % 5) * 0.3 - 0.6]} radius={0.5 + s * 0.3} top={0.05} height={1.6 + s} colour={i % 2 ? '#3a5a2a' : '#4a3a2a'} sides={5} />
+          <Post
+            key={i}
+            at={[x, 0, ((i * 3) % 5) * 0.3 - 0.6]}
+            radius={0.5 + s * 0.3}
+            top={0.05}
+            height={1.6 + s}
+            colour={i % 2 ? '#3a5a2a' : '#4a3a2a'}
+            sides={5}
+          />
         );
       })}
     </group>
@@ -269,12 +333,19 @@ const HAUNTS: Record<SproutKind, BuildingId[]> = {
 function Sprouts({ state }: { state: CampaignState }) {
   const group = useRef<Group>(null);
   const crowd = useMemo(() => {
-    const out: { kind: SproutKind; home: { x: number; z: number }; phase: number; radius: number }[] = [];
+    const out: {
+      kind: SproutKind;
+      home: { x: number; z: number };
+      phase: number;
+      radius: number;
+    }[] = [];
     let n = 0;
     for (const kind of SPROUT_KINDS) {
       const count = Math.min(10, Math.ceil(state.stock[kind] / 4));
       for (let i = 0; i < count; i++) {
-        const built = HAUNTS[kind].filter((id) => (state.buildings[id] ?? 0) > 0 && areaOpen(state, PLOTS[id].area));
+        const built = HAUNTS[kind].filter(
+          (id) => (state.buildings[id] ?? 0) > 0 && areaOpen(state, PLOTS[id].area),
+        );
         const id = built[i % Math.max(1, built.length)];
         const plot = id ? PLOTS[id] : null;
         const home = plot
@@ -312,7 +383,93 @@ function Sprouts({ state }: { state: CampaignState }) {
             <sphereGeometry args={[0.1, 6, 4]} />
             <meshStandardMaterial color="#7ad36a" />
           </mesh>
-          {scarf && <Post at={[0, 0.5, 0]} radius={0.24} height={0.08} colour={i % 2 ? scarf.trim : scarf.colour} />}
+          {scarf && (
+            <Post
+              at={[0, 0.5, 0]}
+              radius={0.24}
+              height={0.08}
+              colour={i % 2 ? scarf.trim : scarf.colour}
+            />
+          )}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * The day's haul arriving: relics fly from the ship into the vault, one after another, and new
+ * Sproutlings hop off the pier and walk up to the green.
+ */
+function Arrivals({
+  stage,
+  relics,
+  sprouts,
+}: {
+  stage: string;
+  relics: number;
+  sprouts: readonly SproutKind[];
+}) {
+  const group = useRef<Group>(null);
+  const start = useRef<number | null>(null);
+  const from = { x: LANDMARKS.ship.x, z: LANDMARKS.ship.z + 3 };
+  const vault = { x: LANDMARKS.vault.x, z: LANDMARKS.vault.z };
+  useFrame(({ clock }) => {
+    const node = group.current;
+    if (!node) return;
+    if (start.current === null) start.current = clock.elapsedTime;
+    const t = clock.elapsedTime - start.current;
+    node.children.forEach((child, i) => {
+      if (stage === 'vault') {
+        const u = Math.max(0, Math.min(1, (t - i * 0.22) / 1.1));
+        child.visible = u > 0 && u < 1;
+        child.position.set(
+          from.x + (vault.x - from.x) * u,
+          2 + Math.sin(u * Math.PI) * 7,
+          from.z + (vault.z - from.z) * u,
+        );
+        child.rotation.y = t * 4;
+      } else {
+        const u = Math.max(0, Math.min(1, (t - i * 0.07) / 1.7));
+        child.visible = u > 0;
+        const spread = ((i % 7) - 3) * 1.6;
+        child.position.set(
+          spread * u,
+          Math.abs(Math.sin(t * 9 + i)) * 0.25,
+          -40 + (46 + Math.floor(i / 7) * 1.4) * u,
+        );
+        child.rotation.y = Math.PI;
+      }
+    });
+  });
+  if (stage === 'vault') {
+    return (
+      <group ref={group}>
+        {Array.from({ length: Math.min(16, relics) }, (_, i) => (
+          <mesh key={i} visible={false}>
+            <octahedronGeometry args={[0.45]} />
+            <meshStandardMaterial
+              color={['#ffd860', '#9ad0ff', '#ff9ab8', '#a8ff9a'][i % 4]}
+              emissive="#a07a10"
+              emissiveIntensity={0.7}
+            />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  return (
+    <group ref={group}>
+      {sprouts.slice(0, 36).map((kind, i) => (
+        <group key={i} visible={false}>
+          <mesh position={[0, 0.35, 0]} scale={[0.8, 1.1, 0.8]}>
+            <sphereGeometry args={[0.28, 10, 8]} />
+            <meshStandardMaterial color={KIND_TINT[kind]} />
+          </mesh>
+          <mesh position={[0.08, 1, 0]}>
+            <sphereGeometry args={[0.1, 6, 4]} />
+            <meshStandardMaterial color="#7ad36a" />
+          </mesh>
         </group>
       ))}
     </group>
@@ -378,11 +535,31 @@ export interface HubWorldProps {
   onGround: (x: number, z: number) => void;
   onBuilding: (id: BuildingId) => void;
   onShip: () => void;
+  /** A landmark clicked or tapped. */
+  onSpot: (kind: 'clock' | 'vault' | 'cottage' | 'board') => void;
+  /** The homecoming playing, if any: its stage, relics and new Sproutlings by kind. */
+  arriving?: { stage: string; relics: number; sprouts: SproutKind[] } | null;
 }
 
 /** The home base, drawn: the grounds, the buildings as they stand, the people, and the Warden. */
 export function HubWorld(props: HubWorldProps) {
-  const { state, warden, focus, near, installed, flying, onLanded, onGround, onBuilding, onShip } = props;
+  const {
+    state,
+    warden,
+    focus,
+    near,
+    installed,
+    flying,
+    onLanded,
+    onGround,
+    onBuilding,
+    onShip,
+    onSpot,
+  } = props;
+  const pick = (kind: 'clock' | 'vault' | 'cottage' | 'board') => (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    onSpot(kind);
+  };
   const roof = cosmeticById(state.looks.home);
   const source = useMemo<WardenSource>(
     () => ({
@@ -434,16 +611,36 @@ export function HubWorld(props: HubWorldProps) {
           onShip();
         }}
       />
-      <ClockTower installed={installed} flying={flying} onLanded={onLanded} />
-      <Landmark box={LANDMARKS.vault} walls="#8a8f9a" roof="#4a4f5a" trim="#c9ccd4" height={4}>
-        {[-1, 1].map((sx) => (
-          <Post key={sx} at={[sx * 2.6, 0, LANDMARKS.vault.d / 2 + 0.4]} radius={0.35} height={4} colour="#c8ccd4" />
-        ))}
-      </Landmark>
-      <Landmark box={LANDMARKS.cottage} walls="#f0e2c4" roof={roof?.colour ?? '#a0583a'} trim="#6a4426" height={3}>
-        <Post at={[2, 4, -1]} radius={0.4} top={0.3} height={1.6} colour="#b8643a" />
-      </Landmark>
-      <NoticeBoard />
+      <group onClick={pick('clock')}>
+        <ClockTower installed={installed} flying={flying} onLanded={onLanded} />
+      </group>
+      <group onClick={pick('vault')}>
+        <Landmark box={LANDMARKS.vault} walls="#8a8f9a" roof="#4a4f5a" trim="#c9ccd4" height={4}>
+          {[-1, 1].map((sx) => (
+            <Post
+              key={sx}
+              at={[sx * 2.6, 0, LANDMARKS.vault.d / 2 + 0.4]}
+              radius={0.35}
+              height={4}
+              colour="#c8ccd4"
+            />
+          ))}
+        </Landmark>
+      </group>
+      <group onClick={pick('cottage')}>
+        <Landmark
+          box={LANDMARKS.cottage}
+          walls="#f0e2c4"
+          roof={roof?.colour ?? '#a0583a'}
+          trim="#6a4426"
+          height={3}
+        >
+          <Post at={[2, 4, -1]} radius={0.4} top={0.3} height={1.6} colour="#b8643a" />
+        </Landmark>
+      </group>
+      <group onClick={pick('board')}>
+        <NoticeBoard />
+      </group>
       <Banners states={banners} />
       {(Object.keys(PLOTS) as BuildingId[]).map((id, i) => (
         <group
@@ -472,6 +669,10 @@ export function HubWorld(props: HubWorldProps) {
         <Resident key={id} id={id} warden={warden} />
       ))}
       <Sprouts state={state} />
+      {props.arriving &&
+        (props.arriving.stage === 'vault' || props.arriving.stage === 'sprouts') && (
+          <Arrivals key={props.arriving.stage} {...props.arriving} />
+        )}
       <UseRing target={near} />
       <CaptainMesh sim={source} />
       <FollowCamera warden={warden} focus={focus} />

@@ -32,7 +32,12 @@ export default function HubCanvas({
       dpr={[1, 1.75]}
       frameloop={paused ? 'never' : 'always'}
       gl={{ antialias: true, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
-      camera={{ fov: 42, near: 0.5, far: 400, position: [world.warden.current.x, 30, world.warden.current.z + 30] }}
+      camera={{
+        fov: 42,
+        near: 0.5,
+        far: 400,
+        position: [world.warden.current.x, 30, world.warden.current.z + 30],
+      }}
     >
       <Loop onFrame={onFrame} />
       <HubWorld {...world} />

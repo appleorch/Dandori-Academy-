@@ -21,7 +21,12 @@ function rng(seed: number) {
 }
 
 /** Places for trees, bushes and flowers: open ground, clear of the paths and of each other. */
-export function decorSpots(count: number, seed: number, clearance: number, pathGap: number): (Point & { s: number })[] {
+export function decorSpots(
+  count: number,
+  seed: number,
+  clearance: number,
+  pathGap: number,
+): (Point & { s: number })[] {
   const nav = new NavGrid(HUB_WIDTH, HUB_DEPTH, staticSolids(), clearance);
   const rand = rng(seed);
   const out: (Point & { s: number })[] = [];
@@ -118,7 +123,13 @@ export function Decor() {
           </mesh>
         );
       })}
-      <Copies spots={trees} geometry={<cylinderGeometry args={[0.18, 0.28, 2.4, 6]} />} colour="#6a4a2a" y={1.2} scale={[1, 1, 1]} />
+      <Copies
+        spots={trees}
+        geometry={<cylinderGeometry args={[0.18, 0.28, 2.4, 6]} />}
+        colour="#6a4a2a"
+        y={1.2}
+        scale={[1, 1, 1]}
+      />
       <Copies
         spots={trees}
         geometry={<coneGeometry args={[1.7, 3.6, 7]} />}
@@ -127,10 +138,37 @@ export function Decor() {
         scale={[1, 1, 1]}
         vary={TREE_GREENS}
       />
-      <Copies spots={bushes} geometry={<sphereGeometry args={[0.8, 8, 6]} />} colour="#4f8a3a" y={0.45} scale={[1, 0.75, 1]} vary={TREE_GREENS} />
-      <Copies spots={flowers} geometry={<sphereGeometry args={[0.16, 6, 4]} />} colour="#ffd040" y={0.3} scale={[1, 1, 1]} vary={FLOWER} />
-      <Copies spots={lamps} geometry={<cylinderGeometry args={[0.07, 0.09, 2.6, 6]} />} colour="#3a2c1e" y={1.3} scale={[1, 1, 1]} />
-      <Copies spots={lamps} geometry={<boxGeometry args={[0.38, 0.42, 0.38]} />} colour="#fff0b0" y={2.75} scale={[1, 1, 1]} vary={['#fff0b0']} />
+      <Copies
+        spots={bushes}
+        geometry={<sphereGeometry args={[0.8, 8, 6]} />}
+        colour="#4f8a3a"
+        y={0.45}
+        scale={[1, 0.75, 1]}
+        vary={TREE_GREENS}
+      />
+      <Copies
+        spots={flowers}
+        geometry={<sphereGeometry args={[0.16, 6, 4]} />}
+        colour="#ffd040"
+        y={0.3}
+        scale={[1, 1, 1]}
+        vary={FLOWER}
+      />
+      <Copies
+        spots={lamps}
+        geometry={<cylinderGeometry args={[0.07, 0.09, 2.6, 6]} />}
+        colour="#3a2c1e"
+        y={1.3}
+        scale={[1, 1, 1]}
+      />
+      <Copies
+        spots={lamps}
+        geometry={<boxGeometry args={[0.38, 0.42, 0.38]} />}
+        colour="#fff0b0"
+        y={2.75}
+        scale={[1, 1, 1]}
+        vary={['#fff0b0']}
+      />
     </group>
   );
 }

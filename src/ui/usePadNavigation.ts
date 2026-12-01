@@ -143,7 +143,17 @@ function press(): void {
 }
 
 /** Back: out of a paused day's menu, or from any screen to the main menu. */
+/**
+ * The home base's say in menus: while the Warden walks the grounds the stick and buttons are its
+ * own; and "back" (Escape, B) first closes whatever it has open, a building, the globe or the map.
+ */
+export const hubPad: { walking: boolean; back: (() => boolean) | null } = {
+  walking: false,
+  back: null,
+};
+
 function back(): void {
+  if (hubPad.back?.()) return;
   const store = useGameStore.getState();
   if (store.pokerOpen) return;
   if (store.phase === 'playing') {
@@ -198,6 +208,10 @@ export function usePadNavigation(): void {
       }
       if (store.phase === 'playing' && store.paused && pausePressed) {
         store.resume();
+        return;
+      }
+      if (hubPad.walking) {
+        held = null;
         return;
       }
       if (pressed.has(PAD.a)) press();

@@ -78,22 +78,22 @@ progress**, **to do**, or **revise** (done once, but feedback asks for another p
 
 | # | Request | Status | Notes |
 |---|---------|--------|-------|
-| F1 | The home base is a level to walk round and explore, not menus of browser buttons (in the spirit of a hub town in a platformer, or a rebuilt home in an action RPG) | to do | |
-| F2 | Buildings can be entered | to do | |
-| F3 | Things unlock as the story goes on | to do | |
-| F4 | The day starts at the ship: a globe opens with the sections and places to visit; hovering or one tap shows each one's stats and map, a second tap sets off | to do | |
-| F5 | Buildings start damaged or run-down, or as empty lots and building sites; money invested now is built by the time the Warden comes home | to do | |
-| F6 | Visible changes when a building is built or raised | to do | |
-| F7 | One-time items to buy, limited, so collecting keeps its purpose | to do | |
-| F8 | Recommendations for the home base | to do | See below |
+| F1 | The home base is a level to walk round and explore, not menus of browser buttons (in the spirit of a hub town in a platformer, or a rebuilt home in an action RPG) | done (0.55.0) | `game/hub/`: a 140×110 grounds by a lake, the Clock tower in the middle, Sprout Row, the Yards, the Hall Terrace, Thorn Glen and the Banner Green; paths, trees, lamps. Keys, stick or tap to walk; a click on a building walks to its door and goes in; a Map (M) view of the whole grounds |
+| F2 | Buildings can be entered | done (0.55.0) | Every building, the cottage and the vault have a room (beds, seed trays, the shop's shelves and keeper, plinths); the panel for building, buying or dressing sits beside it. The Clock, Kiln and notice board are looked at close up |
+| F3 | Things unlock as the story goes on | done (0.55.0) | The Hall Terrace's rubble clears at 4 parts home, Thorn Glen's bramble at 10; plots go from ruin to cleared lot once they can be had; banners rise as sections are finished; more Sproutlings about the place as the Kiln fills |
+| F4 | The day starts at the ship: a globe opens with the sections and places to visit; hovering or one tap shows each one's stats and map, a second tap sets off | done (0.55.0) | The ship at the pier; its globe shows every section (locked ones greyed, a gold ring for how much is found). Hover or tap once: parts, relics, beasts, explored, the map and what is still out; tap again or the button to set off. Difficulty and the guided morning on day 1; supplies packed here |
+| F5 | Buildings start damaged or run-down, or as empty lots and building sites; money invested now is built by the time the Warden comes home | done (0.55.0) | Ruins (tumbled walls, weeds), cleared lots (stakes, string, a sign, a gold marker), building sites (scaffolding, crane, crates). Paying makes a site; it is finished when the next day is settled, and the homecoming shows each one finished |
+| F6 | Visible changes when a building is built or raised | done (0.55.0) | Each level adds: a second storey, a chimney, a turret and flag, a gilded vane and lanterns; and each building's own things grow in number (seed trays, troughs, moss beds, cones, straw beasts, sacks, crates, barrels, extra bunk wings). Halls fly their kind's banners |
+| F7 | One-time items to buy, limited, so collecting keeps its purpose | done (0.55.0) | Supplies at the Trading Post: Lantern Oil (+90 s of daylight), Nectar Flask (everyone starts a bud), Survey Map (marks the nearest unseen find), Seed Pouch (6 Sproutlings of the fewest kind). At most 2–3 kept, one of each a day, and the ship's hold packs 1 (2 and 3 with the new Ship's Hold) |
+| F8 | Recommendations for the home base | done (0.55.0) | See below |
 
 ### Recommendations (F8)
 
 | # | Idea | Status |
 |---|------|--------|
-| F8a | Residents on the grounds (Tindle, Ashwick, Sprocket) to talk to: news, what to do next, story lines | to do |
-| F8b | The vault as a relic gallery to walk through: every relic found on a plinth | to do |
-| F8c | Sproutlings living round the base, by kind, more of them as the Kiln's stock grows | to do |
-| F8d | A banner on the green for each section, raised when it is finished | to do |
-| F8e | Keep the old camp screen as a ledger (a list view for keyboard and screen-reader players), and a quick way to the ship | to do |
+| F8a | Residents on the grounds (Tindle, Ashwick, Sprocket) to talk to: news, what to do next, story lines | done: lines from the story so far (parts, districts, where most is left, what to build) |
+| F8b | The vault as a relic gallery to walk through: every relic found on a plinth | done: plinths with gems inside, and every relic by section in its panel |
+| F8c | Sproutlings living round the base, by kind, more of them as the Kiln's stock grows | done: they amble by the buildings that look after their kind, in the scarves bought |
+| F8d | A banner on the green for each section, raised when it is finished | done |
+| F8e | Keep the old camp screen as a ledger (a list view for keyboard and screen-reader players), and a quick way to the ship | done: Ledger and To the ship buttons; Escape or B closes what is open first |
 | F8f | Ideas for later: a bounty board of small daily jobs for coins; decorations to place; a home theme in the music | proposed |

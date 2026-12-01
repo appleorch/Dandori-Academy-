@@ -36,10 +36,13 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
           : `${home} parts of ${total} in the Clock. Every one makes the old thing a little more itself.`,
     );
     const gift = nextUpgrade(home);
-    if (gift) lines.push('The Clock gives something back now and then, when enough of it is whole. More parts, more gifts.');
-    const closed = (Object.entries(AREA_GATES) as [keyof typeof AREA_GATES, { parts: number }][]).find(
-      ([area]) => !areaOpen(state, area),
-    );
+    if (gift)
+      lines.push(
+        'The Clock gives something back now and then, when enough of it is whole. More parts, more gifts.',
+      );
+    const closed = (
+      Object.entries(AREA_GATES) as [keyof typeof AREA_GATES, { parts: number }][]
+    ).find(([area]) => !areaOpen(state, area));
     if (closed) {
       const [area, gate] = closed;
       lines.push(
@@ -48,7 +51,9 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
           : `Thorn Glen is all bramble. Once ${gate.parts} parts are home, the Thornlings’ old kiln can be dug out.`,
       );
     }
-    lines.push('The vault’s by the Clock: everything you have found is kept on show in there. Go and look!');
+    lines.push(
+      'The vault’s by the Clock: everything you have found is kept on show in there. Go and look!',
+    );
   }
   if (who === 'ashwick') {
     const here = currentSection(state);
@@ -62,13 +67,16 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
         : `We last put in at ${here.name}. The globe on deck shows how much of each place is still out there.`,
     );
     if (left && left.left > 0.01) {
-      lines.push(`Most is still to find in ${left.s.name}: about ${Math.round(left.left * 100)} parts in a hundred.`);
+      lines.push(
+        `Most is still to find in ${left.s.name}: about ${Math.round(left.left * 100)} parts in a hundred.`,
+      );
     }
     lines.push(
       `The ship’s hold takes ${holdSlots(state.buildings)} ${holdSlots(state.buildings) === 1 ? 'supply' : 'supplies'} a day. The Trading Post sells them; pack them at the globe.`,
     );
     const locked = CAMPAIGN_SECTIONS.find((s) => !sectionOpen(state, s));
-    if (locked) lines.push(`${locked.name} is out of reach until ${locked.opensAt ?? 0} parts are home.`);
+    if (locked)
+      lines.push(`${locked.name} is out of reach until ${locked.opensAt ?? 0} parts are home.`);
   }
   if (who === 'sprocket') {
     const standing = baseStanding(state);
@@ -83,14 +91,18 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
     );
     if (affordable.length > 0) {
       const cheapest = [...affordable].sort(
-        (a, b) => BUILDINGS[a].levels[levelOf(state.buildings, a)].cost - BUILDINGS[b].levels[levelOf(state.buildings, b)].cost,
+        (a, b) =>
+          BUILDINGS[a].levels[levelOf(state.buildings, a)].cost -
+          BUILDINGS[b].levels[levelOf(state.buildings, b)].cost,
       )[0];
       lines.push(
         `You could put up the ${BUILDINGS[cheapest].name} today, for ${BUILDINGS[cheapest].levels[levelOf(state.buildings, cheapest)].cost} coins. Walk up to its plot.`,
       );
     }
     if (levelOf(state.buildings, 'tradingPost') === 0) {
-      lines.push('A Trading Post would sell sprays and supplies for the day. It is cheap, as buildings go.');
+      lines.push(
+        'A Trading Post would sell sprays and supplies for the day. It is cheap, as buildings go.',
+      );
     }
     lines.push('Sprawl is no plan, Warden. Every building here earns its keep out in the field.');
   }

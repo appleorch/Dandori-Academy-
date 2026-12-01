@@ -134,7 +134,9 @@ export function ShopPanel({ state }: { state: CampaignState }) {
         })}
       </div>
       <h3>{t('base.sprays')}</h3>
-      <p className="note">{t('base.inHand', { ember: state.items.emberbrew, still: state.items.stillwater })}</p>
+      <p className="note">
+        {t('base.inHand', { ember: state.items.emberbrew, still: state.items.stillwater })}
+      </p>
       <div className="base-wares">
         {(Object.keys(SPRAY_PRICES) as (keyof typeof SPRAY_PRICES)[]).map((spray) => (
           <button
@@ -262,11 +264,13 @@ export function ClockPanel({ state }: { state: CampaignState }) {
     <section className="camp-parts">
       <p className="best">{t('base.clock', { got: home, of: totalParts() })}</p>
       {CAMPAIGN_SECTIONS.filter((s) => s.parts.length > 0).map((section) => {
-        const parts = section.id === state.section ? state.parts : (state.others[section.id]?.parts ?? {});
+        const parts =
+          section.id === state.section ? state.parts : (state.others[section.id]?.parts ?? {});
         return (
           <div key={section.id}>
             <h3>
-              {sectionName(section)} · {section.parts.filter((id) => parts[id] !== undefined).length}/{section.parts.length}
+              {sectionName(section)} ·{' '}
+              {section.parts.filter((id) => parts[id] !== undefined).length}/{section.parts.length}
             </h3>
             <ol>
               {section.parts.map((id) => {
@@ -278,7 +282,9 @@ export function ClockPanel({ state }: { state: CampaignState }) {
                     {day !== undefined ? (
                       <small>{relicDescription(relic)}</small>
                     ) : section.id === state.section && outOfReach.has(id) ? (
-                      <small>{t('camp.needsGift', { gift: giftName(outOfReach.get(id) as Ability) })}</small>
+                      <small>
+                        {t('camp.needsGift', { gift: giftName(outOfReach.get(id) as Ability) })}
+                      </small>
                     ) : null}
                   </li>
                 );
@@ -310,7 +316,9 @@ export function foundRelics(state: CampaignState): { relic: Relic; section: stri
       if (!key.startsWith('treasure:')) continue;
       const id = key.slice('treasure:'.length);
       if (section.parts.includes(id)) continue;
-      const level = [section.level, ...(section.caves ?? [])].find((l) => l.treasures.some((tr) => tr.id === id));
+      const level = [section.level, ...(section.caves ?? [])].find((l) =>
+        l.treasures.some((tr) => tr.id === id),
+      );
       if (!level) continue;
       out.push({ relic: relicFor(level.id, id), section: section.id });
     }
@@ -360,7 +368,9 @@ export function KilnPanel({ state }: { state: CampaignState }) {
         ))}
       </ul>
       <p className="note">{t('camp.kilnAll')}</p>
-      <p className="note">{t('camp.items', { ember: state.items.emberbrew, still: state.items.stillwater })}</p>
+      <p className="note">
+        {t('camp.items', { ember: state.items.emberbrew, still: state.items.stillwater })}
+      </p>
       {SUPPLY_IDS.some((id) => (state.supplies[id] ?? 0) > 0) && (
         <p className="note">
           {t('hub.kiln.supplies', {
@@ -390,7 +400,9 @@ export function BoardPanel({ state, onLedger }: { state: CampaignState; onLedger
           <button
             type="button"
             className="secondary small"
-            onClick={() => (advice.lesson ? startDay(advice.lesson, 'lessons') : showScreen(advice.screen))}
+            onClick={() =>
+              advice.lesson ? startDay(advice.lesson, 'lessons') : showScreen(advice.screen)
+            }
           >
             {t('camp.advice.go')}
           </button>
@@ -454,7 +466,12 @@ export function ResidentPanel({ state, id }: { state: CampaignState; id: Residen
         {lines[index % lines.length]}
       </p>
       {lines.length > 1 && (
-        <button type="button" className="secondary small" onClick={() => setIndex(index + 1)} autoFocus>
+        <button
+          type="button"
+          className="secondary small"
+          onClick={() => setIndex(index + 1)}
+          autoFocus
+        >
           {index + 1 < lines.length ? t('hub.talk.more') : t('hub.talk.again')}
         </button>
       )}

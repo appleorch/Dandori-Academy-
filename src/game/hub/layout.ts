@@ -106,7 +106,13 @@ const WATER: Box[] = [
 ];
 const POND: Box = { x: 0, z: 46, w: 12, d: 6 };
 
-const hedge = (x0: number, z0: number, x1: number, z1: number, look: Wall['look'] = 'hedge'): Wall => ({
+const hedge = (
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  look: Wall['look'] = 'hedge',
+): Wall => ({
   x: (x0 + x1) / 2,
   z: (z0 + z1) / 2,
   w: Math.abs(x1 - x0),
@@ -214,16 +220,46 @@ export function staticSolids(): Box[] {
 /** The grounds' paths, as straight runs from point to point: what the decoration keeps clear of. */
 export const PATHS: readonly (readonly [Point, Point])[] = [
   [HUB_START, { x: 0, z: -2 }],
-  [{ x: 0, z: -2 }, { x: 0, z: -41 }],
-  [{ x: -60, z: 14 }, { x: 60, z: 14 }],
-  [{ x: -50, z: -16 }, { x: 50, z: -16 }],
-  [{ x: -36, z: -16 }, { x: -36, z: 14 }],
-  [{ x: 36, z: -16 }, { x: 36, z: 14 }],
-  [{ x: 0, z: 14 }, { x: 0, z: 38 }],
-  [{ x: -41, z: 14 }, { x: -41, z: 50 }],
-  [{ x: 39, z: 14 }, { x: 39, z: 48 }],
-  [{ x: -60, z: 36 }, { x: -20, z: 36 }],
-  [{ x: -60, z: 48 }, { x: -20, z: 48 }],
+  [
+    { x: 0, z: -2 },
+    { x: 0, z: -41 },
+  ],
+  [
+    { x: -60, z: 14 },
+    { x: 60, z: 14 },
+  ],
+  [
+    { x: -50, z: -16 },
+    { x: 50, z: -16 },
+  ],
+  [
+    { x: -36, z: -16 },
+    { x: -36, z: 14 },
+  ],
+  [
+    { x: 36, z: -16 },
+    { x: 36, z: 14 },
+  ],
+  [
+    { x: 0, z: 14 },
+    { x: 0, z: 38 },
+  ],
+  [
+    { x: -41, z: 14 },
+    { x: -41, z: 50 },
+  ],
+  [
+    { x: 39, z: 14 },
+    { x: 39, z: 48 },
+  ],
+  [
+    { x: -60, z: 36 },
+    { x: -20, z: 36 },
+  ],
+  [
+    { x: -60, z: 48 },
+    { x: -20, z: 48 },
+  ],
 ];
 
 /** How a building's plot looks today. */
@@ -286,7 +322,11 @@ const door = (box: Box): Point => ({ x: box.x, z: box.z + box.d / 2 + 1.4 });
 export function hubTargets(state: CampaignState): HubTarget[] {
   const buildings = (Object.keys(PLOTS) as BuildingId[])
     .filter((id) => areaOpen(state, PLOTS[id].area))
-    .map((id) => ({ spot: { kind: 'building', id } as const, at: door(PLOTS[id]), name: BUILDINGS[id].name }));
+    .map((id) => ({
+      spot: { kind: 'building', id } as const,
+      at: door(PLOTS[id]),
+      name: BUILDINGS[id].name,
+    }));
   const { clock, vault, cottage, kiln, board } = LANDMARKS;
   return [
     { spot: { kind: 'ship' }, at: { x: 1.5, z: -46 }, name: 'The ship' },
@@ -326,7 +366,8 @@ export function bannerStates(state: CampaignState): ('raised' | 'furled' | 'lock
   return CAMPAIGN_SECTIONS.map((section) =>
     !sectionOpen(state, section)
       ? 'locked'
-      : sectionCompletion(state, section.id) >= 1 || (section.parts.length > 0 && partsAllHome(state, section.id))
+      : sectionCompletion(state, section.id) >= 1 ||
+          (section.parts.length > 0 && partsAllHome(state, section.id))
         ? 'raised'
         : 'furled',
   );
@@ -340,4 +381,5 @@ function partsAllHome(state: CampaignState, id: string): boolean {
 }
 
 /** Buildings once the sites paid for are finished: what will stand when the Warden is back. */
-export const plannedLevel = (state: CampaignState, id: BuildingId) => levelOf(plannedBuildings(state), id);
+export const plannedLevel = (state: CampaignState, id: BuildingId) =>
+  levelOf(plannedBuildings(state), id);

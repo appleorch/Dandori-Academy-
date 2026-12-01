@@ -9,14 +9,22 @@ import { HUB_LEVEL, type HubSpot } from './layout';
 /** Where the rooms are built: well away from the grounds, out of sight. */
 export const INTERIOR_AT = { x: 0, z: 400 } as const;
 /** The camera's place for a room: looking in through the missing front wall. */
-export const INTERIOR_VIEW = { x: INTERIOR_AT.x + 4, y: 1.6, z: INTERIOR_AT.z, back: 16, up: 7.5 } as const;
+export const INTERIOR_VIEW = {
+  x: INTERIOR_AT.x + 4,
+  y: 1.6,
+  z: INTERIOR_AT.z,
+  back: 16,
+  up: 7.5,
+} as const;
 
 const W = 14;
 const D = 10;
 
 /** The places that have a room to walk into. */
 export function hasInterior(spot: HubSpot | null): boolean {
-  return spot !== null && (spot.kind === 'building' || spot.kind === 'cottage' || spot.kind === 'vault');
+  return (
+    spot !== null && (spot.kind === 'building' || spot.kind === 'cottage' || spot.kind === 'vault')
+  );
 }
 
 interface RoomLook {
@@ -39,7 +47,15 @@ const LOOKS: Partial<Record<BuildingId | 'cottage' | 'vault', RoomLook>> = {
 const PLAIN: RoomLook = { floor: '#9a7652', wall: '#ecdcbc', trim: '#7a5232' };
 
 /** Furniture for each room, more of it as the building rises. */
-function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; relics: number }): ReactNode {
+function Furniture({
+  spot,
+  level,
+  relics,
+}: {
+  spot: HubSpot;
+  level: number;
+  relics: number;
+}): ReactNode {
   const out: ReactNode[] = [];
   const count = (n: number) => Array.from({ length: n }, (_, i) => i);
   const id = spot.kind === 'building' ? spot.id : spot.kind;
@@ -49,8 +65,22 @@ function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; reli
         const x = -W / 2 + 1.5 + (i % 6) * 2.2;
         const z = -D / 2 + 1.4 + Math.floor(i / 6) * 2.6;
         out.push(<Block key={`bed${i}`} at={[x, 0.3, z]} size={[1.2, 0.6, 2]} colour="#7a5232" />);
-        out.push(<Block key={`sheet${i}`} at={[x, 0.65, z + 0.2]} size={[1.1, 0.12, 1.5]} colour={['#c8432f', '#3f6aa8', '#4f8a46'][i % 3]} />);
-        out.push(<Block key={`pillow${i}`} at={[x, 0.7, z - 0.7]} size={[0.9, 0.18, 0.4]} colour="#f4ecd8" />);
+        out.push(
+          <Block
+            key={`sheet${i}`}
+            at={[x, 0.65, z + 0.2]}
+            size={[1.1, 0.12, 1.5]}
+            colour={['#c8432f', '#3f6aa8', '#4f8a46'][i % 3]}
+          />,
+        );
+        out.push(
+          <Block
+            key={`pillow${i}`}
+            at={[x, 0.7, z - 0.7]}
+            size={[0.9, 0.18, 0.4]}
+            colour="#f4ecd8"
+          />,
+        );
       });
       break;
     case 'nursery':
@@ -58,7 +88,9 @@ function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; reli
       count(Math.max(3, level * 4)).forEach((i) => {
         const x = -W / 2 + 1.5 + (i % 6) * 2.2;
         const z = -D / 2 + 1.5 + Math.floor(i / 6) * 2;
-        out.push(<Block key={`tray${i}`} at={[x, 0.5, z]} size={[1.6, 0.25, 1.2]} colour="#7a5232" />);
+        out.push(
+          <Block key={`tray${i}`} at={[x, 0.5, z]} size={[1.6, 0.25, 1.2]} colour="#7a5232" />,
+        );
         out.push(<Block key={`legs${i}`} at={[x, 0.2, z]} size={[1.4, 0.4, 1]} colour="#5a3a22" />);
         out.push(
           <Post
@@ -75,7 +107,11 @@ function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; reli
     case 'restWard':
       count(Math.max(2, level * 3)).forEach((i) => {
         out.push(
-          <mesh key={`moss${i}`} position={[-W / 2 + 1.8 + (i % 5) * 2.6, 0.2, -D / 2 + 1.8 + Math.floor(i / 5) * 2.6]} scale={[1.2, 0.4, 0.9]}>
+          <mesh
+            key={`moss${i}`}
+            position={[-W / 2 + 1.8 + (i % 5) * 2.6, 0.2, -D / 2 + 1.8 + Math.floor(i / 5) * 2.6]}
+            scale={[1.2, 0.4, 0.9]}
+          >
             <sphereGeometry args={[0.9, 14, 8]} />
             <meshStandardMaterial color="#6aa85a" roughness={1} />
           </mesh>,
@@ -89,29 +125,62 @@ function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; reli
         const x = -W / 2 + 2 + (i % 5) * 2.6;
         const z = -D / 2 + 2 + Math.floor(i / 5) * 2.6;
         if (id === 'sparringRing') {
-          out.push(<Post key={`p${i}`} at={[x, 0, z]} radius={0.08} height={1.4} colour="#5a4030" />);
-          out.push(<Post key={`d${i}`} at={[x, 0.8, z]} radius={0.4} height={1} colour="#d8b860" />);
+          out.push(
+            <Post key={`p${i}`} at={[x, 0, z]} radius={0.08} height={1.4} colour="#5a4030" />,
+          );
+          out.push(
+            <Post key={`d${i}`} at={[x, 0.8, z]} radius={0.4} height={1} colour="#d8b860" />,
+          );
         } else if (id === 'carryYard') {
           out.push(<Block key={`s${i}`} at={[x, 0.3, z]} size={[1, 0.6, 0.7]} colour="#c8b080" />);
-          out.push(<Block key={`s2${i}`} at={[x, 0.8, z]} size={[0.9, 0.45, 0.6]} colour="#b8a070" />);
+          out.push(
+            <Block key={`s2${i}`} at={[x, 0.8, z]} size={[0.9, 0.45, 0.6]} colour="#b8a070" />,
+          );
         } else {
-          out.push(<Post key={`c${i}`} at={[x, 0, z]} radius={0.35} top={0.02} height={0.9} colour={i % 2 ? '#ff8a2a' : '#ffffff'} />);
+          out.push(
+            <Post
+              key={`c${i}`}
+              at={[x, 0, z]}
+              radius={0.35}
+              top={0.02}
+              height={0.9}
+              colour={i % 2 ? '#ff8a2a' : '#ffffff'}
+            />,
+          );
         }
       });
       break;
     case 'tradingPost':
       out.push(<Block key="counter" at={[0, 0.6, 0.5]} size={[6, 1.2, 1]} colour="#8a5a32" />);
       // The shopkeeper, behind the counter.
-      out.push(<Post key="keeper" at={[-1, 0, -0.8]} radius={0.45} top={0.32} height={1.2} colour="#5a7a9a" />);
+      out.push(
+        <Post
+          key="keeper"
+          at={[-1, 0, -0.8]}
+          radius={0.45}
+          top={0.32}
+          height={1.2}
+          colour="#5a7a9a"
+        />,
+      );
       out.push(
         <mesh key="keeperHead" position={[-1, 1.55, -0.8]}>
           <sphereGeometry args={[0.34, 14, 10]} />
           <meshStandardMaterial color="#f0d0b0" />
         </mesh>,
       );
-      out.push(<Post key="keeperHat" at={[-1, 1.8, -0.8]} radius={0.3} height={0.4} colour="#c8432f" />);
+      out.push(
+        <Post key="keeperHat" at={[-1, 1.8, -0.8]} radius={0.3} height={0.4} colour="#c8432f" />,
+      );
       count(3).forEach((row) => {
-        out.push(<Block key={`shelf${row}`} at={[0, 1 + row * 1.1, -D / 2 + 0.6]} size={[W - 2, 0.12, 0.9]} colour="#6a4426" />);
+        out.push(
+          <Block
+            key={`shelf${row}`}
+            at={[0, 1 + row * 1.1, -D / 2 + 0.6]}
+            size={[W - 2, 0.12, 0.9]}
+            colour="#6a4426"
+          />,
+        );
         count(10).forEach((i) => {
           out.push(
             <Post
@@ -127,7 +196,15 @@ function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; reli
       break;
     case 'shipHold':
       count(4 + level * 3).forEach((i) => {
-        out.push(<Post key={`b${i}`} at={[-W / 2 + 1.5 + (i % 7) * 1.8, Math.floor(i / 7) * 1, -D / 2 + 1.2]} radius={0.45} height={1} colour="#7a5232" />);
+        out.push(
+          <Post
+            key={`b${i}`}
+            at={[-W / 2 + 1.5 + (i % 7) * 1.8, Math.floor(i / 7) * 1, -D / 2 + 1.2]}
+            radius={0.45}
+            height={1}
+            colour="#7a5232"
+          />,
+        );
       });
       break;
     case 'thornKiln':
@@ -137,15 +214,42 @@ function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; reli
           <meshStandardMaterial color="#5f8a4a" roughness={0.9} />
         </mesh>,
       );
-      out.push(<Block key="mouth" at={[0, 1, 1.1]} size={[1.2, 1, 0.3]} colour="#1a1a10" emissive="#7aff5a" />);
+      out.push(
+        <Block
+          key="mouth"
+          at={[0, 1, 1.1]}
+          size={[1.2, 1, 0.3]}
+          colour="#1a1a10"
+          emissive="#7aff5a"
+        />,
+      );
       break;
     case 'cottage':
       out.push(<Block key="bed" at={[-4.5, 0.35, -2.5]} size={[2.2, 0.7, 3.2]} colour="#7a5232" />);
-      out.push(<Block key="quilt" at={[-4.5, 0.75, -2.2]} size={[2.1, 0.15, 2.4]} colour="#3f6aa8" />);
-      out.push(<Block key="wardrobe" at={[4.5, 1.5, -D / 2 + 0.8]} size={[2.4, 3, 1.2]} colour="#6a4426" />);
+      out.push(
+        <Block key="quilt" at={[-4.5, 0.75, -2.2]} size={[2.1, 0.15, 2.4]} colour="#3f6aa8" />,
+      );
+      out.push(
+        <Block
+          key="wardrobe"
+          at={[4.5, 1.5, -D / 2 + 0.8]}
+          size={[2.4, 3, 1.2]}
+          colour="#6a4426"
+        />,
+      );
       out.push(<Block key="rug" at={[0, 0.03, 0]} size={[5, 0.04, 3.4]} colour="#c8432f" />);
-      out.push(<Block key="hearth" at={[0, 1, -D / 2 + 0.5]} size={[2.4, 2, 0.8]} colour="#9a9088" />);
-      out.push(<Block key="fire" at={[0, 0.6, -D / 2 + 0.95]} size={[1.2, 0.8, 0.1]} colour="#ff9a3a" emissive="#ff6a1a" />);
+      out.push(
+        <Block key="hearth" at={[0, 1, -D / 2 + 0.5]} size={[2.4, 2, 0.8]} colour="#9a9088" />,
+      );
+      out.push(
+        <Block
+          key="fire"
+          at={[0, 0.6, -D / 2 + 0.95]}
+          size={[1.2, 0.8, 0.1]}
+          colour="#ff9a3a"
+          emissive="#ff6a1a"
+        />,
+      );
       break;
     case 'vault': {
       // A plinth for every relic found, a gem glowing on each (a few stand for many).
@@ -153,7 +257,9 @@ function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; reli
       count(30).forEach((i) => {
         const x = -W / 2 + 1.4 + (i % 10) * 1.25;
         const z = -D / 2 + 1.6 + Math.floor(i / 10) * 2.4;
-        out.push(<Block key={`pl${i}`} at={[x, 0.45, z]} size={[0.8, 0.9, 0.8]} colour="#b8bcc6" />);
+        out.push(
+          <Block key={`pl${i}`} at={[x, 0.45, z]} size={[0.8, 0.9, 0.8]} colour="#b8bcc6" />,
+        );
         if (i < shown) {
           out.push(
             <mesh key={`gem${i}`} position={[x, 1.25, z]}>
@@ -174,13 +280,24 @@ function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; reli
       if (id.endsWith('Hall')) {
         const kind = id.replace('Hall', '');
         count(4).forEach((i) => {
-          out.push(<Block key={`ban${i}`} at={[-W / 2 + 2 + i * 3.4, 3, -D / 2 + 0.2]} size={[1.4, 2.6, 0.06]} colour={KIND_TINT[kind] ?? '#c8432f'} />);
+          out.push(
+            <Block
+              key={`ban${i}`}
+              at={[-W / 2 + 2 + i * 3.4, 3, -D / 2 + 0.2]}
+              size={[1.4, 2.6, 0.06]}
+              colour={KIND_TINT[kind] ?? '#c8432f'}
+            />,
+          );
         });
         out.push(<Post key="ped" at={[0, 0, -1]} radius={0.9} height={1} colour="#d8d0c0" />);
         out.push(
           <mesh key="orb" position={[0, 1.6, -1]}>
             <sphereGeometry args={[0.5, 16, 12]} />
-            <meshStandardMaterial color={KIND_TINT[kind] ?? '#ffffff'} emissive={KIND_TINT[kind] ?? '#ffffff'} emissiveIntensity={0.8} />
+            <meshStandardMaterial
+              color={KIND_TINT[kind] ?? '#ffffff'}
+              emissive={KIND_TINT[kind] ?? '#ffffff'}
+              emissiveIntensity={0.8}
+            />
           </mesh>,
         );
       }
@@ -192,7 +309,15 @@ function Furniture({ spot, level, relics }: { spot: HubSpot; level: number; reli
  * The inside of a building: a room with its floor, three walls (the front is open, toward the
  * camera), a warm lamp, its furniture, and the Warden standing just inside the door.
  */
-export function Interior({ spot, level, relics }: { spot: HubSpot; level: number; relics: number }) {
+export function Interior({
+  spot,
+  level,
+  relics,
+}: {
+  spot: HubSpot;
+  level: number;
+  relics: number;
+}) {
   const lamp = useRef<Group>(null);
   useFrame(({ clock }) => {
     if (lamp.current) lamp.current.rotation.z = Math.sin(clock.elapsedTime * 1.3) * 0.05;
@@ -201,7 +326,11 @@ export function Interior({ spot, level, relics }: { spot: HubSpot; level: number
   const look = LOOKS[key as keyof typeof LOOKS] ?? PLAIN;
   const warden = useMemo<WardenSource>(
     () => ({
-      captainTransform: { x: INTERIOR_AT.x + 2.5, z: INTERIOR_AT.z + D / 2 - 1.5, facing: Math.PI * 0.85 } as WardenSource['captainTransform'],
+      captainTransform: {
+        x: INTERIOR_AT.x + 2.5,
+        z: INTERIOR_AT.z + D / 2 - 1.5,
+        facing: Math.PI * 0.85,
+      } as WardenSource['captainTransform'],
       captainState: { invuln: 0 },
       level: HUB_LEVEL,
     }),
@@ -216,7 +345,13 @@ export function Interior({ spot, level, relics }: { spot: HubSpot; level: number
         <Block at={[W / 2, 2.5, 0]} size={[0.3, 5, D]} colour={look.wall} />
         <Block at={[0, 4.9, -D / 2 + 0.2]} size={[W, 0.3, 0.3]} colour={look.trim} />
         {[-W / 4, W / 4].map((x) => (
-          <Block key={x} at={[x, 2.6, -D / 2 + 0.17]} size={[1.6, 1.4, 0.05]} colour="#cfe8ff" emissive="#7ab0d8" />
+          <Block
+            key={x}
+            at={[x, 2.6, -D / 2 + 0.17]}
+            size={[1.6, 1.4, 0.05]}
+            colour="#cfe8ff"
+            emissive="#7ab0d8"
+          />
         ))}
         <group ref={lamp} position={[0, 4.6, 0]}>
           <Post at={[0, -0.6, 0]} radius={0.02} height={0.6} colour="#3a2c1e" />
