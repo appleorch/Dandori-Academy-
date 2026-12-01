@@ -116,7 +116,7 @@ describe('the Sunken Orchard over five days', () => {
   }, 900_000);
 });
 
-describe.each(['foundry', 'observatory'])('the %s over three days', (id) => {
+describe.each(['foundry', 'observatory', 'wilds'])('the %s over three days', (id) => {
   it('lets the greedy player make progress there', () => {
     const earlier = CAMPAIGN_SECTIONS.filter((section) => section.id !== id).flatMap(
       (section) => section.parts,
@@ -124,7 +124,7 @@ describe.each(['foundry', 'observatory'])('the %s over three days', (id) => {
     let state: CampaignState = switchSection(
       {
         ...newCampaign(),
-        parts: Object.fromEntries(earlier.slice(0, 24).map((part) => [part, 1])),
+        parts: Object.fromEntries(earlier.slice(0, id === 'wilds' ? 32 : 24).map((part) => [part, 1])),
         stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 },
         growth: {
           ember: Array(20).fill(0),
