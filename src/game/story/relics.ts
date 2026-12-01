@@ -2,6 +2,7 @@ import type { ShardVariant } from '../simulation/components';
 import { LEVELS } from '../world/level';
 import { SET_RELICS, setsField } from './relicSets';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
+import { GROUNDS_RELICS } from './groundsRelics';
 
 /**
  * The Relics of Harmony. Every Sunshard in the valley turned up set into some small lost
@@ -619,16 +620,17 @@ const ASSIGNED: ReadonlyMap<string, Relic> = (() => {
 })();
 
 /**
- * The story's relics: dealt out in order through every ordinary relic and every set's, a section
- * (and its caves) at a time, so no two finds in a section share a name. Each section starts where
- * the last left off, so the story goes through the whole collection before it repeats any.
+ * The story's relics: dealt out in order through the Grounds Collection, then every ordinary relic
+ * and every set's, a section (and its caves) at a time. Each section starts where the last left
+ * off, so no two finds in the whole story share a name while the collection lasts (it is bigger
+ * than the story's finds; storyRelics.test.ts checks it).
  * Built on first use.
  */
 let STORY_ASSIGNED: Map<string, Relic> | null = null;
 function storyAssigned(): ReadonlyMap<string, Relic> {
   if (STORY_ASSIGNED) return STORY_ASSIGNED;
   const map = new Map<string, Relic>();
-  const pool: readonly Relic[] = [...RELICS, ...SET_RELICS];
+  const pool: readonly Relic[] = [...GROUNDS_RELICS, ...RELICS, ...SET_RELICS];
   let next = 0;
   for (const section of CAMPAIGN_SECTIONS) {
     const used = new Set<string>();
@@ -746,6 +748,13 @@ export const SECRET_RELICS: Readonly<Record<string, Relic>> = {
     material: 'crystal',
     description: 'Found behind a cracked pane. It still faintly hums the note the stars sing.',
   },
+  'secret-wilds': {
+    id: 'secret-wilds',
+    name: 'The Gardener’s Last Seed',
+    shape: 'acorn',
+    material: 'gold',
+    description: 'Behind a cracked wall in the wilds, wrapped in a note: “Plant me when it is all put right.”',
+  },
 };
 
 export function relicFor(levelId: string, treasureId: string, variant?: ShardVariant): Relic {
@@ -770,6 +779,7 @@ export function allRelics(): Relic[] {
     ...Object.values(CLOCK_PARTS),
     ...Object.values(SECRET_RELICS),
     ...SET_RELICS,
+    ...GROUNDS_RELICS,
   ];
 }
 

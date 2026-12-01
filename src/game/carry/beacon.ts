@@ -7,20 +7,28 @@ import type { Simulation } from '../simulation/Simulation';
 export class Beacon implements Point {
   lit = false;
   readonly field: FlowField;
+  /** The way here through the water, for a crew of Dewlings (on fields with water). */
+  readonly wadeField: FlowField | null;
 
   constructor(
     readonly x: number,
     readonly z: number,
     private readonly nav: NavGrid,
+    private readonly wadeNav: NavGrid | null = null,
   ) {
     this.field = new FlowField(nav, true);
+    this.wadeField = wadeNav ? new FlowField(wadeNav, true) : null;
     this.refresh();
   }
 
-  /** Recomputes the path field, after a wall appears or disappears. */
+  /** Recomputes the path fields, after a wall appears or disappears. */
   refresh(): void {
     this.field.invalidate();
     this.field.compute(this.nav.cellIndexAt(this.x, this.z));
+    if (this.wadeField && this.wadeNav) {
+      this.wadeField.invalidate();
+      this.wadeField.compute(this.wadeNav.cellIndexAt(this.x, this.z));
+    }
   }
 }
 

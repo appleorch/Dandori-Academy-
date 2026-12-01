@@ -9,7 +9,8 @@ import {
   type DayRecord,
   type SaveData,
 } from '../save/saveManager';
-import { recoveredRelics, RELICS } from '../story/relics';
+import { allRelics, recoveredRelics, RELICS } from '../story/relics';
+import { sectionCompletion } from '../campaign/campaign';
 import { RELIC_SETS, setProgress } from '../story/relicSets';
 import { CHALLENGE_LEVELS, LEVELS, MAIN_LEVELS } from '../world/level';
 
@@ -174,6 +175,12 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
       name: 'Better Late',
       description: 'Reach an ending with the Clock whole, however long it took.',
       earned: (save) => save.campaign.ending === 'late' || save.campaign.ending === 'golden',
+    },
+    {
+      id: 'wilds-all',
+      name: 'Gone to Seed',
+      description: 'Find everything in the Autumn Wilds: every relic home and every beast beaten.',
+      earned: (save) => sectionCompletion(save.campaign, 'wilds') >= 1,
     },
     // The newer bosses.
     feat('galewing', 'Grounded', 'Defeat the Galewing.', (d) => d.bossesDefeated.includes('galewing')),
@@ -345,9 +352,16 @@ function MORE_ACHIEVEMENTS(): Achievement[] {
     counter('relics-100', 'Museum Piece', 'Recover a hundred relics.', 100, (s) => found(s).size),
     counter(
       'relics-150',
-      'The Whole Collection',
-      'Recover all 150 relics.',
+      'Grand Cabinet',
+      'Recover a hundred and fifty relics.',
       150,
+      (s) => found(s).size,
+    ),
+    counter(
+      'relics-all',
+      'The Whole Collection',
+      'Recover every relic there is, the Grounds Collection’s too.',
+      allRelics().length,
       (s) => found(s).size,
     ),
     ...RELIC_SETS.map((relicSet) =>

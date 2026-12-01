@@ -1,5 +1,6 @@
 import { cornerLedge, terrace, terraces } from '../world/course';
 import type { LevelSpec } from '../world/levelTypes';
+import { shiftBy } from './grow';
 
 /**
  * The Clockwork Foundry: the forge where the Great Clock was cast, at dusk, the story's third
@@ -28,9 +29,8 @@ const TIERS = terraces(
   ),
 );
 
-const FOUNDRY_LEDGE = cornerLedge(200, 200, 'NW');
-
-export const CLOCKWORK_FOUNDRY: LevelSpec = {
+/** The Foundry as it was before it grew (0.52), in its own coordinates; moved whole below. */
+const OLD = {
   id: 'campaign-foundry',
   stage: 0,
   name: 'The Clockwork Foundry',
@@ -52,8 +52,6 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
   captain: { x: -84, z: 82 },
   kiln: { x: -88, z: 86 },
   obstacles: [
-    // The high ledge in the corner, reached only by a thrown Sparkling.
-    ...FOUNDRY_LEDGE.walls,
     // The secret glade's wall.
     { x: 92, z: 96, w: 2, d: 8 },
     ...TIERS.walls,
@@ -66,9 +64,9 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
     { x: 50, z: 60, w: 2, d: 30 },
     { x: 76, z: 46, w: 52, d: 2 },
   ],
-  plateaus: [...TIERS.plateaus, ...FOUNDRY_LEDGE.plateaus],
-  ramps: [...TIERS.ramps, ...FOUNDRY_LEDGE.ramps],
-  ledges: [...TIERS.ledges, ...FOUNDRY_LEDGE.ledges],
+  plateaus: TIERS.plateaus,
+  ramps: TIERS.ramps,
+  ledges: TIERS.ledges,
   gates: [
     // The moulding shop's door, crystal.
     { x: 50, z: 84, w: 2, d: 18, hp: 200, style: 'crystal' },
@@ -132,8 +130,6 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
     { x: 90, z: 56 },
   ],
   treasures: [
-    // Up on the corner ledge: a Sparkling's throw away.
-    { id: 'ledge-foundry', x: FOUNDRY_LEDGE.top.x, z: FOUNDRY_LEDGE.top.z, weight: 3 },
     // Buried relics, under mounds with a faint sparkle.
     { id: 'buried-1', x: -70, z: 40, weight: 2, buried: true },
     { id: 'buried-2', x: 24, z: 20, weight: 2, buried: true },
@@ -216,6 +212,222 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
     // The tower top, and its roosting boss.
     { x: 40, z: -50, kind: 'moth' },
     { x: 60, z: -76, kind: 'galewing', drop: 6 },
+  ],
+} satisfies LevelSpec;
+
+/** Old finds moved out to the new grounds, where they lie now (new coordinates). */
+const MOVED: Record<string, { x: number; z: number; weight: number }> = {
+  // To the Coal Yard.
+  'relic-1': { x: -160, z: 140, weight: 1 },
+  'relic-10': { x: -142, z: -22, weight: 2 },
+  'relic-14': { x: -60, z: 10, weight: 2 },
+  'relic-24': { x: -100, z: -40, weight: 2 },
+  // To the Bell Hall and its yard.
+  'relic-15': { x: 60, z: -130, weight: 2 },
+  'relic-16': { x: 140, z: -84, weight: 3 },
+  'relic-18': { x: -10, z: -130, weight: 3 },
+  'relic-25': { x: 160, z: -140, weight: 2 },
+};
+
+/** Old beasts moved out to the new grounds, by their place in the old list. */
+const MOVED_BEASTS: Record<number, { x: number; z: number }> = {
+  7: { x: -120, z: 70 },
+  16: { x: 120, z: -110 },
+};
+
+/** How far the old Foundry moved when it grew: to its south-east corner. */
+export const FOUNDRY_SHIFT = { x: 70, z: 50 } as const;
+const moved = shiftBy(FOUNDRY_SHIFT.x, FOUNDRY_SHIFT.z);
+const was = moved(OLD);
+
+export const FOUNDRY_WIDTH = 340;
+export const FOUNDRY_DEPTH = 300;
+
+/** The high corner ledge, now in the new north-west corner, over the Coal Yard. */
+const FOUNDRY_LEDGE = cornerLedge(FOUNDRY_WIDTH, FOUNDRY_DEPTH, 'NW');
+
+/** The Coal Yard's heaps: climbed by a ramp, dropped off by a ledge. */
+const HEAPS = terraces(
+  terrace([-150, -30, -110, 10], 4, [
+    { side: 'e', from: -16, to: -8, kind: 'ramp' },
+    { side: 's', from: -140, to: -132, kind: 'ledge' },
+  ]),
+  terrace([-96, 60, -64, 96], 3, [{ side: 'n', from: -86, to: -78, kind: 'ramp' }]),
+);
+
+/**
+ * The Clockwork Foundry, grown (0.53). The old Foundry is whole in the south-east (its casting
+ * floor, pattern loft and tower top); beyond it:
+ *
+ * - **The Coal Yard** (west, behind the foundry's west wall): coal heaps to climb, a mine-cart
+ *   belt running home along the south, slag vents, and the way down into the Flue.
+ * - **The Bell Hall** (north): the long hall where the Clock's bells were cast, pillars in rows,
+ *   a belt carrying castings out of its door, and furnaces breathing between the pillars. A
+ *   crystal gate in the yard wall is the Stonelings' shortcut in.
+ */
+export const CLOCKWORK_FOUNDRY: LevelSpec = {
+  ...was,
+  width: FOUNDRY_WIDTH,
+  depth: FOUNDRY_DEPTH,
+  // The Flue: down a coal chute in the yard.
+  descent: { x: -150, z: 100, to: 'campaign-foundry-flue' },
+  obstacles: [
+    ...FOUNDRY_LEDGE.walls,
+    ...was.obstacles,
+    ...HEAPS.walls,
+    // The foundry's west wall: a bramble gate at z 35 (below), and open by the Kiln.
+    { x: -32, z: -10, w: 2, d: 80 },
+    { x: -32, z: 80, w: 2, d: 80 },
+    { x: -32, z: 142, w: 2, d: 16 },
+    // The yard wall along the north: a gap at x 5, and a crystal gate (below) at x 120.
+    { x: -15, z: -52, w: 30, d: 2 },
+    { x: 57, z: -52, w: 94, d: 2 },
+    { x: 150, z: -52, w: 40, d: 2 },
+    // The Bell Hall: a door on the south, another on the west.
+    { x: 95, z: -140, w: 110, d: 2 },
+    { x: 40, z: -127, w: 2, d: 26 },
+    { x: 40, z: -82, w: 2, d: 24 },
+    { x: 150, z: -105, w: 2, d: 70 },
+    { x: 65, z: -70, w: 50, d: 2 },
+    { x: 125, z: -70, w: 50, d: 2 },
+    // Its pillars.
+    ...[60, 80, 112, 132].flatMap((x) => [
+      { x, z: -122, w: 3, d: 3 },
+      { x, z: -88, w: 3, d: 3 },
+    ]),
+    // Slag lumps in the Coal Yard.
+    { x: -120, z: 50, w: 6, d: 6 },
+    { x: -70, z: -20, w: 5, d: 5 },
+  ],
+  plateaus: [...FOUNDRY_LEDGE.plateaus, ...(was.plateaus ?? []), ...HEAPS.plateaus],
+  ramps: [...FOUNDRY_LEDGE.ramps, ...(was.ramps ?? []), ...HEAPS.ramps],
+  ledges: [...FOUNDRY_LEDGE.ledges, ...(was.ledges ?? []), ...HEAPS.ledges],
+  gates: [
+    ...was.gates,
+    // New (0.53): the west wall's bramble gate into the Coal Yard.
+    { x: -32, z: 35, w: 2, d: 10, hp: 260 },
+    // The crystal gate in the yard wall, in front of the Bell Hall.
+    { x: 120, z: -52, w: 20, d: 2, hp: 240, style: 'crystal' },
+  ],
+  conveyors: [
+    ...(was.conveyors ?? []),
+    // The mine-cart belt home along the yard's south, east towards the Kiln.
+    { x: -100, z: 130, w: 120, d: 6, dx: 1, dz: 0 },
+    // Castings carried out of the Bell Hall's south door.
+    { x: 95, z: -98, w: 6, d: 50, dx: 0, dz: 1 },
+  ],
+  vents: [
+    ...(was.vents ?? []),
+    { x: -130, z: 60, period: 4, offset: 0 },
+    { x: -110, z: 84, period: 5, offset: 2 },
+    { x: -80, z: 20, period: 4, offset: 1 },
+    { x: -60, z: -34, period: 3, offset: 2 },
+    { x: 70, z: -105, period: 4, offset: 3 },
+    { x: 122, z: -105, period: 4, offset: 1 },
+  ],
+  beacons: [
+    ...(was.beacons ?? []),
+    { x: -100, z: 40 },
+    { x: -130, z: 112 },
+    { x: 104, z: -112 },
+  ],
+  blooms: [
+    ...(was.blooms ?? []),
+    { x: -150, z: -120, weight: 2, at: 100, lifetime: 80 },
+    { x: 20, z: -100, weight: 3, at: 260, lifetime: 80 },
+  ],
+  berries: [
+    ...(was.berries ?? []),
+    { x: -150, z: 60, kind: 'ember' },
+    { x: 0, z: -120, kind: 'still' },
+  ],
+  dewdrops: [...(was.dewdrops ?? []), { x: -100, z: 110 }, { x: 160, z: -60 }],
+  saps: [...(was.saps ?? []), { x: -60, z: 100 }],
+  treasures: [
+    // Up on the corner ledge over the Coal Yard: a Sparkling's throw away.
+    { id: 'ledge-foundry', x: FOUNDRY_LEDGE.top.x, z: FOUNDRY_LEDGE.top.z, weight: 3 },
+    // The old Foundry's finds, less a few moved out; two parts moved to the new grounds.
+    ...was.treasures
+      .filter((t) => !(t.id in MOVED) && t.id !== 'part-crutch')
+      .map((t) =>
+        t.id === 'part-dial-plate'
+          ? { ...t, x: -130, z: -10 }
+          : t.id === 'part-hand-nut'
+            ? { ...t, x: 132, z: -130 }
+            : t,
+      ),
+    ...Object.entries(MOVED).map(([id, spot]) => ({ id, ...spot })),
+    // (The Crutch is below, in the Flue.)
+    // New finds (0.53).
+    { id: 'relic-30', x: -160, z: 40, weight: 2 },
+    { id: 'relic-31', x: -80, z: 78, weight: 3 },
+    { id: 'relic-32', x: -50, z: 140, weight: 2 },
+    { id: 'relic-33', x: 70, z: -90, weight: 3 },
+    { id: 'relic-34', x: 104, z: -126, weight: 2 },
+    { id: 'relic-35', x: 160, z: -100, weight: 2 },
+    { id: 'relic-36', x: -150, z: -90, weight: 2 },
+  ],
+  pods: [
+    ...was.pods,
+    { x: -140, z: 140 },
+    { x: -100, z: 0, kind: 'stone' },
+    { x: 20, z: -80, kind: 'spark' },
+  ],
+  enemies: [
+    ...was.enemies.map((enemy, i) => (MOVED_BEASTS[i] ? { ...enemy, ...MOVED_BEASTS[i] } : enemy)),
+    // New (0.53).
+    { x: -120, z: 10, kind: 'mossback' },
+    { x: -80, z: 76, kind: 'spitter' },
+    { x: -140, z: 30, kind: 'skitter' },
+    { x: -138, z: 33, kind: 'skitter' },
+    { x: -142, z: 34, kind: 'skitter' },
+    { x: -60, z: 120, kind: 'mound', drop: 2 },
+    { x: 96, z: -120, kind: 'ramhorn' },
+    { x: 70, z: -128, kind: 'shellback' },
+    { x: 0, z: -100, kind: 'moth' },
+    { x: 160, z: -70, kind: 'waspnest' },
+  ],
+};
+
+/** The Flue, down the coal chute: soot, heat, and the Crutch. */
+export const FOUNDRY_FLUE: LevelSpec = {
+  id: 'campaign-foundry-flue',
+  stage: 0,
+  side: true,
+  name: 'The Flue',
+  theme: 'cave',
+  brief: 'The foundry’s old flue, down the coal chute: soot, heat and the roar of the furnaces above.',
+  wallLook: 'brick',
+  width: 72,
+  depth: 46,
+  dayLength: 540,
+  platinumTime: 540,
+  seed: 9211,
+  startingWorkers: 0,
+  captain: { x: -30, z: 0 },
+  kiln: { x: -33, z: 0 },
+  obstacles: [
+    { x: -12, z: -10, w: 3, d: 22 },
+    { x: 6, z: 12, w: 3, d: 20 },
+    { x: 22, z: -8, w: 3, d: 18 },
+  ],
+  vents: [
+    { x: -4, z: -14, period: 4, offset: 0 },
+    { x: 14, z: 2, period: 3, offset: 1 },
+  ],
+  conveyors: [{ x: 0, z: -18, w: 30, d: 4, dx: -1, dz: 0 }],
+  beacons: [{ x: 8, z: -2 }],
+  treasures: [
+    { id: 'part-crutch', x: 30, z: 14, weight: 3 },
+    { id: 'relic-27', x: -20, z: 16, weight: 2 },
+    { id: 'relic-28', x: 14, z: -16, weight: 2 },
+    { id: 'relic-29', x: 30, z: -14, weight: 3 },
+  ],
+  pods: [],
+  enemies: [
+    { x: -2, z: 16, kind: 'skitter' },
+    { x: -4, z: 18, kind: 'skitter' },
+    { x: 28, z: 2, kind: 'spitter' },
   ],
 };
 

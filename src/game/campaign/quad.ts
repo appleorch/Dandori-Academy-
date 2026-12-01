@@ -1,5 +1,6 @@
 import { cornerLedge, terrace, terraces } from '../world/course';
 import type { LevelSpec } from '../world/levelTypes';
+import { shiftBy } from './grow';
 
 /**
  * The Wild Quad, rebuilt larger (0.53): the overgrown quadrangle outside the Academy's east gate.
@@ -27,19 +28,8 @@ export const QUAD_SHIFT = { x: -70, z: -50 } as const;
 export const QUAD_WIDTH = 340;
 export const QUAD_DEPTH = 240;
 
-/** Moves every point (anything with an `x` and a `z`) in a value by the shift, deep. */
-function shifted<T>(value: T): T {
-  if (Array.isArray(value)) return value.map((item) => shifted(item)) as T;
-  if (typeof value !== 'object' || value === null) return value;
-  const out: Record<string, unknown> = {};
-  const raw = value as Record<string, unknown>;
-  for (const [key, item] of Object.entries(raw)) out[key] = shifted(item);
-  if (typeof raw.x === 'number' && typeof raw.z === 'number') {
-    out.x = raw.x + QUAD_SHIFT.x;
-    out.z = raw.z + QUAD_SHIFT.z;
-  }
-  return out as T;
-}
+/** Moves the old Quad's points to where they are now. */
+const shifted = shiftBy(QUAD_SHIFT.x, QUAD_SHIFT.z);
 
 /** A point of the old Quad, where it is now. */
 const at = (x: number, z: number) => ({ x: x + QUAD_SHIFT.x, z: z + QUAD_SHIFT.z });

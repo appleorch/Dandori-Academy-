@@ -108,12 +108,21 @@ export function destinationOf(
       bestDist = dist;
     }
   }
-  // A crew of Dewlings may cut straight through the water to the Kiln, if that is shorter.
+  // A crew of Dewlings may cut straight through the water, to the Kiln or a lit beacon, if
+  // that is shorter than any way round on dry ground.
   if (wading) {
-    const wade = sim.wadeKilnField.dist[sim.wadeNav.cellIndexAt(at.x, at.z)];
-    if (wade < bestDist) {
-      return { ...sim.level.kiln, field: sim.wadeKilnField, nav: sim.wadeNav, site: -1 };
+    const wadeCell = sim.wadeNav.cellIndexAt(at.x, at.z);
+    let wadeDist = sim.wadeKilnField.dist[wadeCell];
+    let wadeBest: Destination = { ...sim.level.kiln, field: sim.wadeKilnField, nav: sim.wadeNav, site: -1 };
+    for (const beacon of sim.beacons) {
+      if (!beacon.lit || !beacon.wadeField) continue;
+      const dist = beacon.wadeField.dist[wadeCell];
+      if (dist < wadeDist) {
+        wadeBest = { x: beacon.x, z: beacon.z, field: beacon.wadeField, nav: sim.wadeNav, site: -1 };
+        wadeDist = dist;
+      }
     }
+    if (wadeDist < bestDist) return wadeBest;
   }
   return best;
 }

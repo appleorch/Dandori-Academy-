@@ -342,7 +342,9 @@ export function CampScreen() {
           </span>
         </div>
         <p className="map-status">
-          <span>{t('camp.partsHome', { count: progress.parts, total: progress.partsTotal })}</span>
+          {progress.partsTotal > 0 && (
+            <span>{t('camp.partsHome', { count: progress.parts, total: progress.partsTotal })}</span>
+          )}
           {CAMPAIGN_SECTIONS.length > 1 && (
             <span>{t('camp.allParts', { count: home, total: totalParts() })}</span>
           )}

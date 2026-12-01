@@ -8,6 +8,17 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.54.0',
+    date: '2026-12-01',
+    changes: [
+      'The Sunken Orchard, the Clockwork Foundry and the Frostglass Observatory have grown like the Wild Quad, each kept whole in a corner and thinned out: the Orchard’s Cider Press, Walled Kitchen Garden and Willow Marsh; the Foundry’s Coal Yard, Bell Hall and the Flue cave; the Observatory’s Orrery Lawn, Frost Terraces and the Star Vault cave.',
+      'A fifth section, the Autumn Wilds, opens once thirty parts are home: no Clock here, only finds, a hedge maze, a ridge over a waterfall pool, a ruined chapel with a crypt, a deer park behind a ha-ha (throw over it, carry round it) kept by the Bellwether, and the Leaf Drifts.',
+      'Dewling crews carry through the water to the nearest lit beacon, not only to the Kiln.',
+      'Ninety-six new relics, the Grounds Collection: no name repeats anywhere in the story now. The Whole Collection means every relic; the old “all 150” achievement is Grand Cabinet. A new achievement for the Wilds, and an outfit for finding all of it.',
+      'The home base and the homecoming can be translated like the rest of the game.',
+    ],
+  },
+  {
     version: '0.53.0',
     date: '2026-12-01',
     changes: [

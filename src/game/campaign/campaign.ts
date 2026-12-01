@@ -726,7 +726,9 @@ export function settleDay(
   const earnedToday = Math.round(sim.stats.treasureValue + caveValue);
 
   const partsHome = section.parts.filter((id) => parts[id] !== undefined).length;
-  const finishedToday = state.finished === null && partsHome === section.parts.length;
+  // A section with no part of the Clock (the Wilds) is never "finished" by its parts.
+  const finishedToday =
+    state.finished === null && section.parts.length > 0 && partsHome === section.parts.length;
   const next: CampaignState = {
     difficulty: state.difficulty,
     tutorial: state.tutorial === 'pending' && sim.fenceOpened ? 'done' : state.tutorial,
@@ -789,7 +791,9 @@ export function settleDay(
           firstDay:
             state.done.length === 0 && Object.keys(state.parts).length === 0 && state.seen === '',
           finished:
-            state.finished === null && partsHomeFor(section, parts) === section.parts.length,
+            state.finished === null &&
+            section.parts.length > 0 &&
+            partsHomeFor(section, parts) === section.parts.length,
         }),
       },
     ].slice(-LOG_KEPT),

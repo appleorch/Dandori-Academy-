@@ -70,8 +70,9 @@ function checkSpawns(level: LevelDefinition) {
 }
 
 describe.each(CAMPAIGN_SECTIONS)('$name', (section) => {
-  it('has ten or more Great Clock parts, all of them treasures on the field or in its caves', () => {
-    expect(section.parts.length).toBeGreaterThanOrEqual(10);
+  it('has ten or more Great Clock parts (or none: the Wilds), all of them treasures on the field or in its caves', () => {
+    if (section.id === 'wilds') expect(section.parts).toEqual([]);
+    else expect(section.parts.length).toBeGreaterThanOrEqual(10);
     const all = [
       ...section.level.treasures,
       ...(section.caves ?? []).flatMap((cave) => cave.treasures),

@@ -345,9 +345,18 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
   word. After the day the results lead Home, where the homecoming plays (`ui/Homecoming.tsx`,
   `CampaignState.homecoming`): each part flies into its place, relics go into the Vault, and new
   Sproutlings walk to the buildings; Skip ends it.
-- **The Wild Quad** (`campaign/quad.ts`) is 340 by 240: the old Quad moved whole to its north-west
-  corner (`QUAD_SHIFT`), the Sunken Lane, the Greenhouse, the Bowling Green and its lake, and the
-  Ice House cave. Old list entries keep their order, so saved progress still lines up.
+- **The grown sections** (0.53–0.54): each old section is kept whole and moved into a corner of a
+  field two to three times the size (`campaign/grow.ts`, `shiftBy`), with new grounds round it and
+  a cave each. The Wild Quad (`campaign/quad.ts`, 340 by 240): the Sunken Lane, the Greenhouse,
+  the Bowling Green, the Ice House. The Sunken Orchard (360 by 260): the Cider Press, the Walled
+  Kitchen Garden, the Willow Marsh. The Clockwork Foundry (340 by 300): the Coal Yard, the Bell
+  Hall, the Flue. The Frostglass Observatory (380 by 280): the Orrery Lawn, the Frost Terraces, the
+  Star Vault. Old list entries keep their order, so saved progress still lines up.
+- **The Autumn Wilds** (`campaign/wilds.ts`, 360 by 300) is a fifth section with no Clock parts,
+  open from thirty parts home: a hedge maze, the Ridge, a ruined chapel and its Crypt, a deer
+  park behind a ha-ha (a `pit` wall: thrown over, never carried across) kept by the Bellwether.
+- **The Grounds Collection** (`story/groundsRelics.ts`): 96 story-only relics, dealt out first, so
+  no relic name repeats anywhere in the story.
 - **Requests** from the recent rounds of feedback are tracked in `docs-design/REQUESTS.md`.
 - **Money and the home base.** What comes home is money (coins on the HUD and the results).
   Between days, with no clock running, the home base (`campaign/homeBase.ts`, `ui/HomeBase.tsx`)

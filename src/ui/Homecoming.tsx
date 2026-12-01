@@ -5,6 +5,8 @@ import { useGameStore } from '../game/core/gameStore';
 import { PALETTE_SETS } from '../game/rendering/palette';
 import { SPEAKER_NAMES, partScene } from '../game/story/scenes';
 import { relicFor } from '../game/story/relics';
+import { t } from '../i18n/i18n';
+import { relicName } from '../i18n/gameText';
 import { SPROUT_KINDS, type SproutKind } from '../game/workers/sprouts';
 import type { BuildingId } from '../game/campaign/homeBase';
 import { CAMPAIGN_SECTIONS } from '../game/campaign/sections';
@@ -113,22 +115,22 @@ export function useHomecoming(hc: Homecoming | null, partsBefore: number, onDone
     const owner = CAMPAIGN_SECTIONS.find((section) => section.parts.includes(flying));
     const name = relicFor(owner?.level.id ?? '', flying).name;
     const line = partScene(partsBefore + index + 1, name, flying).lines[1];
-    caption = { title: `${name}, fitted to the Great Clock`, who: SPEAKER_NAMES[line.who], text: line.text };
+    caption = { title: t('home.partFitted', { name }), who: SPEAKER_NAMES[line.who], text: line.text };
   } else if (stage === 'vault') {
     caption = {
-      title: hc.relics.length === 1 ? 'A relic for the vault' : `${hc.relics.length} relics for the vault`,
+      title: hc.relics.length === 1 ? t('home.vaultOne') : t('home.vaultMany', { count: hc.relics.length }),
       who: '',
       text: hc.relics
         .slice(0, 4)
-        .map((r) => relicFor(r.level, r.id).name)
+        .map((r) => relicName(relicFor(r.level, r.id)))
         .join(', ') + (hc.relics.length > 4 ? '…' : ''),
     };
   } else if (stage === 'sprouts') {
     const total = sproutTotal(hc);
     caption = {
-      title: `${total} new ${total === 1 ? 'Sproutling' : 'Sproutlings'} settling in`,
+      title: total === 1 ? t('home.sproutsOne') : t('home.sproutsMany', { count: total }),
       who: '',
-      text: 'Off to their bunks, the gardens and the yards.',
+      text: t('home.sproutsText'),
     };
   }
   return { stage, flying, caption, landed, skip: finish };

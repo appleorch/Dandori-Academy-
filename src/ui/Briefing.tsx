@@ -46,8 +46,13 @@ export function Briefing({ level }: { level: LevelDefinition }) {
           )}
           <p className="brief">{section.brief}</p>
           <p className="day-stats">
-            {t('ui.briefing.clockPartsHome')} {progress.parts} {t('ui.briefing.of')}{' '}
-            {progress.partsTotal} {t('ui.briefing.relics')} {progress.relics} {t('ui.briefing.of')}{' '}
+            {progress.partsTotal > 0 && (
+              <>
+                {t('ui.briefing.clockPartsHome')} {progress.parts} {t('ui.briefing.of')}{' '}
+                {progress.partsTotal}{' '}
+              </>
+            )}
+            {t('ui.briefing.relics')} {progress.relics} {t('ui.briefing.of')}{' '}
             {progress.relicsTotal} {t('ui.briefing.beastsBeaten')} {progress.beasts}{' '}
             {t('ui.briefing.of')} {progress.beastsTotal}
           </p>

@@ -138,7 +138,9 @@ function stingerFor(result: DayResult): SoundName {
 function resultSummary(result: DayResult): string {
   if (result.campaign) {
     const report = result.campaign;
-    return `Day ${report.day} over. Clock parts home: ${report.partsHome} of ${report.partsTotal}.`;
+    return report.partsTotal > 0
+      ? `Day ${report.day} over. Clock parts home: ${report.partsHome} of ${report.partsTotal}.`
+      : `Day ${report.day} over. Coins earned: ${report.money}.`;
   }
   if (result.battle) {
     const word = { won: 'You won', lost: 'You lost', drawn: 'A draw' }[result.battle.outcome];
@@ -477,12 +479,14 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
       )}
       <table>
         <tbody>
-          <tr>
-            <th scope="row">{t('ui.resultsScreen.clockPartsHome')}</th>
-            <td>
-              {report.partsHome} {t('ui.resultsScreen.of')} {report.partsTotal}
-            </td>
-          </tr>
+          {report.partsTotal > 0 && (
+            <tr>
+              <th scope="row">{t('ui.resultsScreen.clockPartsHome')}</th>
+              <td>
+                {report.partsHome} {t('ui.resultsScreen.of')} {report.partsTotal}
+              </td>
+            </tr>
+          )}
           {report.newParts.map((id) => (
             <tr key={id} className="met">
               <th scope="row">

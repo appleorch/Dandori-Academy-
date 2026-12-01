@@ -12,4 +12,13 @@ describe('the story’s relics', () => {
       expect(repeats, section.id).toEqual([]);
     }
   });
+
+  it('never repeat a name anywhere in the story', () => {
+    const names = CAMPAIGN_SECTIONS.flatMap((section) =>
+      [section.level, ...(section.caves ?? [])].flatMap((level) =>
+        level.treasures.map((t) => relicFor(level.id, t.id, t.variant).name),
+      ),
+    );
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+  });
 });

@@ -1,4 +1,5 @@
-import { cornerLedge } from '../world/course';
+import { cornerLedge, terrace, terraces } from '../world/course';
+import { shiftBy } from './grow';
 import type { LevelSpec } from '../world/levelTypes';
 
 /**
@@ -35,9 +36,9 @@ const ROOTS = [
   { x: 72, z: -50, w: 20, d: 3, look: 'root' as const },
 ];
 
-const ORCHARD_LEDGE = cornerLedge(220, 160, 'SE');
 
-export const SUNKEN_ORCHARD: LevelSpec = {
+/** The Orchard as it was before it grew (0.52), in its own coordinates; moved whole below. */
+const OLD = {
   id: 'campaign-orchard',
   stage: 0,
   name: 'The Sunken Orchard',
@@ -60,8 +61,6 @@ export const SUNKEN_ORCHARD: LevelSpec = {
   kiln: { x: -96, z: 0 },
   descent: { x: 72, z: -40, to: 'campaign-orchard-roots' },
   obstacles: [
-    // The high ledge in the corner, reached only by a thrown Sparkling.
-    ...ORCHARD_LEDGE.walls,
     // The secret glade's wall.
     { x: -102, z: 75, w: 2, d: 10 },
     ...CRATE,
@@ -77,9 +76,6 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { x: 54, z: 34, w: 2, d: 30 },
     { x: 54, z: 72, w: 2, d: 16 },
   ],
-  plateaus: ORCHARD_LEDGE.plateaus,
-  ramps: ORCHARD_LEDGE.ramps,
-  ledges: ORCHARD_LEDGE.ledges,
   gates: [
     // The crate's bramble door.
     { x: -37, z: -26, w: 8, d: 2, hp: 180 },
@@ -154,8 +150,6 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { x: 96, z: 14 },
   ],
   treasures: [
-    // Up on the corner ledge: a Sparkling's throw away.
-    { id: 'ledge-orchard', x: ORCHARD_LEDGE.top.x, z: ORCHARD_LEDGE.top.z, weight: 3 },
     // Buried relics, under mounds with a faint sparkle.
     { id: 'buried-1', x: -60, z: -40, weight: 2, buried: true },
     { id: 'buried-2', x: 10, z: 30, weight: 2, buried: true },
@@ -246,6 +240,227 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { x: 64, z: 46, kind: 'mound', reveals: 'sap' },
     // The Mire Lord's pond, and the last part beside it.
     { x: 74, z: 42, kind: 'mirelord', drop: 6 },
+  ],
+} satisfies Omit<LevelSpec, 'plateaus' | 'ramps' | 'ledges'>;
+
+/** Old finds moved out to the new grounds, where they lie now (new coordinates). */
+const MOVED: Record<string, { x: number; z: number; weight: number; variant?: 'dewglass' }> = {
+  // To the Cider Press.
+  'relic-9': { x: -170, z: -120, weight: 2 },
+  'relic-10': { x: -120, z: -122, weight: 2 },
+  // To the Kitchen Garden.
+  'relic-18': { x: 110, z: -104, weight: 2 },
+  'relic-21': { x: 120, z: -70, weight: 2 },
+  'relic-22': { x: 10, z: -110, weight: 3 },
+  // To the Willow Marsh (three of them in its ponds, for Dewlings).
+  'relic-19': { x: 80, z: 10, weight: 3 },
+  'relic-24': { x: 110, z: 60, weight: 2 },
+  'relic-25': { x: 70, z: 96, weight: 2, variant: 'dewglass' },
+  'relic-17': { x: 160, z: -20, weight: 3 },
+  'relic-14': { x: 130, z: 30, weight: 2 },
+};
+
+/** Old beasts moved out to the new grounds, by their place in the old list. */
+const MOVED_BEASTS: Record<number, { x: number; z: number }> = {
+  8: { x: -160, z: -90 },
+  19: { x: 120, z: 80 },
+  21: { x: 150, z: 10 },
+};
+
+/** How far the old Orchard moved when it grew: east to west, to its south-west corner. */
+export const ORCHARD_SHIFT = { x: -70, z: 50 } as const;
+const moved = shiftBy(ORCHARD_SHIFT.x, ORCHARD_SHIFT.z);
+const was = moved(OLD);
+
+export const ORCHARD_WIDTH = 360;
+export const ORCHARD_DEPTH = 260;
+
+/** The high corner ledge, now in the new south-east corner, past the Willow Marsh. */
+const ORCHARD_LEDGE = cornerLedge(ORCHARD_WIDTH, ORCHARD_DEPTH, 'SE');
+
+/** The Walled Kitchen Garden's two raised beds, each up a ramp from the south. */
+const BEDS = terraces(
+  terrace([16, -112, 46, -92], 3, [{ side: 's', from: 26, to: 34, kind: 'ramp' }]),
+  terrace([94, -112, 124, -92], 3, [{ side: 's', from: 104, to: 112, kind: 'ramp' }]),
+);
+
+/**
+ * The Sunken Orchard, grown (0.53). The old Orchard is whole in the south-west; beyond it:
+ *
+ * - **The Cider Press** (north-west, behind the orchard's north wall): the press house with the
+ *   press inside, a millrace cutting the yard in two (bridge it, or wade it), and the mill pond.
+ * - **The Walled Kitchen Garden** (north-east): brick walls with a bramble door on the west and an
+ *   open gate on the south, raised beds up ramps, a well only Dewlings reach the bottom of,
+ *   espaliered walls to walk round, and the bee skeps.
+ * - **The Willow Marsh** (east, behind a hedge): ponds and willow islands, Dewling country. The
+ *   way in is the overflow channel through the hedge (wade it, or bridge it), or the long way
+ *   round by the dry gap in the south.
+ */
+export const SUNKEN_ORCHARD: LevelSpec = {
+  ...was,
+  width: ORCHARD_WIDTH,
+  depth: ORCHARD_DEPTH,
+  obstacles: [
+    ...ORCHARD_LEDGE.walls,
+    ...was.obstacles,
+    ...BEDS.walls,
+    // The orchard's north wall: a gap in the west, a bramble gate (below) at x -60, and open
+    // at its east end into the Kitchen Garden's grounds.
+    { x: -168, z: -32, w: 24, d: 2, look: 'brick' as const },
+    { x: -106, z: -32, w: 80, d: 2, look: 'brick' as const },
+    { x: -15, z: -32, w: 78, d: 2, look: 'brick' as const },
+    // The hedge between the orchard and the Willow Marsh: the overflow channel at z 7, and a
+    // dry gap at z 103.
+    { x: 42, z: -16, w: 2, d: 28 },
+    { x: 42, z: 56, w: 2, d: 80 },
+    { x: 42, z: 120, w: 2, d: 20 },
+    // The wall between the Kitchen Garden's grounds and the marsh, with two gaps.
+    { x: 68.5, z: -32, w: 53, d: 2, look: 'brick' as const },
+    { x: 130, z: -32, w: 50, d: 2, look: 'brick' as const },
+    { x: 172.5, z: -32, w: 15, d: 2, look: 'brick' as const },
+    // The press house: its door on the south, and the press inside.
+    { x: -130, z: -112, w: 40, d: 2, look: 'fence' as const },
+    { x: -150, z: -97, w: 2, d: 32, look: 'fence' as const },
+    { x: -110, z: -97, w: 2, d: 32, look: 'fence' as const },
+    { x: -142, z: -81, w: 16, d: 2, look: 'fence' as const },
+    { x: -118, z: -81, w: 16, d: 2, look: 'fence' as const },
+    { x: -136, z: -100, w: 6, d: 6 },
+    // The Walled Kitchen Garden: a bramble door on the west (below), an open gate on the south.
+    { x: 70, z: -120, w: 140, d: 2, look: 'brick' as const },
+    { x: 0, z: -108, w: 2, d: 24, look: 'brick' as const },
+    { x: 0, z: -64, w: 2, d: 24, look: 'brick' as const },
+    { x: 32, z: -52, w: 64, d: 2, look: 'brick' as const },
+    { x: 110, z: -52, w: 60, d: 2, look: 'brick' as const },
+    { x: 140, z: -86, w: 2, d: 68, look: 'brick' as const },
+    // Its espaliered walls.
+    { x: 56, z: -108, w: 2, d: 24, look: 'fence' as const },
+    { x: 84, z: -64, w: 2, d: 24, look: 'fence' as const },
+    // Old trees outside its east wall.
+    { x: 156, z: -120, w: 4, d: 4 },
+    { x: 170, z: -100, w: 4, d: 4 },
+    { x: 156, z: -80, w: 4, d: 4 },
+    { x: 170, z: -60, w: 4, d: 4 },
+    // Willows on the marsh's islands.
+    { x: 60, z: -14, w: 4, d: 4 },
+    { x: 110, z: 24, w: 4, d: 4 },
+    { x: 160, z: 40, w: 4, d: 4 },
+    { x: 90, z: 80, w: 4, d: 4 },
+    { x: 150, z: 70, w: 4, d: 4 },
+  ],
+  plateaus: [...ORCHARD_LEDGE.plateaus, ...BEDS.plateaus],
+  ramps: [...ORCHARD_LEDGE.ramps, ...BEDS.ramps],
+  ledges: [...ORCHARD_LEDGE.ledges, ...BEDS.ledges],
+  gates: [
+    ...was.gates,
+    // New (0.53): the north wall's bramble gate into the Cider Press yard.
+    { x: -60, z: -32, w: 12, d: 2, hp: 260 },
+    // The Kitchen Garden's west door.
+    { x: 0, z: -86, w: 2, d: 20, hp: 220 },
+  ],
+  water: [
+    ...was.water,
+    // The millrace, split round its bridge site.
+    { x: -95, z: -112, w: 8, d: 36 },
+    { x: -95, z: -60, w: 8, d: 52 },
+    // The mill pond.
+    { x: -66, z: -100, w: 28, d: 20 },
+    // The Kitchen Garden's well.
+    { x: 70, z: -86, w: 8, d: 8 },
+    // The overflow channel through the hedge, split round its bridge site.
+    { x: 42, z: 0.5, w: 10, d: 5 },
+    { x: 42, z: 13.5, w: 10, d: 5 },
+    // The Willow Marsh's ponds.
+    { x: 80, z: 10, w: 30, d: 20 },
+    { x: 140, z: -12, w: 24, d: 14 },
+    { x: 110, z: 56, w: 40, d: 24 },
+    { x: 70, z: 96, w: 26, d: 18 },
+    { x: 130, z: 100, w: 24, d: 16 },
+  ],
+  bridges: [
+    ...was.bridges,
+    { x: -95, z: -90, w: 8, d: 8, bank: { x: -103, z: -90 }, needs: 2 },
+    { x: 42, z: 7, w: 10, d: 8, bank: { x: 34, z: 7 }, needs: 3 },
+  ],
+  logs: [
+    ...was.logs,
+    { x: -160, z: -50 },
+    { x: -130, z: -52 },
+    { x: 24, z: -20 },
+    { x: 30, z: 40 },
+  ],
+  beacons: [
+    ...was.beacons,
+    { x: -130, z: -70 },
+    { x: 40, z: -70 },
+    { x: 100, z: -22 },
+    { x: 150, z: 86 },
+  ],
+  drips: [
+    ...was.drips,
+    { x: 30, z: -70, period: 4, offset: 1 },
+    { x: 110, z: -80, period: 3, offset: 2 },
+    { x: 100, z: 30, period: 4, offset: 0 },
+  ],
+  blooms: [
+    ...was.blooms,
+    { x: -160, z: -120, weight: 2, at: 90, lifetime: 80 },
+    { x: -70, z: -70, weight: 3, at: 280, lifetime: 80 },
+    { x: 150, z: 40, weight: 2, at: 180, lifetime: 80 },
+  ],
+  berries: [
+    ...was.berries,
+    { x: -170, z: -60, kind: 'ember' },
+    { x: 150, z: -100, kind: 'still' },
+  ],
+  dewdrops: [
+    ...was.dewdrops,
+    { x: -125, z: -60 },
+    { x: 60, z: -100 },
+    { x: 120, z: 90 },
+  ],
+  saps: [...was.saps, { x: 130, z: -42 }],
+  treasures: [
+    // Up on the corner ledge past the marsh: a Sparkling's throw away.
+    { id: 'ledge-orchard', x: ORCHARD_LEDGE.top.x, z: ORCHARD_LEDGE.top.z, weight: 3 },
+    // The old Orchard's finds, less a few moved out to the new grounds (below).
+    ...was.treasures
+      .filter((t) => !(t.id in MOVED))
+      .map((t) => (t.id === 'part-pinion' ? { ...t, x: -122, z: -104 } : t)),
+    ...Object.entries(MOVED).map(([id, spot]) => ({ id, ...spot })),
+    // New finds (0.53).
+    { id: 'relic-32', x: -48, z: -62, weight: 2 },
+    { id: 'relic-33', x: 160, z: -110, weight: 3 },
+    { id: 'relic-34', x: -20, z: -110, weight: 2 },
+    { id: 'relic-35', x: 60, z: 120, weight: 2 },
+    { id: 'relic-36', x: 172, z: 20, weight: 3 },
+    { id: 'relic-37', x: 100, z: 120, weight: 2 },
+    { id: 'relic-38', x: -66, z: -100, weight: 2 },
+    { id: 'relic-39', x: 70, z: -86, weight: 2 },
+  ],
+  pods: [
+    ...was.pods,
+    { x: -140, z: -60, kind: 'dew' },
+    { x: 60, z: 40, kind: 'dew' },
+    { x: 100, z: -100, kind: 'stone' },
+    { x: 150, z: -60, kind: 'spark' },
+  ],
+  enemies: [
+    // The old Orchard's beasts in their old order; two moths and the shellback moved out.
+    ...was.enemies.map((enemy, i) => (MOVED_BEASTS[i] ? { ...enemy, ...MOVED_BEASTS[i] } : enemy)),
+    // New (0.53).
+    { x: -120, z: -60, kind: 'ramhorn' },
+    { x: -70, z: -80, kind: 'slug' },
+    { x: -60, z: -120, kind: 'mound', drop: 2 },
+    { x: 120, z: -80, kind: 'spitter' },
+    { x: 130, z: -62, kind: 'waspnest' },
+    { x: 160, z: -70, kind: 'mossback' },
+    { x: -20, z: -60, kind: 'mound', reveals: 'pod' },
+    { x: 110, z: 50, kind: 'newt' },
+    { x: 100, z: 112, kind: 'skitter' },
+    { x: 103, z: 114, kind: 'skitter' },
+    { x: 98, z: 115, kind: 'skitter' },
+    { x: 60, z: 60, kind: 'slug' },
+    { x: 140, z: 20, kind: 'hedgehog' },
   ],
 };
 

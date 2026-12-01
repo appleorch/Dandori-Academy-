@@ -130,6 +130,24 @@ const OPENINGS: Record<string, Scene> = {
       },
     ],
   },
+  wilds: {
+    id: 'open-wilds',
+    lines: [
+      {
+        who: 'tindle',
+        camera: 'wide',
+        text: 'Through the back wall! I always wanted to see what was through the back wall. It is leaves. A great many leaves.',
+      },
+      {
+        who: 'ashwick',
+        text: 'The old botanic grounds. Nothing of the Clock out here, Warden: only what the founders lost, and a few beasts nobody has argued with in a century.',
+      },
+      {
+        who: 'sprocket',
+        text: 'Mind the ha-ha by the deer park. You can throw a Sproutling over it. You cannot carry anything back across it. I learned that the expensive way.',
+      },
+    ],
+  },
 };
 
 /** What is said as a part comes home: one line, by how many are home in all. */

@@ -1,9 +1,10 @@
 import { defineLevel } from '../world/level';
 import type { LevelDefinition, LevelSpec } from '../world/levelTypes';
 import { ORCHARD_DEEP, ORCHARD_PARTS, ORCHARD_ROOTS, SUNKEN_ORCHARD } from './orchard';
-import { CLOCKWORK_FOUNDRY, FOUNDRY_PARTS } from './foundry';
-import { FROSTGLASS_OBSERVATORY, OBSERVATORY_PARTS } from './observatory';
+import { CLOCKWORK_FOUNDRY, FOUNDRY_FLUE, FOUNDRY_PARTS } from './foundry';
+import { FROSTGLASS_OBSERVATORY, OBSERVATORY_PARTS, OBSERVATORY_VAULT } from './observatory';
 import { QUAD_ICEHOUSE, QUAD_PARTS, WILD_QUAD } from './quad';
+import { AUTUMN_WILDS, WILDS_CRYPT } from './wilds';
 import type { Ability } from './upgrades';
 
 /**
@@ -59,6 +60,7 @@ export const CAMPAIGN_SECTIONS: readonly CampaignSection[] = [
     level: CLOCKWORK_FOUNDRY,
     parts: FOUNDRY_PARTS,
     opensAt: 14,
+    caves: [defineLevel(FOUNDRY_FLUE)],
   },
   {
     id: 'observatory',
@@ -68,6 +70,17 @@ export const CAMPAIGN_SECTIONS: readonly CampaignSection[] = [
     level: FROSTGLASS_OBSERVATORY,
     parts: OBSERVATORY_PARTS,
     opensAt: 22,
+    caves: [defineLevel(OBSERVATORY_VAULT)],
+  },
+  {
+    id: 'wilds',
+    name: 'The Autumn Wilds',
+    brief:
+      'Beyond the Academy’s back wall, the old botanic grounds have gone wild. No part of the Clock is out here: only the founders’ lost things, the most tangled ground in the story, and the Bellwether in the deer park. A hedge maze, a ruined chapel with a crypt beneath it, a ridge over a waterfall pool, and a ha-ha you can throw across but never carry over.',
+    level: AUTUMN_WILDS,
+    parts: [],
+    opensAt: 30,
+    caves: [defineLevel(WILDS_CRYPT)],
   },
 ];
 

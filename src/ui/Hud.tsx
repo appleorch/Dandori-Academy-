@@ -300,9 +300,11 @@ export function Hud({
           <>
             {section ? (
               <>
-                <div className="chip" title={t('hud.partsTitle')}>
-                  {t('hud.parts', { got: partsHome, of: section.parts.length })}
-                </div>
+                {section.parts.length > 0 && (
+                  <div className="chip" title={t('hud.partsTitle')}>
+                    {t('hud.parts', { got: partsHome, of: section.parts.length })}
+                  </div>
+                )}
                 <div className="chip money-chip" title={t('hud.moneyTitle')}>
                   {t('hud.money', { coins: hud.treasureValue })}
                 </div>

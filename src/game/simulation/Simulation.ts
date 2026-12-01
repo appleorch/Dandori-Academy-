@@ -397,7 +397,12 @@ export class Simulation {
       return site;
     });
     this.beacons = (level.beacons ?? []).map((spot) => {
-      const beacon = new Beacon(spot.x, spot.z, this.nav);
+      const beacon = new Beacon(
+        spot.x,
+        spot.z,
+        this.nav,
+        (level.water ?? []).length > 0 || (level.bridges ?? []).length > 0 ? this.wadeNav : null,
+      );
       beacon.lit = spot.lit ?? false;
       return beacon;
     });

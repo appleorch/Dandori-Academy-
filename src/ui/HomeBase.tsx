@@ -220,7 +220,7 @@ export function HomeBase() {
         <MenuNav />
         <div className="lesson-head">
           <h1>{t('base.title')}</h1>
-          <span className="camp-day money-chip">🪙 {state.money} coins</span>
+          <span className="camp-day money-chip">{t('hud.money', { coins: state.money })}</span>
           <span className="camp-day">
             {t('base.status', {
               field: fieldLimitFor(state.buildings),
@@ -257,9 +257,9 @@ export function HomeBase() {
         <div className="base-tabs" role="tablist">
           {(
             [
-              ['build', 'Buildings'],
-              ['shop', 'Trading Post'],
-              ['wear', 'Wardrobe'],
+              ['build', t('base.tab.build')],
+              ['shop', t('base.tab.shop')],
+              ['wear', t('base.tab.wear')],
             ] as const
           ).map(([id, name]) => (
             <button
@@ -306,7 +306,7 @@ export function HomeBase() {
               ))}
             </svg>
             <aside className="map-panel base-panel" aria-live="polite">
-              <p className="eyebrow">{level > 0 ? `Level ${level} of ${spec.levels.length}` : 'Not built yet'}</p>
+              <p className="eyebrow">{level > 0 ? t('base.level', { level, of: spec.levels.length }) : t('base.notBuilt')}</p>
               <h2>{spec.name}</h2>
               <p>{spec.text}</p>
               {level > 0 && <p className="best">{t('base.now', { effect: spec.effect(level) })}</p>}
@@ -318,7 +318,7 @@ export function HomeBase() {
                   disabled={why !== null}
                   onClick={() => act((s) => buildAtBase(s, picked), 'logPlaced')}
                 >
-                  {level === 0 ? 'Build' : 'Raise a level'} · 🪙 {next.cost}
+                  {level === 0 ? t('base.build') : t('base.raise')} · 🪙 {next.cost}
                 </button>
               ) : (
                 <p className="note">{t('base.maxed')}</p>
@@ -363,7 +363,7 @@ export function HomeBase() {
                       >
                         <span className="swatch" style={{ background: c.colour, borderColor: c.trim }} />
                         {c.name}
-                        <small>{owned ? 'Owned' : `🪙 ${c.price}`}</small>
+                        <small>{owned ? t('base.owned') : `🪙 ${c.price}`}</small>
                       </button>
                     );
                   })}
@@ -384,7 +384,7 @@ export function HomeBase() {
                   >
                     <span className="swatch" style={{ background: look.suit, borderColor: look.trim }} />
                     {look.name}
-                    <small>{owned ? 'Owned' : `🪙 ${look.price}`}</small>
+                    <small>{owned ? t('base.owned') : `🪙 ${look.price}`}</small>
                   </button>
                 );
               })}
