@@ -278,14 +278,21 @@ function checkCrack(sim: Simulation, carryable: Carryable, at: Transform): void 
   carryable.moving = moving;
 }
 
-/** Whether a straight walk from one point to another goes over any conveyor belt. */
+/**
+ * Whether a straight walk from one point to another goes along a conveyor belt, either way (one
+ * crossed at right angles makes no difference to the walk, and is walked straight over).
+ */
 function crossesBelt(nav: NavGrid, x0: number, z0: number, x1: number, z1: number): boolean {
   if (!nav.beltX || !nav.beltZ) return false;
-  const steps = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.5);
+  const length = Math.hypot(x1 - x0, z1 - z0);
+  if (length < 0.01) return false;
+  const ux = (x1 - x0) / length;
+  const uz = (z1 - z0) / length;
+  const steps = Math.ceil(length / 0.5);
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     const cell = nav.cellIndexAt(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
-    if (nav.beltX[cell] !== 0 || nav.beltZ[cell] !== 0) return true;
+    if (Math.abs(nav.beltX[cell] * ux + nav.beltZ[cell] * uz) > 0.5) return true;
   }
   return false;
 }

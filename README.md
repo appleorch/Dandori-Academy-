@@ -339,10 +339,16 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
   interact key plucks the nearest sprout (held, it sweeps a patch), or tap Pluck on a touch screen
   (`workers/growth.ts`). Past the field's limit new Sproutlings go straight into the Kiln. A haul
   grows the kind most of its crew were; a kind waiting in the Kiln never counts as died out.
-- **The Great Clock** stands beside the Kiln with a place for every one of the story's 42 parts
-  (`campaign/greatClock.ts`, `rendering/GreatClock.tsx`): a faint outline until home, brass after,
-  its wheels turning. A part home flies from the Kiln into its place while the camera watches
-  (Skip ends it).
+- **The Great Clock** stands at the home base with a place for every one of the story's 42 parts
+  (`campaign/greatClock.ts`, `rendering/GreatClock.tsx`, `ui/ClockViewer.tsx`): a faint outline
+  until home, brass after, its wheels turning. During a day a part home gets only a sting and a
+  word. After the day the results lead Home, where the homecoming plays (`ui/Homecoming.tsx`,
+  `CampaignState.homecoming`): each part flies into its place, relics go into the Vault, and new
+  Sproutlings walk to the buildings; Skip ends it.
+- **The Wild Quad** (`campaign/quad.ts`) is 340 by 240: the old Quad moved whole to its north-west
+  corner (`QUAD_SHIFT`), the Sunken Lane, the Greenhouse, the Bowling Green and its lake, and the
+  Ice House cave. Old list entries keep their order, so saved progress still lines up.
+- **Requests** from the recent rounds of feedback are tracked in `docs-design/REQUESTS.md`.
 - **Money and the home base.** What comes home is money (coins on the HUD and the results).
   Between days, with no clock running, the home base (`campaign/homeBase.ts`, `ui/HomeBase.tsx`)
   spends it on buildings: the Bunkhouse (the field holds 40 at first, up to 100), a Nursery, Rest

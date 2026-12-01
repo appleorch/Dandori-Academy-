@@ -8,6 +8,18 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.53.0',
+    date: '2026-12-01',
+    changes: [
+      'The Great Clock now stands at the home base, and the working day is left alone: a part home gets a sting and a word. After each day the results lead Home, where the day’s haul arrives: each part flies up into its place on the Clock, relics go into the new Vault, and new Sproutlings walk off to the bunks, gardens and yards. Skip ends it.',
+      'The HUD shows how many Sproutlings are out against the field’s limit, and the Kiln panel how much room is left.',
+      'Calling the day from a cave brings everyone up first, so a Clock part found below is never lost.',
+      'The base camp map marks what is still out (relics, beasts, and what is left below in each cave) and what is home, with a Still out list by name that says what each part still needs. No relic name repeats within a section.',
+      'Crews carrying a haul get on a conveyor belt that runs their way, and keep off one that runs against them.',
+      'The Wild Quad is nearly three times the size: the old Quad, thinned out, in its corner, and beyond it the Sunken Lane, the Greenhouse, the Bowling Green round a boating lake with an island, and the Ice House cave under the boathouse. Saved stories keep what they did; the map’s fog starts afresh.',
+    ],
+  },
+  {
     version: '0.52.0',
     date: '2026-12-01',
     changes: [

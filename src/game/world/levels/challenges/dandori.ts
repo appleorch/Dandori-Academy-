@@ -19,8 +19,8 @@ const PACE: Record<string, number> = {
   'beacon-chain': 134,
   'chasm-garden': 141,
   'bailey-and-keep': 289,
-  'the-clockworks': 115,
-  'grand-bazaar': 142,
+  'the-clockworks': 111,
+  'grand-bazaar': 110,
 };
 
 /** A river down the middle, two bridges to build: send carriers one way while builders work. */

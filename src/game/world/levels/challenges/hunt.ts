@@ -14,7 +14,7 @@ const PACE: Record<string, number> = {
   'stepping-stones': 271,
   'the-reading-room': 512,
   'flowerpot-terraces': 238,
-  'the-scullery': 150,
+  'the-scullery': 172,
   'hedge-maze': 248,
   'drip-grotto': 159,
   'island-keep': 298,

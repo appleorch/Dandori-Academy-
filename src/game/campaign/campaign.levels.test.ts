@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { initPhysics } from '../simulation/physics';
 import { Simulation } from '../simulation/Simulation';
 import { MODES } from '../modes/modes';
-import { playGreedy } from '../world/testBot';
+import { greedyPlayer, playGreedy } from '../world/testBot';
 import {
   dayField,
   newCampaign,
@@ -65,7 +65,8 @@ describe('the story over several days', () => {
       );
     }
     const progress = sectionProgress(state);
-    expect(progress.parts + progress.relics, history.join('\n')).toBeGreaterThanOrEqual(8);
+    // The Quad is big now (0.53): three days of a simple player find a handful, not all of it.
+    expect(progress.parts + progress.relics, history.join('\n')).toBeGreaterThanOrEqual(5);
     expect(state.day).toBe(3);
   }, 600_000);
 });
@@ -158,9 +159,12 @@ describe('the guided morning, played', () => {
     const { sim } = story(state);
     expect(sim.fenceUp).toBe(true);
     let openedAt: number | null = null;
-    playGreedy(sim, () => {
-      if (openedAt === null && sim.fenceOpened) openedAt = sim.elapsed;
-    });
+    // Played only as far as the lawn opening (or five minutes), not the whole day.
+    const player = greedyPlayer(sim);
+    for (let tick = 0; tick < 60 * 300 && !sim.ended && openedAt === null; tick++) {
+      sim.step(player.input(tick));
+      if (sim.fenceOpened) openedAt = sim.elapsed;
+    }
     sim.dispose();
     expect(openedAt).not.toBeNull();
     expect(openedAt ?? Infinity).toBeLessThan(300);
