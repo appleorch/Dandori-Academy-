@@ -27,6 +27,7 @@ import { MenuNav } from './MenuNav';
 import { t } from '../i18n/i18n';
 import {
   kindPlural,
+  levelName,
   relicDescription,
   relicName,
   sectionBrief,
@@ -274,7 +275,7 @@ function StillOut({ state }: { state: CampaignState }) {
         {caves.map(({ cave, left: below }) =>
           below.length === 0 ? null : (
             <li key={cave.id} className="cave">
-              {t('camp.inCave', { count: below.length, cave: cave.name })}
+              {t('camp.inCave', { count: below.length, cave: levelName(cave) })}
               {below.some((tr) => outOfReach.has(tr.id)) && (
                 <small>
                   {' '}
