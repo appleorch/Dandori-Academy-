@@ -77,6 +77,9 @@ function SectionMap({
   const outOfReach = partsOutOfReach(state);
   const seen = decodeFog(state.seen, level);
   const { cols, rows } = fogSize(level);
+  const below = (section.caves ?? [])
+    .flatMap((cave) => cave.treasures)
+    .filter((t) => !done.has(`treasure:${t.id}`)).length;
   const w = level.width * SCALE;
   const h = level.depth * SCALE;
   const px = (x: number) => (x + level.width / 2) * SCALE;
@@ -134,11 +137,45 @@ function SectionMap({
           className={done.has(`beacon:${i}`) ? 'camp-beacon lit' : 'camp-beacon'}
         />
       ))}
+      {/* Relics: still out (once seen, or with the Clock's chime) as bright diamonds; home as faint ticks. */}
       {level.treasures
-        .filter((t) => !t.id.startsWith('part-') && !done.has(`treasure:${t.id}`))
-        .map((t) => (
-          <circle key={t.id} cx={px(t.x)} cy={pz(t.z)} r={3} className="camp-relic" />
-        ))}
+        .filter((t) => !t.id.startsWith('part-'))
+        .map((t) => {
+          const home = done.has(`treasure:${t.id}`);
+          if (!home && !radar && !isSeen(seen, level, t.x, t.z)) return null;
+          return home ? (
+            <path
+              key={t.id}
+              d={`M${px(t.x) - 4} ${pz(t.z)} l3 3 l6 -7`}
+              className="camp-relic home"
+            />
+          ) : (
+            <path
+              key={t.id}
+              d={`M${px(t.x)} ${pz(t.z) - 7} l6 7 l-6 7 l-6 -7 Z`}
+              className="camp-relic out"
+            >
+              <title>{relicName(relicFor(level.id, t.id))}</title>
+            </path>
+          );
+        })}
+      {/* Beasts still standing, where they have been seen. */}
+      {level.enemies.map((enemy, i) =>
+        enemy.kind === 'mound' || done.has(`enemy:${i}`) || !isSeen(seen, level, enemy.x, enemy.z) ? null : (
+          <circle key={`e${i}`} cx={px(enemy.x)} cy={pz(enemy.z)} r={5} className="camp-beast" />
+        ),
+      )}
+      {/* The way down, with what is still out below it. */}
+      {level.descent && (
+        <g transform={`translate(${px(level.descent.x)} ${pz(level.descent.z)})`}>
+          <rect x={-8} y={-8} width={16} height={16} rx={3} className="camp-descent" />
+          {below > 0 && (
+            <text y={-12} textAnchor="middle" className="camp-label">
+              {t('camp.below', { count: below })}
+            </text>
+          )}
+        </g>
+      )}
       {section.parts.map((id) => {
         const part = level.treasures.find((t) => t.id === id);
         if (!part) return null;
@@ -193,6 +230,67 @@ function SectionMap({
         {t('camp.kilnMark')}
       </text>
     </svg>
+  );
+}
+
+/**
+ * What is still out on the section, plainly: the relics and parts the Warden has seen by name
+ * (with where they are, and what a part still needs), how many are below in the caves, how many
+ * are still to be found, and the beasts left standing.
+ */
+function StillOut({ state }: { state: CampaignState }) {
+  const section = currentSection(state);
+  const level = section.level;
+  const done = new Set(state.done);
+  const seen = decodeFog(state.seen, level);
+  const radar = campaignAbilities(state).has('radar');
+  const outOfReach = partsOutOfReach(state);
+  const left = level.treasures.filter(
+    (t) => !done.has(`treasure:${t.id}`) && state.parts[t.id] === undefined,
+  );
+  const known = left.filter((t) => radar || isSeen(seen, level, t.x, t.z));
+  const caves = (section.caves ?? []).map((cave) => ({
+    cave,
+    left: cave.treasures.filter((t) => !done.has(`treasure:${t.id}`)),
+  }));
+  const beasts = level.enemies.filter((e, i) => e.kind !== 'mound' && !done.has(`enemy:${i}`)).length;
+  const unseen = left.length - known.length;
+  if (left.length === 0 && caves.every((c) => c.left.length === 0) && beasts === 0) {
+    return <p className="note best">{t('camp.allFound')}</p>;
+  }
+  return (
+    <div className="still-out">
+      <p className="eyebrow">{t('camp.stillOutList')}</p>
+      <ul>
+        {known.map((treasure) => {
+          const gift = outOfReach.get(treasure.id);
+          return (
+            <li key={treasure.id} className={treasure.id.startsWith('part-') ? 'part' : 'relic'}>
+              {relicName(relicFor(level.id, treasure.id))}
+              {gift && <small> · {t('camp.needsGift', { gift: giftName(gift) })}</small>}
+            </li>
+          );
+        })}
+        {caves.map(({ cave, left: below }) =>
+          below.length === 0 ? null : (
+            <li key={cave.id} className="cave">
+              {t('camp.inCave', { count: below.length, cave: cave.name })}
+              {below.some((tr) => outOfReach.has(tr.id)) && (
+                <small>
+                  {' '}
+                  ·{' '}
+                  {t('camp.needsGift', {
+                    gift: giftName(outOfReach.get(below.find((tr) => outOfReach.has(tr.id))?.id ?? '') as Ability),
+                  })}
+                </small>
+              )}
+            </li>
+          ),
+        )}
+        {unseen > 0 && <li className="unseen">{t('camp.unseen', { count: unseen })}</li>}
+        {beasts > 0 && <li className="beast">{t('camp.beastsLeft', { count: beasts })}</li>}
+      </ul>
+    </div>
   );
 }
 
@@ -257,6 +355,8 @@ export function CampScreen() {
         <div className="story-map">
           <div>
             <SectionMap state={state} onPin={pinAt} />
+            <p className="note camp-legend">{t('camp.legend')}</p>
+            <StillOut state={state} />
             <p className="note">{t('camp.pinHint')}</p>
           </div>
           <aside className="map-panel" aria-live="polite">

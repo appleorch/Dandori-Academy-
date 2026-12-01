@@ -1,6 +1,7 @@
 import type { ShardVariant } from '../simulation/components';
 import { LEVELS } from '../world/level';
 import { SET_RELICS, setsField } from './relicSets';
+import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 
 /**
  * The Relics of Harmony. Every Sunshard in the valley turned up set into some small lost
@@ -618,6 +619,39 @@ const ASSIGNED: ReadonlyMap<string, Relic> = (() => {
 })();
 
 /**
+ * The story's relics: dealt out in order through every ordinary relic and every set's, a section
+ * (and its caves) at a time, so no two finds in a section share a name. Each section starts where
+ * the last left off, so the story goes through the whole collection before it repeats any.
+ * Built on first use.
+ */
+let STORY_ASSIGNED: Map<string, Relic> | null = null;
+function storyAssigned(): ReadonlyMap<string, Relic> {
+  if (STORY_ASSIGNED) return STORY_ASSIGNED;
+  const map = new Map<string, Relic>();
+  const pool: readonly Relic[] = [...RELICS, ...SET_RELICS];
+  let next = 0;
+  for (const section of CAMPAIGN_SECTIONS) {
+    const used = new Set<string>();
+    for (const level of [section.level, ...(section.caves ?? [])]) {
+      for (const treasure of level.treasures) {
+        if (CLOCK_PARTS[treasure.id] || SECRET_RELICS[treasure.id] || BOSS_RELICS[treasure.id]) continue;
+        // The next relic in the collection not yet in this section.
+        let relic = pool[next % pool.length];
+        for (let tries = 0; used.has(relic.name) && tries < pool.length; tries++) {
+          next++;
+          relic = pool[next % pool.length];
+        }
+        next++;
+        used.add(relic.name);
+        map.set(`${level.id}:${treasure.id}`, relic);
+      }
+    }
+  }
+  STORY_ASSIGNED = map;
+  return map;
+}
+
+/**
  * Each boss's own relic, set into the Sunshard it drops (`<kind>-shard`): the reward for a
  * set piece, the same wherever that boss is beaten.
  */
@@ -720,7 +754,7 @@ export function relicFor(levelId: string, treasureId: string, variant?: ShardVar
   if (levelId.startsWith('campaign-') && CLOCK_PARTS[treasureId]) return CLOCK_PARTS[treasureId];
   const boss = BOSS_RELICS[treasureId];
   if (boss) return boss;
-  const known = ASSIGNED.get(`${levelId}:${treasureId}`);
+  const known = ASSIGNED.get(`${levelId}:${treasureId}`) ?? storyAssigned().get(`${levelId}:${treasureId}`);
   if (known) return known;
   const pool = setsField(levelId) ? SET_RELICS : poolFor(variant);
   let hash = 0;

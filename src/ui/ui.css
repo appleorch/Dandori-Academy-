@@ -5117,3 +5117,51 @@ button.chip.any-kind.chosen {
     height: 230px;
   }
 }
+.camp-relic.out {
+  fill: #9ad0ff;
+  stroke: #ffffff;
+  stroke-width: 2;
+  opacity: 1;
+}
+.camp-relic.home {
+  fill: none;
+  stroke: rgba(255, 242, 200, 0.55);
+  stroke-width: 2.5;
+}
+.camp-beast {
+  fill: #e2553a;
+  stroke: #2a1010;
+  stroke-width: 2;
+}
+.camp-descent {
+  fill: #2a1f17;
+  stroke: #ffd27a;
+  stroke-width: 3;
+}
+.still-out ul {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.still-out li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 0.85rem;
+}
+.still-out li.part {
+  border: 1px solid #ffb347;
+}
+.still-out li.relic {
+  border: 1px solid #9ad0ff;
+}
+.still-out li.beast {
+  border: 1px solid #e2553a;
+}
+.still-out li.unseen {
+  opacity: 0.75;
+  font-style: italic;
+}
