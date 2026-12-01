@@ -1,15 +1,9 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { DoubleSide, type Group, type Mesh, type MeshStandardMaterial } from 'three';
-import { allPartsHome } from '../campaign/campaign';
-import { CLOCK_SLOTS, slotColour, storyPartIds, type ClockSlot } from '../campaign/greatClock';
-import { useGameStore } from '../core/gameStore';
-import type { Simulation } from '../simulation/Simulation';
-import { heightAt } from '../world/heightMap';
-import { TextSprite } from './TextSprite';
+import { CLOCK_SLOTS, PART_FLIGHT, slotColour, storyPartIds, type ClockSlot } from '../campaign/greatClock';
 
-/** Seconds a part takes to fly from the Kiln into its place, and the glint once it is in. */
-export const PART_FLIGHT = 2.2;
+/** The glint once a part is in. */
 const GLINT = 0.8;
 /** How much bigger than its own units the Clock is drawn. */
 const SCALE = 1.15;
@@ -246,76 +240,73 @@ function FittedPart({ id, slot, ghost }: { id: string; slot: ClockSlot; ghost: b
 }
 
 /**
- * The Great Clock, beside the Kiln in the story: every part has its place, a faint outline until
- * it is home and brass after. When a part comes home the camera turns to the Clock and the part
- * flies from the Kiln into its place (the scene's Skip ends it at once).
+ * The Great Clock, at the home base: every part has its place, a faint outline until it is home
+ * and brass after. `flying` is a part coming home now: it flies up from `from` (in the Clock's own
+ * units, from its foot) into its place, then glints. `onLanded` is told when it is in.
  */
-export function GreatClock({ sim }: { sim: Simulation }) {
-  const campaign = useGameStore((state) => state.save.campaign);
-  const scene = useGameStore((state) => state.scene);
-  const flying = scene?.scene.part ?? null;
-  const spot = sim.clockSpot;
-  const ground = useMemo(() => (spot ? heightAt(sim.level, spot.x, spot.z) : 0), [sim, spot]);
+export function ClockModel({
+  installed,
+  flying,
+  from = [0, -6, 14],
+  onLanded,
+}: {
+  installed: ReadonlySet<string>;
+  flying: string | null;
+  from?: readonly [number, number, number];
+  onLanded?: (id: string) => void;
+}) {
   const ids = useMemo(() => storyPartIds().filter((id) => CLOCK_SLOTS[id]), []);
-  // Parts home on earlier days anywhere, and those carried home today.
-  const saved = useMemo(() => {
-    const home = new Set(Object.keys(campaign.parts));
-    for (const record of Object.values(campaign.others)) for (const id of Object.keys(record.parts)) home.add(id);
-    return home;
-  }, [campaign]);
   const pendulum = useRef<Group>(null);
   const flyer = useRef<Group>(null);
   const glint = useRef<Mesh>(null);
   const landed = useRef<Group>(null);
   const waiting = useRef<Group>(null);
-  const sceneStart = useRef<{ id: string; at: number } | null>(null);
-  const today = useRef(new Set<string>());
+  const start = useRef<{ id: string; at: number; told: boolean } | null>(null);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    for (const id of sim.stats.treasuresCollected) if (CLOCK_SLOTS[id]) today.current.add(id);
-    if (pendulum.current && (saved.has('part-pendulum') || today.current.has('part-pendulum'))) {
+    if (pendulum.current && installed.has('part-pendulum')) {
       pendulum.current.rotation.z = Math.sin(t * 2.2) * 0.22;
     }
-    // The part flying in: from above the Kiln, arcing up and over into its place.
     const fly = flyer.current;
-    if (!fly || !spot) return;
+    if (!fly) return;
     if (!flying || !CLOCK_SLOTS[flying]) {
       fly.visible = false;
-      sceneStart.current = null;
+      start.current = null;
       return;
     }
-    if (sceneStart.current?.id !== flying) sceneStart.current = { id: flying, at: t };
-    const u = Math.min(1, (t - sceneStart.current.at) / PART_FLIGHT);
+    if (start.current?.id !== flying) start.current = { id: flying, at: t, told: false };
+    const u = Math.min(1, (t - start.current.at) / PART_FLIGHT);
     const slot = CLOCK_SLOTS[flying];
-    const from = { x: sim.level.kiln.x - spot.x, y: 3 - ground, z: sim.level.kiln.z - spot.z };
     const to = { x: slot.x * SCALE, y: slot.y * SCALE, z: slot.z * SCALE + 0.05 };
     const ease = u * u * (3 - 2 * u);
     fly.visible = u < 1;
     if (landed.current) landed.current.visible = u >= 1;
     if (waiting.current) waiting.current.visible = u < 1;
     fly.position.set(
-      from.x + (to.x - from.x) * ease,
-      from.y + (to.y - from.y) * ease + Math.sin(u * Math.PI) * 6,
-      from.z + (to.z - from.z) * ease,
+      from[0] + (to.x - from[0]) * ease,
+      from[1] + (to.y - from[1]) * ease + Math.sin(u * Math.PI) * 4,
+      from[2] + (to.z - from[2]) * ease,
     );
     fly.rotation.set(0, (1 - u) * Math.PI * 4, (1 - u) * Math.PI * 2);
     fly.scale.setScalar(SCALE * (1 + (1 - u) * 0.8));
     const g = glint.current;
     if (g) {
-      const after = (t - sceneStart.current.at - PART_FLIGHT) / GLINT;
+      const after = (t - start.current.at - PART_FLIGHT) / GLINT;
       g.visible = after > 0 && after < 1;
       g.position.set(to.x, to.y, to.z + 0.1);
       g.scale.setScalar(0.4 + Math.max(0, after) * 2.2);
       (g.material as MeshStandardMaterial).opacity = 1 - Math.max(0, after);
+      if (after >= 1 && !start.current.told) {
+        start.current.told = true;
+        onLanded?.(flying);
+      }
     }
   });
 
-  if (!sim.story || !spot) return null;
-  const installed = (id: string) =>
-    (saved.has(id) || today.current.has(id) || sim.stats.treasuresCollected.includes(id)) && id !== flying;
+  const fitted = (id: string) => installed.has(id) && id !== flying;
   return (
-    <group position={[spot.x, ground, spot.z]}>
+    <group>
       <group scale={SCALE}>
         {/* The case: plinth, body, the face's frame and window, the belfry's posts and roof. */}
         <mesh position={[0, 0.7, 0]} castShadow receiveShadow>
@@ -354,7 +345,7 @@ export function GreatClock({ sim }: { sim: Simulation }) {
                 </group>
               </group>
             );
-          return <FittedPart key={id} id={id} slot={slot} ghost={!installed(id)} />;
+          return <FittedPart key={id} id={id} slot={slot} ghost={!fitted(id)} />;
         })}
         {/* The pendulum, rod and regulator swing together from the cock bridge. */}
         <group position={[0, 4.0, 0]}>
@@ -364,7 +355,7 @@ export function GreatClock({ sim }: { sim: Simulation }) {
               return (
                 <group key={id} position={[slot.x, slot.y - 4.0, slot.z]}>
                   <group rotation={[0, 0, slot.angle ?? 0]}>
-                    <PartShape slot={slot} ghost={!installed(id)} />
+                    <PartShape slot={slot} ghost={!fitted(id) && !(id === flying)} />
                   </group>
                 </group>
               );
@@ -389,18 +380,6 @@ export function GreatClock({ sim }: { sim: Simulation }) {
           depthWrite={false}
         />
       </mesh>
-      <TextSprite
-        y={11.6}
-        color="#ffe2a0"
-        getText={() => `The Great Clock · ${allPartsHome(useGameStore.getState().save.campaign) + countToday(sim, saved)} of ${ids.length}`}
-      />
     </group>
   );
-}
-
-/** Parts carried home today that were not home before. */
-function countToday(sim: Simulation, saved: ReadonlySet<string>): number {
-  const seen = new Set<string>();
-  for (const id of sim.stats.treasuresCollected) if (CLOCK_SLOTS[id] && !saved.has(id)) seen.add(id);
-  return seen.size;
 }

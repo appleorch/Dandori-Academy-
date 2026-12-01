@@ -9,7 +9,7 @@
 export type Speaker = 'sprocket' | 'ashwick' | 'tindle' | 'quill' | 'warden';
 
 /** Where the camera looks while a line is spoken. */
-export type SceneCamera = 'warden' | 'kiln' | 'clock' | 'wide' | { x: number; z: number };
+export type SceneCamera = 'warden' | 'kiln' | 'wide' | { x: number; z: number };
 
 export interface SceneLine {
   who: Speaker;
@@ -22,7 +22,7 @@ export interface SceneLine {
 export interface Scene {
   id: string;
   lines: readonly SceneLine[];
-  /** A Clock part home: the part flies from the Kiln into its place on the Great Clock. */
+  /** A Clock part fitted at the home base (see ui/Homecoming.tsx). */
   part?: string;
 }
 
@@ -175,8 +175,8 @@ export function partScene(count: number, partName: string, part?: string): Scene
     id: `part-${count}`,
     part,
     lines: [
-      { who: 'warden', camera: 'clock', text: `${partName}, home.`, seconds: 3.4 },
-      { ...line, camera: 'clock' },
+      { who: 'warden', text: `${partName}, fitted.`, seconds: 3.4 },
+      line,
     ],
   };
 }

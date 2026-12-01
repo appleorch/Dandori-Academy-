@@ -1,4 +1,4 @@
-import type { NavGrid, Point } from '../navigation/NavGrid';
+import type { Point } from '../navigation/NavGrid';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 
 /**
@@ -19,26 +19,3 @@ export function kindKilnSpot(kiln: Point, kind: SproutKind): Point {
 
 /** How far from its Kiln a seed lands: close enough that every sprout is safe at sunset. */
 export const SEED_LANDING = { min: 2.2, max: 4.6 } as const;
-
-/** Where the Great Clock stands on a section: an open spot near the Kiln, clear of walls. */
-export function clockSpot(nav: NavGrid, kiln: Point): Point {
-  const offsets = [
-    [0, -10],
-    [-10, -6],
-    [10, -6],
-    [-10, 6],
-    [10, 6],
-    [0, 10],
-    [-12, 0],
-    [12, 0],
-  ];
-  const clear = (x: number, z: number) => {
-    for (let dx = -3; dx <= 3; dx += 1.5)
-      for (let dz = -2.5; dz <= 2.5; dz += 1.25) if (!nav.isWalkable(x + dx, z + dz)) return false;
-    return true;
-  };
-  for (const [dx, dz] of offsets) {
-    if (clear(kiln.x + dx, kiln.z + dz)) return { x: kiln.x + dx, z: kiln.z + dz };
-  }
-  return { x: kiln.x, z: kiln.z - 10 };
-}

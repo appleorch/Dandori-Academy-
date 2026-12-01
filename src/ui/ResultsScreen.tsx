@@ -703,7 +703,7 @@ export function ResultsScreen({ level }: { level: LevelDefinition }) {
             )}
             <button type="button" className="secondary" onClick={leaveDay}>
               {campaign
-                ? t('ui.resultsScreen.baseCamp')
+                ? t('ui.resultsScreen.goHome')
                 : story
                   ? t('ui.resultsScreen.lessonMap')
                   : result.battle

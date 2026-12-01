@@ -59,7 +59,10 @@ test('a story day can be played and called, and is settled at the base camp', as
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Call it a day/ }).click();
   await expect(page.getByText('Sproutlings home by sunset')).toBeVisible();
-  await page.getByRole('button', { name: 'Base camp' }).click();
+  // Home first, where the day's haul arrives, then on to the base camp.
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'The Home Base' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to base camp' }).click();
   await expect(page.getByText('Day 2', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });

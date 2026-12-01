@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   allPartsHome,
   baseStanding,
@@ -29,6 +29,20 @@ import { SPROUT_KINDS, SPROUTS } from '../game/workers/sprouts';
 import { KindGlyph } from './KindGlyph';
 import { MenuNav } from './MenuNav';
 import { t } from '../i18n/i18n';
+import { HomecomingMarkers, useHomecoming, VAULT_AT } from './Homecoming';
+
+const ClockViewer = lazy(() => import('./ClockViewer'));
+
+/** Where new Sproutlings head when they come home: the bunks, the gardens and the yards. */
+const SETTLING: readonly BuildingId[] = [
+  'bunkhouse',
+  'nursery',
+  'nectarGarden',
+  'drillYard',
+  'sparringRing',
+  'carryYard',
+  'restWard',
+];
 
 /** Where each building stands on the grounds, round the Kiln and the Great Clock (0–100). */
 const PLOTS: Record<BuildingId, { x: number; y: number }> = {
@@ -180,6 +194,25 @@ export function HomeBase() {
     change(fn);
     audio.play(sound);
   };
+  // The last day's haul, arriving: parts onto the Clock, relics into the vault, Sproutlings home.
+  const [arriving] = useState(state.homecoming);
+  const homecoming = useHomecoming(arriving, allPartsHome(state) - (arriving?.parts.length ?? 0), () =>
+    change((s) => (s.homecoming ? { ...s, homecoming: null } : s)),
+  );
+  const playing = homecoming.stage !== 'done' && arriving !== null;
+  const installed = new Set(
+    [...home].filter((id) => !playing || !arriving.parts.includes(id) || homecoming.landed.has(id)),
+  );
+  const vaultCount = state.done.filter((key) => key.startsWith('treasure:') && !key.startsWith('treasure:part-')).length +
+    Object.values(state.others).reduce(
+      (sum, record) => sum + record.done.filter((key) => key.startsWith('treasure:') && !key.startsWith('treasure:part-')).length,
+      0,
+    );
+  const settling = SETTLING.filter((id) => levelOf(state.buildings, id) > 0).map((id) => ({
+    id,
+    x: PLOTS[id].x * 8,
+    y: PLOTS[id].y * 5.2,
+  }));
 
   return (
     <main className="screen">
@@ -195,6 +228,30 @@ export function HomeBase() {
               of: totalParts(),
             })}
           </span>
+        </div>
+        <div className="clock-stage">
+          <div className="clock-viewer">
+            <Suspense fallback={null}>
+              <ClockViewer installed={installed} flying={homecoming.flying} />
+            </Suspense>
+          </div>
+          {playing && (
+            <div className="clock-caption" role="status">
+              {homecoming.caption && (
+                <>
+                  <strong>{homecoming.caption.title}</strong>
+                  <p>
+                    {homecoming.caption.who && <em>{homecoming.caption.who}: </em>}
+                    {homecoming.caption.text}
+                  </p>
+                </>
+              )}
+              <button type="button" className="secondary small" onClick={homecoming.skip}>
+                {t('base.skip')}
+              </button>
+            </div>
+          )}
+          {playing && arriving.coins > 0 && <span className="clock-coins">+{arriving.coins} 🪙</span>}
         </div>
         <p className="note">{t('base.intro')}</p>
         <div className="base-tabs" role="tablist">
@@ -225,7 +282,16 @@ export function HomeBase() {
               <circle cx={400} cy={360} r={26} fill="#5e4636" />
               <circle cx={400} cy={350} r={20} fill={cosmeticById(state.looks.kiln)?.colour ?? '#c87a4a'} />
               <circle cx={400} cy={356} r={8} fill={cosmeticById(state.looks.kiln)?.trim ?? '#ffb347'} />
-              <ClockTower home={home} />
+              <ClockTower home={installed} />
+              <g transform={`translate(${VAULT_AT.x} ${VAULT_AT.y})`} aria-label={t('base.vault', { count: vaultCount })}>
+                <ellipse cx={0} cy={14} rx={36} ry={12} className="base-plot-ground" />
+                <rect x={-22} y={-16} width={44} height={30} rx={4} fill="#8a8f9a" stroke="#4a4f5a" strokeWidth={2} />
+                <circle cx={0} cy={-1} r={8} fill="#c9ccd4" stroke="#4a4f5a" strokeWidth={2} />
+                <text x={0} y={34} textAnchor="middle" className="base-plot-name">
+                  {t('base.vault', { count: vaultCount })}
+                </text>
+              </g>
+              {playing && <HomecomingMarkers hc={arriving} stage={homecoming.stage} places={settling} />}
               {BUILDING_ORDER.map((id) => (
                 <Plot
                   key={id}

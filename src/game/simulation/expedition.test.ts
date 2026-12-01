@@ -161,4 +161,27 @@ describe('a cave with a way down of its own', () => {
     expect(next.parts['part-centre-arbor']).toBe(1);
     expedition.dispose();
   });
+
+  it('keeps a part found below when the day is called from down there', async () => {
+    const { dayField, newCampaign, switchSection, settleDay } =
+      await import('../campaign/campaign');
+    const state = switchSection(newCampaign(), 'orchard');
+    const field = dayField(state);
+    const expedition = new Expedition(new Simulation(field.level, { story: true }));
+    const surface = expedition.surface;
+    surface.callOut(Infinity);
+    for (const [, worker] of surface.workers.entries()) worker.state = 'follow';
+    const descent = field.level.descent;
+    if (!descent) throw new Error('no way down');
+    surface.captainTransform.x = descent.x;
+    surface.captainTransform.z = descent.z;
+    expect(expedition.descend()).toBe(true);
+    expedition.active.stats.treasuresCollected.push('part-pallet-fork');
+    // The day is called with the Warden still below.
+    expect(expedition.comeUp()).toBe(1);
+    surface.endNow();
+    const { state: next } = settleDay(state, field, surface, expedition.haul.relics);
+    expect(next.parts['part-pallet-fork']).toBe(1);
+    expedition.dispose();
+  });
 });

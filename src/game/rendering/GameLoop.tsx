@@ -33,7 +33,7 @@ import { Recorder, replayable } from '../replay/replay';
 import { bestKey, LAST_KEY, putReplay } from '../replay/replayStore';
 import { GAME_VERSION } from '../core/changelog';
 import type { ModeId } from '../modes/modes';
-import { KIND_SCENES, LINE_SECONDS, openingScene, partScene } from '../story/scenes';
+import { KIND_SCENES, LINE_SECONDS, openingScene } from '../story/scenes';
 import {
   advanceGuide,
   FIRST_DAY_WARNING,
@@ -44,7 +44,7 @@ import {
   SUNSET_WARNING,
   type GuideProgress,
 } from '../story/guide';
-import { allPartsHome, currentSection } from '../campaign/campaign';
+import { currentSection } from '../campaign/campaign';
 import type { DayPhase } from '../audio/music';
 import { STORY_SUNSET_SECONDS } from './SkyLight';
 import { ambientEmitters, nearestEmitters } from '../audio/spatial';
@@ -354,6 +354,10 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     if (store.endRequested) {
       useGameStore.setState({ endRequested: false });
       if (!surface.ended) {
+        // Called from below: everyone comes back up first, with whatever the caves gave.
+        const floors = expedition.comeUp();
+        for (let i = 0; i < floors; i++) recorder?.event('up');
+        if (floors > 0) onSwitch(expedition.active);
         surface.endNow();
         recorder?.event('end');
       }
@@ -530,11 +534,11 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       const relic = relicFor(sim.level.id, id, spawn?.variant);
       fx.popup(relic.name, sim.level.kiln.x, sim.level.kiln.z - 3, '#fff2c8');
       headmaster.relic(relic);
-      // A Clock part home in the story: a short scene at the Kiln.
+      // A Clock part home in the story: a sting and a word, and the day goes on. It is fitted
+      // to the Great Clock at the home base, after the day.
       if (sim.story && currentSection(store.save.campaign).parts.includes(id)) {
         partsToday.current++;
-        const count = allPartsHome(store.save.campaign) + partsToday.current;
-        store.playScene(partScene(count, relic.name, id));
+        fx.popup('A Clock part! It goes on the Clock tonight.', sim.level.kiln.x, sim.level.kiln.z - 5, '#ffe2a0', true);
         audio.sting('part');
       }
     }

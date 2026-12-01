@@ -245,6 +245,16 @@ export class Expedition {
     this.ascend();
   }
 
+  /** Brings everyone back up from every floor, with all they found: the day is being called. */
+  comeUp(): number {
+    let floors = 0;
+    while (this.below) {
+      this.ascend();
+      floors++;
+    }
+    return floors;
+  }
+
   /** Treasure value already pooled up from a cave. */
   private readonly poolValue = new Map<string, number>();
   private pooledValue(id: string): number {

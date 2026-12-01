@@ -70,23 +70,14 @@ export function CameraRig({ sim, input, fx }: CameraRigProps): null {
     const look = playing?.scene.lines[playing.line]?.camera;
     if (look && look !== 'warden') {
       const ease = 1 - Math.exp(-delta * 2);
-      const spot =
-        look === 'kiln'
-          ? level.kiln
-          : look === 'clock'
-            ? (sim.clockSpot ?? level.kiln)
-            : look === 'wide'
-              ? { x: 0, z: 0 }
-              : look;
+      const spot = look === 'kiln' ? level.kiln : look === 'wide' ? { x: 0, z: 0 } : look;
       const span = Math.max(level.width, level.depth);
-      // The Great Clock is looked at from close and low, its face and works in view.
-      const height = look === 'wide' ? span * 0.55 : look === 'clock' ? 11 : 14;
+      const height = look === 'wide' ? span * 0.55 : 14;
       const ground = heightAt(level, spot.x, spot.z);
-      const aim = look === 'clock' ? 5.2 : 0;
       camera.position.x += (spot.x - camera.position.x) * ease;
       camera.position.y += (ground + height - camera.position.y) * ease;
-      camera.position.z += (spot.z + (look === 'clock' ? 19 : height * 0.7) - camera.position.z) * ease;
-      camera.lookAt(spot.x, ground + aim, spot.z);
+      camera.position.z += (spot.z + height * 0.7 - camera.position.z) * ease;
+      camera.lookAt(spot.x, ground, spot.z);
       cut.current = false;
       return;
     }

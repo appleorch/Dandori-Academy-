@@ -172,6 +172,8 @@ export interface HudSnapshot {
   sorted: boolean;
   /** Story: Sproutlings waiting in the Kiln, by kind. */
   kilnStock: Record<SproutKind, number>;
+  /** How many Sproutlings the field holds today (fewer early in the story). */
+  fieldLimit: number;
   /** The cave the Warden is in, by name, or null on the surface (whose clock is then stopped). */
   below: string | null;
   /** In a challenge: the score so far and the next medal. */
@@ -468,6 +470,7 @@ function snapshot(sim: Simulation): HudSnapshot {
     throwAny: sim.throwAny,
     sorted: sim.squadSorted,
     kilnStock: sim.kilnCounts(),
+    fieldLimit: sim.fieldLimit,
     chain: sim.chain >= 2 && sim.elapsed - sim.lastDelivery <= CHAIN.window ? sim.chain : 0,
   };
 }
@@ -718,7 +721,9 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     leaveDay: () => {
       get().endOnline();
-      get().showScreen(screenFor(get().playMode));
+      // A story day goes home first, where the day's haul arrives (once).
+      const home = get().playMode === 'campaign' && get().save.campaign.homecoming !== null;
+      get().showScreen(home ? 'homeBase' : screenFor(get().playMode));
     },
 
     showStory: (kind) =>

@@ -127,6 +127,20 @@ export interface CampaignState {
   owned: string[];
   /** The cosmetic worn or painted in each slot, if any. */
   looks: Partial<Record<CosmeticSlot, string>>;
+  /** What the last day brought home, to be shown arriving at the home base; null once seen. */
+  homecoming: Homecoming | null;
+}
+
+/** A day's haul as it arrives home: parts for the Clock, relics for the vault, new Sproutlings. */
+export interface Homecoming {
+  day: number;
+  /** Clock parts, by treasure id. */
+  parts: string[];
+  /** Other relics, with the field each came from (for their names). */
+  relics: { level: string; id: string }[];
+  /** Sproutlings new tonight, by kind: grown, raised and brought round. */
+  sprouts: Record<SproutKind, number>;
+  coins: number;
 }
 
 /** One day's dandori in three numbers. */
@@ -179,6 +193,7 @@ export function newCampaign(difficulty: StoryDifficulty = 'normal'): CampaignSta
     buildings: {},
     owned: [],
     looks: {},
+    homecoming: null,
   };
 }
 
@@ -543,6 +558,7 @@ export function settleDay(
   const home = new Set(sim.stats.treasuresCollected);
   const parts = { ...state.parts };
   const newParts: string[] = [];
+  const relicIds: { level: string; id: string }[] = [];
   let relics = 0;
   for (const treasure of base.treasures) {
     if (!home.has(treasure.id) || !add(`treasure:${treasure.id}`)) continue;
@@ -551,6 +567,7 @@ export function settleDay(
       newParts.push(treasure.id);
     } else {
       relics++;
+      relicIds.push({ level: base.id, id: treasure.id });
     }
   }
 
@@ -566,6 +583,7 @@ export function settleDay(
       newParts.push(id);
     } else {
       relics++;
+      relicIds.push({ level: find.slice(0, split), id });
     }
   }
 
@@ -723,6 +741,15 @@ export function settleDay(
     buildings: state.buildings,
     owned: state.owned,
     looks: state.looks,
+    homecoming: {
+      day,
+      parts: newParts,
+      relics: relicIds,
+      sprouts: Object.fromEntries(
+        SPROUT_KINDS.map((kind) => [kind, Math.max(0, stock[kind] - state.stock[kind])]),
+      ) as Record<SproutKind, number>,
+      coins: earnedToday,
+    },
     pins: state.pins,
     form: [
       ...state.form,
@@ -1104,7 +1131,7 @@ function parseBase(
   raw: Record<string, unknown>,
   count: (n: unknown) => number,
   record: (r: unknown) => Record<string, number>,
-): Pick<CampaignState, 'money' | 'earned' | 'buildings' | 'owned' | 'looks'> {
+): Pick<CampaignState, 'money' | 'earned' | 'buildings' | 'owned' | 'looks' | 'homecoming'> {
   const strings = (list: unknown) =>
     Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
   if (raw.buildings === undefined) {
@@ -1120,7 +1147,7 @@ function parseBase(
     const parts = Object.keys(record(raw.parts)).length + others;
     const started = count(raw.day) > 0;
     const grant = started ? OLD_STORY_GRANT.base + OLD_STORY_GRANT.perPart * parts : 0;
-    return { money: grant, earned: grant, buildings: {}, owned: [], looks: {} };
+    return { money: grant, earned: grant, buildings: {}, owned: [], looks: {}, homecoming: null };
   }
   const buildings: Buildings = {};
   for (const [id, level] of Object.entries(record(raw.buildings))) {
@@ -1133,5 +1160,44 @@ function parseBase(
     const id = looksRaw[slot];
     if (typeof id === 'string' && owned.includes(id)) looks[slot] = id;
   }
-  return { money: count(raw.money), earned: count(raw.earned), buildings, owned, looks };
+  return {
+    money: count(raw.money),
+    earned: count(raw.earned),
+    buildings,
+    owned,
+    looks,
+    homecoming: parseHomecoming(raw.homecoming, count),
+  };
+}
+
+/** Reads a stored homecoming, or null. */
+function parseHomecoming(value: unknown, count: (n: unknown) => number): Homecoming | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const raw = value as Record<string, unknown>;
+  const strings = (list: unknown) =>
+    Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  const sprouts = (typeof raw.sprouts === 'object' && raw.sprouts !== null ? raw.sprouts : {}) as Record<
+    string,
+    unknown
+  >;
+  return {
+    day: count(raw.day),
+    parts: strings(raw.parts),
+    relics: Array.isArray(raw.relics)
+      ? raw.relics
+          .filter(
+            (r): r is { level: string; id: string } =>
+              typeof r === 'object' &&
+              r !== null &&
+              typeof (r as Record<string, unknown>).level === 'string' &&
+              typeof (r as Record<string, unknown>).id === 'string',
+          )
+          .map((r) => ({ level: r.level, id: r.id }))
+      : [],
+    sprouts: Object.fromEntries(SPROUT_KINDS.map((kind) => [kind, count(sprouts[kind])])) as Record<
+      SproutKind,
+      number
+    >,
+    coins: count(raw.coins),
+  };
 }

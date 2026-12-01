@@ -57,6 +57,9 @@ function KilnPanel({ hud, touch }: { hud: HudSnapshot; touch: boolean }) {
   return (
     <div className="kiln-panel" role="group" aria-label={t('hud.kiln.title', { count: inside })}>
       <strong>{t('hud.kiln.title', { count: inside })}</strong>
+      <span className="kiln-room">
+        {t('hud.kiln.room', { out: hud.total, limit: hud.fieldLimit, room: Math.max(0, hud.fieldLimit - hud.total) })}
+      </span>
       <ul className="kiln-kinds">
         {SPROUT_KINDS.filter((kind) => hud.kilnStock[kind] > 0).map((kind) => (
           <li key={kind}>
@@ -367,7 +370,16 @@ export function Hud({
           <div className="chip">
             <span className="dot working" /> {t('hud.working', { count: hud.working })}
           </div>
-          <div className="chip">{t('hud.field', { count: hud.total })}</div>
+          {section ? (
+            <div
+              className={`chip field-chip${hud.total >= hud.fieldLimit ? ' full' : ''}`}
+              title={t('hud.fieldTitle')}
+            >
+              {t('hud.fieldOut', { out: hud.total, limit: hud.fieldLimit })}
+            </div>
+          ) : (
+            <div className="chip">{t('hud.field', { count: hud.total })}</div>
+          )}
           {hud.bonusOf > 0 && (
             <div className="chip bonus-chip" title={t('hud.bonusTitle')}>
               {t('hud.bonus', { got: hud.bonusGot, of: hud.bonusOf })}

@@ -37,6 +37,9 @@ export interface ClockSlot {
   colour?: string;
 }
 
+/** Seconds a part takes to fly up into its place on the Clock, at the home base. */
+export const PART_FLIGHT = 2.2;
+
 const BRASS = '#d9aa4c';
 const STEEL = '#b8c2cc';
 const CREAM = '#f4ead2';
