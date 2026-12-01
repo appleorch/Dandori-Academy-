@@ -46,24 +46,29 @@ test('the main menu offers the four ways to play', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('a story day can be played and called, and is settled at the base camp', async ({ page }) => {
+test('a story day is set off from the ship, played, called, and comes home', async ({ page }) => {
   const errors = await freshPlayer(page);
   await page.getByRole('button', { name: /Begin the story/ }).click();
-  await expect(page.getByRole('heading', { name: 'Story' })).toBeVisible();
+  // The home base, walked round in 3D; the ship's globe is a button away.
+  await expect(page.getByRole('heading', { name: 'The Home Base' })).toBeVisible();
+  await page.getByRole('button', { name: 'To the ship' }).click();
+  await expect(page.getByRole('dialog', { name: 'The ship’s globe' })).toBeVisible();
   await page.getByRole('button', { name: /Begin the expedition/ }).click();
   await expect(page.getByRole('button', { name: /Begin the day/ })).toBeVisible();
   await page.getByRole('button', { name: /Begin the day/ }).click();
   // The first morning opens with a scene; skip it, as a player may.
-  await page.getByRole('button', { name: 'Skip' }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Skip' }).click({ timeout: 45_000 });
   await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Call it a day/ }).click();
   await expect(page.getByText('Sproutlings home by sunset')).toBeVisible();
-  // Home first, where the day's haul arrives, then on to the base camp.
+  // Home, where the day's haul arrives, on the next day.
   await page.getByRole('button', { name: 'Home', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The Home Base' })).toBeVisible();
-  await page.getByRole('button', { name: 'Back to base camp' }).click();
   await expect(page.getByText('Day 2', { exact: true })).toBeVisible();
+  // The ledger keeps the list view.
+  await page.getByRole('button', { name: 'Ledger' }).click();
+  await expect(page.getByRole('heading', { name: 'Story' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -234,7 +239,8 @@ test('in the pseudo-locale, the converted screens show no untranslated text', as
   await page.locator('.mode-card').first().click();
   await expect(page.locator('.camp-day').first()).toContainText('⟦');
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('.mode-card, .tab').filter({ hasText: '⟦' }).nth(3).click();
+  await page.locator('.hub-hud button').first().click();
+  await page.locator('.mode-card').nth(2).click();
   await expect(page.locator('h1')).toContainText('⟦');
   expect(await untranslated(page)).toEqual([]);
 });

@@ -35,7 +35,12 @@ function stepSpring(spring: Spring, push: number, dt: number): void {
  * The body leans forward with speed and banks into turns. It blinks while invulnerable
  * after a hit.
  */
-export function CaptainMesh({ sim }: { sim: Simulation }) {
+/** What the Warden's rig reads: where they stand and face, and whether they are blinking. */
+export type WardenSource = Pick<Simulation, 'captainTransform' | 'level'> & {
+  captainState: { invuln: number };
+};
+
+export function CaptainMesh({ sim }: { sim: WardenSource }) {
   const root = useRef<Group>(null);
   const hips = useRef<Group>(null);
   const torso = useRef<Group>(null);

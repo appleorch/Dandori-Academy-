@@ -4,6 +4,11 @@ import { SPROUT_KINDS } from '../workers/sprouts';
 import {
   buildAtBase,
   buyCosmetic,
+  buySupply,
+  dayField,
+  finishBuilding,
+  packable,
+  setOff,
   buySpray,
   equipCosmetic,
   newCampaign,
@@ -12,7 +17,19 @@ import {
   parseCampaign,
   type CampaignState,
 } from './campaign';
-import { boostFor, BUILDINGS, cannotBuild, fieldLimitFor, HALLS, THORN_KILN_GIFT, TRAINING } from './homeBase';
+import {
+  boostFor,
+  BUILDINGS,
+  cannotBuild,
+  fieldLimitFor,
+  HALLS,
+  LANTERN_SECONDS,
+  SEED_POUCH,
+  SUPPLIES,
+  THORN_KILN_GIFT,
+  TRAINING,
+} from './homeBase';
+import { BUD_DAYS } from '../workers/sprouts';
 
 const rich = (state: CampaignState, money = 100000): CampaignState => ({ ...state, money });
 
@@ -46,8 +63,14 @@ describe('the home base', () => {
     const standing = { money: 0, buildings: {}, partsHome: 0, kinds: new Set(['ember'] as const) };
     expect(cannotBuild(standing, 'bunkhouse')).toContain('coins');
     expect(buildAtBase(state, 'bunkhouse')).toBe(state);
-    const built = buildAtBase(rich(state), 'bunkhouse');
+    const site = buildAtBase(rich(state), 'bunkhouse');
+    // Paid for now, a building site until the Warden comes home from the next day.
+    expect(site.buildings.bunkhouse).toBeUndefined();
+    expect(site.sites.bunkhouse).toBe(1);
+    expect(buildAtBase(site, 'bunkhouse')).toBe(site);
+    const built = finishBuilding(site).state;
     expect(built.buildings.bunkhouse).toBe(1);
+    expect(built.sites).toEqual({});
     expect(built.money).toBe(100000 - BUILDINGS.bunkhouse.levels[0].cost);
     expect(fieldLimitFor(built.buildings)).toBe(55);
     // The second level waits for Clock parts home.
@@ -58,7 +81,10 @@ describe('the home base', () => {
 
   it('raises Thornlings once the Thornling Kiln is built', () => {
     const state = { ...rich(newCampaign()), parts: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`p${i}`, 1])) };
-    const built = buildAtBase(state, 'thornKiln');
+    const site = buildAtBase(state, 'thornKiln');
+    expect(site.stock.thorn).toBe(0);
+    const { state: built, built: list } = finishBuilding(site);
+    expect(list).toEqual([{ id: 'thornKiln', level: 1 }]);
     expect(built.stock.thorn).toBe(THORN_KILN_GIFT);
     expect(built.growth.thorn).toHaveLength(THORN_KILN_GIFT);
   });
@@ -86,7 +112,7 @@ describe('the home base', () => {
   it('sells sprays and cosmetics once the Trading Post is up, and wears them', () => {
     const state = rich(newCampaign());
     expect(buySpray(state, 'emberbrew')).toBe(state);
-    const open = buildAtBase(state, 'tradingPost');
+    const open = finishBuilding(buildAtBase(state, 'tradingPost')).state;
     expect(buySpray(open, 'emberbrew').items.emberbrew).toBe(1);
     const bought = buyCosmetic(open, 'sprout-red');
     expect(bought.owned).toContain('sprout-red');
@@ -99,6 +125,43 @@ describe('the home base', () => {
     expect(kept?.looks).toEqual(worn.looks);
     expect(kept?.buildings).toEqual(worn.buildings);
     expect(kept?.money).toBe(worn.money);
+  });
+
+  it('sells supplies, a few at most, and packs only what the hold has room for', () => {
+    const open = finishBuilding(buildAtBase(rich(newCampaign()), 'tradingPost')).state;
+    let state = open;
+    for (let i = 0; i < 5; i++) state = buySupply(state, 'lanternOil');
+    expect(state.supplies.lanternOil).toBe(SUPPLIES.lanternOil.max);
+    state = buySupply(buySupply(state, 'nectarFlask'), 'seedPouch');
+    // One slot in the hold to begin with, one of each kind.
+    expect(packable(state, ['lanternOil', 'lanternOil', 'nectarFlask'])).toEqual(['lanternOil']);
+    const raised = { ...state, buildings: { ...state.buildings, shipHold: 2 } };
+    expect(packable(raised, ['lanternOil', 'nectarFlask', 'surveyMap', 'seedPouch'])).toEqual([
+      'lanternOil',
+      'nectarFlask',
+      'seedPouch',
+    ]);
+    const off = setOff(raised, raised.section, ['lanternOil', 'nectarFlask', 'seedPouch']);
+    expect(off.supplies.lanternOil).toBe(SUPPLIES.lanternOil.max - 1);
+    expect(off.supplies.nectarFlask).toBe(0);
+    const total = (s: CampaignState) => Object.values(s.stock).reduce((a, b) => a + b, 0);
+    expect(total(off)).toBe(total(raised) + SEED_POUCH);
+    const field = dayField(off);
+    expect(field.level.dayLength).toBe(dayField(raised).level.dayLength + LANTERN_SECONDS);
+    for (const growth of Object.values(field.level.squadGrowth ?? {})) {
+      for (const g of growth ?? []) expect(g).toBeGreaterThanOrEqual(BUD_DAYS);
+    }
+    const kept = parseCampaign(JSON.parse(JSON.stringify(off)));
+    expect(kept?.packed).toEqual(off.packed);
+    expect(kept?.supplies).toEqual(off.supplies);
+  });
+
+  it('marks the ground round the nearest unseen find with a Survey Map', () => {
+    const open = finishBuilding(buildAtBase(rich(newCampaign()), 'tradingPost')).state;
+    const state = buySupply(open, 'surveyMap');
+    const off = setOff(state, state.section, ['surveyMap']);
+    expect(off.seen).not.toBe(state.seen);
+    expect(off.supplies.surveyMap).toBe(0);
   });
 
   it('gives a story saved before the home base coins for the parts it had home', () => {
@@ -115,7 +178,7 @@ describe('the home base’s achievements', () => {
     const { unlockAchievements } = await import('../progression/achievements');
     const { emptySave } = await import('../save/saveManager');
     const save = emptySave();
-    const campaign = buildAtBase(rich(save.campaign), 'tradingPost');
+    const campaign = finishBuilding(buildAtBase(rich(save.campaign), 'tradingPost')).state;
     const bought = buyCosmetic(campaign, 'kiln-ash');
     const { unlocked } = unlockAchievements(
       { ...save, campaign: bought, secrets: ['poker', 'squarehollow', 'lanternhollow'] },

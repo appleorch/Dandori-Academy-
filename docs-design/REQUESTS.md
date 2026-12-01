@@ -73,3 +73,27 @@ progress**, **to do**, or **revise** (done once, but feedback asks for another p
 | E5 | No relic name repeats anywhere in the story; a test keeps it so |
 | E7 | Sections with no Clock parts (the Wilds) hide the parts chip, camp count, results row and briefing line instead of showing 0/0, and never count as "finished today" |
 | D13 | New achievement "Gone to Seed" for finding everything in the Wilds, with a Wildwood outfit |
+
+## Round F: the home base as a place (0.55+)
+
+| # | Request | Status | Notes |
+|---|---------|--------|-------|
+| F1 | The home base is a level to walk round and explore, not menus of browser buttons (in the spirit of a hub town in a platformer, or a rebuilt home in an action RPG) | to do | |
+| F2 | Buildings can be entered | to do | |
+| F3 | Things unlock as the story goes on | to do | |
+| F4 | The day starts at the ship: a globe opens with the sections and places to visit; hovering or one tap shows each one's stats and map, a second tap sets off | to do | |
+| F5 | Buildings start damaged or run-down, or as empty lots and building sites; money invested now is built by the time the Warden comes home | to do | |
+| F6 | Visible changes when a building is built or raised | to do | |
+| F7 | One-time items to buy, limited, so collecting keeps its purpose | to do | |
+| F8 | Recommendations for the home base | to do | See below |
+
+### Recommendations (F8)
+
+| # | Idea | Status |
+|---|------|--------|
+| F8a | Residents on the grounds (Tindle, Ashwick, Sprocket) to talk to: news, what to do next, story lines | to do |
+| F8b | The vault as a relic gallery to walk through: every relic found on a plinth | to do |
+| F8c | Sproutlings living round the base, by kind, more of them as the Kiln's stock grows | to do |
+| F8d | A banner on the green for each section, raised when it is finished | to do |
+| F8e | Keep the old camp screen as a ledger (a list view for keyboard and screen-reader players), and a quick way to the ship | to do |
+| F8f | Ideas for later: a bounty board of small daily jobs for coins; decorations to place; a home theme in the music | proposed |

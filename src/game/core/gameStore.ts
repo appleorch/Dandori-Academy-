@@ -39,6 +39,7 @@ import {
   dayField,
   newCampaign,
   sectionOpen,
+  setOff,
   settleDay,
   switchSection,
   togglePin,
@@ -47,6 +48,7 @@ import {
   type StoryDifficulty,
 } from '../campaign/campaign';
 import { sectionById } from '../campaign/sections';
+import type { SupplyId } from '../campaign/homeBase';
 import { dayFeats } from '../progression/feats';
 import { GAME_VERSION } from './changelog';
 import type { SproutKind } from '../workers/sprouts';
@@ -88,6 +90,7 @@ export type MenuScreen =
   | 'menu'
   | 'camp'
   | 'homeBase'
+  | 'ledger'
   | 'secrets'
   | 'map'
   | 'challenges'
@@ -394,6 +397,8 @@ interface GameStore {
   setPlan: (plan: Record<SproutKind, number> | null) => void;
   /** Story: explores another (open) section from tomorrow. */
   chooseSection: (id: string) => void;
+  /** Sets off from the ship for a section with supplies packed, and starts the day there. */
+  setOff: (sectionId: string, packed: readonly SupplyId[]) => void;
   /** Story: the ending's screen has been read. */
   dismissEnding: () => void;
   /**
@@ -898,6 +903,13 @@ export const useGameStore = create<GameStore>((set, get) => {
       const save = { ...get().save, campaign: switchSection(before, id) };
       persist(save);
       set({ save });
+    },
+    setOff: (sectionId, packed) => {
+      const campaign = setOff(get().save.campaign, sectionId, packed);
+      const save = { ...get().save, campaign };
+      persist(save);
+      set({ save });
+      get().startDay(sectionById(campaign.section)?.level.id ?? sectionId, 'campaign');
     },
     dismissEnding: () => {
       const save = { ...get().save, campaign: { ...get().save.campaign, endingShown: true } };

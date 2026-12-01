@@ -1,0 +1,549 @@
+import { useFrame } from '@react-three/fiber';
+import { useMemo, useRef, type ReactNode } from 'react';
+import { Shape, type Group } from 'three';
+import type { BuildingId } from '../campaign/homeBase';
+import type { Plot, PlotLook } from './layout';
+
+/**
+ * The home base's buildings, drawn from simple shapes by what stands on each plot: a run-down
+ * ruin, a cleared lot with stakes and a sign, a building site in scaffolding, or the building at
+ * its level. Each level shows: a second storey, a chimney, a turret and flag, a gilded vane, and
+ * each building's own yard things (seed trays, troughs, straw beasts, sacks) grow in number.
+ */
+
+type V3 = readonly [number, number, number];
+
+/** A plain box. */
+export function Block({
+  at,
+  size,
+  colour,
+  turn = 0,
+  emissive,
+}: {
+  at: V3;
+  size: V3;
+  colour: string;
+  turn?: number;
+  emissive?: string;
+}) {
+  return (
+    <mesh position={at as [number, number, number]} rotation={[0, turn, 0]} castShadow receiveShadow>
+      <boxGeometry args={size as [number, number, number]} />
+      <meshStandardMaterial
+        color={colour}
+        roughness={0.85}
+        emissive={emissive ?? '#000000'}
+        emissiveIntensity={emissive ? 0.9 : 0}
+      />
+    </mesh>
+  );
+}
+
+/** An upright cylinder (or cone, with a narrower top). */
+export function Post({
+  at,
+  radius,
+  height,
+  colour,
+  top,
+  sides = 10,
+}: {
+  at: V3;
+  radius: number;
+  height: number;
+  colour: string;
+  top?: number;
+  sides?: number;
+}) {
+  return (
+    <mesh position={[at[0], at[1] + height / 2, at[2]]} castShadow receiveShadow>
+      <cylinderGeometry args={[top ?? radius, radius, height, sides]} />
+      <meshStandardMaterial color={colour} roughness={0.85} />
+    </mesh>
+  );
+}
+
+/**
+ * A gable roof along the building's width (x): a triangular prism with its ridge up, sitting on
+ * `at` (the top of the walls), `d` deep and `rise` high.
+ */
+function Gable({ at, w, d, rise, colour }: { at: V3; w: number; d: number; rise: number; colour: string }) {
+  const half = d / 2;
+  const length = Math.hypot(half, rise) + 0.25;
+  const angle = Math.atan2(rise, half);
+  return (
+    <group position={at as [number, number, number]}>
+      {[1, -1].map((side) => (
+        <mesh key={side} position={[0, rise / 2, (side * half) / 2]} rotation={[side * angle, 0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[w, 0.18, length]} />
+          <meshStandardMaterial color={colour} roughness={0.8} />
+        </mesh>
+      ))}
+      {/* The gable ends: triangles of wall under the roof. */}
+      {[1, -1].map((side) => (
+        <mesh key={`end${side}`} position={[(side * (w - 0.7)) / 2, 0, 0]} rotation={[0, side * (Math.PI / 2), 0]}>
+          <shapeGeometry args={[gableShape(half, rise)]} />
+          <meshStandardMaterial color="#e8d8b8" side={2} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+const shapes = new Map<string, Shape>();
+function gableShape(half: number, rise: number): Shape {
+  const key = `${half}:${rise}`;
+  let shape = shapes.get(key);
+  if (!shape) {
+    shape = new Shape();
+    shape.moveTo(-half, 0);
+    shape.lineTo(half, 0);
+    shape.lineTo(0, rise);
+    shape.closePath();
+    shapes.set(key, shape);
+  }
+  return shape;
+}
+
+/** What each building is drawn as: wall and trim colours, its shape, and its yard things. */
+interface Style {
+  wall: string;
+  trim: string;
+  /** Long and low (bunks, sheds), tall (halls), or an open yard with a small hut. */
+  shape: 'cottage' | 'long' | 'hall' | 'yard' | 'stall' | 'kiln' | 'shed';
+}
+
+const STYLES: Record<BuildingId, Style> = {
+  bunkhouse: { wall: '#e8d4b0', trim: '#7a5232', shape: 'long' },
+  nursery: { wall: '#f0e2c4', trim: '#6a8a3a', shape: 'cottage' },
+  nectarGarden: { wall: '#f4e0d0', trim: '#c86a8a', shape: 'yard' },
+  restWard: { wall: '#e0e8d8', trim: '#5a8a6a', shape: 'cottage' },
+  drillYard: { wall: '#d8c8a8', trim: '#8a5a3a', shape: 'yard' },
+  sparringRing: { wall: '#d8c0a0', trim: '#a04a2a', shape: 'yard' },
+  carryYard: { wall: '#dccab0', trim: '#6a5a4a', shape: 'yard' },
+  emberHall: { wall: '#c8584a', trim: '#ffb070', shape: 'hall' },
+  dewHall: { wall: '#4a78b8', trim: '#a8d8ff', shape: 'hall' },
+  stoneHall: { wall: '#8a8a92', trim: '#e0e0e8', shape: 'hall' },
+  sparkHall: { wall: '#d8c040', trim: '#fff4a0', shape: 'hall' },
+  thornHall: { wall: '#5a3a7a', trim: '#9ad36a', shape: 'hall' },
+  thornKiln: { wall: '#5f8a4a', trim: '#c8ff7a', shape: 'kiln' },
+  tradingPost: { wall: '#f0e0c0', trim: '#c8432f', shape: 'stall' },
+  shipHold: { wall: '#a07a52', trim: '#4a3426', shape: 'shed' },
+};
+
+/** Kind colours for the halls' banners and the Sproutling shapes. */
+export const KIND_TINT: Record<string, string> = {
+  ember: '#d8402a',
+  dew: '#3a7ae0',
+  stone: '#8a8a96',
+  spark: '#f0d020',
+  thorn: '#6a3a9a',
+};
+
+/** The house itself, at a level: storeys, chimney, turret, flag and vane as it rises. */
+function House({
+  w,
+  d,
+  level,
+  style,
+  roof,
+  roofTrim,
+}: {
+  w: number;
+  d: number;
+  level: number;
+  style: Style;
+  roof: string;
+  roofTrim: string;
+}) {
+  const storey = style.shape === 'hall' ? 3.2 : 2.4;
+  const storeys = style.shape === 'long' ? 1 : Math.min(2, level);
+  const height = storey * storeys;
+  const parts: ReactNode[] = [];
+  parts.push(<Block key="walls" at={[0, height / 2, 0]} size={[w, height, d]} colour={style.wall} />);
+  // Timber trim at the corners and along each storey.
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      parts.push(
+        <Block key={`c${sx}${sz}`} at={[(sx * w) / 2, height / 2, (sz * d) / 2]} size={[0.3, height, 0.3]} colour={style.trim} />,
+      );
+    }
+  }
+  for (let s = 1; s <= storeys; s++) {
+    parts.push(<Block key={`band${s}`} at={[0, s * storey, d / 2 + 0.05]} size={[w + 0.2, 0.22, 0.12]} colour={style.trim} />);
+  }
+  // The door, on the south face, and windows either side on every storey.
+  parts.push(<Block key="door" at={[0, 0.9, d / 2 + 0.06]} size={[1.1, 1.8, 0.1]} colour="#6a4426" />);
+  parts.push(<Block key="step" at={[0, 0.08, d / 2 + 0.5]} size={[1.8, 0.16, 0.8]} colour="#9a9088" />);
+  for (let s = 0; s < storeys; s++) {
+    const y = s * storey + storey * 0.58;
+    for (const sx of s === 0 ? [-1, 1] : [-1, 0, 1]) {
+      const x = sx * w * 0.3;
+      parts.push(
+        <Block
+          key={`win${s}${sx}`}
+          at={[x, y, d / 2 + 0.06]}
+          size={[0.9, 0.8, 0.08]}
+          colour="#ffe2a0"
+          emissive="#ffb84a"
+        />,
+      );
+    }
+  }
+  // The long bunkhouse grows a wing for every level.
+  if (style.shape === 'long') {
+    for (let i = 1; i < level; i++) {
+      const side = i % 2 === 1 ? -1 : 1;
+      parts.push(
+        <group key={`wing${i}`} position={[side * (w / 2 - 1.2), 0, -d / 2 + 1.1 - Math.floor((i - 1) / 2) * 0]}>
+          <Block at={[0, 1.6, 0]} size={[2.2, 3.2, 2.2]} colour={style.wall} />
+          <Gable at={[0, 3.2, 0]} w={2.4} d={2.4} rise={1.4} colour={roof} />
+        </group>,
+      );
+    }
+  }
+  parts.push(<Gable key="roof" at={[0, height, 0]} w={w + 0.6} d={d + 0.6} rise={style.shape === 'hall' ? 3 : 2.2} colour={roof} />);
+  parts.push(<Block key="ridge" at={[0, height + (style.shape === 'hall' ? 3 : 2.2) * 0.95, 0]} size={[w + 0.7, 0.18, 0.3]} colour={roofTrim} />);
+  // Level 2: a chimney (a flowerpot, upside down).
+  if (level >= 2) {
+    parts.push(<Post key="chimney" at={[w * 0.3, height + 0.6, -d * 0.15]} radius={0.55} top={0.4} height={1.9} colour="#b8643a" />);
+  }
+  // Level 3: a turret with a flag.
+  if (level >= 3) {
+    parts.push(
+      <group key="turret" position={[-w / 2 + 0.6, 0, d / 2 - 0.6]}>
+        <Post at={[0, 0, 0]} radius={0.9} height={height + 2.2} colour={style.wall} />
+        <Post at={[0, height + 2.2, 0]} radius={1.1} top={0.05} height={1.8} colour={roof} />
+        <Post at={[0, height + 4, 0]} radius={0.05} height={1.6} colour="#4a3426" />
+        <Block at={[0.45, height + 5.2, 0]} size={[0.9, 0.5, 0.05]} colour={style.trim} />
+      </group>,
+    );
+  }
+  // Level 4 (or a fully raised building): a gilded vane on the ridge and lanterns by the door.
+  if (level >= 4 || (style.shape === 'hall' && level >= 2)) {
+    parts.push(
+      <group key="vane" position={[0, height + (style.shape === 'hall' ? 3 : 2.2), 0]}>
+        <Post at={[0, 0, 0]} radius={0.06} height={1.6} colour="#d9aa4c" />
+        <Block at={[0, 1.5, 0]} size={[1, 0.1, 0.25]} colour="#ffd860" emissive="#a07020" />
+      </group>,
+    );
+    for (const sx of [-1, 1]) {
+      parts.push(<Post key={`lamp${sx}`} at={[sx * 1.2, 0, d / 2 + 0.9]} radius={0.06} height={1.4} colour="#3a2c1e" />);
+      parts.push(<Block key={`lampg${sx}`} at={[sx * 1.2, 1.5, d / 2 + 0.9]} size={[0.3, 0.35, 0.3]} colour="#fff0b0" emissive="#ffb84a" />);
+    }
+  }
+  return <group>{parts}</group>;
+}
+
+/** Each building's yard things, more of them with each level. */
+function YardThings({ id, w, d, level, style }: { id: BuildingId; w: number; d: number; level: number; style: Style }) {
+  const out: ReactNode[] = [];
+  const front = d / 2 - 0.9;
+  const count = (n: number) => Array.from({ length: n }, (_, i) => i);
+  switch (id) {
+    case 'nursery':
+      count(level * 2).forEach((i) => {
+        const x = -w / 2 + 1 + (i % 6) * ((w - 2) / 5);
+        const z = front + 1.4 + Math.floor(i / 6) * 0.9;
+        out.push(<Block key={`tray${i}`} at={[x, 0.15, z]} size={[1.1, 0.3, 0.7]} colour="#7a5232" />);
+        out.push(<Post key={`sprout${i}`} at={[x, 0.3, z]} radius={0.18} top={0.02} height={0.6} colour="#7ad36a" />);
+      });
+      break;
+    case 'nectarGarden':
+      count(level * 2 + 1).forEach((i) => {
+        const x = -w / 2 + 1.2 + (i % 7) * ((w - 2.4) / 6);
+        const z = -d / 2 + 1.5 + Math.floor(i / 7) * 1.6;
+        const colours = ['#ff7aa8', '#ffd040', '#b07aff', '#ff9a3a'];
+        out.push(<Post key={`stem${i}`} at={[x, 0, z]} radius={0.06} height={1.4} colour="#4a8a3a" />);
+        out.push(<Post key={`bloom${i}`} at={[x, 1.3, z]} radius={0.45} top={0.15} height={0.35} colour={colours[i % 4]} />);
+      });
+      count(level).forEach((i) => {
+        out.push(<Block key={`trough${i}`} at={[-w / 4 + i * 2.4, 0.3, front]} size={[2, 0.6, 0.8]} colour="#8a6a4a" />);
+        out.push(<Block key={`nectar${i}`} at={[-w / 4 + i * 2.4, 0.62, front]} size={[1.8, 0.05, 0.6]} colour="#ffc84a" emissive="#a07010" />);
+      });
+      break;
+    case 'restWard':
+      count(level * 2).forEach((i) => {
+        const x = -w / 2 + 1 + (i % 4) * ((w - 2) / 3);
+        out.push(
+          <mesh key={`moss${i}`} position={[x, 0.1, front + 1.3 + Math.floor(i / 4) * 1]} scale={[1, 0.45, 0.7]} castShadow>
+            <sphereGeometry args={[0.6, 12, 8]} />
+            <meshStandardMaterial color="#6aa85a" roughness={1} />
+          </mesh>,
+        );
+      });
+      break;
+    case 'drillYard':
+      count(level * 2).forEach((i) => {
+        const x = -w / 2 + 1.2 + i * ((w - 2.4) / Math.max(1, level * 2 - 1));
+        out.push(<Post key={`cone${i}`} at={[x, 0, front + 1.2]} radius={0.3} top={0.02} height={0.8} colour={i % 2 ? '#ff8a2a' : '#ffffff'} />);
+      });
+      break;
+    case 'sparringRing':
+      count(level + 1).forEach((i) => {
+        const x = -w / 2 + 1.5 + i * ((w - 3) / Math.max(1, level));
+        out.push(<Post key={`dummyp${i}`} at={[x, 0, front + 1.2]} radius={0.08} height={1.3} colour="#5a4030" />);
+        out.push(<Post key={`dummy${i}`} at={[x, 0.7, front + 1.2]} radius={0.35} height={0.9} colour="#d8b860" />);
+        out.push(<Block key={`dummyarm${i}`} at={[x, 1.25, front + 1.2]} size={[1, 0.15, 0.15]} colour="#d8b860" />);
+      });
+      break;
+    case 'carryYard':
+      count(level * 3).forEach((i) => {
+        const x = -w / 2 + 1 + (i % 5) * 0.9;
+        const y = 0.25 + Math.floor(i / 5) * 0.45;
+        out.push(<Block key={`sack${i}`} at={[x, y, front + 1.2]} size={[0.8, 0.45, 0.6]} colour="#c8b080" />);
+      });
+      break;
+    case 'tradingPost':
+      count(2 + level).forEach((i) => {
+        out.push(<Block key={`crate${i}`} at={[w / 2 - 1 - (i % 3) * 1, 0.4 + Math.floor(i / 3) * 0.8, front + 1.3]} size={[0.8, 0.8, 0.8]} colour="#a07a4a" />);
+      });
+      break;
+    case 'shipHold':
+      count(2 + level * 2).forEach((i) => {
+        out.push(<Post key={`barrel${i}`} at={[-w / 2 + 0.8 + i * 0.9, 0, front + 1.2]} radius={0.38} height={0.9} colour="#7a5232" />);
+      });
+      break;
+    default:
+      // A kind's hall flies its kind's banner either side of the door.
+      if (style.shape === 'hall') {
+        const kind = id.replace('Hall', '');
+        for (const sx of [-1, 1]) {
+          out.push(<Post key={`pole${sx}`} at={[sx * (w / 2 - 0.4), 0, d / 2 + 0.6]} radius={0.06} height={3.4} colour="#4a3426" />);
+          out.push(<Block key={`flag${sx}`} at={[sx * (w / 2 - 0.4), 2.6, d / 2 + 0.62]} size={[0.8, 1.4, 0.04]} colour={KIND_TINT[kind] ?? style.trim} />);
+        }
+      }
+  }
+  return <group>{out}</group>;
+}
+
+/** An open yard: a low fence round the plot and a small hut at the back. */
+function Yard({ w, d, level, style, roof, roofTrim }: { w: number; d: number; level: number; style: Style; roof: string; roofTrim: string }) {
+  const out: ReactNode[] = [];
+  const posts = Math.round((w + d) / 1.2);
+  for (let i = 0; i <= posts; i++) {
+    const t = i / posts;
+    // Round three sides; the south side is left open as the way in.
+    const per = w * 2 + d * 2;
+    let along = t * (w + d * 2);
+    let x: number;
+    let z: number;
+    if (along < d) {
+      x = -w / 2;
+      z = d / 2 - along;
+    } else if ((along -= d) < w) {
+      x = -w / 2 + along;
+      z = -d / 2;
+    } else {
+      along -= w;
+      x = w / 2;
+      z = -d / 2 + along;
+    }
+    void per;
+    out.push(<Post key={`fp${i}`} at={[x, 0, z]} radius={0.08} height={0.9} colour={style.trim} />);
+  }
+  out.push(<Block key="railw" at={[-w / 2, 0.7, 0]} size={[0.1, 0.1, d]} colour={style.trim} />);
+  out.push(<Block key="raile" at={[w / 2, 0.7, 0]} size={[0.1, 0.1, d]} colour={style.trim} />);
+  out.push(<Block key="railn" at={[0, 0.7, -d / 2]} size={[w, 0.1, 0.1]} colour={style.trim} />);
+  out.push(
+    <group key="hut" position={[w / 2 - 2, 0, -d / 2 + 1.6]}>
+      <House w={3} d={2.4} level={Math.min(level, 3)} style={{ ...style, shape: 'cottage' }} roof={roof} roofTrim={roofTrim} />
+    </group>,
+  );
+  out.push(<Block key="earth" at={[0, 0.02, 0]} size={[w - 0.2, 0.04, d - 0.2]} colour="#b89a6a" />);
+  return <group>{out}</group>;
+}
+
+/** The Thornling Kiln: a green clay mound with a glowing mouth. */
+function ThornKilnShape() {
+  return (
+    <group>
+      <mesh position={[0, 1.6, 0]} scale={[1, 0.9, 1]} castShadow>
+        <sphereGeometry args={[2.6, 16, 12]} />
+        <meshStandardMaterial color="#5f8a4a" roughness={0.9} />
+      </mesh>
+      <Block at={[0, 1, 2.3]} size={[1.4, 1.2, 0.5]} colour="#2a1a10" emissive="#7aff5a" />
+      <Post at={[0.8, 3.6, -0.6]} radius={0.5} top={0.35} height={1.6} colour="#4a6a3a" />
+    </group>
+  );
+}
+
+/** The Trading Post: a cottage with a striped awning over a counter. */
+function StallFront({ w, d, trim }: { w: number; d: number; trim: string }) {
+  const stripes = 7;
+  return (
+    <group position={[0, 0, d / 2 + 0.9]}>
+      <Block at={[0, 0.5, 0.4]} size={[w * 0.6, 1, 0.8]} colour="#a07a4a" />
+      {Array.from({ length: stripes }, (_, i) => (
+        <Block
+          key={i}
+          at={[-w * 0.35 + (i + 0.5) * ((w * 0.7) / stripes), 2.5, 0.2]}
+          size={[(w * 0.7) / stripes, 0.12, 1.8]}
+          colour={i % 2 ? '#fff4e0' : trim}
+        />
+      ))}
+      <Post at={[-w * 0.33, 0, 1]} radius={0.07} height={2.5} colour="#5a4030" />
+      <Post at={[w * 0.33, 0, 1]} radius={0.07} height={2.5} colour="#5a4030" />
+    </group>
+  );
+}
+
+/** A run-down plot: tumbled walls, a fallen beam, and weeds through it all. */
+function Ruin({ w, d, seed }: { w: number; d: number; seed: number }) {
+  const rand = useMemo(() => {
+    let s = seed * 9301 + 49297;
+    return () => {
+      s = (s * 9301 + 49297) % 233280;
+      return s / 233280;
+    };
+  }, [seed]);
+  const pieces = useMemo(() => {
+    const out: ReactNode[] = [];
+    const runs: [number, number, number, number][] = [
+      [-w / 2, -d / 2, w / 2, -d / 2],
+      [-w / 2, -d / 2, -w / 2, d / 2],
+      [w / 2, -d / 2, w / 2, d / 2 - 1],
+    ];
+    runs.forEach(([x0, z0, x1, z1], r) => {
+      const n = 5;
+      for (let i = 0; i < n; i++) {
+        if (rand() < 0.25) continue;
+        const t = (i + 0.5) / n;
+        const h = 0.4 + rand() * 1.6;
+        out.push(
+          <Block
+            key={`w${r}${i}`}
+            at={[x0 + (x1 - x0) * t, h / 2, z0 + (z1 - z0) * t]}
+            size={[x0 === x1 ? 0.5 : (x1 - x0) / n - 0.1, h, z0 === z1 ? 0.5 : (z1 - z0) / n - 0.1]}
+            colour={rand() < 0.5 ? '#9a9088' : '#8a7e72'}
+          />,
+        );
+      }
+    });
+    out.push(<Block key="beam" at={[0, 0.7, 0]} size={[w * 0.8, 0.3, 0.35]} colour="#6a5040" turn={0.5} />);
+    for (let i = 0; i < 12; i++) {
+      const x = (rand() - 0.5) * w;
+      const z = (rand() - 0.5) * d;
+      out.push(<Post key={`weed${i}`} at={[x, 0, z]} radius={0.25 + rand() * 0.2} top={0.02} height={0.6 + rand() * 0.8} colour={rand() < 0.5 ? '#5a8a3a' : '#7a9a4a'} sides={5} />);
+    }
+    for (let i = 0; i < 6; i++) {
+      out.push(<Block key={`rub${i}`} at={[(rand() - 0.5) * w, 0.15, (rand() - 0.5) * d]} size={[0.6, 0.3, 0.5]} colour="#8a8078" turn={rand() * 3} />);
+    }
+    return out;
+  }, [w, d, rand]);
+  return <group>{pieces}</group>;
+}
+
+/** A cleared lot: levelled earth, stakes and string, and a sign. */
+function Lot({ w, d }: { w: number; d: number }) {
+  const marker = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (marker.current) {
+      marker.current.position.y = 3.2 + Math.sin(clock.elapsedTime * 2) * 0.25;
+      marker.current.rotation.y = clock.elapsedTime * 1.2;
+    }
+  });
+  return (
+    <group>
+      <Block at={[0, 0.03, 0]} size={[w, 0.06, d]} colour="#a88a5a" />
+      {[
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ].map(([sx, sz]) => (
+        <Post key={`${sx}${sz}`} at={[(sx * w) / 2, 0, (sz * d) / 2]} radius={0.08} height={1} colour="#d8c8a0" />
+      ))}
+      <Block at={[0, 0.85, -d / 2]} size={[w, 0.03, 0.03]} colour="#f0f0f0" />
+      <Block at={[0, 0.85, d / 2]} size={[w, 0.03, 0.03]} colour="#f0f0f0" />
+      <Block at={[-w / 2, 0.85, 0]} size={[0.03, 0.03, d]} colour="#f0f0f0" />
+      <Block at={[w / 2, 0.85, 0]} size={[0.03, 0.03, d]} colour="#f0f0f0" />
+      <Post at={[w / 2 - 1, 0, d / 2 + 0.6]} radius={0.08} height={1.4} colour="#6a4a2a" />
+      <Block at={[w / 2 - 1, 1.5, d / 2 + 0.62]} size={[1.4, 0.8, 0.08]} colour="#e8d8b0" />
+      <group ref={marker} position={[0, 3.2, 0]}>
+        <mesh>
+          <octahedronGeometry args={[0.5]} />
+          <meshStandardMaterial color="#ffd860" emissive="#c89020" emissiveIntensity={0.8} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** Scaffolding round a building going up (or a level being added). */
+function Scaffold({ w, d, height }: { w: number; d: number; height: number }) {
+  const poles: ReactNode[] = [];
+  const hw = w / 2 + 0.5;
+  const hd = d / 2 + 0.5;
+  for (const x of [-hw, 0, hw]) {
+    for (const z of [-hd, hd]) {
+      poles.push(<Post key={`p${x}${z}`} at={[x, 0, z]} radius={0.09} height={height} colour="#c8a060" />);
+    }
+  }
+  for (let y = 1.2; y < height; y += 1.6) {
+    poles.push(<Block key={`bs${y}`} at={[0, y, hd]} size={[w + 1, 0.12, 0.6]} colour="#b08850" />);
+    poles.push(<Block key={`bn${y}`} at={[0, y, -hd]} size={[w + 1, 0.12, 0.6]} colour="#b08850" />);
+  }
+  poles.push(<Block key="crane" at={[hw - 0.5, height + 0.2, 0]} size={[0.2, 0.2, d + 2]} colour="#d8a030" />);
+  poles.push(<Block key="tarp" at={[-w * 0.2, height * 0.5, hd + 0.05]} size={[w * 0.4, height * 0.6, 0.04]} colour="#d8c8a8" />);
+  for (let i = 0; i < 3; i++) {
+    poles.push(<Block key={`crate${i}`} at={[-w / 2 + 0.6 + i * 0.9, 0.35, d / 2 + 1.2]} size={[0.7, 0.7, 0.7]} colour="#a07a4a" turn={i * 0.4} />);
+  }
+  return <group>{poles}</group>;
+}
+
+/** One plot, drawn as it stands. */
+export function BuildingMesh({
+  id,
+  plot,
+  look,
+  roof,
+  roofTrim,
+  seed,
+}: {
+  id: BuildingId;
+  plot: Plot;
+  look: PlotLook;
+  roof: string;
+  roofTrim: string;
+  seed: number;
+}) {
+  const style = STYLES[id];
+  const { w, d } = plot;
+  const shown = look.stage === 'built' || look.stage === 'site' ? look.level : 0;
+  const body = (() => {
+    if (look.stage === 'ruin') return <Ruin w={w} d={d} seed={seed} />;
+    if (look.stage === 'lot') return <Lot w={w} d={d} />;
+    if (shown === 0) {
+      // A first build under way: the footings and half-raised walls, in scaffolding.
+      return (
+        <group>
+          <Block at={[0, 0.15, 0]} size={[w, 0.3, d]} colour="#9a9088" />
+          <Block at={[0, 0.9, -d / 2 + 0.2]} size={[w, 1.2, 0.4]} colour={style.wall} />
+          <Block at={[-w / 2 + 0.2, 0.7, 0]} size={[0.4, 0.8, d]} colour={style.wall} />
+          <Scaffold w={w} d={d} height={3.4} />
+        </group>
+      );
+    }
+    const inner =
+      style.shape === 'yard' ? (
+        <Yard w={w} d={d} level={shown} style={style} roof={roof} roofTrim={roofTrim} />
+      ) : style.shape === 'kiln' ? (
+        <ThornKilnShape />
+      ) : (
+        <group>
+          <House w={w - 0.4} d={style.shape === 'stall' ? d - 2 : d - 0.6} level={shown} style={style} roof={roof} roofTrim={roofTrim} />
+          {style.shape === 'stall' && <StallFront w={w} d={d - 2} trim={style.trim} />}
+        </group>
+      );
+    return (
+      <group>
+        {inner}
+        <YardThings id={id} w={w} d={d} level={shown} style={style} />
+        {look.stage === 'site' && <Scaffold w={w} d={d} height={2.6 * Math.min(2, shown + 1) + 1.5} />}
+      </group>
+    );
+  })();
+  return <group position={[plot.x, 0, plot.z]}>{body}</group>;
+}

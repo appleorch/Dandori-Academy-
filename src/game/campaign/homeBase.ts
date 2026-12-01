@@ -24,7 +24,8 @@ export type BuildingId =
   | 'sparkHall'
   | 'thornHall'
   | 'thornKiln'
-  | 'tradingPost';
+  | 'tradingPost'
+  | 'shipHold';
 
 export interface BuildingLevel {
   /** Money it costs. */
@@ -126,9 +127,15 @@ export const BUILDINGS: Record<BuildingId, BuildingSpec> = {
   },
   tradingPost: {
     name: 'Trading Post',
-    text: 'Sprays for the day, and things to wear and paint.',
+    text: 'Sprays and supplies for the day, and things to wear and paint.',
     levels: [{ cost: 300 }],
-    effect: () => 'Sells sprays and cosmetics',
+    effect: () => 'Sells sprays, supplies and cosmetics',
+  },
+  shipHold: {
+    name: 'Ship’s Hold',
+    text: 'Racks and lockers below the ship’s deck: room to pack more supplies for a day.',
+    levels: [{ cost: 700, parts: 3 }, { cost: 2200, parts: 12 }],
+    effect: (level) => `${holdSlots({ shipHold: level })} supplies packed each day`,
   },
 };
 
@@ -148,6 +155,7 @@ export const BUILDING_ORDER: readonly BuildingId[] = [
   'stoneHall',
   'sparkHall',
   'thornHall',
+  'shipHold',
 ];
 
 /** Each kind's own hall. */
@@ -186,6 +194,8 @@ export interface BaseStanding {
   buildings: Buildings;
   partsHome: number;
   kinds: ReadonlySet<SproutKind>;
+  /** Building sites paid for and being built while the Warden is out: the level each will be. */
+  sites?: Buildings;
 }
 
 /** Why the next level of a building cannot be had yet, or null if it can. */
@@ -194,6 +204,7 @@ export function cannotBuild(standing: BaseStanding, id: BuildingId): string | nu
   const level = levelOf(standing.buildings, id);
   const next = spec.levels[level];
   if (!next) return 'Built as far as it goes';
+  if ((standing.sites?.[id] ?? 0) > level) return 'Being built: ready when you come home';
   if (spec.needs && levelOf(standing.buildings, spec.needs) === 0)
     return `Needs the ${BUILDINGS[spec.needs].name} first`;
   if (spec.needsKind && !standing.kinds.has(spec.needsKind)) return 'Needs that kind in the squad';
@@ -259,3 +270,59 @@ export const SHOP_OUTFITS: readonly {
   { id: 'shop-baker', name: 'Baker', price: 600, suit: '#f8f4ec', trim: '#d8a060', hat: '#ffffff', lamp: '#ffd0a0', hatStyle: 'top' },
   { id: 'shop-nightwatch', name: 'Nightwatch', price: 1500, suit: '#1a1a2a', trim: '#8a8aff', hat: '#2a2a3a', lamp: '#b0c0ff', hatStyle: 'beret', cape: '#2a2a50' },
 ];
+
+/**
+ * Supplies: one-day things bought at the Trading Post and packed in the ship's hold before a day.
+ * Each is used up on the day it is packed. They help a day along but never replace finding
+ * things: few can be kept, one of each a day, and the hold has room for only a few.
+ */
+export type SupplyId = 'lanternOil' | 'nectarFlask' | 'surveyMap' | 'seedPouch';
+
+export interface SupplySpec {
+  name: string;
+  text: string;
+  price: number;
+  /** The most that can be kept at once. */
+  max: number;
+}
+
+/** Seconds of daylight a Lantern Oil adds. */
+export const LANTERN_SECONDS = 90;
+/** Sproutlings a Seed Pouch brings, of the kind there are fewest of. */
+export const SEED_POUCH = 6;
+/** Growth a Nectar Flask brings every Sproutling up to, at least: a bud. */
+export { BUD_DAYS as NECTAR_GROWTH } from '../workers/sprouts';
+
+export const SUPPLY_IDS: readonly SupplyId[] = ['lanternOil', 'nectarFlask', 'surveyMap', 'seedPouch'];
+
+export const SUPPLIES: Record<SupplyId, SupplySpec> = {
+  lanternOil: {
+    name: 'Lantern Oil',
+    text: `A longer day: sunset comes ${LANTERN_SECONDS} seconds later.`,
+    price: 350,
+    max: 3,
+  },
+  nectarFlask: {
+    name: 'Nectar Flask',
+    text: 'Every Sproutling in the Kiln starts the day at least a bud.',
+    price: 500,
+    max: 2,
+  },
+  surveyMap: {
+    name: 'Survey Map',
+    text: 'Marks the ground round the nearest find not yet seen in the section you set off for.',
+    price: 300,
+    max: 3,
+  },
+  seedPouch: {
+    name: 'Seed Pouch',
+    text: `${SEED_POUCH} new Sproutlings of the kind there are fewest of, planted before the day.`,
+    price: 650,
+    max: 2,
+  },
+};
+
+/** How many supplies can be packed for a day, by the Ship’s Hold's level. */
+export function holdSlots(buildings: Buildings): number {
+  return 1 + levelOf(buildings, 'shipHold');
+}

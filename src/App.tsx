@@ -5,7 +5,7 @@ import { useGameStore } from './game/core/gameStore';
 import { levelForMode } from './game/modes/battle';
 import { forDifficulty, LEVELS, levelById } from './game/world/level';
 import { dayField } from './game/campaign/campaign';
-import { HomeBase } from './ui/HomeBase';
+import { HubScreen } from './ui/hub/HubScreen';
 import { SecretsMenu } from './ui/SecretsMenu';
 import { CampScreen } from './ui/CampScreen';
 import { SaveRecoveryNotice } from './ui/SaveRecoveryNotice';
@@ -203,8 +203,8 @@ export function App() {
       <SaveRecoveryNotice />
       {phase === 'menu' && !titleDone && <TitleScreen />}
       {phase === 'menu' && titleDone && <MainMenu />}
-      {phase === 'camp' && <CampScreen />}
-      {phase === 'homeBase' && <HomeBase />}
+      {(phase === 'camp' || phase === 'homeBase') && <HubScreen />}
+      {phase === 'ledger' && <CampScreen />}
       {phase === 'secrets' && <SecretsMenu />}
       {phase === 'map' && <StoryMap />}
       {phase === 'challenges' && <ChallengeSelect />}

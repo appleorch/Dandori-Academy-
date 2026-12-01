@@ -3,7 +3,7 @@ import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, type Squad, type SproutKind } from '../workers/sprouts';
 import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/level';
 import type { GateSpawn } from '../world/levelTypes';
-import { decodeFog, encodeFog, mergeFog } from './fog';
+import { decodeFog, encodeFog, isSeen, mergeFog, reveal } from './fog';
 import { CAMPAIGN_SECTIONS, sectionById, type CampaignSection } from './sections';
 import { QUAD_SHIFT } from './quad';
 import { endingFor, type Ending } from './endings';
@@ -22,7 +22,14 @@ import {
   type BuildingId,
   type Buildings,
   type CosmeticSlot,
+  holdSlots,
+  LANTERN_SECONDS,
+  SEED_POUCH,
+  SUPPLIES,
+  SUPPLY_IDS,
+  type SupplyId,
 } from './homeBase';
+import { BUD_DAYS } from '../workers/sprouts';
 import { SHARD_VALUE_PER_WEIGHT } from '../core/config';
 import { wardenLog } from '../story/wardenLog';
 import { relicFor } from '../story/relics';
@@ -136,6 +143,15 @@ export interface CampaignState {
   looks: Partial<Record<CosmeticSlot, string>>;
   /** What the last day brought home, to be shown arriving at the home base; null once seen. */
   homecoming: Homecoming | null;
+  /**
+   * Building sites: buildings paid for and being built while the Warden is out, by the level
+   * each will be. They are finished when the next day is settled (see finishBuilding).
+   */
+  sites: Buildings;
+  /** Supplies bought at the Trading Post and not yet used, by id. */
+  supplies: Partial<Record<SupplyId, number>>;
+  /** Supplies packed for the day being played, used up when it is settled. */
+  packed: SupplyId[];
 }
 
 /** A day's haul as it arrives home: parts for the Clock, relics for the vault, new Sproutlings. */
@@ -148,6 +164,8 @@ export interface Homecoming {
   /** Sproutlings new tonight, by kind: grown, raised and brought round. */
   sprouts: Record<SproutKind, number>;
   coins: number;
+  /** Buildings finished while the Warden was out, with the level each now is. */
+  built?: { id: BuildingId; level: number }[];
 }
 
 /** One day's dandori in three numbers. */
@@ -201,6 +219,9 @@ export function newCampaign(difficulty: StoryDifficulty = 'normal'): CampaignSta
     owned: [],
     looks: {},
     homecoming: null,
+    sites: {},
+    supplies: {},
+    packed: [],
   };
 }
 
@@ -439,11 +460,19 @@ export function dayField(state: CampaignState): DayField {
     ...base,
     // A new day has its own weather: the beasts wander and the drips fall a little differently.
     seed: base.seed + state.day,
+    // Lantern Oil packed for the day: a later sunset.
+    dayLength: base.dayLength + (state.packed.includes('lanternOil') ? LANTERN_SECONDS : 0),
     startingWorkers: SPROUT_KINDS.reduce((sum, kind) => sum + (party[kind] ?? 0), 0),
     squad: party,
     // The most grown go out first.
     squadGrowth: Object.fromEntries(
-      SPROUT_KINDS.map((kind) => [kind, state.growth[kind].slice(0, party[kind] ?? 0)]),
+      SPROUT_KINDS.map((kind) => [
+        kind,
+        state.growth[kind]
+          .slice(0, party[kind] ?? 0)
+          // A Nectar Flask packed for the day: everyone starts at least a bud.
+          .map((g) => (state.packed.includes('nectarFlask') ? Math.max(g, BUD_DAYS) : g)),
+      ]),
     ),
     // Parts that need an ability not yet granted are not reachable yet (a return trip later).
     treasures: base.treasures.filter(
@@ -542,12 +571,14 @@ function safe(sim: Simulation, x: number, z: number, radius = SAFE_RADIUS): bool
  * nobody is left to bring home.
  */
 export function settleDay(
-  state: CampaignState,
+  before: CampaignState,
   field: DayField,
   sim: Simulation,
   /** Treasure brought home in the section's caves today, as `<cave id>:<treasure id>`. */
   caveFinds: readonly string[] = [],
 ): { state: CampaignState; report: CampaignReport } {
+  // What was being built while the Warden was out is finished by the time they are home.
+  const { state, built } = finishBuilding(before);
   const { section, origin } = field;
   const base = section.level;
   const day = state.day + 1;
@@ -758,7 +789,12 @@ export function settleDay(
         SPROUT_KINDS.map((kind) => [kind, Math.max(0, stock[kind] - state.stock[kind])]),
       ) as Record<SproutKind, number>,
       coins: earnedToday,
+      ...(built.length > 0 ? { built } : {}),
     },
+    sites: {},
+    supplies: state.supplies,
+    // Today's supplies are used up.
+    packed: [],
     pins: state.pins,
     form: [
       ...state.form,
@@ -919,25 +955,119 @@ export function baseStanding(state: CampaignState) {
     buildings: state.buildings,
     partsHome: allPartsHome(state),
     kinds: new Set(SPROUT_KINDS.filter((kind) => state.stock[kind] > 0)),
+    sites: state.sites,
   };
 }
 
-/** Builds (or raises a level of) a building at the home base, if it can be had. */
+/** Each building's level once today's building sites are finished. */
+export function plannedBuildings(state: Pick<CampaignState, 'buildings' | 'sites'>): Buildings {
+  const planned: Buildings = { ...state.buildings };
+  for (const [id, level] of Object.entries(state.sites) as [BuildingId, number][]) {
+    planned[id] = Math.max(planned[id] ?? 0, level);
+  }
+  return planned;
+}
+
+/**
+ * Pays for a building (or its next level) at the home base, if it can be had. It is a building
+ * site until the Warden comes home from the next day: built while they are out.
+ */
 export function buildAtBase(state: CampaignState, id: BuildingId): CampaignState {
   if (cannotBuild(baseStanding(state), id)) return state;
   const level = levelOf(state.buildings, id);
   const cost = BUILDINGS[id].levels[level].cost;
-  const next: CampaignState = {
+  return {
     ...state,
     money: state.money - cost,
-    buildings: { ...state.buildings, [id]: level + 1 },
+    sites: { ...state.sites, [id]: level + 1 },
   };
+}
+
+/** Finishes every building site: the buildings stand at their new levels. */
+export function finishBuilding(state: CampaignState): {
+  state: CampaignState;
+  built: { id: BuildingId; level: number }[];
+} {
+  const built = (Object.entries(state.sites) as [BuildingId, number][])
+    .filter(([id, level]) => level > levelOf(state.buildings, id))
+    .map(([id, level]) => ({ id, level }));
+  if (built.length === 0 && Object.keys(state.sites).length === 0) return { state, built };
+  let next: CampaignState = { ...state, buildings: plannedBuildings(state), sites: {} };
   // The Thornling Kiln brings its first Thornlings with it.
-  if (id === 'thornKiln') {
+  if (built.some((b) => b.id === 'thornKiln' && b.level === 1)) {
     const stock = { ...next.stock, thorn: next.stock.thorn + THORN_KILN_GIFT };
-    return { ...next, stock, growth: fitGrowth(stock, next.growth) };
+    next = { ...next, stock, growth: fitGrowth(stock, next.growth) };
+  }
+  return { state: next, built };
+}
+
+/** Buys a supply at the Trading Post, if there is room to keep it. */
+export function buySupply(state: CampaignState, id: SupplyId): CampaignState {
+  const spec = SUPPLIES[id];
+  const have = state.supplies[id] ?? 0;
+  if (levelOf(state.buildings, 'tradingPost') === 0 || state.money < spec.price || have >= spec.max) {
+    return state;
+  }
+  return { ...state, money: state.money - spec.price, supplies: { ...state.supplies, [id]: have + 1 } };
+}
+
+/** The supplies that can really be packed of those asked for: owned, one of each, room in the hold. */
+export function packable(state: CampaignState, asked: readonly SupplyId[]): SupplyId[] {
+  return [...new Set(asked)]
+    .filter((id) => SUPPLY_IDS.includes(id) && (state.supplies[id] ?? 0) > 0)
+    .slice(0, holdSlots(state.buildings));
+}
+
+/**
+ * Sets off from the ship for a section with the supplies packed: the section is switched to,
+ * the supplies are taken from the stores, and those that act before the day (the Seed Pouch,
+ * the Survey Map) act now. The rest act through dayField while the day is played.
+ */
+export function setOff(state: CampaignState, sectionId: string, asked: readonly SupplyId[]): CampaignState {
+  const section = sectionById(sectionId);
+  let next = section && sectionOpen(state, section) ? switchSection(state, sectionId) : state;
+  const packed = packable(next, asked);
+  const supplies = { ...next.supplies };
+  for (const id of packed) supplies[id] = (supplies[id] ?? 0) - 1;
+  next = { ...next, supplies, packed };
+  if (packed.includes('seedPouch')) {
+    const kinds = SPROUT_KINDS.filter((kind) => next.stock[kind] > 0);
+    const fewest = (kinds.length > 0 ? kinds : (['ember'] as const)).reduce((a, b) =>
+      next.stock[b] < next.stock[a] ? b : a,
+    );
+    const stock = { ...next.stock, [fewest]: next.stock[fewest] + SEED_POUCH };
+    next = { ...next, stock, growth: fitGrowth(stock, next.growth) };
+  }
+  if (packed.includes('surveyMap')) {
+    const target = nearestUnseen(next);
+    if (target) {
+      const level = currentSection(next).level;
+      const seen = decodeFog(next.seen, level);
+      reveal(seen, level, target.x, target.z);
+      next = { ...next, seen: encodeFog(seen) };
+    }
   }
   return next;
+}
+
+/** The find not yet seen in the current section nearest the Kiln, if any. */
+export function nearestUnseen(state: CampaignState): { x: number; z: number; id: string } | null {
+  const level = currentSection(state).level;
+  const seen = decodeFog(state.seen, level);
+  const done = new Set(state.done);
+  const left = level.treasures.filter(
+    (t) => !done.has(`treasure:${t.id}`) && state.parts[t.id] === undefined && !isSeen(seen, level, t.x, t.z),
+  );
+  let best: (typeof left)[number] | null = null;
+  let bestDist = Infinity;
+  for (const t of left) {
+    const d = Math.hypot(t.x - level.kiln.x, t.z - level.kiln.z);
+    if (d < bestDist) {
+      best = t;
+      bestDist = d;
+    }
+  }
+  return best ? { x: best.x, z: best.z, id: best.id } : null;
 }
 
 /** Buys a spray at the Trading Post. */
@@ -1142,7 +1272,10 @@ function parseBase(
   raw: Record<string, unknown>,
   count: (n: unknown) => number,
   record: (r: unknown) => Record<string, number>,
-): Pick<CampaignState, 'money' | 'earned' | 'buildings' | 'owned' | 'looks' | 'homecoming'> {
+): Pick<
+  CampaignState,
+  'money' | 'earned' | 'buildings' | 'owned' | 'looks' | 'homecoming' | 'sites' | 'supplies' | 'packed'
+> {
   const strings = (list: unknown) =>
     Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
   if (raw.buildings === undefined) {
@@ -1158,7 +1291,17 @@ function parseBase(
     const parts = Object.keys(record(raw.parts)).length + others;
     const started = count(raw.day) > 0;
     const grant = started ? OLD_STORY_GRANT.base + OLD_STORY_GRANT.perPart * parts : 0;
-    return { money: grant, earned: grant, buildings: {}, owned: [], looks: {}, homecoming: null };
+    return {
+      money: grant,
+      earned: grant,
+      buildings: {},
+      owned: [],
+      looks: {},
+      homecoming: null,
+      sites: {},
+      supplies: {},
+      packed: [],
+    };
   }
   const buildings: Buildings = {};
   for (const [id, level] of Object.entries(record(raw.buildings))) {
@@ -1178,6 +1321,19 @@ function parseBase(
     owned,
     looks,
     homecoming: parseHomecoming(raw.homecoming, count),
+    sites: Object.fromEntries(
+      Object.entries(record(raw.sites)).filter(
+        ([id, level]) => id in BUILDINGS && level >= 1 && level <= BUILDINGS[id as BuildingId].levels.length,
+      ),
+    ) as Buildings,
+    supplies: Object.fromEntries(
+      Object.entries(record(raw.supplies))
+        .filter(([id]) => (SUPPLY_IDS as readonly string[]).includes(id))
+        .map(([id, n]) => [id, Math.min(count(n), SUPPLIES[id as SupplyId].max)]),
+    ) as Partial<Record<SupplyId, number>>,
+    packed: (Array.isArray(raw.packed) ? raw.packed : []).filter(
+      (id): id is SupplyId => typeof id === 'string' && (SUPPLY_IDS as readonly string[]).includes(id),
+    ),
   };
 }
 
@@ -1210,5 +1366,11 @@ function parseHomecoming(value: unknown, count: (n: unknown) => number): Homecom
       number
     >,
     coins: count(raw.coins),
+    built: (Array.isArray(raw.built) ? raw.built : [])
+      .filter(
+        (b): b is { id: BuildingId; level: number } =>
+          typeof b === 'object' && b !== null && String((b as { id?: unknown }).id) in BUILDINGS,
+      )
+      .map((b) => ({ id: b.id, level: count(b.level) })),
   };
 }

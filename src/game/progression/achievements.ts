@@ -10,7 +10,8 @@ import {
   type SaveData,
 } from '../save/saveManager';
 import { allRelics, recoveredRelics, RELICS } from '../story/relics';
-import { sectionCompletion } from '../campaign/campaign';
+import { plannedBuildings, sectionCompletion } from '../campaign/campaign';
+import { BUILDING_ORDER } from '../campaign/homeBase';
 import { RELIC_SETS, setProgress } from '../story/relicSets';
 import { CHALLENGE_LEVELS, LEVELS, MAIN_LEVELS } from '../world/level';
 
@@ -127,10 +128,11 @@ function sectionParts(save: SaveData, section: string): number {
 }
 
 /** Levels built across the home base, and kinds of building put up. */
+// Building sites count as soon as they are paid for: the building is as good as up.
 const baseLevels = (save: SaveData) =>
-  Object.values(save.campaign.buildings).reduce((sum, level) => sum + (level ?? 0), 0);
+  Object.values(plannedBuildings(save.campaign)).reduce((sum, level) => sum + (level ?? 0), 0);
 const baseKinds = (save: SaveData) =>
-  Object.values(save.campaign.buildings).filter((level) => (level ?? 0) > 0).length;
+  Object.values(plannedBuildings(save.campaign)).filter((level) => (level ?? 0) > 0).length;
 
 /** The achievements added in 0.52.0. */
 function HOME_ACHIEVEMENTS(): Achievement[] {
@@ -192,7 +194,7 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
     counter('coins-10k', 'Pocket Money', 'Earn 10,000 coins in the story.', 10000, (s) => s.campaign.earned),
     counter('coins-100k', 'Treasury', 'Earn 100,000 coins in the story.', 100000, (s) => s.campaign.earned),
     counter('first-building', 'Groundbreaking', 'Put up a building at the home base.', 1, baseKinds),
-    counter('every-building', 'Town Planner', 'Put up every kind of building at the home base.', 14, baseKinds),
+    counter('every-building', 'Town Planner', 'Put up every kind of building at the home base.', BUILDING_ORDER.length, baseKinds),
     counter('base-levels', 'Master Builder', 'Raise the home base’s buildings forty levels in all.', 40, baseLevels),
     {
       id: 'full-field',

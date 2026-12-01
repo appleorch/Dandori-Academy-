@@ -64,7 +64,7 @@ const SCALE = 4;
  * The section as the expedition knows it: what stands where, which parts are home and which
  * are still out, what has been opened up, and where the Kiln and the beacons are.
  */
-function SectionMap({
+export function SectionMap({
   state,
   onPin,
 }: {
@@ -239,7 +239,7 @@ function SectionMap({
  * (with where they are, and what a part still needs), how many are below in the caves, how many
  * are still to be found, and the beasts left standing.
  */
-function StillOut({ state }: { state: CampaignState }) {
+export function StillOut({ state }: { state: CampaignState }) {
   const section = currentSection(state);
   const level = section.level;
   const done = new Set(state.done);
@@ -370,7 +370,7 @@ export function CampScreen() {
             ) : (
               <p>{sectionBrief(section)}</p>
             )}
-            <button type="button" className="primary home-base-go" onClick={() => showScreen('homeBase')}>
+            <button type="button" className="primary home-base-go" onClick={() => showScreen('camp')}>
               {t('camp.homeBase', { coins: state.money })}
             </button>
             <div className="camp-stock" aria-label={t('camp.kilnLabel')}>
