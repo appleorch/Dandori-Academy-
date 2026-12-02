@@ -102,6 +102,15 @@ shapes. Comparisons (built-in on the left, modelled on the right):
 `docs-design/art/models-skitter-in-game.jpg`, `docs-design/art/models-creatures-in-game.jpg`;
 Blender render of the shipped parts: `docs-design/art/models-creatures.jpg`.
 
+### Home base decor: `scripts/hub_decor.py`
+
+`hub_decor.py` writes `src/assets/models/hub-decor.glb` for `src/game/hub/Decor.tsx`: three kinds
+of tree (round, fir, fruit), two shrubs, three colours of flower clump, grass tufts, a lantern
+post, mossy rocks, a toadstool ring, a fallen log and path-edge stepping stones. Every part stands
+on its origin in world units and is drawn as instanced copies, each turned, scaled and lightly
+tinted; between 20 and 930 triangles a part. The grounds use them from medium graphics up; low
+keeps the cone trees and ball bushes. In game: `docs-design/art/models-hub-decor.jpg`.
+
 ### Printable STLs: `scripts/stl.py`
 
 Every model above is also in `art/stl/` as a printable STL (one watertight solid each, in

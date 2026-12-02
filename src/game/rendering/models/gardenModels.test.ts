@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { HUB_DECOR_PARTS } from '../../hub/Decor';
 import { CREATURE_PARTS } from '../EnemyMeshes';
 import { gardenPartNames } from '../KitMeshes';
 
@@ -34,5 +35,10 @@ describe('the shipped models', () => {
     for (const creature of CREATURE_PARTS) {
       for (const part of Object.values(creature)) expect(names, part).toContain(part);
     }
+  });
+
+  it('has every home base decor part', () => {
+    const names = nodeNames('src/assets/models/hub-decor.glb');
+    for (const part of HUB_DECOR_PARTS) expect(names, part).toContain(part);
   });
 });

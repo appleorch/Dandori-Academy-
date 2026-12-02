@@ -18,6 +18,8 @@ export class HubWalker {
   speed = 0;
   /** Where a tap or click asked to go, if anywhere. */
   goal: Point | null = null;
+  /** The corners still to turn on the way to the goal, the goal last. */
+  private corners: Point[] = [];
 
   constructor(solids: readonly Box[], start: Point, facing = Math.PI) {
     this.nav = new NavGrid(HUB_WIDTH, HUB_DEPTH, solids, 0.5);
@@ -28,11 +30,71 @@ export class HubWalker {
     this.facing = facing;
   }
 
-  /** Walks toward a point (snapped to open ground), round anything in the way. */
+  /**
+   * Walks toward a point (snapped to open ground), round anything in the way. A point that cannot
+   * be reached from here (cut off by a ledge or fenced in) is swapped for the nearest one that can.
+   */
   walkTo(x: number, z: number): void {
-    const spot = this.nav.isWalkable(x, z) ? { x, z } : this.nav.nearestWalkable(x, z);
-    this.goal = spot;
+    let spot = this.nav.isWalkable(x, z) ? { x, z } : this.nav.nearestWalkable(x, z);
+    const here = this.nav.cellIndexAt(this.x, this.z);
     this.field.compute(this.nav.cellIndexAt(spot.x, spot.z));
+    if (this.field.dist[here] === Infinity) {
+      const near = this.nearestReachable(spot);
+      if (!near) {
+        this.goal = null;
+        return;
+      }
+      spot = near;
+      this.field.compute(this.nav.cellIndexAt(spot.x, spot.z));
+    }
+    this.goal = spot;
+    this.corners = this.plan(spot);
+  }
+
+  /** The centre of the cell closest to a point that a walk from here can get to, if any. */
+  private nearestReachable(target: Point): Point | null {
+    // Fields run toward their goal, so a field toward here marks the cells joined to here; with no
+    // one-way ledges at the home base that is the same as the cells reachable from here.
+    this.field.compute(this.nav.cellIndexAt(this.x, this.z));
+    const { dist } = this.field;
+    let best = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < dist.length; i++) {
+      if (dist[i] === Infinity) continue;
+      const d = Math.hypot(this.nav.centerX(i) - target.x, this.nav.centerZ(i) - target.z);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    }
+    return best < 0 ? null : { x: this.nav.centerX(best), z: this.nav.centerZ(best) };
+  }
+
+  /**
+   * The corners of the walk to the goal: the field's cell-by-cell path pulled tight, so the walk
+   * runs straight from corner to corner instead of zigzagging along the grid.
+   */
+  private plan(goal: Point): Point[] {
+    const { nav, field } = this;
+    const cells: number[] = [];
+    let cell = nav.cellIndexAt(this.x, this.z);
+    for (let i = 0; i < nav.size && field.dist[cell] > 0; i++) {
+      const dx = Math.round(field.dirX[cell] * Math.SQRT2);
+      const dz = Math.round(field.dirZ[cell] * Math.SQRT2);
+      if (dx === 0 && dz === 0) break;
+      cell += dz * nav.cols + dx;
+      cells.push(cell);
+    }
+    const corners: Point[] = [];
+    let from: Point = { x: this.x, z: this.z };
+    for (let i = 0; i + 1 < cells.length; i++) {
+      const next = cells[i + 1];
+      if (nav.lineOfSight(from.x, from.z, nav.centerX(next), nav.centerZ(next))) continue;
+      from = { x: nav.centerX(cells[i]), z: nav.centerZ(cells[i]) };
+      corners.push(from);
+    }
+    corners.push(goal);
+    return corners;
   }
 
   /**
@@ -62,10 +124,21 @@ export class HubWalker {
         dx *= slow;
         dz *= slow;
       } else {
-        const cell = this.nav.cellIndexAt(this.x, this.z);
-        dx = this.field.dirX[cell];
-        dz = this.field.dirZ[cell];
-        if (dx === 0 && dz === 0) this.goal = null;
+        // Skip every corner already passed or in sight beyond.
+        const { corners, nav } = this;
+        while (
+          corners.length > 1 &&
+          (Math.hypot(corners[0].x - this.x, corners[0].z - this.z) < 0.3 ||
+            nav.lineOfSight(this.x, this.z, corners[1].x, corners[1].z))
+        ) {
+          corners.shift();
+        }
+        const next = corners[0];
+        const wx = next.x - this.x;
+        const wz = next.z - this.z;
+        const len = Math.hypot(wx, wz) || 1;
+        dx = wx / len;
+        dz = wz / len;
       }
     }
     const length = Math.hypot(dx, dz);

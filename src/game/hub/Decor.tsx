@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Color, Object3D, type InstancedMesh } from 'three';
+import { Color, Object3D, type BufferGeometry, type InstancedMesh } from 'three';
+import { useGameStore } from '../core/gameStore';
 import { NavGrid, type Point } from '../navigation/NavGrid';
+import { useModelParts } from '../rendering/models/modelParts';
 import { HUB_DEPTH, HUB_WIDTH, PATHS, staticSolids } from './layout';
 
 /** Distance from a point to a path run. */
@@ -49,13 +51,16 @@ function Copies({
   y,
   scale,
   vary,
+  model,
 }: {
   spots: readonly (Point & { s: number })[];
-  geometry: React.ReactNode;
-  colour: string;
+  geometry?: React.ReactNode;
+  colour?: string;
   y: number;
   scale: [number, number, number];
   vary?: readonly string[];
+  /** A modelled part with its own colours, drawn instead of `geometry`. */
+  model?: BufferGeometry;
 }) {
   const mesh = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -73,7 +78,21 @@ function Copies({
     });
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  }, [spots, y, scale, vary]);
+  }, [spots, y, scale, vary, model]);
+  if (spots.length === 0) return null;
+  if (model) {
+    return (
+      <instancedMesh
+        key={model.uuid}
+        ref={mesh}
+        args={[model, undefined, spots.length]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial vertexColors roughness={0.9} flatShading />
+      </instancedMesh>
+    );
+  }
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, spots.length]} castShadow receiveShadow>
       {geometry}
@@ -82,7 +101,55 @@ function Copies({
   );
 }
 
+/** The parts of hub-decor.glb the grounds use. */
+export const HUB_DECOR_PARTS = [
+  'bush',
+  'bush-berry',
+  'flowers-a',
+  'flowers-b',
+  'flowers-c',
+  'lamp',
+  'log',
+  'mushrooms',
+  'rock',
+  'stone',
+  'tree-fruit',
+  'tree-pine',
+  'tree-round',
+  'tuft',
+] as const;
+
 const TREE_GREENS = ['#3f7a34', '#4f8a3a', '#2f6a2e', '#5a9a40'];
+/** Light tints for modelled copies, so no two trees are quite the same green. */
+const TINTS = ['#ffffff', '#e4f0d4', '#f6ffe2', '#dce6cc', '#fff6e0'];
+
+/** Every `n`th of a list, starting at `k`. */
+const every = <T,>(list: readonly T[], n: number, k: number): T[] =>
+  list.filter((_, i) => i % n === k);
+
+/** Stepping stones along both edges of every path, a little uneven. */
+function edgeStones(): (Point & { s: number })[] {
+  const nav = new NavGrid(HUB_WIDTH, HUB_DEPTH, staticSolids(), 0.3);
+  const rand = rng(53);
+  const out: (Point & { s: number })[] = [];
+  for (const [a, b] of PATHS) {
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    const nx = -(b.z - a.z) / len;
+    const nz = (b.x - a.x) / len;
+    for (let d = 0.8; d < len; d += 1.3 + rand() * 0.9) {
+      for (const side of [-1, 1]) {
+        if (rand() < 0.5) continue;
+        const off = side * (1.35 + rand() * 0.25);
+        const t = (d + (rand() - 0.5) * 0.4) / len;
+        const p = { x: a.x + (b.x - a.x) * t + nx * off, z: a.z + (b.z - a.z) * t + nz * off };
+        if (!nav.isWalkable(p.x, p.z)) continue;
+        if (PATHS.some(([c, e]) => toRun(p, c, e) < 1.25)) continue;
+        out.push({ ...p, s: 0.5 + rand() * 0.35 });
+      }
+    }
+  }
+  return out;
+}
 const FLOWER = ['#ff7aa8', '#ffd040', '#b07aff', '#ff9a3a', '#ffffff', '#7ab8ff'];
 
 /**
@@ -90,6 +157,8 @@ const FLOWER = ['#ff7aa8', '#ffd040', '#b07aff', '#ff9a3a', '#ffffff', '#7ab8ff'
  * placed once, the same every visit.
  */
 export function Decor() {
+  const modelled = useGameStore((state) => state.settings.graphics !== 'low');
+  const model = useModelParts('hub-decor', modelled);
   const trees = useMemo(() => decorSpots(70, 11, 2.2, 4), []);
   const bushes = useMemo(() => decorSpots(90, 23, 1.2, 2.6), []);
   const flowers = useMemo(() => decorSpots(220, 37, 0.6, 1.8), []);
@@ -107,6 +176,120 @@ export function Decor() {
       }).filter((p) => new NavGrid(HUB_WIDTH, HUB_DEPTH, staticSolids(), 0.8).isWalkable(p.x, p.z)),
     [],
   );
+  const extras = useMemo(
+    () =>
+      model
+        ? {
+            tufts: decorSpots(520, 61, 0.45, 1.6),
+            rocks: decorSpots(26, 71, 1.4, 2.4),
+            mushrooms: decorSpots(34, 83, 0.8, 2.0),
+            logs: decorSpots(9, 97, 2.0, 3.0),
+            stones: edgeStones(),
+          }
+        : null,
+    [model],
+  );
+  const paths = PATHS.map(([a, b], i) => {
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    return (
+      <mesh
+        key={i}
+        position={[(a.x + b.x) / 2, 0.035, (a.z + b.z) / 2]}
+        rotation={[-Math.PI / 2, 0, -Math.atan2(b.z - a.z, b.x - a.x)]}
+        receiveShadow
+      >
+        <planeGeometry args={[len + 2.4, 2.4]} />
+        <meshStandardMaterial color="#c8aa78" roughness={1} />
+      </mesh>
+    );
+  });
+  if (model && extras) {
+    const part = (name: (typeof HUB_DECOR_PARTS)[number]) => model[name];
+    return (
+      <group>
+        {paths}
+        <Copies
+          spots={every(trees, 5, 0)}
+          model={part('tree-round')}
+          y={0}
+          scale={[1, 1, 1]}
+          vary={TINTS}
+        />
+        <Copies
+          spots={every(trees, 5, 1)}
+          model={part('tree-round')}
+          y={0}
+          scale={[1, 1, 1]}
+          vary={TINTS}
+        />
+        <Copies
+          spots={every(trees, 5, 2)}
+          model={part('tree-pine')}
+          y={0}
+          scale={[1, 1.1, 1]}
+          vary={TINTS}
+        />
+        <Copies
+          spots={every(trees, 5, 3)}
+          model={part('tree-pine')}
+          y={0}
+          scale={[1, 1.1, 1]}
+          vary={TINTS}
+        />
+        <Copies
+          spots={every(trees, 5, 4)}
+          model={part('tree-fruit')}
+          y={0}
+          scale={[1, 1, 1]}
+          vary={TINTS}
+        />
+        <Copies
+          spots={every(bushes, 3, 0)}
+          model={part('bush-berry')}
+          y={0}
+          scale={[1, 1, 1]}
+          vary={TINTS}
+        />
+        <Copies
+          spots={bushes.filter((_, i) => i % 3 !== 0)}
+          model={part('bush')}
+          y={0}
+          scale={[1, 1, 1]}
+          vary={TINTS}
+        />
+        <Copies
+          spots={every(flowers, 4, 0)}
+          model={part('flowers-a')}
+          y={0}
+          scale={[1.8, 1.8, 1.8]}
+        />
+        <Copies
+          spots={every(flowers, 4, 1)}
+          model={part('flowers-b')}
+          y={0}
+          scale={[1.8, 1.8, 1.8]}
+        />
+        <Copies
+          spots={every(flowers, 4, 2)}
+          model={part('flowers-c')}
+          y={0}
+          scale={[1.8, 1.8, 1.8]}
+        />
+        <Copies
+          spots={extras.tufts}
+          model={part('tuft')}
+          y={0}
+          scale={[1.6, 1.6, 1.6]}
+          vary={TINTS}
+        />
+        <Copies spots={extras.rocks} model={part('rock')} y={0} scale={[1.2, 1.2, 1.2]} />
+        <Copies spots={extras.mushrooms} model={part('mushrooms')} y={0} scale={[1.1, 1.1, 1.1]} />
+        <Copies spots={extras.logs} model={part('log')} y={0} scale={[1, 1, 1]} />
+        <Copies spots={extras.stones} model={part('stone')} y={0} scale={[1, 1, 1]} />
+        <Copies spots={lamps} model={part('lamp')} y={0} scale={[1, 1, 1]} />
+      </group>
+    );
+  }
   return (
     <group>
       {PATHS.map(([a, b], i) => {

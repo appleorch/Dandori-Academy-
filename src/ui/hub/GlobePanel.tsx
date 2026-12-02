@@ -57,6 +57,7 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
     colour: THEME_COLOURS[s.level.theme ?? 'meadow'] ?? '#5aa846',
     lon: (i / CAMPAIGN_SECTIONS.length) * Math.PI * 2,
     lat: [0.25, -0.2, 0.45, -0.35, 0.05][i % 5],
+    theme: s.level.theme ?? 'meadow',
   }));
   const go = () => {
     const target = CAMPAIGN_SECTIONS.find((s) => s.id === selected);

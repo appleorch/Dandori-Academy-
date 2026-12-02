@@ -7,15 +7,18 @@ file, in millimetres, standing on the build plate (lowest point at z = 0) and ce
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `creatures/`   | skitter, mossback, spitter, ramhorn, mound, gravelmaw, bellwether                                                                                                            |
 | `sproutlings/` | emberling-hero (the first full Emberling, with its basket), emberling, dewling, stoneling, sparkling, thornling                                                              |
+| `scenery/`     | tree-round, tree-pine, tree-fruit, bush-berry, mushrooms, lamp, log, rock                                                                                                    |
 | `props/`       | flowerpot, watering-can, trowel, glove, croquet-hoop, button, teacup, acorn-cap, conker, spool, pocket-watch, thimble, coin, candle, book-stack, plant-label, lily-pad, gear |
 
 ![Creatures](preview-creatures.jpg)
 ![Sproutlings](preview-sproutlings.jpg)
 ![Props](preview-props.jpg)
+![Scenery](preview-scenery.jpg)
 
 ## Printing
 
-- **Sizes.** Sproutlings are 45 mm tall and creatures 50 to 75 mm long. Scale them in the
+- **Sizes.** Sproutlings are 45 mm tall, creatures 50 to 75 mm long and the home base's trees about 70 mm
+  tall. Scale them in the
   slicer as you like. At these sizes the thinnest parts (feelers, crown points, fronds, the
   hoop, the watering can's spout) are about 1 mm: scale up to 150% or so if your printer
   struggles with them.

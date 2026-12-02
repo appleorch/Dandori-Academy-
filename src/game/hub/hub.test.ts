@@ -62,6 +62,44 @@ describe('the home base grounds', () => {
     expect(reach(state, HUB_ARRIVAL, HUB_START)).toBe(true);
   });
 
+  it('walks every tap in a smooth line, close to the shortest way round, without stalling', () => {
+    const state = withParts(newCampaign(), 40);
+    for (const target of hubTargets(state)) {
+      const walker = new HubWalker(hubSolids(state), HUB_START);
+      walker.walkTo(target.at.x, target.at.z);
+      const goal = walker.goal;
+      expect(goal, target.name).not.toBeNull();
+      if (!goal) continue;
+      let walked = 0;
+      let turns = 0;
+      let facing = walker.facing;
+      for (let i = 0; i < 60 * 40 && walker.goal; i++) {
+        const x = walker.x;
+        const z = walker.z;
+        walker.step(1 / 60, { x: 0, z: 0 });
+        walked += Math.hypot(walker.x - x, walker.z - z);
+        if (Math.abs(Math.atan2(Math.sin(walker.facing - facing), Math.cos(walker.facing - facing))) > 0.6) turns++;
+        facing = walker.facing;
+      }
+      expect(walker.goal, target.name).toBeNull();
+      const straight = Math.hypot(goal.x - HUB_START.x, goal.z - HUB_START.z);
+      // Round a building is longer than straight, but not much: no zigzags, no back and forth.
+      expect(walked, target.name).toBeLessThan(straight * 1.6 + 6);
+      expect(turns, target.name).toBeLessThan(6);
+    }
+  });
+
+  it('walks a tap past a closed gate as far as the gate, rather than not at all', () => {
+    const state = newCampaign();
+    const walker = new HubWalker(hubSolids(state), HUB_START);
+    const target = { x: PLOTS.sparkHall.x, z: PLOTS.sparkHall.z + 5 };
+    walker.walkTo(target.x, target.z);
+    expect(walker.goal).not.toBeNull();
+    const before = Math.hypot(walker.x - target.x, walker.z - target.z);
+    for (let i = 0; i < 60 * 40 && walker.goal; i++) walker.step(1 / 60, { x: 0, z: 0 });
+    expect(Math.hypot(walker.x - target.x, walker.z - target.z)).toBeLessThan(before - 5);
+  });
+
   it('keeps the Hall Terrace and Thorn Glen closed until enough parts are home', () => {
     const state = newCampaign();
     expect(areaOpen(state, 'terrace')).toBe(false);

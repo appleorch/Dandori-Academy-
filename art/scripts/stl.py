@@ -29,6 +29,7 @@ import creatures as cr  # noqa: E402
 import flowerpot as fp  # noqa: E402
 import game_parts as gp  # noqa: E402
 import household_props  # noqa: E402
+import hub_decor  # noqa: E402
 import meadow_props  # noqa: E402
 import sproutling  # noqa: E402
 import wall_parts  # noqa: E402
@@ -239,6 +240,18 @@ def pocket_watch():
 
 
 # name: (group, builder, longest side in millimetres)
+def mushrooms():
+    """The toadstool ring stands on a thin round of turf, so it prints as one piece."""
+    import bmesh as bm_
+
+    from common import mesh_object
+
+    bm = bm_.new()
+    bm_.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.5, radius2=0.48, depth=0.06)
+    bm_.ops.translate(bm, verts=bm.verts, vec=(0.05, -0.1, 0.0))
+    return [hub_decor.mushrooms(), mesh_object("turf", bm)]
+
+
 MODELS = {
     "skitter": ("creatures", skitter, 60),
     "mossback": ("creatures", mossback, 60),
@@ -267,6 +280,14 @@ MODELS = {
     "plant-label": ("props", household_props.plant_label, 70),
     "lily-pad": ("props", household_props.lily_pad, 60),
     "gear": ("props", flat_gear, 45),
+    "tree-round": ("scenery", hub_decor.tree_round, 75),
+    "tree-pine": ("scenery", hub_decor.tree_pine, 75),
+    "tree-fruit": ("scenery", hub_decor.tree_fruit, 65),
+    "bush-berry": ("scenery", lambda: hub_decor.bush("bush-berry", True), 40),
+    "mushrooms": ("scenery", mushrooms, 40),
+    "lamp": ("scenery", hub_decor.lamp, 80),
+    "log": ("scenery", hub_decor.log, 60),
+    "rock": ("scenery", hub_decor.rock, 40),
 }
 
 # Voxels across the longest side: fine enough for feelers and fronds, coarse enough to fuse
@@ -326,11 +347,12 @@ def solid(objects, name, size_mm):
         trim = obj.modifiers.new("trim", "DECIMATE")
         trim.ratio = MAX_TRIANGLES / count
         bpy.ops.object.modifier_apply(modifier="trim")
-    # A flat thing (a label, a coin) lies on its broadest face: printed on edge it would snap.
+    # A flat thing (a label, a coin) lies on its broadest face: printed on edge it would snap. A
+    # pole (a lamp post), thin both ways across, stays standing.
     d = obj.dimensions
-    if d.y < 0.15 * max(d) and d.y < d.z:
+    if d.y < 0.15 * max(d) and d.y < d.z and d.y < 0.5 * d.x:
         obj.data.transform(Matrix.Rotation(math.pi / 2, 4, "X"))
-    elif d.x < 0.15 * max(d) and d.x < d.z:
+    elif d.x < 0.15 * max(d) and d.x < d.z and d.x < 0.5 * d.y:
         obj.data.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))
     # On the build plate: lowest point at z = 0, centred on x and y.
     lo = Vector(map(min, zip(*(v.co for v in obj.data.vertices))))
