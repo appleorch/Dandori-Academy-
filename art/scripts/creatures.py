@@ -211,7 +211,7 @@ def blade(base, lean, height, width, sides=3):
     b = Vector(base)
     tip = b + Vector((lean[0], height, lean[2]))
     mid = b.lerp(tip, 0.55) + Vector((lean[0] * 0.3, 0, lean[2] * 0.3))
-    return tube([G(*b), G(*mid), G(*tip)], width, lambda t: 1 - 0.9 * t, sides=sides, steps=2, cap=False)
+    return tube([G(*b), G(*mid), G(*tip)], width, lambda t: 1 - 0.9 * t, sides=sides, steps=2)
 
 
 def stout_leg(name, radius, toes=3, toe_color=None, hoof=None, knee=0.0):

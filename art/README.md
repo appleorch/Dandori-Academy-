@@ -99,6 +99,12 @@ shapes. Comparisons (built-in on the left, modelled on the right):
 `docs-design/art/models-skitter-in-game.jpg`, `docs-design/art/models-creatures-in-game.jpg`;
 Blender render of the shipped parts: `docs-design/art/models-creatures.jpg`.
 
+### Printable STLs: `scripts/stl.py`
+
+Every model above is also in `art/stl/` as a printable STL (one watertight solid each, in
+millimetres, standing on the plate): see `art/stl/README.md`. Run `stl.py` again after changing
+a model; add new models to its `MODELS` table.
+
 The game's own animation code drives the parts, so every state it already draws (carrying,
 flailing, wading, cowering, chatting, fright, blinking) works as before; the clips in
 `emberling.glb` are not used there.

@@ -1,0 +1,328 @@
+"""Printable STLs of everything modelled for the game, one solid per file, in millimetres.
+
+    python art/scripts/stl.py            -> art/stl/<group>/<name>.stl
+    python art/scripts/stl.py skitter    -> only the models whose names contain "skitter"
+
+The game draws its creatures and Sproutlings as separate parts that it moves every frame, so
+here each is put back together in its standing pose (the same offsets EnemyMeshes.tsx and
+WorkerInstances.tsx use), with its eyes as bumps. Every model is then fused into one watertight
+solid by a voxel remesh (slicers dislike overlapping and open pieces), trimmed to a size a
+printer and a git repository are happy with, stood on the build plate (its lowest point at
+z = 0, centred on x and y) and scaled to a sensible print size.
+
+STL carries no colour; the models print in one colour (paint them after, or use a multi-colour
+printer's own painting tools). Thin parts (feelers, fronds, the croquet hoop) are near 1 mm at
+these sizes: print them bigger if your printer struggles.
+"""
+
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import bpy  # noqa: E402  (bpy first: it makes bmesh importable)
+import bmesh  # noqa: E402
+from mathutils import Euler, Matrix, Vector  # noqa: E402
+
+import creatures as cr  # noqa: E402
+import flowerpot as fp  # noqa: E402
+import game_parts as gp  # noqa: E402
+import household_props  # noqa: E402
+import meadow_props  # noqa: E402
+import sproutling  # noqa: E402
+import wall_parts  # noqa: E402
+from common import ROOT, join  # noqa: E402
+
+OUT = os.path.join(ROOT, "art", "stl")
+
+# Game frame (+Y up, facing +Z) <-> Blender's (+Z up, facing -Y).
+C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+
+
+def M(loc=(0, 0, 0), rot=(0, 0, 0), scale=1.0):
+    """A placement in the game's frame, as three.js composes one (rotation order XYZ)."""
+    s = scale if isinstance(scale, (tuple, list)) else (scale, scale, scale)
+    return Matrix.Translation(loc) @ Euler(rot, "ZYX").to_matrix().to_4x4() @ Matrix.Diagonal((*s, 1))
+
+
+def put(source, placement):
+    """A copy of `source` (built in Blender's frame) moved by a game-frame placement."""
+    obj = source.copy()
+    obj.data = source.data.copy()
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.transform(C @ placement @ C.inverted())
+    if placement.determinant() < 0:
+        obj.data.flip_normals()
+    return obj
+
+
+def sphere(radius, segments=16, rings=10):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=radius)
+    me = bpy.data.meshes.new("sphere")
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new("sphere", me)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def cylinder(r_bottom, r_top, height, segments=10):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=segments, radius1=r_bottom, radius2=r_top, depth=height)
+    me = bpy.data.meshes.new("cylinder")
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new("cylinder", me)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj  # along Blender's Z, which is the game's Y: as three.js's cylinder stands
+
+
+def eye(group, x, y, z, size):
+    """EnemyMeshes' Eye: a ball, and a pupil set forward on it."""
+    ball = put(sphere(1), group @ M((x, y, z), scale=size))
+    pupil = put(sphere(1, 12, 8), group @ M((x, y, z + size * 0.75), scale=size * 0.5))
+    return [ball, pupil]
+
+
+def discard(*objects):
+    for o in objects:
+        bpy.data.objects.remove(o, do_unlink=True)
+    bpy.context.view_layer.update()
+
+
+# --- the creatures, posed as EnemyMeshes.tsx places them (radius 1) -------------------------
+
+
+def skitter():
+    shell, head, jaws, leg = cr.skitter()
+    parts = [put(shell, M())]
+    for along in (-0.6, 0, 0.6):
+        for side in (-1, 1):
+            parts.append(put(leg, M((side * 0.75, 0.55, along), (0, math.pi if side < 0 else 0, 0), 0.55)))
+            parts.append(put(sphere(1), M((side * 0.68, 0.57, along), scale=0.12)))  # a hip, so the leg fuses on
+    group = M((0, 0.55, 0.95))
+    parts += [put(head, group), put(jaws, group @ M((0, -0.1, 0.3)))]
+    for side in (-1, 1):
+        parts += eye(group, side * 0.2, 0.16, 0.28, 0.13)
+    discard(shell, head, jaws, leg)
+    return parts
+
+
+QUAD = ((-1, 0.55), (1, 0.55), (-1, -0.55), (1, -0.55))
+
+
+def mossback():
+    body, head, jaw, leg = cr.mossback()
+    # The moss is a thin shell over the body; filled out solid here, so every tuft fuses on.
+    parts = [put(body, M()), put(sphere(1, 24, 14), M((0, 0.9, -0.1), scale=(0.83, 0.52, 0.93)))]
+    parts += [put(leg, M((side * 0.55, 0.5, along), scale=0.5)) for side, along in QUAD]
+    group = M((0, 0.6, 1.0))
+    parts += [put(head, group), put(jaw, group @ M((0, -0.12, 0.15)))]
+    for side in (-1, 1):
+        parts += eye(group, side * 0.24, 0.2, 0.3, 0.12)
+    discard(body, head, jaw, leg)
+    return parts
+
+
+def spitter():
+    body, foot = cr.spitter()
+    parts = [put(body, M()), put(sphere(0.2), M((0, 2.2, 0.7)))]  # the glowing drop in its spout
+    for i in range(6):
+        a = i / 6 * math.tau
+        parts.append(put(foot, M((math.sin(a) * 0.6, 0.35, math.cos(a) * 0.6), (0, a, 0)) @ M((0, -0.18, 0.1), (0.5, 0, 0))))
+    for side in (-1, 1):  # eye stalks
+        group = M((side * 0.4, 1.6, 0.65), (0.3, 0, side * -0.3))
+        stalk = cylinder(0.05, 0.04, 0.4, 8)
+        parts.append(put(stalk, group @ M((0, 0.2, 0))))
+        discard(stalk)
+        parts += eye(group, 0, 0.45, 0, 0.14)
+    discard(body, foot)
+    return parts
+
+
+def ramhorn():
+    body, head, leg = cr.ramhorn()
+    parts = [put(body, M())]
+    parts += [put(leg, M((side * 0.5, 0.62, along * 1.05), scale=0.62)) for side, along in QUAD]
+    group = M((0, 0.9, 1.0))
+    parts.append(put(head, group))
+    for side in (-1, 1):
+        parts += eye(group, side * 0.3, 0.15, 0.4, 0.1)
+    discard(body, head, leg)
+    return parts
+
+
+# --- Sproutlings, posed as WorkerInstances.tsx places them ---------------------------------
+
+CROWNS = {  # kind: (crown builder, on the stalk or the head, height, scale)
+    "emberling": (gp.ember, "stalk", 0.13, (1.35, 1.35 * 1.15, 1.35)),
+    "dewling": (gp.dew, "stalk", 0.12, 1.2),
+    "stoneling": (gp.stone, "head", 0.66, 1.05),
+    "sparkling": (gp.spark, "stalk", 0.13, 1.45),
+    "thornling": (gp.thorn, "stalk", 0.12, 1.3),
+}
+
+
+def sproutling_kind(kind):
+    build, on, y, size = CROWNS[kind]
+    body, eye_part, pupil, arm, leg, foot, stalk, leaf = (
+        gp.body(), gp.eye(), gp.pupil(), gp.arm(), gp.leg(), gp.foot(), gp.stalk(), gp.leaf_part())
+    crown = build()
+    parts = [put(body, M())]
+    for sign in (-1, 1):
+        hip = M((sign * 0.1, 0.13, 0))
+        parts += [put(leg, hip), put(foot, hip @ M((0, -0.12, 0.05)))]
+        parts.append(put(arm, M((sign * 0.24, 0.36, 0.02), (0.2, 0, sign * 0.35))))
+        at = M((sign * 0.09, 0.46, 0.22))
+        parts += [put(eye_part, at), put(pupil, at @ M((0, 0, 0.055)))]
+    stalk_at = M((0, 0.73, 0))
+    parts.append(put(stalk, stalk_at))
+    for sign in (-1, 1):
+        parts.append(put(leaf, stalk_at @ M((sign * 0.012, 0.09, 0), (0, math.pi - 0.4 if sign < 0 else 0.4, 0.45))))
+    parts.append(put(crown, (stalk_at if on == "stalk" else M()) @ M((0, y, 0), scale=size)))
+    discard(body, eye_part, pupil, arm, leg, foot, stalk, leaf, crown)
+    return parts
+
+
+def emberling_hero():
+    """The first, full Emberling (art/scripts/sproutling.py): with its basket and leaves."""
+    return [sproutling.build()]
+
+
+# --- props -------------------------------------------------------------------------------
+
+
+def trowel():
+    blade, handle = meadow_props.trowel()
+    return [blade, handle]
+
+
+def flat_gear():
+    """The walls' gear is a unit cylinder the game squashes flat (6 across, 0.6 thick)."""
+    gear = wall_parts.gear()
+    gear.data.transform(Matrix.Diagonal((1, 1, 0.16, 1)))
+    return gear
+
+
+def pocket_watch():
+    return [household_props.watch_case(), household_props.watch_face()]
+
+
+# name: (group, builder, longest side in millimetres)
+MODELS = {
+    "skitter": ("creatures", skitter, 60),
+    "mossback": ("creatures", mossback, 60),
+    "spitter": ("creatures", spitter, 50),
+    "ramhorn": ("creatures", ramhorn, 65),
+    "emberling-hero": ("sproutlings", emberling_hero, 45),
+    **{kind: ("sproutlings", lambda kind=kind: sproutling_kind(kind), 45) for kind in CROWNS},
+    "flowerpot": ("props", gp.potted_plant, 45),
+    "watering-can": ("props", meadow_props.watering_can, 60),
+    "trowel": ("props", trowel, 70),
+    "glove": ("props", meadow_props.glove, 60),
+    "croquet-hoop": ("props", meadow_props.croquet_hoop, 50),
+    "button": ("props", meadow_props.button, 35),
+    "teacup": ("props", household_props.teacup, 55),
+    "acorn-cap": ("props", household_props.acorn_cap, 35),
+    "conker": ("props", household_props.conker, 35),
+    "spool": ("props", household_props.spool, 40),
+    "pocket-watch": ("props", pocket_watch, 45),
+    "thimble": ("props", household_props.thimble, 30),
+    "coin": ("props", household_props.coin, 35),
+    "candle": ("props", household_props.candle, 50),
+    "book-stack": ("props", household_props.book_stack, 55),
+    "plant-label": ("props", household_props.plant_label, 70),
+    "lily-pad": ("props", household_props.lily_pad, 60),
+    "gear": ("props", flat_gear, 45),
+}
+
+# Voxels across the longest side: fine enough for feelers and fronds, coarse enough to fuse
+# every overlapping piece. And the most triangles a file keeps (about 50 bytes each).
+VOXELS = 260
+MAX_TRIANGLES = 20000
+
+
+def solid(objects, name, size_mm):
+    """Joins, fuses, trims and sizes the objects into one printable mesh."""
+    objects = objects if isinstance(objects, list) else [objects]
+    obj = join(objects, name) if len(objects) > 1 else objects[0]
+    obj.name = name
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    longest = max(obj.dimensions)
+    obj.data.transform(Matrix.Scale(size_mm / longest, 4))  # millimetres
+    voxel = size_mm / VOXELS
+    # Inflate a hair first, so the thinnest parts (a bolt, a frond) are a few voxels thick and
+    # come through the remesh whole instead of in crumbs.
+    obj.data.update()
+    for v in obj.data.vertices:
+        v.co += v.normal * voxel * 0.8
+    remesh = obj.modifiers.new("fuse", "REMESH")
+    remesh.mode = "VOXEL"
+    remesh.voxel_size = voxel
+    remesh.adaptivity = 0
+    bpy.ops.object.modifier_apply(modifier="fuse")
+    # Crumbs that still came loose would print as debris: keep only the big pieces.
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    islands, seen = [], set()
+    for start in bm.verts:
+        if start.index in seen:
+            continue
+        stack, island = [start], []
+        seen.add(start.index)
+        while stack:
+            v = stack.pop()
+            island.append(v)
+            for e in v.link_edges:
+                o = e.other_vert(v)
+                if o.index not in seen:
+                    seen.add(o.index)
+                    stack.append(o)
+        islands.append(island)
+    biggest = max(len(i) for i in islands)
+    crumbs = [v for i in islands if len(i) < biggest * 0.02 for v in i]
+    if crumbs:
+        bmesh.ops.delete(bm, geom=crumbs, context="VERTS")
+        print(f"  {name}: dropped {sum(1 for i in islands if len(i) < biggest * 0.02)} loose crumbs")
+    bm.to_mesh(obj.data)
+    bm.free()
+    count = len(obj.data.polygons) * 2  # the remesh makes quads
+    if count > MAX_TRIANGLES:
+        trim = obj.modifiers.new("trim", "DECIMATE")
+        trim.ratio = MAX_TRIANGLES / count
+        bpy.ops.object.modifier_apply(modifier="trim")
+    # A flat thing (a label, a coin) lies on its broadest face: printed on edge it would snap.
+    d = obj.dimensions
+    if d.y < 0.15 * max(d) and d.y < d.z:
+        obj.data.transform(Matrix.Rotation(math.pi / 2, 4, "X"))
+    elif d.x < 0.15 * max(d) and d.x < d.z:
+        obj.data.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))
+    # On the build plate: lowest point at z = 0, centred on x and y.
+    lo = Vector(map(min, zip(*(v.co for v in obj.data.vertices))))
+    hi = Vector(map(max, zip(*(v.co for v in obj.data.vertices))))
+    obj.data.transform(Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)))
+    return obj
+
+
+def main():
+    only = sys.argv[1:] if __name__ == "__main__" else []
+    for name, (group, build, size_mm) in MODELS.items():
+        if only and not any(o in name for o in only):
+            continue
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        obj = solid(build(), name, size_mm)
+        for o in bpy.context.view_layer.objects:
+            o.select_set(o is obj)
+        os.makedirs(os.path.join(OUT, group), exist_ok=True)
+        path = os.path.join(OUT, group, name + ".stl")
+        bpy.ops.wm.stl_export(filepath=path, export_selected_objects=True, ascii_format=False, apply_modifiers=True)
+        d = obj.dimensions
+        print(f"{group}/{name}.stl  {d.x:.0f} x {d.y:.0f} x {d.z:.0f} mm  {len(obj.data.polygons)} faces  {os.path.getsize(path) // 1024} KB")
+
+
+if __name__ == "__main__":
+    main()
