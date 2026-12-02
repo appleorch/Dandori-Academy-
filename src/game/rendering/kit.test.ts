@@ -112,6 +112,32 @@ describe('the kit', () => {
     expect(bricks?.pieces.length).toBe(count(plain) - 1);
   });
 
+  it("leaves out a gear wall's separate teeth and hub once the gear part has loaded", () => {
+    const level = {
+      ...LEVELS[0],
+      obstacles: [{ x: 0, z: 0, w: 9, d: 1, look: 'gear' as const }],
+      props: [],
+    };
+    const metal = (batches: ReturnType<typeof kitBatches>) =>
+      batches
+        .filter((batch) => batch.finish === 'metal' && !batch.model)
+        .reduce((n, batch) => n + batch.pieces.length, 0);
+    const plain = kitBatches(level);
+    const modelled = kitBatches(level, 1, { gear: new BufferGeometry() });
+    const gears = modelled.find((batch) => batch.model === 'gear');
+    expect(gears?.pieces.length).toBeGreaterThan(0);
+    // Only the gears themselves are left: one piece each, the teeth and hubs dropped.
+    expect(metal(modelled)).toBe(0);
+    expect(metal(plain)).toBeGreaterThan((gears?.pieces.length ?? 0) * 5);
+  });
+
+  it("keeps a modelled candle's flame from the kit, since the model has no glow", () => {
+    const level = { ...LEVELS[0], obstacles: [], props: [{ kind: 'candle' as const, x: 2, z: 3 }] };
+    const batches = kitBatches(level, 1, { candle: new BufferGeometry() });
+    expect(batches.find((batch) => batch.model === 'candle')?.pieces).toHaveLength(1);
+    expect(batches.filter((batch) => batch.finish === 'glow').length).toBe(1);
+  });
+
   it('draws any field in a handful of instanced meshes', () => {
     for (const level of [...LEVELS, ...CHALLENGE_LEVELS]) {
       expect(kitBatches(level).length, level.id).toBeLessThanOrEqual(24);

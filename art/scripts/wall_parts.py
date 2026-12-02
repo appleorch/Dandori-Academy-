@@ -8,6 +8,10 @@ like the pot): the game tints every piece by its own colour (a brick's red, a he
     plank   the unit box as painted wood (fence posts, rails, pickets): grain, worn edges
     clump   the unit ico (radius 0.5): a lumpy clump of leaves, dark in its hollows
     bark    the unit capsule (radius 0.5, 1 long between its round ends, along Y): ridged bark
+    book    the unit box as a book on end: rounded spine edges, raised bands across both spines
+    slate   the unit box as a roof slate: chipped edges, layered stone
+    gear    the unit cylinder (radius 0.5, 1 tall, along Y) as a whole gear: 12 teeth reaching
+            0.57 out (as the kit's separate teeth do), a rim, five spokes and a hub
 
 Bricks are the most numerous piece in the game (a brick wall is hundreds), so they stay near a
 hundred triangles; the rest stay under about 400.
@@ -123,5 +127,98 @@ def bark():
     return obj
 
 
+def book():
+    bm = _box(0.05, 1, cuts=9)
+    obj = mesh_object("book", bm)
+    bands = (-0.36, -0.3, 0.3, 0.36, 0.42)
+
+    def band(z):
+        return max((max(0.0, 1 - abs(z - b) / 0.025) for b in bands), default=0.0)
+
+    for v in obj.data.vertices:  # raised bands across the spine (the faces along the wall)
+        if abs(v.co.y) > 0.45:
+            v.co.y *= 1 + 0.04 * band(v.co.z)
+
+    def col(p, n):
+        c = 0.84 + 0.1 * fbm(p, 6)
+        c += 0.16 * band(p.z) if abs(p.y) > 0.45 else 0.0
+        worn = max(0.0, max(abs(p.x) / 0.5, abs(p.z) / 0.5) - 0.9) * 6  # rubbed corners
+        return shade(max(0.6, min(1.0, c + 0.1 * min(1.0, worn))))
+
+    paint(obj, col)
+    return obj
+
+
+def slate():
+    bm = _box(0.03, 1, cuts=4)
+    obj = mesh_object("slate", bm)
+    for v in obj.data.vertices:  # chipped: the edges bitten unevenly
+        edge = max(abs(v.co.x) / 0.5, abs(v.co.z) / 0.5)
+        if edge > 0.85:
+            v.co.x -= 0.08 * max(0.0, fbm(v.co, 5)) * (1 if v.co.x > 0 else -1) * (abs(v.co.x) > 0.4)
+            v.co.z -= 0.05 * max(0.0, fbm(v.co + Vector((0, 0, 7)), 5)) * (1 if v.co.z > 0 else -1)
+
+    def col(p, n):
+        layers = 0.5 + 0.5 * math.sin(p.z * 30 + fbm(p, 3) * 3)
+        c = 0.78 + 0.12 * layers + 0.1 * fbm(p, 9)
+        return shade(max(0.6, min(1.0, c)))
+
+    paint(obj, col)
+    return obj
+
+
+def gear():
+    # Built in Blender's frame with the gear's axis along Z (the unit cylinder's Y).
+    teeth = 12
+    bm = bmesh.new()
+    outer, inner = [], []
+    steps = teeth * 8
+    for i in range(steps):
+        a = i / steps * math.tau
+        phase = (i % 8) / 8
+        tooth = 1.0 if 0.125 <= phase < 0.5 else (0.0 if phase >= 0.625 else 0.5)
+        r = 0.47 + 0.1 * (tooth if tooth != 0.5 else (0.6 if phase < 0.125 else 0.4))
+        outer.append((r * math.cos(a), r * math.sin(a)))
+        inner.append((0.36 * math.cos(a), 0.36 * math.sin(a)))
+    h = 0.5
+    rings = []
+    for pts, z in ((outer, -h), (outer, h), (inner, h), (inner, -h)):
+        rings.append([bm.verts.new((x, y, z)) for x, y in pts])
+    for k in range(4):
+        lo, hi = rings[k], rings[(k + 1) % 4]
+        for i in range(steps):
+            j = (i + 1) % steps
+            bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    parts = [mesh_object("gear", bm, smooth=False)]
+    hub = lathe([(0, -0.55), (0.13, -0.55), (0.13, 0.55), (0, 0.55)], 20)
+    parts.append(mesh_object("hub", hub))
+    for i in range(5):  # spokes, a little thinner than the rim
+        a = i / 5 * math.tau
+        sb = bmesh.new()
+        bmesh.ops.create_cube(sb, size=1)
+        for v in sb.verts:
+            v.co = Vector((v.co.x * 0.26 + 0.245, v.co.y * 0.07, v.co.z * 0.7))
+        bmesh.ops.rotate(sb, verts=sb.verts, cent=(0, 0, 0), matrix=__import__("mathutils").Matrix.Rotation(a, 3, "Z"))
+        parts.append(mesh_object("spoke", sb, smooth=False))
+    from common import join
+
+    obj = join(parts, "gear")
+    # The kit's cylinder stands along Y; the gear's axis is Blender Z, which exports as Y. Done.
+
+    def col(p, n):
+        r = math.hypot(p.x, p.y)
+        c = 0.72 + 0.12 * fbm(p, 8)
+        if abs(n.z) > 0.7:
+            c += 0.12  # the flat faces catch the light
+            c -= 0.15 * max(0.0, 1 - abs(r - 0.36) / 0.03)  # a groove inside the rim
+        if r > 0.5:
+            c += 0.12  # worn bright tooth tips
+        return shade(max(0.55, min(1.0, c)))
+
+    paint(obj, col)
+    return obj
+
+
 def all_parts():
-    return [brick(), plank(), clump(), bark()]
+    return [brick(), plank(), clump(), bark(), book(), slate(), gear()]

@@ -19,10 +19,10 @@ The game draws the Sproutling as an instanced crowd, a part at a time
 (`src/game/rendering/KitMeshes.tsx`). `game_parts.py` builds the same designs as parts in those
 renderers' frames and writes them straight into the game:
 
-| File                                     | Triangles                                              | Size (Meshopt) |
-| ---------------------------------------- | ------------------------------------------------------ | -------------- |
-| `src/assets/models/sproutling-parts.glb` | ~5,500 per Sproutling, plus its crown (all five kinds) | 52 KB          |
-| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter; meadow props, wall parts | 251 KB         |
+| File                                     | Triangles                                                            | Size (Meshopt) |
+| ---------------------------------------- | -------------------------------------------------------------------- | -------------- |
+| `src/assets/models/sproutling-parts.glb` | ~5,500 per Sproutling, plus its crown (all five kinds)               | 52 KB          |
+| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter; meadow and household props, wall parts | 392 KB         |
 
 All five crowns are modelled (flame, droplet, square cap with tassel, crossed bolt, burr of
 thorns), each with the outline and size of the built-in shape in
@@ -32,12 +32,21 @@ a glow of up to 1.9, and lighter shading burns out to white. Preview:
 `render.py crowns /some/folder`.
 
 The walls get unit parts from `scripts/wall_parts.py`: `brick`, `plank` (fence posts, rails,
-pickets), `clump` (hedge leaves) and `bark` (root). Each has the size and centre of the kit's unit
+pickets), `clump` (hedge leaves), `bark` (root), `book`, `slate` (tile walls) and `gear` (a whole
+gear: the kit's separate teeth and hub are left out once it loads, via `hiddenBy`). Each has the size and centre of the kit's unit
 shape it replaces (box, ico, capsule), so the wall builders in `kit.ts` place, scale and tint them
 as before; a piece names its part with `part`, and keeps its shape until the model loads. Bricks
 are the most numerous piece in the game and stay at 44 triangles. In game the bricks are the clear
 gain (separate, rounded bricks with mortar showing); the hedge's lobes are a smaller one, and the
 bark ridges and plank grain barely show at play distance. Preview: `render.py walls /some/folder`.
+
+The household props come from `scripts/household_props.py`: teacup, acorn cap, conker, spool,
+pocket watch (`watch-case` metal + `watch-face`), thimble, coin, candle, book stack, plant label
+and lily pad, from about 150 to 2,600 triangles each. A candle keeps the kit's glowing flame (the
+models carry no light), and the gear prop reuses the walls' `gear` part at its own size.
+`src/game/rendering/models/gardenModels.test.ts` checks that every part the kit asks for is in
+the shipped file under its exact name: a missing or renamed part (`button.001`) would otherwise
+fall back to the built-in shapes without a word. Preview: `render.py household /some/folder`.
 
 The meadow props come from `scripts/meadow_props.py` and are built at their kit footprint
 (`src/game/rendering/kit.ts`), so a level's `scale` and `turn` place them as before. Each is
@@ -80,6 +89,7 @@ Preview renders (Cycles on the CPU, about 15 s a frame on 4 cores):
 .venv-art/bin/python art/scripts/render.py meadow /some/folder
 .venv-art/bin/python art/scripts/render.py crowns /some/folder
 .venv-art/bin/python art/scripts/render.py walls /some/folder
+.venv-art/bin/python art/scripts/render.py household /some/folder
 ```
 
 ## Seeing them in the game's shading

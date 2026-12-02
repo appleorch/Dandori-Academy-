@@ -5,6 +5,7 @@
     python art/scripts/render.py meadow <out_dir>
     python art/scripts/render.py crowns <out_dir>
     python art/scripts/render.py walls <out_dir>
+    python art/scripts/render.py household <out_dir>
 """
 
 import math
@@ -215,6 +216,44 @@ def walls(out):
     shot(os.path.join(out, "walls.png"))
 
 
+def household(out):
+    """The household props in two rows, and the new wall parts tinted as the game would."""
+    from common import material, reset
+    import household_props
+    import wall_parts
+
+    reset()
+    vcol = material("Vertex", rough=0.6, vcol=True)
+    props = household_props.all_props()
+    spots = {"teacup": (-16, 6), "acorn-cap": (-7, 6), "conker": (-1, 6), "spool": (5, 6), "watch-case": (13, 6),
+             "watch-face": (13, 6), "thimble": (-16, -3), "coin": (-10, -3), "candle": (-5, -3), "book-stack": (2, -3),
+             "plant-label": (9, -3), "lily-pad": (16, -3)}
+    for obj in props:
+        obj.data.materials.clear()
+        obj.data.materials.append(vcol)
+        obj.location = (*spots[obj.name], 0)
+    units = {o.name: o for o in wall_parts.all_parts()}
+    for name, color, loc, scale, rot in (
+        ("book", "#7a2e2a", (-8, -12, 1.5), (0.8, 1.6, 3.0), (0, 0, 0)),
+        ("book", "#2e4a6a", (-7.1, -12, 1.4), (0.9, 1.6, 2.8), (0, 0, 0)),
+        ("slate", "#5a6470", (-2, -12, 1.2), (0.16, 1.4, 2.4), (0, 0.15, 0)),
+        ("slate", "#a85a3a", (-1.4, -12, 1.2), (0.16, 1.4, 2.4), (0, -0.1, 0)),
+        ("gear", "#b08a48", (4, -12, 1.3), (3, 3, 0.8), (math.pi / 2, 0, 0)),
+    ):
+        o = units[name].copy()
+        o.data = units[name].data.copy()
+        bpy.context.scene.collection.objects.link(o)
+        o.data.materials.clear()
+        o.data.materials.append(tinted(name + color, color))
+        o.location, o.scale, o.rotation_euler = loc, scale, rot
+    for o in units.values():
+        o.hide_render = True
+    stage(size=1600)
+    bpy.context.scene.render.resolution_y = 1000
+    camera((0, -40, 30), (0, -1, 1), 40)
+    shot(os.path.join(out, "household.png"))
+
+
 def crowns(out):
     from common import material, reset
     import game_parts as gp
@@ -245,4 +284,4 @@ def crowns(out):
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    {"emberling": emberling, "flowerpot": flowerpot, "meadow": meadow, "crowns": crowns, "walls": walls}[which](out)
+    {"emberling": emberling, "flowerpot": flowerpot, "meadow": meadow, "crowns": crowns, "walls": walls, "household": household}[which](out)

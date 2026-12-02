@@ -30,6 +30,7 @@ import {
   type Finish,
   type Piece,
   type Shape,
+  type WallPart,
 } from './kit';
 import { useFrame } from '@react-three/fiber';
 import { useModelParts, type ModelParts } from './models/modelParts';
@@ -145,7 +146,17 @@ const MODELLED_SHAPES: Partial<Record<Shape, string>> = { pot: 'pot' };
  * Props drawn whole by parts of the garden model, rather than piece by piece: each part in the
  * finish its material wants (a trowel's steel blade shines, its wooden handle does not).
  */
-const MODELLED_PROPS: Partial<Record<PropKind, readonly { part: string; finish: Finish }[]>> = {
+interface ModelledPart {
+  part: string;
+  finish: Finish;
+  /** Tint, for a part with shading only (default white: the part carries its own colours). */
+  color?: string;
+  /** Size and height at scale 1, for a unit part (default 1 and 0: built at its game size). */
+  size?: readonly [number, number, number];
+  y?: number;
+}
+
+const MODELLED_PROPS: Partial<Record<PropKind, readonly ModelledPart[]>> = {
   flowerpot: [{ part: 'flowerpot', finish: 'matte' }],
   'watering-can': [{ part: 'watering-can', finish: 'metal' }],
   trowel: [
@@ -155,7 +166,32 @@ const MODELLED_PROPS: Partial<Record<PropKind, readonly { part: string; finish: 
   glove: [{ part: 'glove', finish: 'matte' }],
   'croquet-hoop': [{ part: 'croquet-hoop', finish: 'matte' }],
   button: [{ part: 'button', finish: 'matte' }],
+  teacup: [{ part: 'teacup', finish: 'matte' }],
+  'acorn-cap': [{ part: 'acorn-cap', finish: 'matte' }],
+  conker: [{ part: 'conker', finish: 'metal' }],
+  spool: [{ part: 'spool', finish: 'matte' }],
+  'pocket-watch': [
+    { part: 'watch-case', finish: 'metal' },
+    { part: 'watch-face', finish: 'matte' },
+  ],
+  thimble: [{ part: 'thimble', finish: 'metal' }],
+  coin: [{ part: 'coin', finish: 'metal' }],
+  candle: [{ part: 'candle', finish: 'matte' }],
+  'book-stack': [{ part: 'book-stack', finish: 'matte' }],
+  'plant-label': [{ part: 'plant-label', finish: 'matte' }],
+  'lily-pad': [{ part: 'lily-pad', finish: 'matte' }],
+  // The walls' gear part, laid flat at the prop's size.
+  gear: [{ part: 'gear', finish: 'metal', color: '#b08a48', size: [6, 0.6, 6], y: 0.3 }],
 };
+
+/** Every part of the garden model the kit asks for, by name (for the file's own test). */
+export function gardenPartNames(): string[] {
+  const props = Object.values(MODELLED_PROPS).flatMap(
+    (parts) => parts?.map(({ part }) => part) ?? [],
+  );
+  const walls: WallPart[] = ['brick', 'plank', 'clump', 'bark', 'book', 'slate', 'gear'];
+  return [...new Set([...Object.values(MODELLED_SHAPES), ...props, ...walls])];
+}
 
 const dummy = new Object3D();
 dummy.rotation.order = 'YXZ';
@@ -230,7 +266,9 @@ export function kitBatches(
     const parts = MODELLED_PROPS[prop.kind];
     if (parts && model && parts.every(({ part }) => model[part])) {
       const scale = prop.scale ?? 1;
-      for (const { part, finish } of parts) {
+      // Light stays the kit's own (a candle's flame): the models carry no glow.
+      pieces.push(...propPieces(prop).filter((piece) => piece.finish === 'glow'));
+      for (const { part, finish, color = '#ffffff', size = [1, 1, 1], y = 0 } of parts) {
         const key = `${part}|${finish}`;
         let batch = whole.get(key);
         if (!batch) {
@@ -239,13 +277,13 @@ export function kitBatches(
         }
         batch.pieces.push({
           shape: 'pot',
-          color: '#ffffff',
+          color,
           x: prop.x,
-          y: 0,
+          y: y * scale,
           z: prop.z,
-          sx: scale,
-          sy: scale,
-          sz: scale,
+          sx: size[0] * scale,
+          sy: size[1] * scale,
+          sz: size[2] * scale,
           ry: prop.turn ?? 0,
         });
       }
@@ -279,6 +317,7 @@ export function kitBatches(
   }
   const batches = new Map<string, Batch>();
   for (const piece of pieces) {
+    if (piece.hiddenBy && model?.[piece.hiddenBy]) continue;
     const finish = piece.finish ?? 'matte';
     // A piece with a modelled part is drawn by it once the model is in; until then, by its shape.
     const part = piece.part && model?.[piece.part] ? piece.part : undefined;

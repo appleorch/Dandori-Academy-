@@ -1,0 +1,30 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { gardenPartNames } from '../KitMeshes';
+
+/** The node names in a .glb file (its JSON chunk follows the 12-byte header and 8-byte chunk head). */
+function nodeNames(path: string): string[] {
+  const file = readFileSync(path);
+  const length = file.readUInt32LE(12);
+  const json = JSON.parse(file.subarray(20, 20 + length).toString('utf8')) as {
+    nodes?: { name?: string }[];
+  };
+  return (json.nodes ?? []).map((node) => node.name ?? '');
+}
+
+describe('the shipped models', () => {
+  // A part the game asks for that is missing (or exported as `name.001`) falls back to the
+  // built-in shapes without a word, so check the names here.
+  it('has every garden part the kit draws, by its exact name', () => {
+    const names = nodeNames('src/assets/models/garden-props.glb');
+    for (const part of gardenPartNames()) expect(names, part).toContain(part);
+  });
+
+  it('has every Sproutling part, crowns included', () => {
+    const names = nodeNames('src/assets/models/sproutling-parts.glb');
+    const parts = ['body', 'eye', 'pupil', 'arm', 'leg', 'foot', 'stalk', 'leaf'];
+    for (const part of [...parts, 'ember', 'dew', 'stone', 'spark', 'thorn']) {
+      expect(names, part).toContain(part);
+    }
+  });
+});

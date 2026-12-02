@@ -34,8 +34,13 @@ export interface Piece {
    * A unit part of the garden model (art/scripts/wall_parts.py) drawn in place of the shape once
    * it has loaded: the same size and centre, with modelled detail. The shape stays the fallback.
    */
-  part?: 'brick' | 'plank' | 'clump' | 'bark';
+  part?: WallPart;
+  /** Left out once this part has loaded, because the part already has it (a gear's teeth). */
+  hiddenBy?: WallPart;
 }
+
+/** The garden model's unit parts for walls (art/scripts/wall_parts.py). */
+export type WallPart = 'brick' | 'plank' | 'clump' | 'bark' | 'book' | 'slate' | 'gear';
 
 /** The looks the kit draws; the rest (rock, ruin, cliff, parapet) are drawn elsewhere. */
 export const KIT_LOOKS: readonly WallLook[] = [
@@ -339,6 +344,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
       const cx = x + width / 2;
       pieces.push({
         shape: 'box',
+        part: 'book',
         color: cover,
         x: cx,
         y: height / 2,
@@ -383,6 +389,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
       const height = rng.range(2.1, 2.8);
       pieces.push({
         shape: 'box',
+        part: 'slate',
         color: pick(rng, ['#5a6470', '#6e7884', '#4c5560', '#a85a3a']),
         x,
         y: height / 2,
@@ -496,6 +503,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
       const d = size * rng.range(0.85, 1.05);
       pieces.push({
         shape: 'cylinder',
+        part: 'gear',
         color: metal,
         finish: 'metal',
         x,
@@ -508,6 +516,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
       });
       pieces.push({
         shape: 'cylinder',
+        hiddenBy: 'gear',
         color: '#3a3428',
         finish: 'metal',
         x,
@@ -525,6 +534,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
         if (ty < 0) continue;
         pieces.push({
           shape: 'box',
+          hiddenBy: 'gear',
           color: metal,
           finish: 'metal',
           x: x + Math.cos(angle) * d * 0.52,

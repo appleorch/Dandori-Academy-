@@ -24,7 +24,8 @@ tinted by each piece's clay colour; `flowerpot` is the whole potted plant prop a
 colour (6 across), with soil, pebbles and a seedling. The meadow props (art/scripts/meadow_props.py)
 are in full colour at scale 1 in kit.ts's prop frames: watering-can, trowel-blade, trowel-handle
 (two parts, so each can take its own finish), glove, croquet-hoop, button. The walls' unit parts
-(brick, plank, clump, bark) are in art/scripts/wall_parts.py.
+(brick, plank, clump, bark, book, slate, gear) are in art/scripts/wall_parts.py, and the household
+props (teacup, conker, pocket watch...) in art/scripts/household_props.py.
 """
 
 import math
@@ -38,6 +39,7 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import flowerpot as fp  # noqa: E402
+import household_props  # noqa: E402
 import meadow_props  # noqa: E402
 import wall_parts  # noqa: E402
 from common import (  # noqa: E402
@@ -245,7 +247,7 @@ def stone():
         if v.co.z > 0.05:
             v.co.z += 0.004 * fbm(v.co, 22)
     cap = mesh_object("stone", bm)
-    button = mesh_object("button", uv_sphere((0, 0, 0.064), (0.03, 0.03, 0.016), 10, 6))
+    button = mesh_object("cap-button", uv_sphere((0, 0, 0.064), (0.03, 0.03, 0.016), 10, 6))
     tassel = mesh_object(
         "tassel",
         tube([(0, 0, 0.07), (0.1, -0.1, 0.07), (0.16, -0.16, 0.05), (0.17, -0.17, -0.02)], 0.009, None, 6, steps=3),
@@ -352,7 +354,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     sprout = [body(), eye(), pupil(), arm(), leg(), foot(), stalk(), leaf_part(), ember(), dew(), stone(), spark(), thorn()]
     export_selected(sprout, os.path.join(OUT, "sproutling-parts.glb"))
-    garden = [unit_pot(), potted_plant(), *meadow_props.all_props(), *wall_parts.all_parts()]
+    garden = [unit_pot(), potted_plant(), *meadow_props.all_props(), *household_props.all_props(), *wall_parts.all_parts()]
     export_selected(garden, os.path.join(OUT, "garden-props.glb"))
 
 

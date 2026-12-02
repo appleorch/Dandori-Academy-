@@ -102,6 +102,21 @@ def lathe(profile, segments=32, close_top=True, close_bottom=True):
     return bm
 
 
+def outward(obj):
+    """Flips a closed mesh whose faces point inward (negative signed volume)."""
+    me = obj.data
+    vol = 0.0
+    for poly in me.polygons:
+        vs = [me.vertices[i].co for i in poly.vertices]
+        for k in range(1, len(vs) - 1):
+            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6
+    if vol < 0:
+        for poly in me.polygons:
+            poly.flip()
+        me.update()
+    return obj
+
+
 def subdivide(obj, levels=2):
     mod = obj.modifiers.new("Subsurf", "SUBSURF")
     mod.levels = levels
@@ -237,6 +252,11 @@ def join(objects, name):
     bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.object.join()
     obj = bpy.context.view_layer.objects.active
+    # The joined name is the exported part name the game looks up, so it must be exact: move any
+    # other object (a child part named the same, made earlier) out of its way.
+    other = bpy.data.objects.get(name)
+    if other is not None and other is not obj:
+        other.name = name + "-old"
     obj.name = name
     obj.data.name = name
     return obj
