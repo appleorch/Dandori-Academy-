@@ -8,14 +8,20 @@ import {
   Vector2,
   type InstancedMesh,
   type MeshBasicMaterial,
+  type MeshStandardMaterial,
 } from 'three';
 import { WORKER } from '../core/config';
+import { cosmeticById } from '../campaign/homeBase';
+import { useGameStore } from '../core/gameStore';
 import type { Entity } from '../core/ecs';
 import type { Worker, WorkerState } from '../simulation/components';
-import type { SproutKind } from '../workers/sprouts';
+import { SPROUT_KINDS, stageOf, type SproutKind } from '../workers/sprouts';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
+import { butterflySpots } from './Butterflies';
 import { inDanger } from './danger';
+import { PALETTE_SETS } from './palette';
+import { crownGeometries } from './sproutCrowns';
 import { gameTextures } from './textures';
 
 /*
@@ -26,8 +32,9 @@ import { gameTextures } from './textures';
  *         ├─ legs ── feet       (pedal with speed)
  *         ├─ arms               (swing, lift a haul, flail on an enemy)
  *         ├─ basket, basket rim (woven, on the back)
+ *         ├─ cap                (Stonelings: a square cap on the head)
  *         └─ stalk ─┬─ leaves   (on a damped spring: they lag and bob)
- *                   └─ ember
+ *                   └─ crown    (flame tuft, droplet or zig-zag bolt, by kind)
  *
  * Animation is driven from what the simulation says each worker is doing, plus a little
  * remembered state per worker (speed, turn, spring, landing) kept here, never in the sim.
@@ -49,31 +56,54 @@ const BASKET_PROFILE: readonly (readonly [number, number])[] = [
   [0.15, 0.2],
   [0.155, 0.22],
 ];
-/** Each kind's body colour while in the squad, while working, and while idle (paler). */
-const BODIES: Record<SproutKind, readonly [Color, Color, Color]> = {
-  ember: [new Color('#e8432d'), new Color('#b8301f'), new Color('#d9a79c')],
-  dew: [new Color('#3a8ae8'), new Color('#2a68b8'), new Color('#a8c4e0')],
-  stone: [new Color('#8a8a92'), new Color('#6a6a72'), new Color('#c4c4c8')],
-  spark: [new Color('#f2c62a'), new Color('#c89a1a'), new Color('#ecdca0')],
-};
-/** The glow on each kind's head-sprout, lit (working or in the squad) and cold (idle). */
-const CROWNS: Record<SproutKind, readonly [Color, Color]> = {
-  ember: [new Color('#ffb02e'), new Color('#8fa3ad')],
-  dew: [new Color('#9ae0ff'), new Color('#7a98a8')],
-  stone: [new Color('#d8d4c8'), new Color('#9a9890')],
-  spark: [new Color('#fff27a'), new Color('#a8a070')],
-};
-/** How each kind's crown sits: offset up the stalk, and its scale. */
-const CROWN_SHAPE: Record<SproutKind, { y: number; size: number }> = {
-  ember: { y: 0.32, size: 1 },
-  dew: { y: 0.3, size: 1 },
-  stone: { y: 0.3, size: 1 },
-  spark: { y: 0.32, size: 1 },
+/** Each kind's colours, from the player's palette (see palette.ts). */
+interface KindTints {
+  /** Body while in the squad, while working, and while idle (paler). */
+  bodies: readonly [Color, Color, Color];
+  /** The head ornament, lit (working or in the squad) and cold (idle). */
+  crowns: readonly [Color, Color];
+}
+type Tints = Record<SproutKind, KindTints>;
+
+function tintsFor(palette: keyof typeof PALETTE_SETS): Tints {
+  const set = PALETTE_SETS[palette].kinds;
+  const tints = {} as Tints;
+  for (const kind of SPROUT_KINDS) {
+    const c = set[kind];
+    tints[kind] = {
+      bodies: [new Color(c.body), new Color(c.work), new Color(c.idle)],
+      crowns: [new Color(c.crown), new Color(c.crownCold)],
+    };
+  }
+  return tints;
+}
+/**
+ * How each kind's crown sits: on the stalk's tip or flat on the head (the Stoneling's cap),
+ * how high, its scale, and how fast it turns.
+ */
+const CROWN_SHAPE: Record<
+  SproutKind,
+  { on: 'stalk' | 'head'; y: number; size: number; spin: number; glow: number }
+> = {
+  ember: { on: 'stalk', y: 0.13, size: 1.35, spin: 1.5, glow: 1.8 },
+  dew: { on: 'stalk', y: 0.12, size: 1.2, spin: 1, glow: 1.9 },
+  stone: { on: 'head', y: 0.66, size: 1.05, spin: 0, glow: 1.3 },
+  spark: { on: 'stalk', y: 0.13, size: 1.45, spin: 0, glow: 1.6 },
+  thorn: { on: 'stalk', y: 0.12, size: 1.3, spin: 0.6, glow: 1.4 },
 };
 /** Stonelings are a size bigger. */
-const BULK: Record<SproutKind, number> = { ember: 1, dew: 1, stone: 1.18, spark: 0.95 };
+const BULK: Record<SproutKind, number> = { ember: 1, dew: 1, stone: 1.18, spark: 0.95, thorn: 0.95 };
 const FIRE = new Color('#ff7a1a');
 const EYE_WHITE = new Color('#fff8ec');
+/** A grown Sproutling's head: a closed pink bud, then a flower in a shade of its kind. */
+const BUD = new Color('#e98fae');
+const BLOOM_PETAL: Record<SproutKind, Color> = {
+  ember: new Color('#ffd8c8'),
+  dew: new Color('#dcecff'),
+  stone: new Color('#f4ecdc'),
+  spark: new Color('#fff4c0'),
+  thorn: new Color('#e8d4ff'),
+};
 const DANGER = new Color('#ffffff');
 const dummy = new Object3D();
 const part = new Matrix4();
@@ -119,6 +149,9 @@ interface Anim {
   glanceTimer: number;
   hop: number;
   chatWith: number;
+  /** Idle fidgets: seconds left sitting down, and of a cheer when a haul came home. */
+  sit: number;
+  cheer: number;
   trail: { x: number; y: number; z: number }[];
 }
 
@@ -132,8 +165,8 @@ interface Drop {
   life: number;
 }
 
-function bodyColor(state: WorkerState, kind: SproutKind): Color {
-  const [squad, working, idle] = BODIES[kind];
+function bodyColor(state: WorkerState, kind: SproutKind, tints: Tints): Color {
+  const [squad, working, idle] = tints[kind].bodies;
   if (state === 'follow' || state === 'thrown' || state === 'rush') return squad;
   return state === 'idle' ? idle : working;
 }
@@ -159,6 +192,8 @@ function newAnim(x: number, z: number, facing: number, state: WorkerState): Anim
     glanceTimer: Math.random() * 3,
     hop: 0,
     chatWith: -1,
+    sit: 0,
+    cheer: 0,
     trail: [],
   };
 }
@@ -184,6 +219,8 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     droplet: useRef<InstancedMesh>(null),
     pebble: useRef<InstancedMesh>(null),
     spark: useRef<InstancedMesh>(null),
+    burr: useRef<InstancedMesh>(null),
+    scarf: useRef<InstancedMesh>(null),
     blaze: useRef<InstancedMesh>(null),
     stalk: useRef<InstancedMesh>(null),
     leaf: useRef<InstancedMesh>(null),
@@ -198,7 +235,9 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     star: useRef<InstancedMesh>(null),
     ribbon: useRef<InstancedMesh>(null),
     sweat: useRef<InstancedMesh>(null),
+    flower: useRef<InstancedMesh>(null),
   };
+  const lastHome = useRef(0);
   const anims = useRef(new Map<Entity, Anim>());
   const drops = useRef<Drop[]>([]);
   const geometries = useMemo(
@@ -215,6 +254,17 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     [],
   );
   const weave = gameTextures().weave;
+  const crownShapes = useMemo(() => crownGeometries(), []);
+  const palette = useGameStore((state) => state.settings.palette);
+  const tints = useMemo(() => tintsFor(palette), [palette]);
+  // The story's scarves, if one is worn: in two colours, every other Sproutling in the trim.
+  const scarfLook = useGameStore((state) =>
+    state.playMode === 'campaign' ? state.save.campaign.looks.sprout : undefined,
+  );
+  const scarf = useMemo(() => {
+    const look = cosmeticById(scarfLook);
+    return look ? { colour: new Color(look.colour), trim: new Color(look.trim) } : null;
+  }, [scarfLook]);
 
   useFrame(({ clock }, frameDelta) => {
     const m = {
@@ -223,6 +273,8 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       droplet: refs.droplet.current,
       pebble: refs.pebble.current,
       spark: refs.spark.current,
+      burr: refs.burr.current,
+      scarf: refs.scarf.current,
       blaze: refs.blaze.current,
       stalk: refs.stalk.current,
       leaf: refs.leaf.current,
@@ -237,18 +289,35 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       star: refs.star.current,
       ribbon: refs.ribbon.current,
       sweat: refs.sweat.current,
+      flower: refs.flower.current,
     };
     if (Object.values(m).some((mesh) => !mesh)) return;
     const mesh = m as { [K in keyof typeof m]: InstancedMesh };
+    // Its colours must exist before the first flower is drawn, or the shader is built without them.
+    if (!mesh.flower.instanceColor) {
+      mesh.flower.setColorAt(0, BUD);
+      (mesh.flower.material as MeshStandardMaterial).needsUpdate = true;
+    }
     const dt = Math.min(0.05, Math.max(0.001, frameDelta));
     const time = clock.elapsedTime;
+    const posing = useGameStore.getState().photo?.cheer === true;
     const seen = new Set<Entity>();
     let index = 0;
     let stars = 0;
     let ribbons = 0;
     // Each kind's crown is its own instanced mesh, filled in its own order.
-    const crowns: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0 };
+    const crowns: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
     let blazes = 0;
+    let flowers = 0;
+    // A haul just came home: everyone idle near the Kiln cheers.
+    const homeValue = sim.stats.treasureValue + sim.stats.bloomsCollected;
+    const cheering = homeValue !== lastHome.current;
+    lastHome.current = homeValue;
+    // Beasts on the hunt make idle Sproutlings near them cower.
+    const hunters: { x: number; z: number }[] = [];
+    for (const [foe, enemy] of sim.enemies.entries()) {
+      if (enemy.alert && enemy.hp > 0 && !enemy.shape) hunters.push(sim.transforms.require(foe));
+    }
 
     // Idle Emberlings near each other strike up a conversation; found once per frame.
     const idle: { entity: Entity; x: number; z: number }[] = [];
@@ -286,13 +355,39 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
 
       // Heading eases round instead of snapping, and how fast it turns tilts the body.
       let target = at.facing;
+      if (
+        state === 'idle' &&
+        cheering &&
+        Math.hypot(at.x - sim.level.kiln.x, at.z - sim.level.kiln.z) < 9
+      )
+        anim.cheer = 1.2;
+      anim.cheer = Math.max(0, anim.cheer - dt);
+      anim.sit = state === 'idle' ? Math.max(0, anim.sit - dt) : 0;
       if (state === 'idle' && !dazed) {
         anim.glanceTimer -= dt;
         if (anim.glanceTimer <= 0) {
           anim.glanceTimer = 1.5 + Math.random() * 3;
           anim.glance = (Math.random() - 0.5) * 1.8;
-          // Now and then, a little hop for no reason at all.
-          if (Math.random() < 0.3) anim.hop = 0.35;
+          const roll = Math.random();
+          // Now and then, a little hop for no reason at all, or a sit down for a rest.
+          if (roll < 0.3) anim.hop = 0.35;
+          else if (roll < 0.42) anim.sit = 2 + Math.random() * 3;
+          // A butterfly close by: off after it, hopping.
+          const butterfly = butterflySpots.find(
+            (fly) => Math.hypot(fly.x - at.x, fly.z - at.z) < 3,
+          );
+          if (butterfly) {
+            anim.glance = angleDelta(at.facing, Math.atan2(butterfly.x - at.x, butterfly.z - at.z));
+            anim.hop = 0.35;
+            anim.sit = 0;
+            anim.glanceTimer = 0.5;
+          }
+          // A wave (a hop, facing the Warden) when the Warden is close.
+          const warden = sim.captainTransform;
+          if (roll > 0.8 && Math.hypot(warden.x - at.x, warden.z - at.z) < 5) {
+            anim.glance = angleDelta(at.facing, Math.atan2(warden.x - at.x, warden.z - at.z));
+            anim.hop = 0.35;
+          }
           // Find someone to talk to.
           anim.chatWith = -1;
           for (const other of idle) {
@@ -321,12 +416,19 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       anim.sx = Math.max(-0.7, Math.min(0.7, anim.sx + anim.svx * dt));
       anim.sz = Math.max(-0.7, Math.min(0.7, anim.sz + anim.svz * dt));
 
-      // Landing: the frame a throw ends, a squash begins.
-      if (anim.state === 'thrown' && state !== 'thrown') anim.land = LAND_SECONDS;
+      // Landing: the frame a throw ends, a squash begins. Plucked from the ground: the same pop.
+      if (
+        (anim.state === 'thrown' || anim.state === 'planted') &&
+        state !== anim.state &&
+        state !== 'thrown'
+      )
+        anim.land = LAND_SECONDS;
       if (state === 'thrown' && anim.state !== 'thrown') anim.trail.length = 0;
       anim.state = state;
       anim.land = Math.max(0, anim.land - dt);
       anim.hop = Math.max(0, anim.hop - dt);
+      // Photo mode: everyone hops and cheers for the camera, if asked.
+      if (posing && anim.hop === 0) anim.hop = 0.35;
 
       // A worker standing where an attack is about to land panics: wide eyes and a leap back.
       const threatened = state !== 'thrown' && state !== 'attacking' && inDanger(sim, at.x, at.z);
@@ -353,6 +455,10 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       } else if (dazed) {
         pitch = 1.45;
         lift = 0.2;
+      } else if (state === 'planted') {
+        // In the ground up to its head-sprout, swaying a little, waiting to be plucked.
+        lift = -0.5;
+        pitch = Math.sin(time * 1.6 + entity) * 0.06;
       } else {
         if (moving) {
           lift = Math.abs(Math.sin(anim.phase)) * 0.07 * gait;
@@ -372,6 +478,18 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
           lift = anim.hop > 0 ? Math.sin((anim.hop / 0.35) * Math.PI) * 0.22 : 0;
           if (chatting) squashY = 1 + Math.sin(time * 9 + entity) * 0.05;
           else lift += Math.abs(Math.sin(time * 2.5 + entity)) * 0.02;
+          if (anim.sit > 0) {
+            squashY *= 0.8;
+            squashXZ *= 1.08;
+            pitch = -0.18;
+          }
+          if (anim.cheer > 0) lift += Math.abs(Math.sin(anim.cheer * 9)) * 0.25;
+          if (hunters.some((foe) => Math.hypot(foe.x - at.x, foe.z - at.z) < 6)) {
+            // Cowering: low, small, leaning away.
+            squashY *= 0.78;
+            squashXZ *= 1.1;
+            pitch = -0.35;
+          }
         }
       }
       if (anim.land > 0) {
@@ -400,7 +518,9 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       const body = dummy.matrix.clone();
       mesh.body.setMatrixAt(index, body);
       const color =
-        worker.peril === 'fire' && Math.sin(time * 20) > 0 ? FIRE : bodyColor(state, worker.kind);
+        worker.peril === 'fire' && Math.sin(time * 20) > 0
+          ? FIRE
+          : bodyColor(state, worker.kind, tints);
       mesh.body.setColorAt(
         index,
         threatened && Math.sin(time * 30) > 0 ? tint.copy(color).lerp(DANGER, 0.7) : color,
@@ -466,6 +586,12 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         mesh.arm.setColorAt(index * 2 + s, color);
       }
 
+      // ---- A scarf, bought at the story's Trading Post ----
+      if (scarf) {
+        place(mesh.scarf, index, 0, 0.5, 0, Math.PI / 2, 0, 0);
+        mesh.scarf.setColorAt(index, (index + entity) % 2 === 0 ? scarf.colour : scarf.trim);
+      }
+
       // ---- Basket on its back ----
       place(mesh.basket, index, 0, 0.22, -0.2, -0.25, 0, 0);
       place(mesh.rim, index, 0, 0.44, -0.255, -0.25 + Math.PI / 2, 0, 0);
@@ -494,6 +620,27 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
           stalk,
         );
       }
+      // A bud or a bloom on top of the head-sprout, for a Sproutling that has grown.
+      const stage = stageOf(worker.growth);
+      if (stage !== 'leaf') {
+        const open = stage === 'bloom';
+        place(
+          mesh.flower,
+          flowers,
+          0,
+          0.42,
+          0,
+          0,
+          time * 0.4,
+          0,
+          open ? 2 : 0.85,
+          open ? 0.5 : 1.3,
+          open ? 2 : 0.85,
+          stalk,
+        );
+        mesh.flower.setColorAt(flowers, open ? BLOOM_PETAL[worker.kind] : BUD);
+        flowers++;
+      }
       const lit = state !== 'idle';
       const kind = worker.kind;
       const crown =
@@ -503,7 +650,9 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
             ? mesh.droplet
             : kind === 'stone'
               ? mesh.pebble
-              : mesh.spark;
+              : kind === 'thorn'
+                ? mesh.burr
+                : mesh.spark;
       const slot = crowns[kind]++;
       const shape = CROWN_SHAPE[kind];
       // Embers flicker, droplets wobble, pebbles sit still, sparks crackle.
@@ -517,6 +666,9 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
             : kind === 'spark'
               ? 0.8 + Math.abs(Math.sin(time * 31 + entity * 2.3)) * 0.4
               : 1;
+      // A bolt sways rather than spins, so its zig-zag always shows.
+      const turn =
+        kind === 'spark' ? Math.sin(time * 9 + entity) * 0.35 : time * shape.spin + entity;
       place(
         crown,
         slot,
@@ -524,15 +676,16 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         shape.y,
         0,
         0,
-        time * (kind === 'spark' ? 6 : 2) + entity,
+        turn,
         0,
         flicker * shape.size,
-        flicker * shape.size * (kind === 'ember' ? 1.25 : 1),
+        flicker * shape.size * (kind === 'ember' ? 1.15 : 1),
         flicker * shape.size,
-        stalk,
+        shape.on === 'stalk' ? stalk : body,
       );
-      const [hot, cold] = CROWNS[kind];
-      crown.setColorAt(slot, flame.copy(lit ? hot : cold).multiplyScalar(lit ? 2.2 : 0.9));
+      const [hot, cold] = tints[kind].crowns;
+      // Lit, it glows; not so much that the bloom hides its outline.
+      crown.setColorAt(slot, flame.copy(lit ? hot : cold).multiplyScalar(lit ? shape.glow : 0.9));
       // On fire: flames lick up from the body until it is whistled out or lost.
       if (worker.peril === 'fire') {
         for (let k = 0; k < 3; k++) {
@@ -678,6 +831,8 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     mesh.droplet.count = crowns.dew;
     mesh.pebble.count = crowns.stone;
     mesh.spark.count = crowns.spark;
+    mesh.burr.count = crowns.thorn;
+    mesh.scarf.count = scarf ? index : 0;
     mesh.blaze.count = blazes;
     for (const two of [mesh.eye, mesh.pupil, mesh.arm, mesh.leg, mesh.foot, mesh.leaf]) {
       two.count = index * 2;
@@ -685,6 +840,7 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     mesh.star.count = stars;
     mesh.ribbon.count = ribbons;
     mesh.sweat.count = sweatCount;
+    mesh.flower.count = flowers;
     (mesh.ribbon.material as MeshBasicMaterial).opacity = 0.55;
     for (const one of Object.values(mesh)) {
       one.instanceMatrix.needsUpdate = true;
@@ -706,25 +862,52 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         <cylinderGeometry args={[0.02, 0.035, 0.32, 5]} />
         <meshStandardMaterial color="#5a3a2a" roughness={0.9} />
       </instancedMesh>
+      <instancedMesh ref={refs.flower} args={[undefined, undefined, MAX]} frustumCulled={false}>
+        <sphereGeometry args={[0.09, 10, 6]} />
+        <meshStandardMaterial roughness={0.5} />
+      </instancedMesh>
       <instancedMesh ref={refs.leaf} args={[undefined, undefined, MAX * 2]} frustumCulled={false}>
         <sphereGeometry args={[0.1, 8, 4]} />
         <meshStandardMaterial color="#6ab04a" roughness={0.6} />
       </instancedMesh>
-      <instancedMesh ref={refs.ember} args={[undefined, undefined, MAX]} frustumCulled={false}>
-        <coneGeometry args={[0.1, 0.24, 6]} />
+      <instancedMesh
+        ref={refs.ember}
+        args={[crownShapes.ember, undefined, MAX]}
+        frustumCulled={false}
+      >
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
-      <instancedMesh ref={refs.droplet} args={[undefined, undefined, MAX]} frustumCulled={false}>
-        <sphereGeometry args={[0.1, 10, 8]} />
-        <meshBasicMaterial toneMapped={false} transparent opacity={0.85} />
+      <instancedMesh
+        ref={refs.droplet}
+        args={[crownShapes.dew, undefined, MAX]}
+        frustumCulled={false}
+      >
+        <meshBasicMaterial toneMapped={false} transparent opacity={0.9} />
       </instancedMesh>
-      <instancedMesh ref={refs.pebble} args={[undefined, undefined, MAX]} frustumCulled={false}>
-        <dodecahedronGeometry args={[0.11, 0]} />
+      <instancedMesh
+        ref={refs.pebble}
+        args={[crownShapes.stone, undefined, MAX]}
+        frustumCulled={false}
+      >
         <meshStandardMaterial roughness={0.9} flatShading />
       </instancedMesh>
-      <instancedMesh ref={refs.spark} args={[undefined, undefined, MAX]} frustumCulled={false}>
-        <octahedronGeometry args={[0.11, 0]} />
+      <instancedMesh
+        ref={refs.spark}
+        args={[crownShapes.spark, undefined, MAX]}
+        frustumCulled={false}
+      >
         <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh
+        ref={refs.burr}
+        args={[crownShapes.thorn, undefined, MAX]}
+        frustumCulled={false}
+      >
+        <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh ref={refs.scarf} args={[undefined, undefined, MAX]} frustumCulled={false}>
+        <torusGeometry args={[0.235, 0.055, 6, 18]} />
+        <meshStandardMaterial roughness={0.8} />
       </instancedMesh>
       <instancedMesh ref={refs.blaze} args={[undefined, undefined, MAX * 3]} frustumCulled={false}>
         <coneGeometry args={[0.12, 0.4, 6]} />

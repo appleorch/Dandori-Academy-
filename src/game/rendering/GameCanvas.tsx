@@ -2,20 +2,25 @@ import { Canvas } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { ACESFilmicToneMapping } from 'three';
 import { audio } from '../audio/audioManager';
-import { useGameStore } from '../core/gameStore';
+import { coopDay, useGameStore } from '../core/gameStore';
 import { CameraRig } from '../camera/CameraRig';
+import { SplitScreen } from '../camera/SplitScreen';
 import type { InputController } from '../commands/input';
+import { RESERVED_KEY } from '../commands/bindings';
 import { Battle, RIVAL_NAMES } from '../modes/battle';
 import { isBattle, MODES } from '../modes/modes';
 import { Expedition } from '../simulation/expedition';
 import { Simulation } from '../simulation/Simulation';
+import { initPhysics, physicsReady } from '../simulation/physics';
 import { heightAt } from '../world/heightMap';
 import type { GraphicsLevel } from '../core/settings';
 import type { LevelDefinition } from '../world/level';
 import { AimArc } from './AimArc';
 import { Architecture } from './Architecture';
+import { KitMeshes } from './KitMeshes';
 import { Beacons } from './Beacons';
 import { Atmosphere } from './Atmosphere';
+import { Weather } from './Weather';
 import { CaptainMesh } from './CaptainMesh';
 import { CarryableMeshes } from './CarryableMeshes';
 import { CursorFx } from './CursorFx';
@@ -24,6 +29,8 @@ import { Feedback } from './feedback';
 import { GameLoop } from './GameLoop';
 import { HazardMeshes } from './HazardMeshes';
 import { Minimap } from './Minimap';
+import { SafeRings } from './SafeRings';
+import { PhotoCamera, PhotoShot } from './PhotoMode';
 import { ParticleField } from './ParticleField';
 import { OverlayInMainPass } from './OverlayInMainPass';
 import { PostFx } from './PostFx';
@@ -32,7 +39,34 @@ import { Scenery } from './Scenery';
 import { SkyLight } from './SkyLight';
 import { Terrain } from './Terrain';
 import { WaterAndBridges } from './WaterAndBridges';
+import { Butterflies } from './Butterflies';
+import { Dewdrops } from './Dewdrops';
+import { Fallen } from './Fallen';
+import { Conveyors } from './Conveyors';
+import { Telescope } from './Telescope';
+import { KindKilns } from './KindKilns';
+import { GhostWarden } from './GhostWarden';
+import { OtherWarden } from './OtherWarden';
 import { WorkerInstances } from './WorkerInstances';
+import { PerfProbe, ShadowBudget } from './perf';
+import { QualityTuner } from './QualityTuner';
+import { t } from '../../i18n/i18n';
+import { campaignAbilities, caveField, type CampaignState } from '../campaign/campaign';
+import { decodeFog } from '../campaign/fog';
+import { boostFor, fieldLimitFor } from '../campaign/homeBase';
+
+/** The story's day: the Clock's gifts so far, and what has been seen of the section already. */
+function storyOptions(state: CampaignState, level: LevelDefinition) {
+  return {
+    abilities: campaignAbilities(state),
+    explored: decodeFog(state.seen, level),
+    items: state.items,
+    // The home base: training and the Bunkhouse.
+    boost: boostFor(state.buildings),
+    fieldLimit: fieldLimitFor(state.buildings),
+  };
+}
+import { PerfOverlay } from '../../ui/PerfOverlay';
 
 /**
  * Owns one day's simulation and renders it. Remount (change `key`) to start a new day.
@@ -58,6 +92,9 @@ const QUALITY: Record<GraphicsLevel, Quality> = {
   high: { shadows: true, shadowMapSize: 2048, postFx: true, ambientOcclusion: true, dpr: [1, 2] },
 };
 
+/** Share of the grass, flowers and giant border drawn at each graphics level. */
+const FOLIAGE_DENSITY: Record<GraphicsLevel, number> = { low: 0.45, medium: 0.75, high: 1 };
+
 interface GameCanvasProps {
   level: LevelDefinition;
   input: InputController;
@@ -70,20 +107,59 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
   const [battle, setBattle] = useState<Battle | null>(null);
   const [fx] = useState(() => new Feedback());
   const playing = useGameStore((state) => state.phase === 'playing' && !state.paused);
+  // Rapier loads on demand; the field is drawn meanwhile and the day starts once it is ready.
+  const [ready, setReady] = useState(physicsReady);
+  useEffect(() => {
+    if (ready) return;
+    let live = true;
+    void initPhysics().then(() => {
+      if (live) setReady(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [ready]);
 
   const graphics = useGameStore((state) => state.settings.graphics);
   const quality = QUALITY[graphics];
   const zoomSpeed = useGameStore((state) => state.settings.zoomSpeed);
   const pauseOnBlur = useGameStore((state) => state.settings.pauseOnBlur);
+  const tiltShift = useGameStore((state) => state.settings.tiltShift);
+  const bindings = useGameStore((state) => state.settings.bindings);
+  const whistleToggle = useGameStore((state) => state.settings.whistleToggle);
+  const fastToggle = useGameStore((state) => state.settings.fastToggle);
+  const aimAssist = useGameStore((state) => state.settings.aimAssist);
+  const reducedMotion = useGameStore((state) => state.settings.reducedMotion);
+  const photo = useGameStore((state) => state.photo !== null);
 
   useEffect(() => {
+    if (!ready) return;
     // The mode and rival are fixed when the day starts; the scene is rebuilt for every new day.
-    const { playMode, rival } = useGameStore.getState();
+    const { playMode, rival, coop, online, practice } = useGameStore.getState();
     const rules = MODES[playMode];
-    const created = new Expedition(
-      new Simulation(level, { endsWhen: rules.endsWhen, growth: rules.growth }),
-    );
-    const race = isBattle(playMode) ? new Battle(playMode, level, rival) : null;
+    // Practice: the day picks up where the best run was at the chosen Sunshard.
+    const practised =
+      practice && practice.run.level.id === level.id ? practice.run.expedition : null;
+    const created =
+      practised ??
+      new Expedition(
+        new Simulation(level, {
+          endsWhen: rules.endsWhen,
+          growth: rules.growth,
+          story: playMode === 'campaign',
+          coop: coopDay(coop, playMode),
+          ...(playMode === 'campaign'
+            ? storyOptions(useGameStore.getState().save.campaign, level)
+            : {}),
+        }),
+      );
+    if (playMode === 'campaign') {
+      const state = useGameStore.getState().save.campaign;
+      created.caveFilter = (spec) => caveField(state, spec);
+    }
+    const race = isBattle(playMode)
+      ? new Battle(playMode, level, rival, online ? { host: online.host } : null)
+      : null;
     setExpedition(created);
     setSim(created.active);
     setBattle(race);
@@ -95,7 +171,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
       created.dispose();
       race?.dispose();
     };
-  }, [level]);
+  }, [level, ready]);
 
   // Effects sit on raised ground of whichever place is being played.
   useEffect(() => {
@@ -105,26 +181,54 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
 
   useEffect(() => {
     input.zoomSpeed = zoomSpeed;
-  }, [input, zoomSpeed]);
+    input.bindings = bindings;
+    input.whistleToggle = whistleToggle;
+    input.fastToggle = fastToggle;
+    input.aimAssist = aimAssist;
+  }, [input, zoomSpeed, bindings, whistleToggle, fastToggle, aimAssist]);
+
+  useEffect(() => {
+    fx.calm = reducedMotion;
+  }, [fx, reducedMotion]);
+  // In the story, what comes home is money.
+  useEffect(() => {
+    fx.money = expedition?.surface.story ?? false;
+  }, [fx, expedition]);
 
   // The whistle never outlives the day it was blown in.
   useEffect(() => {
     if (!playing) audio.setWhistle(false);
   }, [playing]);
 
-  // Escape toggles the pause menu.
+  // The pause key (and Escape, always) toggles the pause menu.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       const store = useGameStore.getState();
-      if (store.pokerOpen) return;
+      if (store.pokerOpen || event.repeat) return;
+      const keys = store.settings.bindings.keys;
       if (event.code === 'Enter' && store.briefing) store.beginDay();
-      // R restarts from the pause menu or the results, never mid-play by accident. A story day
-      // cannot be taken back: from its results R goes on to the next day, and mid-day not at all.
+      // Restart works from the pause menu or the results, never mid-play by accident. A story
+      // day cannot be taken back: from its results it goes on to the next day, mid-day not at all.
       const story = store.playMode === 'campaign';
-      if (event.code === 'KeyR' && (store.phase === 'results' || (store.paused && !story))) {
+      if (
+        keys.restart.includes(event.code) &&
+        // An online battle cannot be restarted from one side alone.
+        !store.online &&
+        (store.phase === 'results' ||
+          (store.paused && !story) ||
+          // Time Attack restarts at once, mid-day too.
+          (store.playMode === 'lessons' && store.phase === 'playing' && !store.briefing))
+      ) {
         store.startDay(store.levelId);
+        return;
       }
-      if (event.code !== 'Escape' || store.briefing) return;
+      const pauseKey = event.code === RESERVED_KEY || keys.pause.includes(event.code);
+      // Photo mode: the pause key goes back to the pause menu.
+      if (pauseKey && store.photo) {
+        store.setPhoto(null);
+        return;
+      }
+      if (!pauseKey || store.briefing) return;
       if (store.paused) store.resume();
       else store.pause();
     };
@@ -148,61 +252,102 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
   }, [pauseOnBlur]);
 
   return (
-    <Canvas
-      key={graphics}
-      shadows={quality.shadows ? 'soft' : false}
-      dpr={quality.dpr}
-      gl={{
-        antialias: !quality.postFx,
-        toneMapping: ACESFilmicToneMapping,
-        toneMappingExposure: 0.92,
-      }}
-      camera={{
-        fov: 42,
-        near: 1,
-        far: 320,
-        // High above the Warden, so the day opens with a swoop down to the field.
-        position: [level.captain.x, 70, level.captain.z + 44],
-      }}
-    >
-      {quality.postFx ? (
-        <PostFx ambientOcclusion={quality.ambientOcclusion} />
-      ) : (
-        <OverlayInMainPass />
+    <>
+      <PerfOverlay />
+      {!ready && (
+        <div className="loading-kiln" role="status">
+          <span className="loading-kiln-glow" aria-hidden="true" />
+          {t('loading.kiln')}
+        </div>
       )}
-      {expedition && sim && (
-        <GameLoop expedition={expedition} battle={battle} input={input} fx={fx} onSwitch={setSim} />
-      )}
-      {/*
+      <Canvas
+        key={graphics}
+        shadows={quality.shadows ? 'soft' : false}
+        dpr={quality.dpr}
+        gl={{
+          antialias: !quality.postFx,
+          toneMapping: ACESFilmicToneMapping,
+          toneMappingExposure: 0.92,
+        }}
+        camera={{
+          fov: 42,
+          near: 1,
+          far: 320,
+          // High above the Warden, so the day opens with a swoop down to the field.
+          position: [level.captain.x, 70, level.captain.z + 44],
+        }}
+      >
+        <PerfProbe />
+        <QualityTuner />
+        {quality.shadows && <ShadowBudget />}
+        {/* Co-op draws its own (possibly split) frame, without the post-processing pass. */}
+        {sim?.coop ? (
+          <>
+            <SplitScreen sim={sim} zoom={() => input.zoom} />
+            <OverlayInMainPass />
+          </>
+        ) : quality.postFx ? (
+          <PostFx ambientOcclusion={quality.ambientOcclusion} tiltShift={tiltShift} />
+        ) : (
+          <OverlayInMainPass />
+        )}
+        {expedition && sim && (
+          <GameLoop
+            expedition={expedition}
+            battle={battle}
+            input={input}
+            fx={fx}
+            onSwitch={setSim}
+          />
+        )}
+        {/*
         Everything that belongs to one place is rebuilt when the Warden goes down or up. The two
         groups are siblings, so their keys carry different prefixes: equal keys would make React
         mix up the two and leave the old place's ground behind.
       */}
-      <group key={`world-${sim?.level.id ?? level.id}`}>
-        <Terrain level={sim?.level ?? level} />
-        <Architecture level={sim?.level ?? level} />
-        <Scenery level={sim?.level ?? level} sim={sim ?? undefined} />
-      </group>
-      {sim && (
-        <group key={`day-${sim.level.id}`}>
-          <CameraRig sim={sim} input={input} fx={fx} />
-          <SkyLight sim={sim} shadowMapSize={quality.shadowMapSize} />
-          <Atmosphere sim={sim} />
-          <CaptainMesh sim={sim} />
-          <WorkerInstances sim={sim} />
-          <CarryableMeshes sim={sim} />
-          <EnemyMeshes sim={sim} />
-          <WaterAndBridges sim={sim} />
-          <Beacons sim={sim} />
-          <Minimap sim={sim} />
-          {battle && <Minimap sim={battle.rival} rival={RIVAL_NAMES[battle.rivalLevel]} />}
-          <HazardMeshes sim={sim} />
-          <AimArc sim={sim} />
-          <CursorFx sim={sim} />
-          <ParticleField particles={fx.particles} />
-          <Popups fx={fx} />
+        <group key={`world-${sim?.level.id ?? level.id}`}>
+          <Terrain level={sim?.level ?? level} />
+          <Architecture level={sim?.level ?? level} />
+          <KitMeshes level={sim?.level ?? level} density={FOLIAGE_DENSITY[graphics]} />
+          <Scenery
+            level={sim?.level ?? level}
+            sim={sim ?? undefined}
+            density={FOLIAGE_DENSITY[graphics]}
+          />
         </group>
-      )}
-    </Canvas>
+        {sim && (
+          <group key={`day-${sim.level.id}`}>
+            <CameraRig sim={sim} input={input} fx={fx} />
+            {photo && <PhotoCamera sim={sim} />}
+            <PhotoShot />
+            <SkyLight sim={sim} shadowMapSize={quality.shadowMapSize} />
+            <Atmosphere sim={sim} />
+            <Weather sim={sim} />
+            <CaptainMesh sim={sim} />
+            <WorkerInstances sim={sim} />
+            <Dewdrops sim={sim} />
+            <Fallen sim={sim} />
+            <Conveyors sim={sim} />
+            <Telescope sim={sim} />
+            <KindKilns sim={sim} />
+            <GhostWarden sim={sim} />
+            <OtherWarden sim={sim} />
+            <Butterflies sim={sim} />
+            <CarryableMeshes sim={sim} />
+            <EnemyMeshes sim={sim} />
+            <WaterAndBridges sim={sim} />
+            <Beacons sim={sim} />
+            <SafeRings sim={sim} />
+            <Minimap sim={sim} mapHeld={() => input.held('map')} />
+            {battle && <Minimap sim={battle.rival} rival={RIVAL_NAMES[battle.rivalLevel]} />}
+            <HazardMeshes sim={sim} />
+            <AimArc sim={sim} />
+            <CursorFx sim={sim} />
+            <ParticleField particles={fx.particles} />
+            <Popups fx={fx} />
+          </group>
+        )}
+      </Canvas>
+    </>
   );
 }

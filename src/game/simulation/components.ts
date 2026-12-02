@@ -1,3 +1,4 @@
+import type { TreasureSpawn } from '../world/levelTypes';
 import type { Entity } from '../core/ecs';
 import type { EnemyKind, HazardKind } from '../enemies/enemyKinds';
 import type { Box } from '../navigation/NavGrid';
@@ -27,13 +28,26 @@ export interface Captain {
 }
 
 export type WorkerState =
-  'idle' | 'follow' | 'thrown' | 'rush' | 'toCarry' | 'carrying' | 'toAttack' | 'attacking';
+  | 'idle'
+  | 'follow'
+  | 'thrown'
+  | 'rush'
+  | 'toCarry'
+  | 'carrying'
+  | 'toAttack'
+  | 'attacking'
+  /** Story only: a sprout in the ground by the Kiln, waiting for the Warden to pluck it. */
+  | 'planted';
 
 /** A danger a worker can be saved from by a whistle in time: on fire, or out of its depth. */
 export type Peril = 'fire' | 'water';
 
 export interface Worker {
   kind: SproutKind;
+  /** Days of growth (see `stageOf`); always 0 outside the story. */
+  growth: number;
+  /** Which Warden's squad it is in, with two Wardens (story only): 0 or 1. */
+  party: number;
   state: WorkerState;
   /** The haul or enemy this worker is assigned to, or NO_ENTITY. */
   target: Entity;
@@ -47,6 +61,8 @@ export interface Worker {
   throwToZ: number;
   throwTime: number;
   throwDuration: number;
+  /** Story only: shot out of its Kiln as a seed, it lands planted rather than on its feet. */
+  seed: boolean;
   /** Where a charge order sent the worker, and how long it may keep running. */
   rushX: number;
   rushZ: number;
@@ -57,7 +73,7 @@ export interface Worker {
   mover: Mover;
 }
 
-export type CarryKind = 'treasure' | 'carcass' | 'pod' | 'bloom' | 'sap' | 'log';
+export type CarryKind = 'treasure' | 'carcass' | 'pod' | 'bloom' | 'sap' | 'log' | 'berry';
 
 /** What a treasure is made of: plain Sunshard, fragile Dewglass, or a crawling Lodestone. */
 export type ShardVariant = 'shard' | 'dewglass' | 'lodestone';
@@ -118,6 +134,8 @@ export interface Enemy {
   drop: number;
   /** What a dug-up mound leaves besides a shard: a pod, a Sapdrop, or nothing. */
   reveals: 'pod' | 'sap' | null;
+  /** A mound over buried treasure: what comes up when it is dug. */
+  buried: TreasureSpawn | null;
   hp: number;
   maxHp: number;
   radius: number;
@@ -142,6 +160,15 @@ export interface Enemy {
   /** Workers clinging to the enemy and damaging it. */
   latched: Entity[];
   mover: Mover;
+  /**
+   * State of a beast with a rule of its own (see enemies/beasts.ts): a moth carrying someone, a
+   * grub surfaced, a beetle flipped, a slug awake, a mimic revealed. 0 for the plain state.
+   */
+  special: number;
+  specialTimer: number;
+  /** A Pollen Moth's catch, or NO_ENTITY; and its health when it caught it. */
+  prey: Entity;
+  grabHp: number;
 }
 
 /**

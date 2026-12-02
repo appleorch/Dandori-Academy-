@@ -1,3 +1,4 @@
+import { SPROUT_KINDS } from './sprouts';
 import { PERIL_SECONDS, THROW, WORKER } from '../core/config';
 import type { Entity } from '../core/ecs';
 import { NO_ENTITY } from '../core/ecs';
@@ -7,7 +8,9 @@ import type { Simulation } from '../simulation/Simulation';
 import { approachPoint, damageEnemy, enemyReach } from '../enemies/combat';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import { assignTask, findTask, killWorker, latchOn, setIdle } from './squad';
-import { SPROUTS } from './sprouts';
+import { SPROUTS, STAGE_SPEED, stageOf } from './sprouts';
+import { canBeHit, onImpact } from '../enemies/beasts';
+import { BREW } from '../simulation/Simulation';
 import type { NavGrid } from '../navigation/NavGrid';
 
 const LANDING_SCAN_RANGE = 2.5;
@@ -24,8 +27,15 @@ export function navFor(sim: Simulation, worker: Worker, at: Transform): NavGrid 
   return SPROUTS[worker.kind].wades || sim.inWater(at.x, at.z) ? sim.wadeNav : sim.nav;
 }
 
-function speedOf(worker: Worker): number {
-  return WORKER.speed * SPROUTS[worker.kind].speed;
+function speedOf(sim: Simulation, worker: Worker): number {
+  const brew = sim.brewTimer > 0 ? BREW.speed : 1;
+  return (
+    WORKER.speed *
+    SPROUTS[worker.kind].speed *
+    STAGE_SPEED[stageOf(worker.growth)] *
+    brew *
+    sim.boost.speed[worker.kind]
+  );
 }
 
 function walkToward(
@@ -37,7 +47,7 @@ function walkToward(
   dt: number,
 ): void {
   const nav = navFor(sim, worker, transform);
-  const speed = speedOf(worker);
+  const speed = speedOf(sim, worker);
   steerTo(nav, worker.mover, transform, x, z, dt, dir);
   moveAgent(nav, transform, dir.x * speed * dt, dir.z * speed * dt);
   if (dir.x !== 0 || dir.z !== 0) transform.facing = Math.atan2(dir.x, dir.z);
@@ -45,7 +55,30 @@ function walkToward(
 
 /** Squad members gather in a loose crowd around the captain; the crowd grows with the squad. */
 function follow(sim: Simulation, worker: Worker, transform: Transform, dt: number): void {
-  const { anchor, nav } = sim;
+  const { nav } = sim;
+  // The other Warden's squad waits round them, where they stand.
+  const other = sim.otherWarden;
+  if (other && worker.party !== sim.activeWarden) {
+    if (Math.hypot(other.x - transform.x, other.z - transform.z) > 2.5)
+      walkToward(sim, worker, transform, other.x, other.z, dt);
+    return;
+  }
+  const { anchor } = sim;
+  // Sorted: each kind gathers in its own group in an arc behind the Warden.
+  if (sim.squadSorted) {
+    const facing = sim.captainTransform.facing;
+    const slot = SPROUT_KINDS.indexOf(worker.kind) - 1.5;
+    const angle = facing + Math.PI + slot * 0.55;
+    const reach = 1.6 + 0.22 * Math.sqrt(sim.squadSize);
+    const gx = anchor.x + Math.sin(angle) * reach;
+    const gz = anchor.z + Math.cos(angle) * reach;
+    if (Math.hypot(gx - transform.x, gz - transform.z) > 0.6 + 0.12 * Math.sqrt(sim.squadSize)) {
+      if (nav.lineOfSight(transform.x, transform.z, gx, gz)) {
+        walkToward(sim, worker, transform, gx, gz, dt);
+        return;
+      }
+    } else return;
+  }
   const dx = anchor.x - transform.x;
   const dz = anchor.z - transform.z;
   const dist = Math.hypot(dx, dz);
@@ -63,7 +96,7 @@ function follow(sim: Simulation, worker: Worker, transform: Transform, dt: numbe
     dir.x = sim.squadField.dirX[cell];
     dir.z = sim.squadField.dirZ[cell];
   }
-  moveAgent(nav, transform, dir.x * speedOf(worker) * dt, dir.z * speedOf(worker) * dt);
+  moveAgent(nav, transform, dir.x * speedOf(sim, worker) * dt, dir.z * speedOf(sim, worker) * dt);
   worker.mover.path.length = 0;
   if (dir.x !== 0 || dir.z !== 0) transform.facing = Math.atan2(dir.x, dir.z);
 }
@@ -73,9 +106,16 @@ function land(sim: Simulation, entity: Entity, worker: Worker, transform: Transf
   transform.x = worker.throwToX;
   transform.z = worker.throwToZ;
   transform.y = 0;
+  // A seed from the Kiln takes root where it lands, to be plucked.
+  if (worker.seed) {
+    worker.seed = false;
+    worker.state = 'planted';
+    sim.emit('land', transform.x, transform.z, 0, worker.kind);
+    return;
+  }
   for (const [enemyEntity, enemy] of sim.enemies.entries()) {
     const at = sim.transforms.require(enemyEntity);
-    if (enemy.hp > 0 && enemyReach(enemy, at, transform.x, transform.z) <= 1) {
+    if (enemy.hp > 0 && canBeHit(enemy) && enemyReach(enemy, at, transform.x, transform.z) <= 1) {
       damageEnemy(
         sim,
         enemyEntity,
@@ -83,11 +123,12 @@ function land(sim: Simulation, entity: Entity, worker: Worker, transform: Transf
         WORKER.impactDamage * SPROUTS[worker.kind].impact,
         worker.kind,
       );
+      onImpact(sim, enemy, at, worker.kind);
       latchOn(sim, entity, worker, enemyEntity, enemy);
       return;
     }
   }
-  sim.emit('land', transform.x, transform.z);
+  sim.emit('land', transform.x, transform.z, 0, worker.kind);
   worker.state = 'idle';
   worker.scan = WORKER.scanInterval;
   // Thrown into water: a Dewling just gets on with it; anyone else flounders.
@@ -177,8 +218,14 @@ function sufferPeril(
   worker.perilTime -= dt;
   if (worker.perilTime <= 0) {
     sim.stats.perilLosses++;
-    sim.emit(worker.peril === 'fire' ? 'burned' : 'drowned', transform.x, transform.z);
-    killWorker(sim, entity, worker);
+    sim.emit(
+      worker.peril === 'fire' ? 'burned' : 'drowned',
+      transform.x,
+      transform.z,
+      0,
+      worker.kind,
+    );
+    killWorker(sim, entity, worker, worker.peril === 'fire' ? 'fire' : 'water');
     return;
   }
   if (worker.peril === 'fire') {
@@ -189,7 +236,7 @@ function sufferPeril(
       worker.slot = sim.rng.range(0, Math.PI * 2);
     }
     const nav = navFor(sim, worker, transform);
-    const step = speedOf(worker) * 0.8 * dt;
+    const step = speedOf(sim, worker) * 0.8 * dt;
     moveAgent(nav, transform, Math.sin(worker.slot) * step, Math.cos(worker.slot) * step);
     transform.facing = worker.slot;
   }
@@ -198,7 +245,8 @@ function sufferPeril(
 /** Runs every worker's state machine for one step. */
 export function updateWorkers(sim: Simulation, dt: number): void {
   let squadSize = 0;
-  for (const [, worker] of sim.workers.entries()) if (worker.state === 'follow') squadSize++;
+  for (const [, worker] of sim.workers.entries())
+    if (worker.state === 'follow' && worker.party === sim.activeWarden) squadSize++;
   sim.squadSize = squadSize;
 
   for (const [entity, worker] of sim.workers.entries()) {
@@ -252,7 +300,7 @@ export function updateWorkers(sim: Simulation, dt: number): void {
         if (Math.hypot(at.x - transform.x, at.z - transform.z) <= carryable.radius + 0.35) {
           worker.state = 'carrying';
           carryable.carriers.push(entity);
-          sim.emit('grab', at.x, at.z);
+          sim.emit('grab', at.x, at.z, 0, worker.kind);
         } else {
           walkToward(sim, worker, transform, at.x, at.z, dt);
         }
@@ -278,12 +326,19 @@ export function updateWorkers(sim: Simulation, dt: number): void {
           sim,
           worker.target,
           sim.enemies.require(worker.target),
-          WORKER.attackDps * SPROUTS[worker.kind].attack * dt,
+          WORKER.attackDps *
+            SPROUTS[worker.kind].attack *
+            sim.boost.attack[worker.kind] *
+            (sim.brewTimer > 0 ? BREW.attack : 1) *
+            dt,
           worker.kind,
         );
         break;
       case 'carrying':
         // Position is driven by the carry system.
+        break;
+      case 'planted':
+        // Waits in the ground to be plucked.
         break;
     }
   }

@@ -1,4 +1,13 @@
-import { MusicPlayer, type Intensity, type TrackName } from './music';
+import type { SproutKind } from '../workers/sprouts';
+import type { EnemyKind } from '../enemies/enemyKinds';
+import {
+  admit,
+  CREATURE_VOICES,
+  type CreatureLine,
+  type Emitter,
+  type EmitterKind,
+} from './spatial';
+import { MusicPlayer, type DayPhase, type Intensity, type Motif, type TrackName } from './music';
 
 /**
  * All game audio, synthesised with Web Audio so the game ships no sound files.
@@ -47,6 +56,9 @@ export type SoundName =
   | 'chain'
   | 'rescued'
   | 'burned'
+  | 'pluck'
+  | 'nectar'
+  | 'bossSting'
   | 'drowned'
   | 'ignite'
   | 'zap'
@@ -66,6 +78,8 @@ export type SoundName =
   | 'step'
   | 'uiClick'
   | 'uiHover'
+  | 'uiType'
+  | 'unlock'
   | 'page'
   | 'hint'
   | 'fastOn'
@@ -103,7 +117,24 @@ export interface PlayOptions {
   gain?: number;
   /** Pitch multiplier, for sounds that have a speaker. */
   pitch?: number;
+  /** Where in the world it happens: placed in space round the listener, fading with distance. */
+  at?: { x: number; z: number };
 }
+
+/** Sounds that warn of a threat: never capped, and heard from further off. */
+const PRIORITY = new Set<string>(['chargeWindup', 'slamWindup', 'bite', 'captainHurt']);
+
+/** Big sounds that get a tail of their own: seconds of soft noise after the hit. */
+const TAILS: Partial<Record<string, number>> = {
+  deliver: 0.6,
+  slam: 0.9,
+  gateBroken: 1.1,
+  bridgeBuilt: 0.9,
+  bite: 0.4,
+  enemyDefeated: 0.8,
+  logPlaced: 0.4,
+  splat: 0.5,
+};
 
 /** Identical sounds closer together than this are dropped, so volleys do not stack up. */
 const MIN_REPEAT_SECONDS = 0.045;
@@ -130,6 +161,72 @@ const SCENES: Record<AudioScene, SceneSound> = {
 
 const rand = (low: number, high: number): number => low + Math.random() * (high - low);
 
+/** The things a Sproutling says. */
+export type VoiceLine =
+  'throw' | 'land' | 'lift' | 'heave' | 'alarm' | 'death' | 'pluck' | 'relief' | 'cheer' | 'gulp';
+
+/**
+ * Each kind's voice: a pitched buzz through two formant filters (its mouth), so the same line
+ * sounds bright from an Emberling, low from a Stoneling, bubbly from a Dewling (a fast wobble)
+ * and buzzy from a Sparkling (a square wave).
+ */
+const VOICES: Record<
+  SproutKind,
+  { pitch: number; wave: OscillatorType; formants: [number, number]; wobble: number }
+> = {
+  ember: { pitch: 560, wave: 'triangle', formants: [1100, 2700], wobble: 0 },
+  dew: { pitch: 620, wave: 'sine', formants: [800, 2000], wobble: 22 },
+  stone: { pitch: 240, wave: 'sawtooth', formants: [520, 1300], wobble: 0 },
+  spark: { pitch: 720, wave: 'square', formants: [1400, 3200], wobble: 6 },
+  thorn: { pitch: 430, wave: 'sawtooth', formants: [900, 2400], wobble: 12 },
+};
+
+/** Each line as syllables: [pitch from, pitch to (times the voice's pitch), length, delay]. */
+const LINES: Record<VoiceLine, readonly (readonly [number, number, number, number])[]> = {
+  throw: [[1, 1.5, 0.09, 0]],
+  land: [[1.1, 0.8, 0.07, 0]],
+  lift: [[0.95, 1.15, 0.08, 0]],
+  heave: [
+    [1, 1.1, 0.1, 0],
+    [1.25, 1.05, 0.13, 0.16],
+  ],
+  alarm: [
+    [1.5, 1.7, 0.06, 0],
+    [1.6, 1.8, 0.06, 0.08],
+    [1.7, 1.9, 0.07, 0.16],
+  ],
+  death: [[1.3, 0.5, 0.5, 0]],
+  pluck: [[0.9, 1.6, 0.11, 0]],
+  relief: [
+    [1.2, 0.95, 0.12, 0],
+    [1.05, 1.3, 0.12, 0.15],
+  ],
+  cheer: [
+    [1, 1.2, 0.08, 0],
+    [1.2, 1.4, 0.08, 0.1],
+    [1.4, 1.8, 0.14, 0.2],
+  ],
+  gulp: [
+    [0.9, 0.7, 0.06, 0],
+    [1.2, 1.6, 0.1, 0.1],
+  ],
+};
+
+/** The people of the story, for `speak`. */
+const SPEAKERS: Record<
+  string,
+  { pitch: number; wave: OscillatorType; formants: [number, number]; gap: number }
+> = {
+  sprocket: { pitch: 280, wave: 'triangle', formants: [700, 1900], gap: 0.11 },
+  ashwick: { pitch: 150, wave: 'sawtooth', formants: [900, 1400], gap: 0.12 },
+  tindle: { pitch: 560, wave: 'triangle', formants: [1100, 2700], gap: 0.08 },
+  quill: { pitch: 380, wave: 'square', formants: [1000, 2300], gap: 0.09 },
+};
+
+/** At most this many voice lines start in any VOICE_WINDOW seconds, so a crowd never becomes noise. */
+const VOICE_BUDGET = 5;
+const VOICE_WINDOW = 0.3;
+
 class AudioManager {
   private ctx: AudioContext | null = null;
   private sfx: GainNode | null = null;
@@ -142,12 +239,22 @@ class AudioManager {
   private sfxVolume = 0.7;
   private musicVolume = 0.35;
   private readonly lastPlayed = new Map<SoundName, number>();
+  private readonly lastVoice = new Map<string, number>();
+  private voiceTimes: number[] = [];
   private whistle: { osc: OscillatorNode; lfo: OscillatorNode; gain: GainNode } | null = null;
   private scene: AudioScene = 'menu';
   private ambienceTimer: number | null = null;
   private drone: { osc: OscillatorNode; gain: GainNode } | null = null;
   /** Music, mood and ambience asked for before the context existed; started on unlock. */
   private wanted: TrackName | null = null;
+  private bossMusic = { key: 0, phase: 0 };
+  private voices: GainNode | null = null;
+  private ducker: GainNode | null = null;
+  private dayPhase: DayPhase = 'day';
+  private lastMotif = new Map<string, number>();
+  private readonly active = new Map<string, number[]>();
+  private emitters: AudioBufferSourceNode[] = [];
+  private readonly loops = new Map<EmitterKind, AudioBuffer>();
   private mood: { intensity: Intensity; urgent: boolean } = { intensity: 1, urgent: false };
   private ambienceWanted = false;
 
@@ -165,12 +272,17 @@ class AudioManager {
     limiter.threshold.value = -14;
     limiter.ratio.value = 6;
     limiter.connect(ctx.destination);
+    // Four buses into the limiter: effects, music (through a ducker that dips it under voices
+    // and big stingers), ambience, and the characters' voices.
     this.sfx = ctx.createGain();
     this.music = ctx.createGain();
     this.ambience = ctx.createGain();
+    this.voices = ctx.createGain();
+    this.ducker = ctx.createGain();
     this.sfx.connect(limiter);
-    this.music.connect(limiter);
+    this.music.connect(this.ducker).connect(limiter);
     this.ambience.connect(limiter);
+    this.voices.connect(limiter);
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const samples = this.noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -181,9 +293,13 @@ class AudioManager {
     this.ambience.connect(this.reverbSend);
     this.reverbSend.connect(this.convolver).connect(limiter);
     this.player = new MusicPlayer(ctx, this.music, this.noise);
+    // The instruments are rendered a little after the first menu is up, a few at a time.
+    window.setTimeout(() => this.player?.loadInstruments(), 1500);
+    this.player.setDayPhase(this.dayPhase);
     this.applyVolumes();
     this.applyScene();
     this.player.setMood(this.mood.intensity, this.mood.urgent);
+    this.player.setBoss(this.bossMusic.key, this.bossMusic.phase);
     if (this.wanted) this.player.play(this.wanted);
     if (this.ambienceWanted) this.startAmbience();
   }
@@ -198,6 +314,7 @@ class AudioManager {
     if (this.sfx) this.sfx.gain.value = this.sfxVolume;
     if (this.music) this.music.gain.value = this.musicVolume;
     if (this.ambience) this.ambience.gain.value = this.sfxVolume * 1.3;
+    if (this.voices) this.voices.gain.value = this.sfxVolume;
   }
 
   /** Changes the setting: reverb size and the ambience underneath everything. */
@@ -229,6 +346,24 @@ class AudioManager {
     const ctx = this.ctx as AudioContext;
     const gain = ctx.createGain();
     gain.gain.value = options?.gain ?? 1;
+    // A sound with a place in the world is set there, round the listener, fading with distance.
+    if (options?.at && typeof ctx.createPanner === 'function') {
+      const panner = ctx.createPanner();
+      panner.panningModel = 'equalpower';
+      panner.distanceModel = 'inverse';
+      panner.refDistance = 8;
+      panner.maxDistance = 90;
+      panner.rolloffFactor = 1.1;
+      if (panner.positionX) {
+        panner.positionX.value = options.at.x;
+        panner.positionY.value = 0;
+        panner.positionZ.value = options.at.z;
+      } else {
+        panner.setPosition(options.at.x, 0, options.at.z);
+      }
+      gain.connect(panner).connect(bus);
+      return gain;
+    }
     if (typeof ctx.createStereoPanner === 'function') {
       const panner = ctx.createStereoPanner();
       panner.pan.value = Math.max(-1, Math.min(1, options?.pan ?? 0));
@@ -346,15 +481,252 @@ class AudioManager {
     osc.stop(start + length + 0.02);
   }
 
+  /**
+   * A Sproutling says something. Lines from many at once are thinned: the same line from the
+   * same kind no faster than every 0.12 s, and only a handful of lines in any third of a second.
+   */
+  voice(kind: SproutKind, line: VoiceLine, options?: PlayOptions): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const key = `${kind}:${line}`;
+    const last = this.lastVoice.get(key);
+    if (last !== undefined && now - last < 0.12) return;
+    this.voiceTimes = this.voiceTimes.filter((t) => now - t < VOICE_WINDOW);
+    // Deaths always get through: nobody is lost without a sound.
+    if (this.voiceTimes.length >= VOICE_BUDGET && line !== 'death') return;
+    this.voiceTimes.push(now);
+    this.lastVoice.set(key, now);
+    const out = this.channel(options, this.sfx);
+    const voice = VOICES[kind];
+    const pitch = voice.pitch * rand(0.9, 1.12);
+    const volume = line === 'death' ? 0.1 : 0.07;
+    for (const [from, to, length, delay] of LINES[line]) {
+      const start = now + delay;
+      const osc = ctx.createOscillator();
+      osc.type = voice.wave;
+      osc.frequency.setValueAtTime(pitch * from, start);
+      osc.frequency.exponentialRampToValueAtTime(pitch * to, start + length);
+      if (voice.wobble > 0) {
+        const lfo = ctx.createOscillator();
+        const depth = ctx.createGain();
+        lfo.frequency.value = voice.wobble;
+        depth.gain.value = pitch * 0.06;
+        lfo.connect(depth).connect(osc.frequency);
+        lfo.start(start);
+        lfo.stop(start + length + 0.03);
+      }
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+      for (const formant of voice.formants) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = formant;
+        filter.Q.value = 5;
+        osc.connect(filter).connect(gain);
+      }
+      gain.connect(out);
+      osc.start(start);
+      osc.stop(start + length + 0.03);
+    }
+    // A lost Sproutling's spirit leaves with a soft bell.
+    if (line === 'death') this.bell(out, 1319, 1.4, 0.07, 0.3);
+  }
+
+  /**
+   * A character speaks: a run of formant blips, one per syllable or so, in their own voice.
+   * Sprocket warm and wobbly, Ashwick low and thin as a radio, Tindle high and bright, Quill
+   * clipped. The Warden says nothing aloud.
+   */
+  speak(who: string, text: string): void {
+    const ctx = this.ctx;
+    const voice = SPEAKERS[who];
+    if (!ctx || !this.sfx || ctx.state !== 'running' || !voice) return;
+    const out = this.channel(undefined, this.voices ?? this.sfx);
+    const syllables = Math.min(14, Math.max(3, Math.round(text.split(/\s+/).length * 0.9)));
+    const now = ctx.currentTime;
+    // The music steps back while someone speaks; a character's motif now and then, not always.
+    this.duck(syllables * voice.gap + 0.3, 0.6);
+    const motif = (['ashwick', 'sprocket'] as const).find((m) => m === who);
+    if (motif && now - (this.lastMotif.get(motif) ?? -99) > 20) {
+      this.lastMotif.set(motif, now);
+      this.player?.sting(motif);
+    }
+    for (let i = 0; i < syllables; i++) {
+      const start = now + i * voice.gap * rand(0.85, 1.15);
+      const pitch = voice.pitch * rand(0.85, 1.2) * (i === syllables - 1 ? 0.85 : 1);
+      const osc = ctx.createOscillator();
+      osc.type = voice.wave;
+      osc.frequency.setValueAtTime(pitch, start);
+      osc.frequency.exponentialRampToValueAtTime(pitch * rand(0.85, 1.1), start + voice.gap * 0.8);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.06, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + voice.gap * 0.85);
+      for (const formant of voice.formants) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = formant;
+        filter.Q.value = 4;
+        osc.connect(filter).connect(gain);
+      }
+      gain.connect(out);
+      osc.start(start);
+      osc.stop(start + voice.gap);
+    }
+  }
+
+  /** Where the listener stands: the Warden, as the camera follows them. */
+  setListener(x: number, z: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const listener = ctx.listener;
+    if (listener.positionX) {
+      listener.positionX.value = x;
+      listener.positionY.value = 6;
+      listener.positionZ.value = z;
+    } else {
+      listener.setPosition(x, 6, z);
+    }
+  }
+
+  /**
+   * A beast's voice: idle grumbles, a call when it notices you, its attack tell (a glide of
+   * its own shape, loud enough to hear off screen, so a charge can be dodged by ear), a yelp
+   * when hurt, and a fading cry when it falls.
+   */
+  creature(kind: EnemyKind, line: CreatureLine, at: { x: number; z: number }): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfx || ctx.state !== 'running') return;
+    const key = `creature:${kind}:${line}`;
+    const ends = this.active.get(key) ?? [];
+    this.active.set(key, ends);
+    if (!admit(ends, ctx.currentTime, line === 'tell')) return;
+    const voice = CREATURE_VOICES[kind];
+    const shape: Record<CreatureLine, readonly [number, number, number, number]> = {
+      idle: [1, 0.9, 0.3, 0.05],
+      alert: [1, 1.3, 0.25, 0.09],
+      tell: [voice.tell[0], voice.tell[1], voice.tell[2], 0.16],
+      hurt: [1.5, 1.1, 0.15, 0.1],
+      death: [1.2, 0.4, 0.9, 0.12],
+    };
+    const [from, to, length, volume] = shape[line];
+    ends.push(ctx.currentTime + length);
+    const out = this.channel({ at, gain: line === 'tell' ? 2.2 : 1 }, this.sfx);
+    const start = ctx.currentTime;
+    const pitch = voice.pitch * rand(0.94, 1.06);
+    const osc = ctx.createOscillator();
+    osc.type = voice.wave;
+    osc.frequency.setValueAtTime(pitch * from, start);
+    osc.frequency.exponentialRampToValueAtTime(pitch * to, start + length);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+    gain.gain.setValueAtTime(volume, start + length * 0.6);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    for (const formant of voice.formants) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = formant;
+      filter.Q.value = 3;
+      osc.connect(filter).connect(gain);
+    }
+    gain.connect(out);
+    osc.start(start);
+    osc.stop(start + length + 0.05);
+    if (line === 'tell' || line === 'death') this.burst(out, length * 0.5, 500, volume * 0.6);
+  }
+
+  /** Starts the field's ambient emitters (see spatial.ts), nearest the Warden first. */
+  startEmitters(emitters: readonly Emitter[]): void {
+    this.stopEmitters();
+    const ctx = this.ctx;
+    if (!ctx || !this.ambience) return;
+    for (const emitter of emitters) {
+      const loop = this.emitterLoop(emitter.kind);
+      if (!loop) continue;
+      const source = ctx.createBufferSource();
+      source.buffer = loop;
+      source.loop = true;
+      const filter = ctx.createBiquadFilter();
+      const settings: Record<EmitterKind, [BiquadFilterType, number, number]> = {
+        stream: ['bandpass', 900, 0.09],
+        wind: ['bandpass', 420, 0.05],
+        drip: ['highpass', 600, 0.25],
+        buzz: ['bandpass', 1800, 0.035],
+        crackle: ['highpass', 1500, 0.12],
+      };
+      const [type, hz, level] = settings[emitter.kind];
+      filter.type = type;
+      filter.frequency.value = hz;
+      const out = this.channel({ at: emitter, gain: level }, this.ambience);
+      source.connect(filter).connect(out);
+      source.start(ctx.currentTime + Math.random() * 0.5, Math.random() * loop.duration);
+      this.emitters.push(source);
+    }
+  }
+
+  stopEmitters(): void {
+    for (const source of this.emitters) {
+      try {
+        source.stop();
+      } catch {
+        // Already stopped.
+      }
+    }
+    this.emitters = [];
+  }
+
+  /** A two-second loop for each kind of emitter, made once. */
+  private emitterLoop(kind: EmitterKind): AudioBuffer | null {
+    const ctx = this.ctx;
+    if (!ctx) return null;
+    const cached = this.loops.get(kind);
+    if (cached) return cached;
+    const rate = ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, rate * 2, rate);
+    const data = buffer.getChannelData(0);
+    let low = 0;
+    for (let i = 0; i < data.length; i++) {
+      const t = i / rate;
+      const white = Math.random() * 2 - 1;
+      low = low * 0.97 + white * 0.03;
+      if (kind === 'stream') data[i] = (white * 0.6 + low * 4) * (0.7 + 0.3 * Math.sin(t * 9));
+      else if (kind === 'wind') data[i] = low * 6 * (0.5 + 0.5 * Math.sin(t * Math.PI));
+      else if (kind === 'buzz') data[i] = (((t * 120) % 1) * 2 - 1) * 0.6 + white * 0.1;
+      else if (kind === 'crackle') data[i] = Math.random() < 0.002 ? white * 3 : white * 0.05;
+      else {
+        // A drip: a falling ping now and then, plus a little hiss.
+        const since = t % 0.9;
+        data[i] =
+          Math.sin(2 * Math.PI * (1400 - since * 900) * since) * Math.exp(-since * 30) +
+          white * 0.02;
+      }
+    }
+    this.loops.set(kind, buffer);
+    return buffer;
+  }
+
   play(name: SoundName, options?: PlayOptions): void {
     const ctx = this.ctx;
     if (!ctx || !this.sfx || ctx.state !== 'running') return;
+    // At most a few of one sound at once, so a crowd never becomes a wall of noise; a threat's
+    // warning always gets through.
+    const ends = this.active.get(name) ?? [];
+    this.active.set(name, ends);
+    if (!admit(ends, ctx.currentTime, PRIORITY.has(name))) return;
+    ends.push(ctx.currentTime + 0.6);
     const last = this.lastPlayed.get(name);
     if (last !== undefined && ctx.currentTime - last < MIN_REPEAT_SECONDS) return;
     this.lastPlayed.set(name, ctx.currentTime);
     const out = this.channel(options, this.sfx);
     // A few percent of pitch drift keeps repeated sounds from sounding stamped out.
     const d = rand(0.96, 1.04);
+    // The big sounds ring on: a soft tail of falling noise after the hit.
+    const tail = TAILS[name];
+    if (tail) this.burst(out, tail * rand(0.85, 1.15), 900 * d, 0.05, 0.06, 'lowpass', 180);
 
     switch (name) {
       case 'throw':
@@ -383,6 +755,22 @@ class AudioManager {
       case 'spawn':
         this.tone(out, 300 * d, 900 * d, 0.07, 'sine', 0.14);
         this.chirp(out, 800, 1300, 0.09, 0.14, 0.05);
+        break;
+      case 'bossSting':
+        // A roar, then a falling brass stab over a low drum.
+        this.burst(out, 0.9, 260, 0.5);
+        this.tone(out, 110, 55, 1.1, 'sawtooth', 0.28);
+        [392, 370, 311].forEach((hz, i) =>
+          this.tone(out, hz, hz * 0.98, 0.5, 'square', 0.1, 0.35 + i * 0.18),
+        );
+        this.tone(out, 60, 40, 0.8, 'sine', 0.5, 0.35);
+        break;
+      case 'pluck':
+        this.burst(out, 0.08, 1600, 0.14, 0, 'bandpass', 900);
+        this.tone(out, 260 * d, 520 * d, 0.07, 'sine', 0.14);
+        break;
+      case 'nectar':
+        [988, 1319, 1568].forEach((hz, i) => this.bell(out, hz, 0.3, 0.13, i * 0.05));
         break;
       case 'workerLost':
         this.chirp(out, 900, 320, 0.36, 0.2);
@@ -545,6 +933,13 @@ class AudioManager {
         break;
       case 'uiClick':
         this.tone(out, 660, 990, 0.05, 'triangle', 0.12);
+        break;
+      case 'uiType':
+        this.burst(out, 0.025, 3500, 0.05, 0, 'bandpass');
+        this.tone(out, 1800 * d, 1500, 0.02, 'square', 0.015);
+        break;
+      case 'unlock':
+        [784, 1047, 1319, 1568].forEach((hz, i) => this.bell(out, hz, 0.6, 0.13, i * 0.09));
         break;
       case 'uiHover':
         this.tone(out, 880, 880, 0.025, 'sine', 0.04);
@@ -855,6 +1250,35 @@ class AudioManager {
   setMusicMood(intensity: Intensity, urgent: boolean): void {
     this.mood = { intensity, urgent };
     this.player?.setMood(intensity, urgent);
+  }
+
+  /** Dips the music for a while, under a voice or a big stinger, and brings it back. */
+  duck(seconds: number, depth = 0.45): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.ducker) return;
+    const gain = this.ducker.gain;
+    gain.cancelScheduledValues(ctx.currentTime);
+    gain.setTargetAtTime(depth, ctx.currentTime, 0.05);
+    gain.setTargetAtTime(1, ctx.currentTime + seconds, 0.3);
+  }
+
+  /** Arranges the music for the part of the day: morning, the working day, or sunset. */
+  setDayPhase(phase: DayPhase): void {
+    this.dayPhase = phase;
+    this.player?.setDayPhase(phase);
+  }
+
+  /** A stinger over the music: a part home, a boss, or a character's motif. */
+  sting(kind: 'part' | 'boss' | Motif): void {
+    if (!this.player) return;
+    this.duck(kind === 'part' || kind === 'boss' ? 2.4 : 1.4, kind === 'part' ? 0.35 : 0.55);
+    this.player.sting(kind);
+  }
+
+  /** Boss music: the boss's own key and the fight's phase (see MusicPlayer.setBoss). */
+  setBossMusic(key: number, phase: number): void {
+    this.bossMusic = { key, phase };
+    this.player?.setBoss(key, phase);
   }
 
   stopMusic(): void {

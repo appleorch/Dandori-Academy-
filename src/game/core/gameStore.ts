@@ -7,7 +7,7 @@ import {
   storyCleared,
   discover,
   emptySave,
-  loadSave,
+  loadSaveChecked,
   markPosted,
   queueForBoard,
   runKey,
@@ -16,30 +16,50 @@ import {
   type DayRecord,
   type SaveData,
 } from '../save/saveManager';
-import { damageTaken } from '../enemies/combat';
+import { damageTaken, wardenWeakness } from '../enemies/combat';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import type { DayEnd, Simulation } from '../simulation/Simulation';
 import { bonusParts, LEVELS } from '../world/level';
 import type { Line } from '../story/headmaster';
 import type { Haul } from '../simulation/expedition';
-import { makeChallengeRun, type RunEntry } from '../leaderboard/runCode';
+import { makeChallengeRun, makeTimeRun, type RunEntry } from '../leaderboard/runCode';
 import {
   isBattle,
   isChallenge,
   scoreChallenge,
+  type BattleId,
   type ChallengeScore,
   type ModeId,
 } from '../modes/modes';
 import { challengeFacts, liveChallenge, type LiveChallenge } from '../modes/facts';
 import type { BattleOutcome, RaceSnapshot, RivalLevel } from '../modes/battle';
 import { tallyDay, type DayTally } from '../dandori/tally';
-import { dayField, newCampaign, settleDay, type CampaignReport } from '../campaign/campaign';
+import {
+  campaignEnding,
+  dayField,
+  newCampaign,
+  sectionOpen,
+  setOff,
+  settleDay,
+  switchSection,
+  togglePin,
+  type CampaignReport,
+  type CampaignState,
+  type StoryDifficulty,
+} from '../campaign/campaign';
+import { sectionById } from '../campaign/sections';
+import type { SupplyId } from '../campaign/homeBase';
 import { dayFeats } from '../progression/feats';
 import { GAME_VERSION } from './changelog';
 import type { SproutKind } from '../workers/sprouts';
 import { CHAIN, TWIN } from './config';
 import { twinStyle } from '../world/twins';
 import { penaltyPerLoss, type Difficulty } from './difficulty';
+import { ReplayRun, type DayLog } from '../replay/replay';
+import { Lockstep, type Transport } from '../net/lockstep';
+import type { Scene } from '../story/scenes';
+import { encodeTrack } from '../modes/timeAttack';
+import { splitKey } from '../save/saveManager';
 import {
   loadSettings,
   newPlayerId,
@@ -51,8 +71,14 @@ import {
 /** Phones and tablets start at medium graphics; they can raise it in Settings. */
 function deviceDefaults(): Settings {
   try {
-    if (window.matchMedia('(pointer: coarse)').matches)
-      return { ...DEFAULT_SETTINGS, graphics: 'medium' };
+    return {
+      ...DEFAULT_SETTINGS,
+      graphics: window.matchMedia('(pointer: coarse)').matches
+        ? 'medium'
+        : DEFAULT_SETTINGS.graphics,
+      // A player who asked their system for less motion starts with it here too.
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    };
   } catch {
     // No window (tests): use the plain defaults.
   }
@@ -63,14 +89,19 @@ function deviceDefaults(): Settings {
 export type MenuScreen =
   | 'menu'
   | 'camp'
+  | 'homeBase'
+  | 'ledger'
+  | 'secrets'
   | 'map'
   | 'challenges'
   | 'battles'
   | 'achievements'
   | 'settings'
+  | 'wardrobe'
   | 'journal'
   | 'guide'
-  | 'leaderboard';
+  | 'leaderboard'
+  | 'credits';
 
 /** The screen a day of a mode is chosen from, and returned to. */
 export function screenFor(mode: ModeId): MenuScreen {
@@ -78,9 +109,36 @@ export function screenFor(mode: ModeId): MenuScreen {
   if (mode === 'lessons') return 'map';
   return isBattle(mode) ? 'battles' : 'challenges';
 }
-export type GamePhase = MenuScreen | 'story' | 'playing' | 'results';
+export type GamePhase = MenuScreen | 'story' | 'playing' | 'results' | 'replay';
+
+export type PhotoFilter = 'none' | 'warm' | 'cool' | 'mono' | 'sepia' | 'vivid';
+
+export interface PhotoSettings {
+  filter: PhotoFilter;
+  /** A shallow depth of field: the top and bottom of the picture blurred, as a tilt-shift. */
+  depth: boolean;
+  /** Sproutlings hop and cheer for the camera. */
+  cheer: boolean;
+}
+
+/** The CSS filter for each photo filter: used on screen and baked into the saved picture. */
+export const PHOTO_FILTERS: Record<PhotoFilter, string> = {
+  none: 'none',
+  warm: 'sepia(0.25) saturate(1.25) hue-rotate(-8deg)',
+  cool: 'saturate(1.1) hue-rotate(18deg) brightness(1.04)',
+  mono: 'grayscale(1) contrast(1.1)',
+  sepia: 'sepia(0.85) contrast(1.05)',
+  vivid: 'saturate(1.6) contrast(1.08)',
+};
 
 /** Low-frequency copy of simulation state for the HUD. */
+/** An order at the Kiln: call Sproutlings out (of one kind, or any), or send the squad in. */
+export type KilnOrder =
+  | { type: 'call'; count: number; kind?: SproutKind }
+  | { type: 'in' }
+  /** Pluck every sprout in the Warden's reach (a tap, for touch screens). */
+  | { type: 'pluck' };
+
 export interface HudSnapshot {
   timeLeft: number;
   /** Seconds since the day began: the clock shown on a day with no clock of its own. */
@@ -101,6 +159,10 @@ export interface HudSnapshot {
   glowcapsGot: number;
   glowcapsOf: number;
   captainHp: number;
+  /** Story only: sprays in hand, seconds of Emberbrew left, and which Warden is played (or null). */
+  items: { emberbrew: number; stillwater: number };
+  brew: number;
+  warden: number | null;
   boss: BossSnapshot | null;
   /** Seconds ahead (negative) or behind (positive) the best clear at the last delivery, or null. */
   split: number | null;
@@ -108,6 +170,13 @@ export interface HudSnapshot {
   /** Sproutlings in the squad by kind, and the kind the Warden throws next. */
   squadKinds: Record<SproutKind, number>;
   selected: SproutKind;
+  /** Throwing whoever stands nearest, whatever their kind; and the squad walking sorted by kind. */
+  throwAny: boolean;
+  sorted: boolean;
+  /** Story: Sproutlings waiting in the Kiln, by kind. */
+  kilnStock: Record<SproutKind, number>;
+  /** How many Sproutlings the field holds today (fewer early in the story). */
+  fieldLimit: number;
   /** The cave the Warden is in, by name, or null on the surface (whose clock is then stopped). */
   below: string | null;
   /** In a challenge: the score so far and the next medal. */
@@ -116,12 +185,27 @@ export interface HudSnapshot {
   twins: { letter: string; colour: string; shape: string; left: number }[];
 }
 
+export interface BossIntro {
+  /** The field it was shown on, and the boss. */
+  field: string;
+  kind: string;
+  name: string;
+  title: string;
+  x: number;
+  z: number;
+}
+
 export interface BossSnapshot {
   name: string;
   /** Remaining health, 0 to 1. */
   health: number;
   /** 'open' while it takes full damage, 'armoured' while it takes reduced damage, 'shielded' while it takes none. */
   guard: 'open' | 'armoured' | 'shielded' | 'dark';
+  /** Health fractions where its phases begin, highest first, and the phase it is in. */
+  phases: readonly number[];
+  phase: number;
+  /** The one kind that truly hurts it right now, for a boss like the Hollow Warden. */
+  weakTo: SproutKind | null;
 }
 
 export interface DayResult {
@@ -139,7 +223,12 @@ export interface DayResult {
   /** Clear time of this day when every shard came home, and the record it was measured against. */
   clearTime: number | null;
   previousBest: number | null;
+  /** Time Attack: when each Sunshard came home today, and on the fastest clear before today. */
+  splits: readonly number[];
+  previousSplits: readonly number[] | null;
   bestChain: number;
+  /** Sproutlings on the field and hauls home, every five seconds of the day. */
+  timeline: { field: readonly number[]; home: readonly number[] };
   /** Relics brought up from caves on the way: for the Field Guide, not the rank. */
   caveRelics: number;
   /** The day as a leaderboard run, or null when it cannot be posted. */
@@ -183,16 +272,71 @@ interface GameStore {
   briefing: boolean;
   /** Proctor Ashwick's current line of advice, or null. */
   hint: string | null;
+  /** The guided morning's prompt, or a kind's first try, while one is up. */
+  guide: { text: string; step: number; of: number; skippable: boolean } | null;
+  setGuide: (guide: GameStore['guide']) => void;
   /** The Headmaster's latest remark; `id` changes with every new one. */
   sprocket: (Line & { id: number }) | null;
   /** True while the Warden stands at the little door. */
   nearSecret: boolean;
+  /** Story: the Warden stands at the Kiln, where Sproutlings are called out and sent in. */
+  nearKiln: boolean;
+  /** Story: sprouts in the ground within the Warden's reach, to be plucked. */
+  nearSprouts: number;
+  setNearSprouts: (count: number) => void;
+  /** Story: orders given at the Kiln from the HUD, for the loop to carry out on its next frame. */
+  kilnOrders: KilnOrder[];
+  orderKiln: (order: KilnOrder) => void;
+  takeKilnOrders: () => KilnOrder[];
+  /** Story: the Warden stands by a telescope not yet looked through. */
+  nearTelescope: boolean;
+  /** A boss being introduced: the day waits while its name card shows. */
+  bossIntro: BossIntro | null;
+  /** A story scene playing, and the line it is on; the day waits while it plays. */
+  scene: { scene: Scene; line: number } | null;
   /** Id of the side lesson whose way down the Warden is standing at, or null. */
   nearDescent: string | null;
   /** True while the Warden stands at the way back up out of a cave. */
   nearAscent: boolean;
   /** True while the back room is open, over whatever screen was showing. */
   pokerOpen: boolean;
+  /** Lantern Hollow, found by catching the menus' moth: open over everything else. */
+  hollowOpen: boolean;
+  openHollow: () => void;
+  closeHollow: () => void;
+  /** Square Hollow, opened straight from the Secrets menu once found through the back room. */
+  squareOpen: boolean;
+  openSquare: () => void;
+  closeSquare: () => void;
+  /** Records a secret found (or a page the moth was caught on), once. */
+  discover: (id: string) => void;
+  /** An online battle: the lockstep with the other browser, which side this is, and news. */
+  online: { lockstep: Lockstep; host: boolean; status: string | null } | null;
+  startOnline: (transport: Transport, host: boolean, levelId: string, mode: BattleId) => void;
+  endOnline: () => void;
+  setNetStatus: (status: string | null) => void;
+  /** Photo mode, opened from pause: the camera is free, the HUD hidden, the day stopped. */
+  photo: PhotoSettings | null;
+  setPhoto: (photo: PhotoSettings | null) => void;
+  /** Bumped to take a picture: the scene's PhotoShot watches it. */
+  photoShot: number;
+  takePhoto: () => void;
+  /** Time Attack practice: a best run replayed to a chosen moment, to play on from there. */
+  practice: { run: ReplayRun; shard: number } | null;
+  startPractice: (log: DayLog, shard: number, step: number) => Promise<boolean>;
+  /** Local co-op: a second player on a gamepad, in the story and challenges. */
+  coop: boolean;
+  setCoop: (coop: boolean) => void;
+  /** The replay being watched, and the screen to go back to after. */
+  replay: { log: DayLog; title: string; back: GamePhase } | null;
+  watchReplay: (log: DayLog, title: string) => void;
+  leaveReplay: () => void;
+  /** A ghost from the board to race on the next day of its field, with whose it is. */
+  ghostRace: { level: string; difficulty: Difficulty; track: number[]; name: string } | null;
+  raceGhost: (race: NonNullable<GameStore['ghostRace']>, mode: ModeId) => void;
+  /** Whether the title screen has been passed this session (it shows once per launch). */
+  titleDone: boolean;
+  leaveTitle: () => void;
   /** Which pages the story screen is showing. */
   storyKind: 'prologue' | 'epilogue';
   hud: HudSnapshot | null;
@@ -218,6 +362,14 @@ interface GameStore {
   setHint: (hint: string | null) => void;
   say: (line: Line) => void;
   setNearSecret: (near: boolean) => void;
+  setNearKiln: (near: boolean) => void;
+  setNearTelescope: (near: boolean) => void;
+  /** Starts a boss's intro and remembers it was shown on this field; null ends it. */
+  showBossIntro: (intro: BossIntro | null) => void;
+  /** Plays a story scene (and remembers it was played); moves it on a line; ends it. */
+  playScene: (scene: Scene) => void;
+  nextSceneLine: () => void;
+  endScene: () => void;
   /** The Warden is at a way down (or has left it): the side lesson is found for good. */
   setNearDescent: (levelId: string | null) => void;
   setNearAscent: (near: boolean) => void;
@@ -228,8 +380,27 @@ interface GameStore {
   updateSettings: (patch: Partial<Settings>) => void;
   /** Replaces all progress, for loading a save file or erasing progress. */
   replaceSave: (save: SaveData) => void;
+  /** Where unreadable save data found at start-up was kept, until the player dismisses the notice. */
+  saveBackup: string | null;
+  dismissSaveBackup: () => void;
   /** Gives up the story's expedition and starts it again from the first day. */
-  restartCampaign: () => void;
+  restartCampaign: (difficulty?: StoryDifficulty) => void;
+  /** Chooses the story's difficulty: only before its first day. */
+  setStoryDifficulty: (difficulty: StoryDifficulty) => void;
+  /** Skips the guided morning (or takes it back, before the first day). */
+  skipTutorial: (skip: boolean) => void;
+  /** Story: pins a spot on the current section's map, or takes a pin away. */
+  togglePin: (x: number, z: number) => void;
+  /** The home base: any change to the story made there (build, buy, wear), saved at once. */
+  changeCampaign: (change: (state: CampaignState) => CampaignState) => void;
+  /** Story: sets how many of each kind go out each morning (null: everyone). */
+  setPlan: (plan: Record<SproutKind, number> | null) => void;
+  /** Story: explores another (open) section from tomorrow. */
+  chooseSection: (id: string) => void;
+  /** Sets off from the ship for a section with supplies packed, and starts the day there. */
+  setOff: (sectionId: string, packed: readonly SupplyId[]) => void;
+  /** Story: the ending's screen has been read. */
+  dismissEnding: () => void;
   /**
    * Publishes the HUD. `below` is set while the Warden is down a cave: the cave's name and the
    * surface clock, which stands still until they come back up.
@@ -253,7 +424,7 @@ function browserStorage(): Storage | null {
 }
 
 function squadKinds(sim: Simulation): Record<SproutKind, number> {
-  const counts: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0 };
+  const counts: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
   for (const [, worker] of sim.workers.entries())
     if (worker.state === 'follow') counts[worker.kind]++;
   return counts;
@@ -276,6 +447,9 @@ function pendingTwins(sim: Simulation): HudSnapshot['twins'] {
 function snapshot(sim: Simulation): HudSnapshot {
   const counts = sim.countWorkers();
   return {
+    items: { ...sim.items },
+    brew: sim.brewTimer,
+    warden: sim.otherWarden ? sim.activeWarden : null,
     twins: pendingTwins(sim),
     timeLeft: sim.timeLeft,
     elapsed: sim.elapsed,
@@ -298,8 +472,24 @@ function snapshot(sim: Simulation): HudSnapshot {
     below: null,
     challenge: null,
     selected: sim.selected,
+    throwAny: sim.throwAny,
+    sorted: sim.squadSorted,
+    kilnStock: sim.kilnCounts(),
+    fieldLimit: sim.fieldLimit,
     chain: sim.chain >= 2 && sim.elapsed - sim.lastDelivery <= CHAIN.window ? sim.chain : 0,
   };
+}
+
+/** A settled story day, with the ending it reaches (once) noted on the expedition. */
+/** Whether a day of this mode is played in co-op, given the co-op switch. */
+export function coopDay(coop: boolean, mode: ModeId): boolean {
+  return coop && (mode === 'campaign' || isChallenge(mode));
+}
+
+function withEnding<T extends { state: CampaignState }>(settled: T): T {
+  const ending = campaignEnding(settled.state, settled.state.difficulty === 'relaxed');
+  if (!ending || ending === settled.state.ending) return settled;
+  return { ...settled, state: { ...settled.state, ending, endingShown: false } };
 }
 
 /** Distance within which a boss's health bar appears before it has been touched. */
@@ -317,6 +507,9 @@ function bossSnapshot(sim: Simulation): BossSnapshot | null {
     const taken = damageTaken(sim, entity, enemy);
     return {
       name: spec.name,
+      phases: spec.phases,
+      phase: enemy.phase,
+      weakTo: enemy.kind === 'hollowwarden' ? wardenWeakness(enemy) : null,
       health: Math.max(0, enemy.hp / enemy.maxHp),
       guard:
         taken === 0
@@ -337,9 +530,23 @@ export const useGameStore = create<GameStore>((set, get) => {
     if (storage) writeSave(storage, save);
   };
   // Grant anything an older save already qualifies for, such as rank milestones.
-  const initial = unlockAchievements(storage ? loadSave(storage) : emptySave(), null, new Date());
-  if (initial.unlocked.length > 0) persist(initial.save);
-  const loaded = storage ? loadSettings(storage, deviceDefaults()) : deviceDefaults();
+  const stored = storage ? loadSaveChecked(storage) : { save: emptySave(), backupKey: null };
+  const granted = unlockAchievements(stored.save, null, new Date());
+  if (granted.unlocked.length > 0) persist(granted.save);
+  const read = storage ? loadSettings(storage, deviceDefaults()) : deviceDefaults();
+  // The old "relaxed story" setting is now the story's own difficulty: moved over once.
+  const initial = read.relaxedStory
+    ? {
+        ...granted,
+        save: {
+          ...granted.save,
+          campaign: { ...granted.save.campaign, difficulty: 'relaxed' as const },
+        },
+      }
+    : granted;
+  if (read.relaxedStory) persist(initial.save);
+  const loaded = read.relaxedStory ? { ...read, relaxedStory: false } : read;
+  if (storage && loaded !== read) writeSettings(storage, loaded);
   // Every browser gets its own player id for the board, made once and kept with the settings.
   const settings = loaded.playerId ? loaded : { ...loaded, playerId: newPlayerId() };
   if (storage && settings !== loaded) writeSettings(storage, settings);
@@ -357,11 +564,108 @@ export const useGameStore = create<GameStore>((set, get) => {
     paused: false,
     briefing: false,
     hint: null,
+    guide: null,
+    setGuide: (guide) => {
+      const was = get().guide;
+      if (was?.text === guide?.text && was?.step === guide?.step) return;
+      set({ guide });
+    },
     sprocket: null,
     nearSecret: false,
+    nearKiln: false,
+    nearSprouts: 0,
+    setNearSprouts: (count) => {
+      if (count !== get().nearSprouts) set({ nearSprouts: count });
+    },
+    kilnOrders: [],
+    orderKiln: (order) => set((state) => ({ kilnOrders: [...state.kilnOrders, order] })),
+    takeKilnOrders: () => {
+      const orders = get().kilnOrders;
+      if (orders.length > 0) set({ kilnOrders: [] });
+      return orders;
+    },
+    nearTelescope: false,
+    bossIntro: null,
+    scene: null,
     nearDescent: null,
     nearAscent: false,
     pokerOpen: false,
+    hollowOpen: false,
+    // The day waits while the Warden is down in the hollow.
+    openHollow: () => {
+      get().discover('lanternhollow');
+      set((state) => ({ hollowOpen: true, paused: state.phase === 'playing' }));
+    },
+    closeHollow: () => set({ hollowOpen: false }),
+    squareOpen: false,
+    openSquare: () => set({ squareOpen: true }),
+    closeSquare: () => set({ squareOpen: false }),
+    discover: (id) => {
+      const before = get().save;
+      if (before.secrets.includes(id)) return;
+      const save = unlockAchievements(
+        { ...before, secrets: [...before.secrets, id] },
+        null,
+        new Date(),
+      ).save;
+      persist(save);
+      set({ save });
+    },
+    titleDone: false,
+    replay: null,
+    coop: false,
+    practice: null,
+    startPractice: async (log, shard, step) => {
+      const run = await ReplayRun.open(log);
+      if (!run) return false;
+      run.advance(step);
+      // Started first (which clears any practice), then marked: the scene reads both at once.
+      get().startDay(log.level, 'lessons');
+      set({ practice: { run, shard } });
+      return true;
+    },
+    photo: null,
+    setPhoto: (photo) => set({ photo }),
+    photoShot: 0,
+    takePhoto: () => set((state) => ({ photoShot: state.photoShot + 1 })),
+    online: null,
+    startOnline: (transport, host, levelId, mode) => {
+      get().online?.lockstep.close();
+      set({ online: { lockstep: new Lockstep(transport), host, status: null } });
+      get().startDay(levelId, mode);
+    },
+    endOnline: () => {
+      get().online?.lockstep.close();
+      set({ online: null });
+    },
+    setNetStatus: (status) => {
+      const online = get().online;
+      if (online && online.status !== status) set({ online: { ...online, status } });
+    },
+    setCoop: (coop) => set({ coop }),
+    watchReplay: (log, title) =>
+      set((state) => ({
+        replay: {
+          log,
+          title,
+          back: state.phase === 'replay' ? (state.replay?.back ?? 'menu') : state.phase,
+        },
+        phase: 'replay',
+        paused: false,
+      })),
+    leaveReplay: () =>
+      set((state) => {
+        const back = state.replay?.back ?? 'menu';
+        // From the results, back to the results screen's own place: its mode's menu.
+        const phase = back === 'results' || back === 'playing' ? screenFor(state.playMode) : back;
+        return { replay: null, phase, result: null, hud: null };
+      }),
+    ghostRace: null,
+    raceGhost: (race, mode) => {
+      set({ ghostRace: race });
+      get().startDay(race.level, mode);
+    },
+    leaveTitle: () => set({ titleDone: true }),
     hud: null,
     race: null,
     entityVersion: 0,
@@ -371,6 +675,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     startDay: (levelId, mode, rival) =>
       set((state) => ({
+        practice: null,
         phase: 'playing',
         levelId,
         playMode: mode ?? state.playMode,
@@ -383,24 +688,48 @@ export const useGameStore = create<GameStore>((set, get) => {
         paused: false,
         // Challenges and battles always open on their rules; Time Attack's and the story's
         // briefings can be turned off.
+        // A Time Attack restart of the same lesson goes straight back in.
         briefing:
-          state.settings.briefings ||
+          (state.settings.briefings &&
+            !(
+              (mode ?? state.playMode) === 'lessons' &&
+              levelId === state.levelId &&
+              (state.phase === 'playing' || state.phase === 'results')
+            )) ||
           ((mode ?? state.playMode) !== 'lessons' && (mode ?? state.playMode) !== 'campaign'),
         race: null,
         hint: null,
         sprocket: null,
         nearSecret: false,
+        nearKiln: false,
+        nearSprouts: 0,
+        bossIntro: null,
+        scene: null,
         nearDescent: null,
         hud: null,
         result: null,
       })),
 
     showScreen: (screen) =>
-      set({ phase: screen, paused: false, briefing: false, hint: null, hud: null, result: null }),
+      set({
+        phase: screen,
+        paused: false,
+        briefing: false,
+        hint: null,
+        hud: null,
+        result: null,
+        ghostRace: null,
+        practice: null,
+      }),
 
     endDay: () => set({ endRequested: true, paused: false }),
 
-    leaveDay: () => get().showScreen(screenFor(get().playMode)),
+    leaveDay: () => {
+      get().endOnline();
+      // A story day goes home first, where the day's haul arrives (once).
+      const home = get().playMode === 'campaign' && get().save.campaign.homecoming !== null;
+      get().showScreen(home ? 'homeBase' : screenFor(get().playMode));
+    },
 
     showStory: (kind) =>
       set({
@@ -422,6 +751,39 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     setNearSecret: (near) => {
       if (near !== get().nearSecret) set({ nearSecret: near });
+    },
+    setNearKiln: (near) => {
+      if (near !== get().nearKiln) set({ nearKiln: near });
+    },
+    setNearTelescope: (near) => {
+      if (near !== get().nearTelescope) set({ nearTelescope: near });
+    },
+    playScene: (scene) => {
+      const before = get().save;
+      const save = before.scenesSeen.includes(scene.id)
+        ? before
+        : { ...before, scenesSeen: [...before.scenesSeen, scene.id] };
+      if (save !== before) persist(save);
+      set({ scene: { scene, line: 0 }, save });
+    },
+    nextSceneLine: () => {
+      const playing = get().scene;
+      if (!playing) return;
+      const line = playing.line + 1;
+      set({ scene: line < playing.scene.lines.length ? { ...playing, line } : null });
+    },
+    endScene: () => set({ scene: null }),
+    showBossIntro: (intro) => {
+      if (!intro) {
+        set({ bossIntro: null });
+        return;
+      }
+      const before = get().save;
+      const save = before.bossIntros.includes(intro.field)
+        ? before
+        : { ...before, bossIntros: [...before.bossIntros, intro.field] };
+      if (save !== before) persist(save);
+      set({ bossIntro: intro, save });
     },
 
     setNearDescent: (levelId) => {
@@ -459,7 +821,10 @@ export const useGameStore = create<GameStore>((set, get) => {
       if (near !== get().nearAscent) set({ nearAscent: near });
     },
 
-    openPoker: () => set((state) => ({ pokerOpen: true, paused: state.phase === 'playing' })),
+    openPoker: () => {
+      get().discover('poker');
+      set((state) => ({ pokerOpen: true, paused: state.phase === 'playing' }));
+    },
 
     closePoker: () => set({ pokerOpen: false }),
 
@@ -484,8 +849,70 @@ export const useGameStore = create<GameStore>((set, get) => {
       set({ settings });
     },
 
-    restartCampaign: () => {
-      const save = { ...get().save, campaign: newCampaign() };
+    saveBackup: stored.backupKey,
+    dismissSaveBackup: () => set({ saveBackup: null }),
+
+    restartCampaign: (difficulty) => {
+      const save = {
+        ...get().save,
+        campaign: newCampaign(difficulty ?? get().save.campaign.difficulty),
+      };
+      persist(save);
+      set({ save });
+    },
+    setStoryDifficulty: (difficulty) => {
+      const campaign = get().save.campaign;
+      if (campaign.day > 0) return;
+      const save = { ...get().save, campaign: { ...campaign, difficulty } };
+      persist(save);
+      set({ save });
+    },
+    skipTutorial: (skip) => {
+      const campaign = get().save.campaign;
+      if (campaign.tutorial === 'done' || (!skip && campaign.day > 0)) return;
+      const save = {
+        ...get().save,
+        campaign: { ...campaign, tutorial: skip ? ('skipped' as const) : ('pending' as const) },
+      };
+      persist(save);
+      set({ save });
+    },
+    changeCampaign: (change) => {
+      const before = get().save.campaign;
+      const after = change(before);
+      if (after === before) return;
+      // Building and buying can earn achievements too.
+      const save = unlockAchievements({ ...get().save, campaign: after }, null, new Date()).save;
+      persist(save);
+      set({ save });
+    },
+    togglePin: (x, z) => {
+      const save = { ...get().save, campaign: togglePin(get().save.campaign, x, z) };
+      persist(save);
+      set({ save });
+    },
+    setPlan: (plan) => {
+      const save = { ...get().save, campaign: { ...get().save.campaign, plan } };
+      persist(save);
+      set({ save });
+    },
+    chooseSection: (id) => {
+      const before = get().save.campaign;
+      const section = sectionById(id);
+      if (!section || !sectionOpen(before, section)) return;
+      const save = { ...get().save, campaign: switchSection(before, id) };
+      persist(save);
+      set({ save });
+    },
+    setOff: (sectionId, packed) => {
+      const campaign = setOff(get().save.campaign, sectionId, packed);
+      const save = { ...get().save, campaign };
+      persist(save);
+      set({ save });
+      get().startDay(sectionById(campaign.section)?.level.id ?? sectionId, 'campaign');
+    },
+    dismissEnding: () => {
+      const save = { ...get().save, campaign: { ...get().save.campaign, endingShown: true } };
       persist(save);
       set({ save });
     },
@@ -543,7 +970,14 @@ export const useGameStore = create<GameStore>((set, get) => {
       // made it home by sunset.
       const settled =
         mode === 'campaign'
-          ? settleDay(get().save.campaign, dayField(get().save.campaign), sim)
+          ? withEnding(
+              settleDay(
+                get().save.campaign,
+                dayField(get().save.campaign),
+                sim,
+                haul?.relics ?? [],
+              ),
+            )
           : null;
       const facts = isChallenge(mode) ? challengeFacts(sim) : null;
       const challenge = isChallenge(mode) && facts ? scoreChallenge(mode, level, facts) : null;
@@ -569,36 +1003,63 @@ export const useGameStore = create<GameStore>((set, get) => {
         timeLeft: sim.timeLeft,
         dayLength: level.dayLength,
         bossesDefeated: stats.bossesDefeated,
+        beastsBeaten: stats.beatenKinds,
         bloomsCollected: stats.bloomsCollected,
         splits: cleared ? stats.deliveryTimes : undefined,
+        track: cleared && mode === 'lessons' ? encodeTrack(sim.track) : undefined,
         extraTreasures: haul?.relics ?? [],
-        feats: dayFeats(sim, tally, haul),
+        feats: { ...dayFeats(sim, tally, haul), online: get().online !== null },
         campaign: settled?.state,
+        // A challenge day goes on its board by score; a Time Attack clear by its time.
         run:
-          isChallenge(mode) && facts && challenge
-            ? (makeChallengeRun(
-                {
-                  levelId: level.id,
-                  difficulty: level.difficulty,
-                  mode,
-                  facts,
-                  score: challenge,
-                  elapsed: sim.elapsed,
-                },
-                GAME_VERSION,
-                now,
-              ) ?? undefined)
-            : undefined,
+          mode === 'lessons'
+            ? cleared && !sim.coop
+              ? (makeTimeRun(
+                  {
+                    levelId: level.id,
+                    difficulty: level.difficulty,
+                    elapsed: sim.elapsed,
+                    timeLeft: sim.timeLeft,
+                    shardsTotal: stats.treasuresTotal,
+                    alive: workersAlive,
+                    lost: stats.workersLost,
+                  },
+                  GAME_VERSION,
+                  now,
+                ) ?? undefined)
+              : undefined
+            : isChallenge(mode) && facts && challenge
+              ? (makeChallengeRun(
+                  {
+                    levelId: level.id,
+                    difficulty: level.difficulty,
+                    mode,
+                    facts,
+                    score: challenge,
+                    elapsed: sim.elapsed,
+                    coop: coopDay(get().coop, mode),
+                  },
+                  GAME_VERSION,
+                  now,
+                ) ?? undefined)
+              : undefined,
       };
       const previous = get().save;
       const recorded = recordDay(previous, day);
       // A new personal best goes in the outbox for the Academy board; it is sent while posting
       // is on, and waits there while it is off.
       const queued = day.run ? queueForBoard(previous, recorded, day.run) : recorded;
-      const { save, unlocked } = unlockAchievements(queued, day, now);
-      persist(save);
+      const earned = unlockAchievements(queued, day, now);
+      // A practice run (started partway through a best run) never counts: nothing is kept.
+      const practising = get().practice !== null;
+      const save = practising ? previous : earned.save;
+      const unlocked = practising ? [] : earned.unlocked;
+      if (!practising) persist(save);
       const relicKeys = [
-        ...stats.treasuresCollected.map((id) => `${level.id}:${id}`),
+        // A practice shard is no relic.
+        ...stats.treasuresCollected
+          .filter((id) => !id.startsWith('practice-'))
+          .map((id) => `${level.id}:${id}`),
         ...(haul?.relics ?? []),
       ];
       set({
@@ -606,6 +1067,10 @@ export const useGameStore = create<GameStore>((set, get) => {
         paused: false,
         hint: null,
         nearSecret: false,
+        nearKiln: false,
+        nearSprouts: 0,
+        bossIntro: null,
+        scene: null,
         nearDescent: null,
         hud: get().hud ?? snapshot(sim),
         save,
@@ -627,7 +1092,13 @@ export const useGameStore = create<GameStore>((set, get) => {
           clearTime: cleared ? sim.elapsed : null,
           previousBest:
             mode === 'lessons' ? bestClearTime(previous, level.id, level.difficulty) : null,
+          splits: stats.deliveryTimes,
+          previousSplits:
+            mode === 'lessons'
+              ? (previous.bestSplits[splitKey(level.id, level.difficulty)] ?? null)
+              : null,
           bestChain: stats.bestChain,
+          timeline: { field: [...sim.timeline.field], home: [...sim.timeline.home] },
           caveRelics: haul?.relics.length ?? 0,
           run: day.run ?? null,
           tally,
@@ -646,3 +1117,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
   };
 });
+
+// Development builds only: lets browser checks start any day directly.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  (window as unknown as { __store?: typeof useGameStore }).__store = useGameStore;
+}

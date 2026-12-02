@@ -1,11 +1,19 @@
+import { t } from '../i18n/i18n';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
 import { ACESFilmicToneMapping, type Group } from 'three';
 import { useGameStore } from '../game/core/gameStore';
 import { RelicModel } from '../game/rendering/models/RelicModel';
-import { recoveredRelics, relicLocations, RELICS, type Relic } from '../game/story/relics';
+import { allRelics, recoveredRelics, relicLocations, type Relic } from '../game/story/relics';
+import { RELIC_SETS, setProgress } from '../game/story/relicSets';
+import { relicNotes } from '../game/story/relicNotes';
+
+/** Every relic in the cabinet: ordinary finds, bosses', the Clock's parts, secrets, the sets. */
+const RELICS: readonly Relic[] = allRelics();
 import { MenuNav } from './MenuNav';
 import { SproutlingGuide } from './SquadRoster';
+import { ENEMY_SPECS } from '../game/enemies/enemyKinds';
+import { BESTIARY } from '../game/story/bestiary';
 
 const MATERIAL_NAMES: Record<Relic['material'], string> = {
   brass: 'Brass',
@@ -53,23 +61,78 @@ function Turntable({ relic, found }: { relic: Relic; found: boolean }) {
  */
 export function FieldGuide() {
   const collected = useGameStore((state) => state.save.treasuresCollected);
+  const beatenList = useGameStore((state) => state.save.beastsBeaten);
+  const beaten = useMemo(() => new Set<string>(beatenList), [beatenList]);
   const found = useMemo(() => recoveredRelics(collected), [collected]);
   const [chosen, setChosen] = useState<Relic>(
     () => RELICS.find((r) => found.has(r.id)) ?? RELICS[0],
   );
   const isFound = found.has(chosen.id);
   const places = useMemo(() => relicLocations(chosen.id), [chosen]);
+  const notes = relicNotes(chosen);
 
   return (
     <main className="screen">
       <div className="panel wide">
         <MenuNav />
-        <h1>Field Guide</h1>
+        <h1>{t('ui.fieldGuide.fieldGuide')}</h1>
         <p>
-          The Relics of Harmony: lost things of the founders, each with a Sunshard set into it.
-          {` ${found.size} of ${RELICS.length} recovered.`}
+          {t('ui.fieldGuide.theRelicsOfHarmony')}
+          {` ${t('ui.fieldGuide.ofRecovered', { size: found.size, length: RELICS.length })}`}
         </p>
+        <section className="sprout-guide relic-sets">
+          <h2>{t('ui.fieldGuide.relicSets')}</h2>
+          <ul className="roster">
+            {RELIC_SETS.map((relicSet) => {
+              const got = setProgress(relicSet, found);
+              return (
+                <li
+                  key={relicSet.id}
+                  className={got === relicSet.relics.length ? 'home' : undefined}
+                >
+                  <strong>
+                    {relicSet.name} · {got} {t('ui.fieldGuide.of')} {relicSet.relics.length}
+                  </strong>
+                  <small>
+                    {got === relicSet.relics.length
+                      ? `${t('ui.fieldGuide.complete')} `
+                      : `${t('ui.fieldGuide.completeItFor')} `}
+                    {relicSet.bonus}
+                  </small>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
         <SproutlingGuide />
+        <section className="sprout-guide">
+          <h2>{t('ui.fieldGuide.beasts')}</h2>
+          <ul className="roster">
+            {BESTIARY.map(({ kind, note, warden, sprocket }) =>
+              beaten.has(kind) ? (
+                <li key={kind}>
+                  <strong>{ENEMY_SPECS[kind].name}</strong>
+                  <small>{note}</small>
+                  {warden && (
+                    <small>
+                      {t('ui.fieldGuide.wardenSNote')} {warden}
+                    </small>
+                  )}
+                  {sprocket && (
+                    <small>
+                      {t('ui.fieldGuide.theHeadmasterAdds')} {sprocket}
+                    </small>
+                  )}
+                </li>
+              ) : (
+                <li key={kind} className="unknown">
+                  <strong>{ENEMY_SPECS[kind].name}</strong>
+                  <small>{t('ui.fieldGuide.notYetBeatenBeat')}</small>
+                </li>
+              ),
+            )}
+          </ul>
+        </section>
         <div className="guide">
           <figure className="guide-stage">
             <div className="guide-canvas">
@@ -82,16 +145,36 @@ export function FieldGuide() {
               </Canvas>
             </div>
             <figcaption>
-              <strong>{isFound ? chosen.name : 'Not yet recovered'}</strong>
+              <strong>{isFound ? chosen.name : t('ui.fieldGuide.notYetRecovered')}</strong>
               <span className="guide-material">
                 {isFound ? MATERIAL_NAMES[chosen.material] : '???'}
               </span>
               <p>
                 {isFound
                   ? chosen.description
-                  : `Somewhere in ${places.length > 0 ? places[0] : 'a lesson boss or mound'}.`}
+                  : chosen.id.startsWith('set-')
+                    ? t('ui.fieldGuide.turnsUpInThe')
+                    : chosen.id.startsWith('part-') || chosen.id.startsWith('secret-')
+                      ? t('ui.fieldGuide.somewhereInTheStory')
+                      : t('ui.fieldGuide.somewhereIn', {
+                          v1: places.length > 0 ? places[0] : 'a lesson boss or mound',
+                        })}
               </p>
-              {isFound && places.length > 0 && <small>Found in: {places.join(', ')}</small>}
+              {isFound && places.length > 0 && (
+                <small>
+                  {t('ui.fieldGuide.foundIn')} {places.join(', ')}
+                </small>
+              )}
+              {isFound && notes && (
+                <>
+                  <small>
+                    {t('ui.fieldGuide.wardenSNote')} {notes.warden}
+                  </small>
+                  <small>
+                    {t('ui.fieldGuide.theHeadmasterAdds')} {notes.sprocket}
+                  </small>
+                </>
+              )}
             </figcaption>
           </figure>
           <ul className="guide-list">

@@ -8,12 +8,410 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.55.0',
+    date: '2026-12-01',
+    changes: [
+      'The home base is a place now: walk the grounds by the lake (keys, a stick, or tap where to go), with the Great Clock’s tower in the middle, Sprout Row, the Yards, the Hall Terrace, Thorn Glen and the Banner Green. Press M for a map of it all.',
+      'Buildings stand as they are: run-down ruins, cleared lots waiting, building sites in scaffolding, and buildings that grow a storey, a chimney, a turret and a vane as they are raised. What is paid for is built while you are out, and shown finished when you come home.',
+      'Walk into the buildings: build and raise them from inside, shop at the Trading Post’s counter, change clothes in your cottage, and see every relic found on its plinth in the vault.',
+      'The day starts at the ship: its globe shows every section and how much of it is found. Hover or tap once for its numbers, map and what is still out; tap again to set off.',
+      'Supplies, one day’s use each, few at a time: Lantern Oil, Nectar Flask, Survey Map and Seed Pouch, packed in the ship’s hold. A new building, the Ship’s Hold, makes room for more.',
+      'Tindle, Proctor Ashwick and Headmaster Sprocket live at the base and have things to say; banners rise on the green as sections are finished; the Hall Terrace and Thorn Glen open as Clock parts come home. The old camp screen is the Ledger.',
+    ],
+  },
+  {
+    version: '0.54.0',
+    date: '2026-12-01',
+    changes: [
+      'The Sunken Orchard, the Clockwork Foundry and the Frostglass Observatory have grown like the Wild Quad, each kept whole in a corner and thinned out: the Orchard’s Cider Press, Walled Kitchen Garden and Willow Marsh; the Foundry’s Coal Yard, Bell Hall and the Flue cave; the Observatory’s Orrery Lawn, Frost Terraces and the Star Vault cave.',
+      'A fifth section, the Autumn Wilds, opens once thirty parts are home: no Clock here, only finds, a hedge maze, a ridge over a waterfall pool, a ruined chapel with a crypt, a deer park behind a ha-ha (throw over it, carry round it) kept by the Bellwether, and the Leaf Drifts.',
+      'Dewling crews carry through the water to the nearest lit beacon, not only to the Kiln.',
+      'Ninety-six new relics, the Grounds Collection: no name repeats anywhere in the story now. The Whole Collection means every relic; the old “all 150” achievement is Grand Cabinet. A new achievement for the Wilds, and an outfit for finding all of it.',
+      'The home base and the homecoming can be translated like the rest of the game.',
+    ],
+  },
+  {
+    version: '0.53.0',
+    date: '2026-12-01',
+    changes: [
+      'The Great Clock now stands at the home base, and the working day is left alone: a part home gets a sting and a word. After each day the results lead Home, where the day’s haul arrives: each part flies up into its place on the Clock, relics go into the new Vault, and new Sproutlings walk off to the bunks, gardens and yards. Skip ends it.',
+      'The HUD shows how many Sproutlings are out against the field’s limit, and the Kiln panel how much room is left.',
+      'Calling the day from a cave brings everyone up first, so a Clock part found below is never lost.',
+      'The base camp map marks what is still out (relics, beasts, and what is left below in each cave) and what is home, with a Still out list by name that says what each part still needs. No relic name repeats within a section.',
+      'Crews carrying a haul get on a conveyor belt that runs their way, and keep off one that runs against them.',
+      'The Wild Quad is nearly three times the size: the old Quad, thinned out, in its corner, and beyond it the Sunken Lane, the Greenhouse, the Bowling Green round a boating lake with an island, and the Ice House cave under the boathouse. Saved stories keep what they did; the map’s fog starts afresh.',
+    ],
+  },
+  {
+    version: '0.52.0',
+    date: '2026-12-01',
+    changes: [
+      'Story: each kind has its own coloured Kiln. New Sproutlings grown during a day are shot out of their kind’s Kiln and land as sprouts to pluck (a key press, held to sweep a patch, or a Pluck button on touch screens). Past the field’s limit they go straight into the Kiln.',
+      'The Great Clock stands beside the Kiln with a place for all 42 parts: faint until home, brass after. A part home flies into its place on camera (still skippable).',
+      'What comes home is money now. Between days, the new home base spends it on buildings: a bigger field, a Nursery, Rest Ward and Nectar Garden working overnight, training yards and kind halls, and a Trading Post with sprays, outfits, Kiln glazes, roof paints and Sproutling scarves. A new story starts weaker and smaller, and grows from there.',
+      'A new kind for the story, raised at the home base’s Thornling Kiln: Thornlings tear through bramble and poison whatever bites them.',
+      'The moth has left the Story: it hides, very small, on three menu pages. A Secrets menu leads back to each secret once found.',
+      'Thirty-two new achievements: plucking, the home base, the whole Clock, the later sections, the endings, the Galewing, Mire Lord and Hollow Warden, co-op, online wins and the secrets.',
+    ],
+  },
+  {
+    version: '0.51.0',
+    date: '2026-11-29',
+    changes: [
+      'The moth has left the base camp page: it is in the Story’s fields now, very small, from the third day. Catch it three times.',
+      'What the moth leads to is rebuilt from the ground up: a living hollow where Glimmers work, eat, sleep and grow, a Shrine to gather glow at, doctrines, rites and buildings to place, and real runs into four regions of the Gloomwood, each with a branching map, a weapon, a dodge roll, telegraphed foes, boons, cages to open and a keeper at the end.',
+    ],
+  },
+  {
+    version: '0.50.0',
+    date: '2026-11-29',
+    changes: [
+      'Story: every Sproutling you have waits in the Kiln each morning, every kind, with no choosing a party first.',
+      'The Kiln panel calls out by kind: one, ten or all of each, as well as everyone at once. The action key calls ten of the kind in hand.',
+      'Ways down into caves can now be taken with a tap, on touch screens: the button shows for every cave and Expedition floor.',
+      'The moth at the base camp shows from the third day, and is easier to spot.',
+    ],
+  },
+  {
+    version: '0.49.0',
+    date: '2026-11-29',
+    changes: [
+      'Story: no more plucking. Each morning your Sproutlings wait inside the Kiln, and new ones go in there as it grows them. Stand at the Kiln to call them out (ten, all, or one of a kind) and to send the squad back in, from a panel of buttons that works on touch screens too. Those inside are safe at sunset.',
+      'Something flutters about the base camp, from the third day of the Story.',
+    ],
+  },
+  {
+    version: '0.48.0',
+    date: '2026-11-27',
+    changes: [
+      'Twelve new Escort roads, each written by hand: a gated yard, a footbridge to build, flowerpot steps, a scullery belt, a crossroads, a lantern way, a moat, a labyrinth and more, all longer than before.',
+      'Twelve new Expeditions, each with caves of its own: thirty floors, from a flooded cistern and an ossuary to a library’s stacks, the clock’s works, an ant hill’s larder and a Gravelmaw’s den.',
+      'Battles now have arenas of their own, five for each: Four Corners, the Velodrome, Snakes and Ladders, Marble Run, Pinball Garden, the Village Fete, Lost Property, the Menagerie, Treasure Map, the Jumble Sale, Tug of War, the Colosseum, the Quarry, Two Rivers and Night Harvest.',
+      'The daily challenge comes in six layouts now: open rocks, a cross, winding aisles, pens, a ring and a channel with fords.',
+      'A bingo card never asks for the same relic twice.',
+    ],
+  },
+  {
+    version: '0.47.0',
+    date: '2026-11-27',
+    changes: [
+      'Sixty new challenge fields, every one written by hand around its own idea, and no two alike across any challenge: a sundial’s shadow-walls, a lake of stepping stones, library aisles with a secret panel, a scullery of moving belts, a hedge maze, a moated keep, a spiral, a night market of Glowcaps, a clock face; herds in pens, a Ramhorn run, a wasp orchard, moths over lanterns, a burrow of Grubs and four boss arenas; a river to bridge, sap works, a ring of gates, chasms to throw across, a bailey and keep, the clockworks; causeways over chasms, ember alcoves, a flooded crypt, sleeping giants; raised beds, pod islands, a kind garden, a far nursery of beacons, and more.',
+      'Every field’s brief now names the trick it is built around.',
+    ],
+  },
+  {
+    version: '0.46.0',
+    date: '2026-11-26',
+    changes: [
+      'New fields for the Treasure Hunt, Mission, Dandori Challenge, Lean Squad Trial and Growing Season: sixty in all, each a set of six to twelve walled gardens with more than one way round. Break bramble gates, crack crystal doors with Stonelings, bridge streams with logs (or wade them with Dewlings), and plan a route past hoards, raised shelves, ponds, flame and coil nooks, beast dens, seed-pod gardens and, at the top, a Gravelmaw.',
+      'Challenge days are longer and leaner: from about two minutes on the first field to ten on the last, with a smaller squad, so every throw counts.',
+      'Every field’s brief now says what is in it: its shape, its ways through, and what stands out.',
+    ],
+  },
+  {
+    version: '0.45.0',
+    date: '2026-11-26',
+    changes: [
+      'The challenge fields have been reworked: the small ones are bigger, each challenge now runs from its easiest field to its hardest, and fields that score treasure have a Glowcap sprouting on the far side, worth points of its own but a detour that costs time. Medal times are measured afresh, so the challenge boards start over.',
+      'Scrubbing back in a replay now plays on exactly as the day went, even with the Warden pressed against a wall.',
+    ],
+  },
+  {
+    version: '0.44.0',
+    date: '2026-11-25',
+    changes: [
+      'A new challenge, Expedition: no clock, and a way down at the far end of the field into two or three floors of caves, each deeper than the last. Bring every floor\u2019s treasure up. Twelve fields, five achievements and two outfits.',
+      'Time Attack has an online board: every lesson and difficulty ranks clears by time, checked by replay.',
+      'Co-op: the screen splits in two when the Wardens are far apart; co-op days are recorded for replays and go on co-op boards of their own.',
+      'Squad control: throw whichever kind is nearest (5), and sort the squad behind you by kind (Y). A hint shows when the squad is ready to sort.',
+      'A new kind\u2019s first day sets out a small puzzle for it to solve.',
+      'Replays can be scrubbed back and forth at once.',
+      'On Medium and High graphics the title screen is the Academy courtyard in 3D.',
+      'Every screen can now be translated.',
+    ],
+  },
+  {
+    version: '0.43.0',
+    date: '2026-11-25',
+    changes: [
+      'Everything from the other lines of work, together: the Academy board has a home of its own, a small server that keeps every Warden\u2019s best run for good (the relay and the backup file remain as fallbacks, and runs are still verified by replay).',
+      'Play anywhere: builds for Cloudflare Pages and itch.io, and Windows and Linux desktop downloads.',
+      'Ready for 3D models: a glTF model of the Warden, with idle, walk and run animations, can replace the built-in one.',
+      'The back room has a second door, behind the Warden\u2019s own chair. Push every chip in enough hands running and the Warden may get up and go to see where it leads.',
+    ],
+  },
+  {
+    version: '0.42.0',
+    date: '2026-11-25',
+    changes: [
+      'Story: every section now has three buried relics (watch for a faint sparkle on a mound) and a high ledge in a corner that only a thrown Sparkling can reach.',
+      'Story: the Frostglass Observatory’s halls have drops, crossed by glass floors.',
+      'The Field Guide has the Warden’s and the Headmaster’s notes on every Clock part and boss relic.',
+      'Time Attack: practise from any Sunshard of your fastest clear, straight from the results. Practice runs are never kept.',
+      'The Bellwether’s pillars now crumble after two of its charges.',
+      'The last two Escort fields start you with sprays.',
+      'Co-op: beasts now go for the second player’s Warden too.',
+      'The test player gives up on a haul it cannot get at, instead of standing by it all day.',
+    ],
+  },
+  {
+    version: '0.41.0',
+    date: '2026-11-25',
+    changes: [
+      'Settings: keep your save synced to a file of your own as you play (in browsers that allow it). Put it in a cloud-drive folder to carry your progress between computers.',
+      'The in-day HUD is now fully translatable.',
+    ],
+  },
+  {
+    version: '0.40.0',
+    date: '2026-11-25',
+    changes: [
+      'The daily challenge: a new Treasure Hunt field every day, the same for every Warden, with its own board.',
+      'A new challenge, Escort: bring one slow, crawling Lodestone home through ambush after ambush. Twelve fields.',
+      'The Field Guide now holds 150 relics, with eight themed sets to complete in the Escort fields and the daily challenge. Each completed set earns an outfit.',
+      'Twenty new outfits, with new hats and capes for the Warden.',
+      'Photo mode, from the pause menu: a free camera, filters, depth of field, and cheering Sproutlings. Save the picture.',
+      'Forty-one new achievements, a few of them secret.',
+    ],
+  },
+  {
+    version: '0.39.0',
+    date: '2026-11-25',
+    changes: [
+      'Local co-op in the story and the challenges: a second player on a gamepad gets a Warden of their own and half the squad, on the same screen.',
+      'Online battles: race a friend on another computer in Marble Race, Bingo Race or Dandori Duel. Host a room and read out its code; nothing but your inputs is sent, straight between your browsers.',
+    ],
+  },
+  {
+    version: '0.38.0',
+    date: '2026-11-25',
+    changes: [
+      'Replays: every Time Attack and challenge day is recorded. Watch it again from the results, or your best run on any field from the Leaderboard tab, from a quarter speed to eight times, scrubbing along the day, following the Warden or roaming free.',
+      'Verified leaderboards: posted runs bring their replay, and the board replays each one to check it gives exactly the result claimed. Verified runs show a ✓.',
+      'Ghost races: Watch or Race the top runs on the board. Racing sets their Warden’s path as a ghost on your next day on that field.',
+    ],
+  },
+  {
+    version: '0.37.0',
+    date: '2026-11-25',
+    changes: [
+      'Story: the first morning is guided. A fenced lawn round the Kiln, one step at a time, each waiting for you; bring the first Clock part home and the gate opens to the Quad. Returning players can skip it.',
+      'Story: the first of each kind you bring in gets a short scene and something to try.',
+      'Story: on the first day Ashwick warns you three minutes before sunset, rings show where your Sproutlings are safe, and nobody is lost that night. The rings show over the last minute of every day.',
+      'Story: from the third day, the base camp suggests where to sharpen your dandori, by what your days show: idle hands, losses or slow hauls.',
+      'Story: choose Relaxed, Normal or Hard when the story begins. It is kept with the story (the old relaxed setting moves into it).',
+    ],
+  },
+  {
+    version: '0.36.0',
+    date: '2026-11-25',
+    changes: [
+      'A title screen: the Academy courtyard at dusk, the Great Clock turning. Press any key.',
+      'A new main menu: four big ways to play, and the Extras (Journal, Field Guide, Leaderboard, Achievements, Wardrobe, Settings) in a row of their own. The Wardrobe has its own screen.',
+      'A tidier HUD: the essentials stay up, the rest folds behind More. The story’s clock is now a dial with sunset marked, and markers at the screen edge show where idle Sproutlings are.',
+      'The kind wheel: on a pad hold D-pad right and point the right stick; on a keyboard hold Z and lean the mouse.',
+      'Results show the day on two small charts, award your medal with a little ceremony, and can make a card to share.',
+      'An illustrated manual, from the pause menu, with a page for every mechanic. Tips while loading.',
+    ],
+  },
+  {
+    version: '0.35.0',
+    date: '2026-11-25',
+    changes: [
+      'Story: every section hides a secret glade behind a cracked stretch of wall. Break through to find a relic found nowhere else.',
+      'Story: the base camp map shows parts you have seen, and you can pin up to 12 spots on it with a click. Each section shows how much of it you have completed, and completing one earns an outfit.',
+      'Hold M in play for a big map.',
+    ],
+  },
+  {
+    version: '0.34.0',
+    date: '2026-11-25',
+    changes: [
+      'Story: a second Warden, the Great Clock’s eighth gift. Switch between them with H, send half your squad to the other with G, and walk them together to merge.',
+      'Story: berry bushes. Carry a berry home and it is brewed into a spray: Emberbrew makes your squad faster and fiercer for 20 seconds, Stillwater freezes nearby beasts for 8.',
+      'Story: at the base camp, choose how many of each kind go out each morning, and watch the Kiln’s numbers on a graph.',
+      'Everything outside the story plays exactly as before.',
+    ],
+  },
+  {
+    version: '0.33.0',
+    date: '2026-11-25',
+    changes: [
+      'Time Attack remastered: every clear earns a time medal from Bronze to Diamond, shown on the map, which also adds up your Academy time over every lesson.',
+      'Ghost runs: the ghost of your fastest clear runs the lesson beside you. Turn it off in the settings.',
+      'Press R to restart a lesson at once, even mid-day, straight back in without the briefing. Results show each Sunshard’s split against your fastest clear.',
+      'The lessons are dressed for their settings. Nothing about how they play has changed.',
+    ],
+  },
+  {
+    version: '0.32.0',
+    date: '2026-11-25',
+    changes: [
+      'Every challenge field is now dressed for its setting, with walls and giant everyday objects round its edges. Nothing about how they play has changed.',
+      'Mossback Meadow, the first Mission, teaches again: the Thornback Hedgehog that made it the hardest opener has moved to Bramble Fort, near the end. Both have new targets.',
+    ],
+  },
+  {
+    version: '0.31.0',
+    date: '2026-11-25',
+    changes: [
+      'Sound in space: everything you hear comes from where it happens round the Warden, and fades with distance.',
+      'Every beast has its own voice: a call when it spots you, a yelp when hurt, a cry when it falls, and an attack warning of its own you can hear off screen, so a charge can be dodged by ear.',
+      'Fields come alive with sound placed from their features: running water, rustling hedges, dripping caves, buzzing coils and crackling vents.',
+      'Big hits ring on; a crowd of one sound is kept from becoming noise, but a threat’s warning always gets through. Menus tick under the pointer, typing clicks, and achievements chime.',
+    ],
+  },
+  {
+    version: '0.30.0',
+    date: '2026-11-25',
+    changes: [
+      'A new score: the music is played on real-sounding instruments (piano, pizzicato strings, harp, celesta, marimba, flute, clarinet and upright bass), made in the game itself, so nothing extra is downloaded.',
+      'Leitmotifs: a theme for the Great Clock, heard on the menu and whenever a part comes home, and motifs for Ashwick, the Headmaster and the Sproutlings, woven into every area’s song.',
+      'Every area’s music changes with the day: a gentle morning, the working day, and a slower, warmer sunset. Changes of mood now wait for the end of the bar.',
+      'The music steps back when someone speaks and under big moments, and every sound now runs through its own channel.',
+    ],
+  },
+  {
+    version: '0.29.1',
+    date: '2026-11-25',
+    changes: [
+      'Shellback Beetles now appear in two challenge fields, Gravelmaw’s Den and Four Kinds, whose targets have been re-measured and whose leaderboards start afresh.',
+      'Caves can lead further down: under the Orchard’s Root Cellar lies the Sunken Cistern, where one of the Clock’s parts now waits.',
+    ],
+  },
+  {
+    version: '0.29.0',
+    date: '2026-11-25',
+    changes: [
+      'The story’s characters come into the world: short scenes play at its beats (the first morning, each section’s first day, every Clock part coming home), with Headmaster Sprocket, Proctor Ashwick on the radio, Tindle the first Emberling, and a new face, Warden Quill. Click to move on, or skip.',
+      'Characters speak in voices of their own, and so do the Headmaster’s remarks and Ashwick’s tips.',
+      'The Warden’s log: every story day ends with a journal entry about what happened, kept in the Journal.',
+      'The Field Guide’s beast entries open once you have beaten that beast, and every boss has a note from the Warden and one from the Headmaster. There is also a secret about why the Clock stopped.',
+    ],
+  },
+  {
+    version: '0.28.0',
+    date: '2026-11-25',
+    changes: [
+      'Two more story sections, completing the Great Clock’s 42 parts: the Clockwork Foundry, where conveyor belts carry hauls and Sproutlings where they run and the Galewing roosts on the bell tower; and the Frostglass Observatory, with spark coils, Lodestones and a great telescope that shows hidden relics when you look through it.',
+      'The final boss, the Hollow Warden: in each of its four phases only one kind of Sproutling truly hurts it, and the boss bar tells you which.',
+      'A finale: the Great Clock in the Academy courtyard, your ending, and the credits. Every section stays open afterwards.',
+    ],
+  },
+  {
+    version: '0.27.0',
+    date: '2026-11-25',
+    changes: [
+      'A new story section: the Sunken Orchard, an old fruit orchard half drowned by a burst cistern. It opens once six Clock parts are home.',
+      'Ten more parts of the Great Clock to find, across the Crate Yard, Watering Can Island, the Root Cellar under the great tree, and the Mire Lord’s pond. Two of them need gifts from the Quad’s parts.',
+      'Water everywhere: bring Dewlings. Bridges to build, a bramble door, a hidden store, a cave, and twenty-odd beasts including Pike Newts, Pollen Moths and a wasp nest.',
+      'Treasure carried home in a story cave now counts for the section, and stays taken.',
+    ],
+  },
+  {
+    version: '0.26.0',
+    date: '2026-11-25',
+    changes: [
+      'The story is ready for more of the grounds: each section keeps its own progress, and the base camp lists them, opening each once enough Clock parts are home. Your story so far carries on as the Wild Quad’s.',
+      'The Great Clock’s gifts: each of the first seven parts home grants a lasting ability, from a longer whistle and a quicker Kiln to a lantern for caves. Two parts in the Quad can only be reached once you have the right gift.',
+      'Stakes: the Clock should strike for the first day of term, 30 days in. Three endings depend on how many parts are home and when. Turn on “Relaxed story” in the settings to take as long as you like.',
+      'Fog of war: the base camp map and the minimap show only the ground you have explored. Clock parts still out appear on the map once the Clock can chime for them.',
+    ],
+  },
+  {
+    version: '0.25.0',
+    date: '2026-11-25',
+    changes: [
+      'Bosses are now set pieces: the first time you rouse one on a field, it gets an intro with its name and title (click to skip), and every boss fights in three phases, marked on its health bar.',
+      'The Gravelmaw now burrows and comes up under your squad in its last phase; the Lanternroot sprouts Bogspitters and regrows its knots faster.',
+      'Two new bosses, each with a new Mission: the Galewing in The High Wind, which dives from out of reach and then lies open on the ground, and the Mire Lord in The Mire, which spits waves of pond water that only Dewlings can swim through.',
+      'Every boss drops a named relic of its own for the Field Guide, and boss music has its own key for each boss and quickens with each phase.',
+      'The boss lessons’ arenas are dressed to match. Their Time Attack targets and the targets of a few challenge fields with bosses have been re-measured.',
+    ],
+  },
+  {
+    version: '0.24.0',
+    date: '2026-11-25',
+    changes: [
+      'Eight new beasts, each with a trick of its own: the Pollen Moth (flies out of reach of anyone on foot and carries Sproutlings off), the Burrow Grub (hides underground and erupts under hauls), the Shellback Beetle (flip it with Stonelings), the Sleeper Slug (beat it before it wakes), the Pike Newt (hunts in and beside water), the Thornback Hedgehog (spines, unless it is curled up), the Mimic Cap (a Glowcap that bites) and the Spark Wasp Nest (its wasps cannot sting Sparklings).',
+      'All eight roam the Wild Quad in the story, and seven of them now appear in two challenge fields each. Those fields have new Platinum and Diamond targets, and their leaderboards start afresh.',
+      'The Field Guide has a new Beasts section with a note on how to deal with each one.',
+    ],
+  },
+  {
+    version: '0.23.1',
+    date: '2026-11-25',
+    changes: [
+      'A lost Sproutling’s last moment now shows how it went: burned to ash, sinking under the water, jolted rigid by a spark, or flattened.',
+      'Butterflies flutter over outdoor fields, and idle Sproutlings hop off after any that come close.',
+    ],
+  },
+  {
+    version: '0.23.0',
+    date: '2026-11-25',
+    changes: [
+      'Story: your Sproutlings now wait in the ground round the Kiln each morning. Pluck them with the interact key, or hold it to sweep up a whole patch.',
+      'Story: Sproutlings grow from leaf to bud to bloom, by living through days or by drinking Dewdrops of nectar from plants and beaten beasts. Buds are 15% faster, blooms 30%, and you can see a bud or a flower on their heads. Your squad keeps its growth from day to day.',
+      'Every kind has its own voice: Emberlings bright, Stonelings low, Dewlings bubbly and Sparklings buzzy. They call out when thrown, landing, lifting, plucked, rescued or in trouble, chant "heave-ho" in time while carrying, and cheer when a haul comes home. A big crowd is kept from turning into noise.',
+      'A lost Sproutling’s spirit rises in its kind’s colour, with a soft bell.',
+      'Idle Sproutlings fidget: they sit down for a rest, hop, wave at the Warden, cheer near the Kiln when something comes home, and cower when a beast is on the hunt nearby.',
+      'Challenges, Time Attack and Battles play exactly as before.',
+    ],
+  },
+  {
+    version: '0.22.0',
+    date: '2026-11-25',
+    changes: [
+      'The ground comes alive: paths of bare soil worn from the Kiln to every treasure, soil round the feet of walls and along the water, and moss in the shade of walls.',
+      'Meadow, marsh and dusk fields are ringed by giant grass and flowers that sway in the wind, with lily pads on the marsh water. Lower graphics settings draw fewer of them.',
+      'New water: deeper in the middle, foam along the banks, and ripples round every Sproutling wading through it.',
+      'In the story the sun now sets over the last 90 seconds of every day, so the light itself tells you it is time to gather your Sproutlings in.',
+      'Mist over the marsh and at dusk, and shafts of light through the glass roof of the Terrarium.',
+      'A new Comfort setting turns off the miniature blur at the top and bottom of the screen.',
+    ],
+  },
+  {
+    version: '0.21.0',
+    date: '2026-11-25',
+    changes: [
+      'A new look for the whole game: soft toon shading in three bands with a warm rim light on everything, and ink outlines round walls, creatures, Sproutlings and treasure on medium and high graphics.',
+      'The garden at insect scale: walls can now be giant everyday things (clipped hedges, garden brick, flowerpots, picket fences, books, roof tiles, roots, greenhouse glass and clockwork gears), and fields are dressed with giant flowerpots, watering cans, trowels, gloves, teacups, pocket watches and more.',
+      'Many Hands, Over the Wall, Seedbed and Pod Orchard are the first fields dressed this way. Nothing about how any field plays has changed, and no leaderboard was reset.',
+    ],
+  },
+  {
+    version: '0.20.1',
+    date: '2026-11-24',
+    changes: [
+      'Plays offline once opened, and installs to a home screen or desktop like an app, with its own icon.',
+      'If your saved progress ever cannot be read, it is kept safe instead of being replaced, and offered to you as a download. Future changes to the save format upgrade old saves step by step.',
+      'A crash in the 3D view now shows Try again and Back instead of a blank screen. Errors are noted on your device only (Settings, Error log) so you can copy them into a bug report.',
+      'The Academy\u2019s test player no longer gets stuck on a haul or a beast it cannot reach to throw at, such as a Span-log behind a closed gate. Four challenge fields and Rush Hour have new Platinum targets measured with it (Spark Hedge, Bridge Builders, Gatekeepers, Masterwork); their Academy boards start afresh.',
+      'A Language setting, and the groundwork for translations: the menus, the base camp, the challenge list and the pause menu read their text from translation tables, with a test language that shows anything not yet translated. Credits are on the menu.',
+      'Behind the scenes: tests run in seconds (the whole-day test-player runs are separate), and every change is checked automatically, including playing every mode in a real browser.',
+    ],
+  },
+  {
+    version: '0.20.0',
+    date: '2026-11-24',
+    changes: [
+      'Gamepads: play the whole game on a controller. The left stick moves, the right stick aims (with aim assist that snaps onto a nearby job, which can be turned off), RT throws, LT whistles, A charges, B dismisses, X goes down or knocks, LB and RB step through the kinds, Y pulls out to the tactical view, View fast-forwards and Menu pauses. In menus the D-pad or left stick moves between buttons, A chooses and B goes back. Prompts on screen show the pad\u2019s buttons while a pad is in use.',
+      'Every control can be rebound, in Settings under Controls: two keys or mouse buttons and a gamepad button for each action. A key already in use is moved rather than shared, and you are told what lost it. Esc and the pad\u2019s Menu button always pause. Proctor Ashwick\u2019s tips name the keys and buttons you actually have.',
+      'Each kind of Sproutling now has its own head shape as well as its colour (Emberlings a flame tuft, Dewlings a droplet, Stonelings a square cap, Sparklings a zig-zag bolt), with matching icons on the HUD, so the kinds can be told apart in greyscale.',
+      'Colour palettes for red-green and blue-yellow colour blindness recolour the kinds, the rings that warn of an attack landing and the medal colours, chosen so every pair stays far apart for those players.',
+      'Comfort settings: text and menu size from 90% to 150%, reduced motion (no shake, punch or freeze-frames, calmer bursts, no pulsing menus; on by default if your system asks for less motion), a high-contrast HUD, whistle and fast-forward that toggle instead of being held, and a throw arc that always shows.',
+      'Briefings, the pause menu and the results are announced as dialogs to screen readers, and the results say the outcome in one sentence. Every menu can be reached with the keyboard or a pad, with a visible focus ring. Esc goes back from any menu screen to the main menu.',
+      'New keys: X steps back through the kinds, = and - zoom, and P pauses as well as Esc.',
+    ],
+  },
+  {
     version: '0.19.1',
     date: '2026-11-24',
     changes: [
-      'The back room has a second door, behind the Warden\u2019s own chair, that nobody at the table ever turns round to look at. Push every chip in enough hands running and the Warden may get up and go to see where it leads, whatever the regulars have to say about it.',
-      'Whatever is through it has blocks to dig and build with, a sky that goes from day to night, and somebody small living there. What you build is kept for your next visit, and the way back to the table is the way you came in, with the hand where you left it.',
-      'A new secret achievement.',
+      'Much faster to start: the first screen now loads about a tenth of what it did (190 KB instead of 2.2 MB, gzipped). The 3D scene and the physics engine load quietly in the background while you are on the menus, and a glowing Kiln shows if a day is ready before they are.',
+      'Smoother on high graphics: ambient occlusion now works from the depth the scene already drew instead of drawing the whole scene a second time, and tiny parts no longer cast shadows nobody can see. The largest fields draw about half as much per frame.',
+      'Press F3 during a day for a performance readout: frame rate, frame time, draw calls, triangles and the simulation\u2019s time.',
+      'On a slow device, the first day measures how smoothly it runs and lowers the graphics once if it needs to, and says so. It never raises them, and never overrides a level you chose.',
     ],
   },
   {

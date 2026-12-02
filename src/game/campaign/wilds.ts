@@ -1,0 +1,304 @@
+import { cornerLedge, terrace, terraces } from '../world/course';
+import type { LevelSpec } from '../world/levelTypes';
+
+/**
+ * The Autumn Wilds (0.54): the old botanic grounds beyond the Academy's back wall, gone wild, the
+ * story's fifth section and its only one with no part of the Clock. It is there to be explored:
+ * relics, coins and beasts, and the most varied ground in the story. It opens once most of the
+ * Clock is home.
+ *
+ * - **The Gatehouse** (south-west): the landing by the Kiln, across a stream from the rest (a
+ *   bridge to build, or the ford upstream).
+ * - **The Hedge Maze** (the middle): rings of hedge with their gaps on different sides, a
+ *   gazebo and a beacon at its heart, and mimics among the hedges.
+ * - **The Ridge** (north-west): high ground over a waterfall pool, climbed by ramps and dropped
+ *   off by ledges.
+ * - **The Ruined Chapel** (north-east): roofless, its door bramble-grown, pillars in rows, and the
+ *   way down into the Crypt.
+ * - **The Deer Park** (east): behind the ha-ha, a sunk wall a Sproutling can be thrown over but no
+ *   crew can carry across; the park's relics go home the long way round, by its ends. Its keeper
+ *   is the Bellwether.
+ * - **The Leaf Drifts** (south): leaf piles, medlar trees and a pond.
+ */
+
+export const WILDS_WIDTH = 360;
+export const WILDS_DEPTH = 300;
+
+const WILDS_LEDGE = cornerLedge(WILDS_WIDTH, WILDS_DEPTH, 'SE');
+
+const RIDGE = terraces(
+  terrace([-170, -130, -100, -90], 4, [
+    { side: 'e', from: -120, to: -112, kind: 'ramp' },
+    { side: 's', from: -160, to: -152, kind: 'ledge' },
+  ]),
+  terrace([-90, -140, -60, -110], 3, [
+    { side: 's', from: -80, to: -72, kind: 'ramp' },
+    { side: 'w', from: -134, to: -126, kind: 'ledge' },
+  ]),
+);
+
+/** The hedge maze: an outer ring, an inner ring and a core, their gaps on different sides. */
+const MAZE = [
+  // The outer ring: in by the west, the south or the east.
+  { x: 0, z: -50, w: 100, d: 2 },
+  { x: -15, z: 50, w: 70, d: 2 },
+  { x: 40, z: 50, w: 20, d: 2 },
+  { x: -50, z: -27, w: 2, d: 46 },
+  { x: -50, z: 27, w: 2, d: 46 },
+  { x: 50, z: -43, w: 2, d: 14 },
+  { x: 50, z: 13, w: 2, d: 74 },
+  // The inner ring: in by the north or the east.
+  { x: -17.5, z: -30, w: 25, d: 2 },
+  { x: 17.5, z: -30, w: 25, d: 2 },
+  { x: 0, z: 30, w: 60, d: 2 },
+  { x: -30, z: 0, w: 2, d: 60 },
+  { x: 30, z: -15, w: 2, d: 30 },
+  { x: 30, z: 22.5, w: 2, d: 15 },
+  // The core: in by the south.
+  { x: 0, z: -12, w: 24, d: 2 },
+  { x: -8, z: 12, w: 8, d: 2 },
+  { x: 8, z: 12, w: 8, d: 2 },
+  { x: -12, z: 0, w: 2, d: 24 },
+  { x: 12, z: 0, w: 2, d: 24 },
+  // Dead ends between the rings.
+  { x: -40, z: 10, w: 20, d: 2 },
+  { x: 40, z: 30, w: 20, d: 2 },
+].map((wall) => ({ ...wall, look: 'hedge' as const }));
+
+export const AUTUMN_WILDS: LevelSpec = {
+  id: 'campaign-wilds',
+  stage: 0,
+  name: 'The Autumn Wilds',
+  brief: 'The old botanic grounds beyond the back wall, gone wild. No Clock here: only finds.',
+  theme: 'autumn',
+  wallLook: 'ruin',
+  props: [
+    { kind: 'flowerpot', x: -170, z: 60, scale: 2, turn: 0.3 },
+    { kind: 'teacup', x: 60, z: 130, scale: 1.8 },
+    { kind: 'gear', x: 170, z: -140, scale: 2, turn: 0.7 },
+  ],
+  width: WILDS_WIDTH,
+  depth: WILDS_DEPTH,
+  dayLength: 540,
+  platinumTime: 540,
+  seed: 9401,
+  startingWorkers: 10,
+  captain: { x: -146, z: 122 },
+  kiln: { x: -150, z: 120 },
+  descent: { x: 115, z: -112, to: 'campaign-wilds-crypt' },
+  obstacles: [
+    ...WILDS_LEDGE.walls,
+    ...RIDGE.walls,
+    ...MAZE,
+    // The secret glade's wall, in the north-west corner.
+    { x: -168, z: -145, w: 2, d: 10 },
+    // The gatehouse's two towers.
+    { x: -160, z: 90, w: 8, d: 8 },
+    { x: -124, z: 90, w: 8, d: 8 },
+    // The Ruined Chapel: a door on the south (bramble-grown, below), pillars inside.
+    { x: 115, z: -130, w: 70, d: 2 },
+    { x: 80, z: -105, w: 2, d: 50 },
+    { x: 150, z: -105, w: 2, d: 50 },
+    { x: 95, z: -80, w: 30, d: 2 },
+    { x: 138, z: -80, w: 24, d: 2 },
+    ...[95, 135].flatMap((x) => [
+      { x, z: -120, w: 3, d: 3 },
+      { x, z: -95, w: 3, d: 3 },
+    ]),
+    // The ha-ha: a sunk wall along the Deer Park, thrown over but never walked; round its ends.
+    { x: 96, z: 50, w: 4, d: 180, look: 'pit' as const },
+    // Medlar trees on the Leaf Drifts, and oaks in the Deer Park.
+    ...[-20, 20, 60].flatMap((x) => [
+      { x, z: 70, w: 4, d: 4 },
+      { x: x + 10, z: 140, w: 4, d: 4 },
+    ]),
+    { x: 130, z: 20, w: 5, d: 5 },
+    { x: 160, z: 60, w: 5, d: 5 },
+    { x: 120, z: 120, w: 5, d: 5 },
+    // Ferns on the Ridge's foot.
+    { x: -150, z: -60, w: 4, d: 4 },
+    { x: -80, z: -80, w: 4, d: 4 },
+  ],
+  plateaus: [...WILDS_LEDGE.plateaus, ...RIDGE.plateaus],
+  ramps: [...WILDS_LEDGE.ramps, ...RIDGE.ramps],
+  ledges: [...WILDS_LEDGE.ledges, ...RIDGE.ledges],
+  gates: [
+    // The chapel's door, bramble-grown.
+    { x: 118, z: -80, w: 16, d: 2, hp: 300 },
+    // A crystal case on the Ridge.
+    { x: -136, z: -100, w: 2, d: 10, hp: 220, style: 'crystal' },
+    // A weak stretch of wall, cracked: the way into the secret glade.
+    { x: -174, z: -138, w: 12, d: 2, hp: 140, style: 'hidden' },
+  ],
+  water: [
+    // The stream past the gatehouse, split round its bridge site; the ford is at its north end.
+    { x: -60, z: 82, w: 6, d: 36 },
+    { x: -60, z: 129, w: 6, d: 42 },
+    // The waterfall pool under the Ridge, and the pond on the Leaf Drifts.
+    { x: -120, z: -70, w: 30, d: 14 },
+    { x: 20, z: 110, w: 40, d: 20 },
+  ],
+  bridges: [{ x: -60, z: 104, w: 6, d: 8, bank: { x: -66, z: 104 }, needs: 3 }],
+  logs: [
+    { x: -120, z: 70 },
+    { x: -100, z: 130 },
+    { x: -140, z: 40 },
+  ],
+  beacons: [
+    { x: 0, z: 6 },
+    { x: 120, z: -60 },
+    { x: 150, z: 110 },
+    { x: 20, z: 80 },
+    { x: -100, z: -40 },
+  ],
+  drips: [
+    { x: -110, z: -76, period: 4, offset: 0 },
+    { x: -130, z: -64, period: 3, offset: 2 },
+  ],
+  coils: [{ a: { x: 100, z: -110 }, b: { x: 110, z: -110 }, period: 4, offset: 1 }],
+  vents: [{ x: -40, z: 120, period: 5, offset: 2 }],
+  blooms: [
+    { x: -90, z: 110, weight: 2, at: 60, lifetime: 80 },
+    { x: 40, z: 90, weight: 3, at: 200, lifetime: 80 },
+    { x: 140, z: 40, weight: 3, at: 330, lifetime: 80 },
+    { x: -20, z: -100, weight: 2, at: 150, lifetime: 80 },
+  ],
+  berries: [
+    { x: -130, z: 130, kind: 'ember' },
+    { x: 0, z: -70, kind: 'still' },
+    { x: 160, z: 0, kind: 'ember' },
+  ],
+  dewdrops: [
+    { x: -128, z: 134 },
+    { x: 4, z: -70 },
+    { x: 60, z: 100 },
+    { x: 160, z: 100 },
+  ],
+  saps: [
+    { x: -110, z: 110 },
+    { x: 60, z: -20 },
+    { x: 150, z: -30 },
+  ],
+  treasures: [
+    // Up on the corner ledge in the Deer Park: a Sparkling's throw away.
+    { id: 'ledge-wilds', x: WILDS_LEDGE.top.x, z: WILDS_LEDGE.top.z, weight: 3 },
+    // The secret, in the glade behind the hidden wall.
+    { id: 'secret-wilds', x: -174, z: -145, weight: 2 },
+    // Buried, under mounds.
+    { id: 'buried-1', x: -100, z: 60, weight: 2, buried: true },
+    { id: 'buried-2', x: 60, z: 0, weight: 3, buried: true },
+    { id: 'buried-3', x: 140, z: 140, weight: 2, buried: true },
+    // The Gatehouse and the stream.
+    { id: 'relic-1', x: -170, z: 140, weight: 1 },
+    { id: 'relic-2', x: -110, z: 80, weight: 2 },
+    { id: 'relic-3', x: -76, z: 140, weight: 2 },
+    // The Leaf Drifts and the pond.
+    { id: 'relic-4', x: 20, z: 110, weight: 3 },
+    { id: 'relic-5', x: -30, z: 120, weight: 2 },
+    { id: 'relic-6', x: 70, z: 120, weight: 2, variant: 'dewglass' },
+    { id: 'relic-7', x: 0, z: 90, weight: 3 },
+    // The Hedge Maze: the heart, and the dead ends.
+    { id: 'relic-8', x: 0, z: -6, weight: 4 },
+    { id: 'relic-9', x: -40, z: 30, weight: 2 },
+    { id: 'relic-10', x: 40, z: 40, weight: 2 },
+    { id: 'relic-11', x: 20, z: -40, weight: 3 },
+    { id: 'relic-12', x: -20, z: 20, weight: 2 },
+    // The Ridge, and its pool.
+    { id: 'relic-13', x: -140, z: -120, weight: 3 },
+    { id: 'relic-14', x: -75, z: -130, weight: 2 },
+    { id: 'relic-15', x: -120, z: -70, weight: 2 },
+    { id: 'relic-16', x: -150, z: -100, weight: 3, variant: 'lodestone' },
+    { id: 'relic-17', x: -60, z: -60, weight: 2 },
+    // The Ruined Chapel.
+    { id: 'relic-18', x: 95, z: -108, weight: 2 },
+    { id: 'relic-19', x: 135, z: -108, weight: 3 },
+    { id: 'relic-20', x: 115, z: -124, weight: 4 },
+    { id: 'relic-21', x: 60, z: -130, weight: 2 },
+    // The Deer Park, some of it only a throw across the ha-ha.
+    { id: 'relic-22', x: 104, z: 40, weight: 2 },
+    { id: 'relic-23', x: 104, z: 100, weight: 3 },
+    { id: 'relic-24', x: 150, z: 80, weight: 5, variant: 'lodestone' },
+    { id: 'relic-25', x: 170, z: 20, weight: 2 },
+    { id: 'relic-26', x: 140, z: -20, weight: 3 },
+    // Along the north.
+    { id: 'relic-27', x: -20, z: -130, weight: 2 },
+    { id: 'relic-28', x: 30, z: -110, weight: 3 },
+  ],
+  pods: [
+    { x: -140, z: 100 },
+    { x: -120, z: 140 },
+    { x: -100, z: 100, kind: 'dew' },
+    { x: -150, z: 70, kind: 'spark' },
+    { x: -40, z: 70, kind: 'stone' },
+    { x: 40, z: 130, kind: 'dew' },
+    { x: -70, z: 0, kind: 'thorn' },
+    { x: 70, z: -60 },
+    { x: -130, z: -40, kind: 'spark' },
+    { x: 160, z: -60, kind: 'stone' },
+  ],
+  enemies: [
+    // The Gatehouse: gentle.
+    { x: -110, z: 120, kind: 'mossback' },
+    { x: -150, z: 40, kind: 'mound', reveals: 'pod' },
+    // The Leaf Drifts.
+    { x: 0, z: 120, kind: 'newt' },
+    { x: 40, z: 80, kind: 'ramhorn' },
+    { x: -20, z: 90, kind: 'moth' },
+    { x: 80, z: 140, kind: 'mound', drop: 2 },
+    // The Hedge Maze.
+    { x: -20, z: -40, kind: 'mimic' },
+    { x: 40, z: -10, kind: 'skitter' },
+    { x: 42, z: -8, kind: 'skitter' },
+    { x: 38, z: -7, kind: 'skitter' },
+    { x: -40, z: -20, kind: 'hedgehog' },
+    // The Ridge.
+    { x: -130, z: -110, kind: 'spitter' },
+    { x: -100, z: -60, kind: 'slug' },
+    { x: -70, z: -125, kind: 'shellback' },
+    // The chapel.
+    { x: 115, z: -100, kind: 'gravelmaw', drop: 4 },
+    { x: 70, z: -100, kind: 'waspnest' },
+    // The Deer Park, and its keeper.
+    { x: 130, z: 60, kind: 'bellwether', drop: 6 },
+    { x: 160, z: 120, kind: 'ramhorn' },
+    { x: 120, z: 0, kind: 'grub' },
+    { x: 170, z: -100, kind: 'moth' },
+  ],
+};
+
+/** The Crypt, under the Ruined Chapel: cold stone, old bells, and three finds. */
+export const WILDS_CRYPT: LevelSpec = {
+  id: 'campaign-wilds-crypt',
+  stage: 0,
+  side: true,
+  name: 'The Crypt',
+  theme: 'cave',
+  brief: 'The crypt under the ruined chapel: cold stone and old, cracked bells.',
+  wallLook: 'ruin',
+  width: 72,
+  depth: 46,
+  dayLength: 540,
+  platinumTime: 540,
+  seed: 9411,
+  startingWorkers: 0,
+  captain: { x: -30, z: 0 },
+  kiln: { x: -33, z: 0 },
+  obstacles: [
+    { x: -12, z: -10, w: 3, d: 22 },
+    { x: 6, z: 12, w: 3, d: 20 },
+    { x: 22, z: -8, w: 3, d: 18 },
+  ],
+  drips: [{ x: -2, z: 14, period: 4, offset: 0 }],
+  beacons: [{ x: 14, z: 0 }],
+  treasures: [
+    { id: 'crypt-1', x: -20, z: 16, weight: 2 },
+    { id: 'crypt-2', x: 14, z: -16, weight: 3 },
+    { id: 'crypt-3', x: 30, z: 14, weight: 3 },
+  ],
+  pods: [],
+  enemies: [
+    { x: -2, z: -14, kind: 'skitter' },
+    { x: -4, z: -16, kind: 'skitter' },
+    { x: 30, z: 0, kind: 'snuffer' },
+  ],
+};

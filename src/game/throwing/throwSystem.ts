@@ -14,30 +14,39 @@ function readyKinds(sim: Simulation): Set<SproutKind> {
   return kinds;
 }
 
-/** The next kind after `from`, in table order, that is in `kinds`; `from` itself if none is. */
-function nextKind(from: SproutKind, kinds: Set<SproutKind>): SproutKind {
+/**
+ * The next kind after `from` in table order (or before it, going back) that is in `kinds`;
+ * `from` itself if none is.
+ */
+function nextKind(from: SproutKind, kinds: Set<SproutKind>, direction: 1 | -1 = 1): SproutKind {
   const start = SPROUT_KINDS.indexOf(from);
-  for (let step = 1; step <= SPROUT_KINDS.length; step++) {
-    const kind = SPROUT_KINDS[(start + step) % SPROUT_KINDS.length];
+  const count = SPROUT_KINDS.length;
+  for (let step = 1; step <= count; step++) {
+    const kind = SPROUT_KINDS[(((start + step * direction) % count) + count) % count];
     if (kinds.has(kind)) return kind;
   }
   return from;
 }
 
 /**
- * Chooses which kind of Sproutling the Warden throws: a key picks one, the cycle button steps
- * to the next, and when the chosen kind runs out of the squad the next one present takes over.
+ * Chooses which kind of Sproutling the Warden throws: a key picks one, the cycle buttons step
+ * to the next or the previous, and when the chosen kind runs out of the squad the next one present takes over.
  */
 export function updateSelection(sim: Simulation, input: InputState): void {
   const kinds = readyKinds(sim);
   const before = sim.selected;
-  if (input.selectKind && kinds.has(input.selectKind)) sim.selected = input.selectKind;
+  // 'Any' throws whoever stands nearest; choosing a kind (or cycling) ends it.
+  if (input.selectKind === 'any') sim.throwAny = kinds.size > 0;
+  else if (input.selectKind || input.cycleKind || input.cycleBack) sim.throwAny = false;
+  if (input.selectKind && input.selectKind !== 'any' && kinds.has(input.selectKind))
+    sim.selected = input.selectKind;
   else if (input.cycleKind) sim.selected = nextKind(sim.selected, kinds);
+  else if (input.cycleBack) sim.selected = nextKind(sim.selected, kinds, -1);
   else if (!kinds.has(sim.selected) && kinds.size > 0) {
     sim.selected = nextKind(sim.selected, kinds);
     if (input.throwHeld) sim.captainState.throwLatched = true;
   }
-  if (sim.selected !== before && (input.selectKind || input.cycleKind)) {
+  if (sim.selected !== before && (input.selectKind || input.cycleKind || input.cycleBack)) {
     const { x, z } = sim.captainTransform;
     sim.emit('select', x, z, 1 + SPROUT_KINDS.indexOf(sim.selected) * 0.12);
   }
@@ -55,7 +64,9 @@ export function updateThrowing(sim: Simulation, input: InputState, dt: number): 
   let chosen: Entity = NO_ENTITY;
   let chosenDist: number = THROW.pickupRange;
   for (const [entity, worker] of sim.workers.entries()) {
-    if (worker.state !== 'follow' || worker.stun > 0 || worker.kind !== sim.selected) continue;
+    if (worker.state !== 'follow' || worker.stun > 0) continue;
+    if (!sim.throwAny && worker.kind !== sim.selected) continue;
+    if (worker.party !== sim.activeWarden) continue;
     const at = sim.transforms.require(entity);
     const dist = Math.hypot(at.x - from.x, at.z - from.z);
     if (dist < chosenDist) {
@@ -99,5 +110,5 @@ export function updateThrowing(sim: Simulation, input: InputState, dt: number): 
   );
   from.facing = Math.atan2(landing.x - from.x, landing.z - from.z);
   state.throwCooldown = THROW.cooldown;
-  sim.emit('throw', from.x, from.z);
+  sim.emit('throw', from.x, from.z, 0, worker.kind);
 }

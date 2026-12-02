@@ -1,7 +1,9 @@
+import { Wardrobe } from './Wardrobe';
 import { MenuNav } from './MenuNav';
 import { SaveFilePanel } from './SaveFilePanel';
+import { SyncPanel } from './SyncPanel';
+import { ErrorLogPanel } from './ErrorLogPanel';
 import { SettingsPanel } from './SettingsPanel';
-import { Wardrobe } from './Wardrobe';
 import { RevisionLog, VersionCallout } from './VersionInfo';
 
 export function SettingsScreen() {
@@ -10,10 +12,23 @@ export function SettingsScreen() {
       <div className="panel wide">
         <MenuNav />
         <VersionCallout />
-        <Wardrobe />
         <SettingsPanel />
         <SaveFilePanel />
+        <SyncPanel />
+        <ErrorLogPanel />
         <RevisionLog />
+      </div>
+    </main>
+  );
+}
+
+/** The Wardrobe on its own screen, among the Extras. */
+export function WardrobeScreen() {
+  return (
+    <main className="screen">
+      <div className="panel wide">
+        <MenuNav />
+        <Wardrobe />
       </div>
     </main>
   );

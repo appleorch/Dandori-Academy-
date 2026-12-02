@@ -1,7 +1,7 @@
-import { WORKER } from '../core/config';
 import { removeWorker } from '../workers/squad';
 import type { SproutKind } from '../workers/sprouts';
-import { LEVELS } from '../world/level';
+import { defineLevel, LEVELS, type LevelDefinition } from '../world/level';
+import { STORY_CAVES } from '../campaign/sections';
 import { spawnWorker } from '../world/spawn';
 import { Simulation } from './Simulation';
 
@@ -42,17 +42,56 @@ export class Expedition {
   private readonly caves = new Map<string, Simulation>();
   /** Per cave: relics already counted, so coming up twice never counts one twice. */
   private readonly counted = new Map<string, number>();
+  /** Per cave: deliveries already pooled into the surface's day (an Expedition's caves). */
+  private readonly pooledDeliveries = new Map<string, number>();
   /** Per cave: the running counts already carried up to the surface's day. */
   private readonly carried = new Map<string, Record<CarriedStat, number>>();
   readonly haul: Haul = { relics: [], value: 0, caves: [], emptied: [] };
 
+  /**
+   * Story only: shapes a cave before it is first entered today (its treasure already home, or
+   * out of reach, taken out). Elsewhere a cave is entered as written.
+   */
+  caveFilter: ((spec: LevelDefinition) => LevelDefinition) | null = null;
+
+  /**
+   * The places the Warden has come down through to reach the active one, the surface first:
+   * a cave can have a way down of its own to a deeper floor.
+   */
+  private readonly path: Simulation[] = [];
+
   constructor(surface: Simulation) {
     this.surface = surface;
     this.active = surface;
+    this.path.push(surface);
+  }
+
+  /**
+   * Whether the caves are the day's own (an Expedition): their treasure counts with the field's
+   * when it comes up, rather than going to the Field Guide as relics.
+   */
+  get pooled(): boolean {
+    return this.surface.level.floors !== undefined;
+  }
+
+  /**
+   * Whether the floor `id` and every floor below it have been emptied. An Expedition's floor with
+   * a way down never ends by itself, so it is judged by what is home.
+   */
+  emptied(id: string): boolean {
+    const cave = this.caves.get(id);
+    if (!cave || !cave.cleared) return false;
+    const deeper = cave.level.descent?.to;
+    return deeper === undefined || this.emptied(deeper);
   }
 
   get below(): boolean {
     return this.active !== this.surface;
+  }
+
+  /** How many floors down the Warden is: 0 on the surface. */
+  get depth(): number {
+    return this.path.length - 1;
   }
 
   /** The cave the Warden is in, or null on the surface. */
@@ -62,31 +101,41 @@ export class Expedition {
 
   /** Why the way down cannot be taken right now, or null if it can. */
   blocked(): string | null {
-    const descent = this.surface.level.descent;
-    if (this.below || !descent) return 'There is no way down here.';
+    const descent = this.active.level.descent;
+    if (!descent) return 'There is no way down here.';
     if (this.caves.get(descent.to)?.ended === 'allCollected') return 'Nothing left down there.';
-    for (const [, worker] of this.surface.workers.entries())
+    for (const [, worker] of this.active.workers.entries())
       if (worker.state === 'follow') return null;
     return 'Whistle up a squad to take down with you.';
   }
 
-  /** Takes the squad down the surface's way down. False if it cannot be taken (see `blocked`). */
+  /** Takes the squad down the way down where the Warden is. False if it cannot be taken. */
   descend(): boolean {
-    const descent = this.surface.level.descent;
+    const upper = this.active;
+    const descent = upper.level.descent;
     if (!descent || this.blocked()) return false;
-    const spec = LEVELS.find((level) => level.id === descent.to);
+    const floor = this.surface.level.floors?.find((spec) => spec.id === descent.to);
+    const written =
+      (floor ? defineLevel(floor) : undefined) ??
+      LEVELS.find((level) => level.id === descent.to) ??
+      STORY_CAVES.find((level) => level.id === descent.to);
+    const spec = written && this.caveFilter ? this.caveFilter(written) : written;
     if (!spec) return false;
-    const squad: SproutKind[] = [];
-    for (const [entity, worker] of [...this.surface.workers.entries()]) {
-      if (worker.state !== 'follow') continue;
-      squad.push(worker.kind);
-      removeWorker(this.surface, entity, worker);
+    const squad: Traveller[] = [];
+    for (const [entity, worker] of [...upper.workers.entries()]) {
+      if (worker.state !== 'follow' || worker.party !== upper.activeWarden) continue;
+      squad.push({ kind: worker.kind, growth: worker.growth });
+      removeWorker(upper, entity, worker);
     }
-    this.surface.entityVersion++;
+    upper.entityVersion++;
     let cave = this.caves.get(spec.id);
     if (!cave) {
-      // Created empty: whoever comes down is the squad.
-      cave = new Simulation({ ...spec, startingWorkers: 0, squad: {} }, { visit: true });
+      // Created empty: whoever comes down is the squad. An Expedition's floor with a way down
+      // stays open until left (its last floor ends, and sends everyone up, once emptied).
+      cave = new Simulation(
+        { ...spec, startingWorkers: 0, squad: {} },
+        { visit: true, ...(floor && spec.descent ? { endsWhen: 'clock' as const } : {}) },
+      );
       this.caves.set(spec.id, cave);
       this.counted.set(spec.id, 0);
       this.carried.set(spec.id, {
@@ -103,34 +152,56 @@ export class Expedition {
     }
     // A cave everyone was lost in is open again to a new squad.
     if (cave.ended === 'wipedOut') cave.ended = null;
-    cave.captainState.hp = this.surface.captainState.hp;
+    cave.captainState.hp = upper.captainState.hp;
     cave.captainState.invuln = 0;
     arrive(cave, squad, spec.captain);
     if (squad.length > 0)
-      cave.selected = squad.includes(this.surface.selected) ? this.surface.selected : squad[0];
+      cave.selected = squad.some(({ kind }) => kind === upper.selected)
+        ? upper.selected
+        : squad[0].kind;
     this.active = cave;
+    this.path.push(cave);
     return true;
   }
 
-  /** Brings everyone below back up the way they came, and settles what was found down there. */
+  /**
+   * Brings everyone back up one floor, the way they came, and settles what was found down
+   * there into the day (on the surface's tally, wherever they arrive).
+   */
   ascend(): void {
     const cave = this.cave;
     if (!cave) return;
     const id = cave.level.id;
-    const party: SproutKind[] = [];
+    const party: Traveller[] = [];
     for (const [entity, worker] of [...cave.workers.entries()]) {
-      party.push(worker.kind);
+      party.push({ kind: worker.kind, growth: worker.growth });
       removeWorker(cave, entity, worker);
     }
     // Sproutlings still growing below come up with the rest.
-    party.push(...cave.kiln.queue.splice(0));
+    party.push(...cave.kiln.queue.splice(0).map((kind) => ({ kind, growth: 0 })));
     cave.entityVersion++;
 
     const found = cave.stats.treasuresCollected;
     const already = this.counted.get(id) ?? 0;
-    for (const relic of found.slice(already)) this.haul.relics.push(`${id}:${relic}`);
+    if (this.pooled) {
+      // An Expedition's floors are the day's: what came up is the field's treasure too.
+      const surface = this.surface.stats;
+      for (const shard of found.slice(already)) surface.treasuresCollected.push(`${id}:${shard}`);
+      const deliveries = cave.stats.deliveries.slice(this.pooledDeliveries.get(id) ?? 0);
+      for (const delivery of deliveries) {
+        surface.deliveries.push(delivery);
+        surface.weightDelivered += delivery.weight;
+      }
+      this.pooledDeliveries.set(id, cave.stats.deliveries.length);
+      surface.treasureValue += cave.stats.treasureValue - this.pooledValue(id);
+      this.poolValue.set(id, cave.stats.treasureValue);
+    } else {
+      for (const relic of found.slice(already)) this.haul.relics.push(`${id}:${relic}`);
+    }
     this.counted.set(id, found.length);
-    this.haul.value = [...this.caves.values()].reduce((sum, c) => sum + c.stats.treasureValue, 0);
+    if (!this.pooled) {
+      this.haul.value = [...this.caves.values()].reduce((sum, c) => sum + c.stats.treasureValue, 0);
+    }
     // Losses, wins, growth and rescues below are the day's too.
     const carried = this.carried.get(id);
     if (carried) {
@@ -147,11 +218,13 @@ export class Expedition {
         this.surface.stats.bossesDefeated.push(boss);
     }
 
-    this.surface.captainState.hp = cave.captainState.hp;
-    const descent = this.surface.level.descent ?? this.surface.level.captain;
-    arrive(this.surface, party, descent);
-    this.surface.entityVersion++;
-    this.active = this.surface;
+    this.path.pop();
+    const upper = this.path[this.path.length - 1] ?? this.surface;
+    upper.captainState.hp = cave.captainState.hp;
+    const descent = upper.level.descent ?? upper.level.captain;
+    arrive(upper, party, descent);
+    upper.entityVersion++;
+    this.active = upper;
   }
 
   /**
@@ -164,11 +237,28 @@ export class Expedition {
     if (cave.ended === 'captainDown') {
       this.surface.captainState.hp = 0;
       this.surface.ended = 'captainDown';
-      this.ascend();
+      // Everyone comes back up from every floor: the day is over.
+      while (this.below) this.ascend();
       return;
     }
     // Every relic found, or nobody left to carry them: back up.
     this.ascend();
+  }
+
+  /** Brings everyone back up from every floor, with all they found: the day is being called. */
+  comeUp(): number {
+    let floors = 0;
+    while (this.below) {
+      this.ascend();
+      floors++;
+    }
+    return floors;
+  }
+
+  /** Treasure value already pooled up from a cave. */
+  private readonly poolValue = new Map<string, number>();
+  private pooledValue(id: string): number {
+    return this.poolValue.get(id) ?? 0;
   }
 
   dispose(): void {
@@ -178,9 +268,15 @@ export class Expedition {
 }
 
 /** Places arriving Sproutlings round a point as the squad; any over the field's limit wait in the Kiln. */
-function arrive(sim: Simulation, kinds: readonly SproutKind[], at: { x: number; z: number }): void {
-  kinds.forEach((kind, i) => {
-    if (sim.workers.size >= WORKER.maxOnField) {
+/** A Sproutling going down or coming up: its kind and how grown it is. */
+interface Traveller {
+  kind: SproutKind;
+  growth: number;
+}
+
+function arrive(sim: Simulation, kinds: readonly Traveller[], at: { x: number; z: number }): void {
+  kinds.forEach(({ kind, growth }, i) => {
+    if (sim.workers.size >= sim.fieldLimit) {
       sim.kiln.queue.push(kind);
       return;
     }
@@ -189,6 +285,6 @@ function arrive(sim: Simulation, kinds: readonly SproutKind[], at: { x: number; 
       at.x + Math.sin(angle) * 1.6,
       at.z + Math.cos(angle) * 1.6,
     );
-    spawnWorker(sim, spot.x, spot.z, 'follow', kind);
+    spawnWorker(sim, spot.x, spot.z, 'follow', kind, growth);
   });
 }

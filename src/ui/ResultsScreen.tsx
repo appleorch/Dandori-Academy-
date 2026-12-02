@@ -14,9 +14,19 @@ import { LEVELS, MAIN_LEVELS, type LevelDefinition } from '../game/world/level';
 import { formatTime } from './format';
 import { relicFor } from '../game/story/relics';
 import { SPROUT_KINDS, SPROUTS } from '../game/workers/sprouts';
-import { runStatus } from './LeaderboardScreen';
+import { runStatus } from './runStatus';
 import { ModeTargets } from './ModeTargets';
 import { SprocketPortrait } from './Portrait';
+import { t } from '../i18n/i18n';
+import type { MessageKey } from '../i18n/en';
+import { timeMedal } from '../game/modes/timeAttack';
+import { ActionPrompt } from './Glyph';
+import { DayGraphs } from './DayGraphs';
+import { replayable } from '../game/replay/replay';
+import { bestKey, getReplay, LAST_KEY } from '../game/replay/replayStore';
+import { splitKey } from '../game/save/saveManager';
+import { SIM_DT } from '../game/core/config';
+import { awardFor, MedalCeremony, ShareCardButton } from './ResultCeremony';
 
 const HEADLINES: Record<DayEnd, string> = {
   allCollected: 'Every Sunshard is home',
@@ -124,6 +134,88 @@ function stingerFor(result: DayResult): SoundName {
   return result.tally.cleared ? 'rankGold' : 'fail';
 }
 
+/** The outcome of a day in one sentence, for screen readers. */
+function resultSummary(result: DayResult): string {
+  if (result.campaign) {
+    const report = result.campaign;
+    return report.partsTotal > 0
+      ? `Day ${report.day} over. Clock parts home: ${report.partsHome} of ${report.partsTotal}.`
+      : `Day ${report.day} over. Coins earned: ${report.money}.`;
+  }
+  if (result.battle) {
+    const word = { won: 'You won', lost: 'You lost', drawn: 'A draw' }[result.battle.outcome];
+    return `${word}: ${result.battle.you} to ${result.battle.rival} ${result.battle.unit}.`;
+  }
+  if (result.challenge) {
+    return `${result.challenge.rank} medal, ${result.challenge.total} points.`;
+  }
+  return result.tally.cleared
+    ? `Cleared${result.clearTime !== null ? ` in ${formatTime(result.clearTime)}` : ''}.`
+    : 'Not cleared yet.';
+}
+
+/**
+ * Practice from here: start a lesson at the moment a Sunshard came home on your fastest clear,
+ * replayed up to there, and play on from that point. Practice runs are never kept.
+ */
+function PracticePanel({ level }: { level: LevelDefinition }) {
+  const save = useGameStore((state) => state.save);
+  const practising = useGameStore((state) => state.practice);
+  const startPractice = useGameStore((state) => state.startPractice);
+  const [note, setNote] = useState<string | null>(null);
+  const splits = save.bestSplits[splitKey(level.id, level.difficulty)] ?? [];
+  if (practising) {
+    return (
+      <p className="note">
+        {t('ui.resultsScreen.practiceRunFromSunshard')} {practising.shard}
+        {t('ui.resultsScreen.nothingWasKept')}
+      </p>
+    );
+  }
+  if (splits.length < 2) return null;
+  return (
+    <section className="practice">
+      <p className="eyebrow">{t('ui.resultsScreen.practiceFromYourFastest')}</p>
+      <div className="button-row">
+        {splits.slice(0, -1).map((time, i) => (
+          <button
+            key={i}
+            type="button"
+            className="secondary small"
+            onClick={() =>
+              void getReplay(bestKey(level.id, level.difficulty, 'lessons')).then(async (log) => {
+                if (!log) return setNote('Your fastest clear has no replay kept in this browser.');
+                const ok = await startPractice(log, i + 1, Math.round(time / SIM_DT) + 1);
+                if (!ok) setNote('That replay is from another version of the game.');
+              })
+            }
+          >
+            {t('ui.resultsScreen.afterSunshard')} {i + 1} ({formatTime(time)})
+          </button>
+        ))}
+      </div>
+      {note && <p className="note">{note}</p>}
+    </section>
+  );
+}
+
+/** Watches the day just played again, from the replay kept of it. */
+function WatchReplayButton({ title }: { title: string }) {
+  const watchReplay = useGameStore((state) => state.watchReplay);
+  const [missing, setMissing] = useState(false);
+  return (
+    <button
+      type="button"
+      className="secondary small share-card"
+      onClick={() =>
+        void getReplay(LAST_KEY).then((log) => (log ? watchReplay(log, title) : setMissing(true)))
+      }
+    >
+      {missing ? t('ui.resultsScreen.noReplayKept') : t('ui.resultsScreen.watchTheReplay')}
+    </button>
+  );
+}
+
 /** The Headmaster has his say. */
 function Verdict({ text, happy }: { text: string; happy: boolean }) {
   return (
@@ -131,7 +223,7 @@ function Verdict({ text, happy }: { text: string; happy: boolean }) {
       <SprocketPortrait mood={happy ? 'cheer' : 'muse'} />
       <div>
         <blockquote>{text}</blockquote>
-        <figcaption>Headmaster Sprocket</figcaption>
+        <figcaption>{t('ui.resultsScreen.headmasterSprocket')}</figcaption>
       </div>
     </figure>
   );
@@ -149,36 +241,36 @@ function StoryBody({ result, level }: { result: DayResult; level: LevelDefinitio
   return (
     <>
       <h1 className={`rank stamp ${tally.cleared ? 'rank-gold' : 'rank-copper'}`}>
-        {tally.cleared ? 'Cleared' : 'Not yet'}
+        {tally.cleared ? t('ui.resultsScreen.cleared') : t('ui.resultsScreen.notYet')}
       </h1>
       <Verdict text={storyVerdict(tally.cleared, level.id)} happy={tally.cleared} />
       <table>
         <tbody>
           <CountRow
-            label="Sunshards"
+            label={t('ui.resultsScreen.sunshards')}
             value={`${tally.required.got} of ${tally.required.of}`}
             note="Every one must come home to clear the lesson"
           />
           {bonus.length > 0 && (
             <CountRow
-              label="Optional treasure"
+              label={t('ui.resultsScreen.optionalTreasure')}
               value={`${twins.got + dewglass.got + glowcaps.got} of ${twins.of + dewglass.of + glowcaps.of}`}
               note={bonus.join(' · ')}
             />
           )}
           <CountRow
-            label="Sproutlings"
+            label={t('ui.resultsScreen.sproutlings')}
             value={`${tally.sproutlings.alive} home`}
             note={`Started with ${tally.sproutlings.start}, grew ${tally.sproutlings.grown}, lost ${tally.sproutlings.lost}`}
           />
           <CountRow
-            label="Academy pace"
+            label={t('ui.resultsScreen.academyPace')}
             value={formatTime(level.platinumTime)}
             note={`The Academy’s test player clears it in this; ${formatTime(level.diamondTime)} is a record pace`}
           />
           {result.newRelics > 0 && (
             <CountRow
-              label="New relics"
+              label={t('ui.resultsScreen.newRelics')}
               value={String(result.newRelics)}
               note="Added to the Field Guide"
             />
@@ -191,19 +283,59 @@ function StoryBody({ result, level }: { result: DayResult; level: LevelDefinitio
             result.previousBest === null || result.clearTime < result.previousBest ? 'pb new' : 'pb'
           }
         >
-          Cleared in <strong>{formatTime(result.clearTime)}</strong>
+          {t('ui.resultsScreen.clearedIn')} <strong>{formatTime(result.clearTime)}</strong>
           {result.previousBest === null
-            ? ' · first clear'
+            ? ` ${t('ui.resultsScreen.firstClear')}`
             : result.clearTime < result.previousBest
-              ? ` · your fastest yet, ${(result.previousBest - result.clearTime).toFixed(1)}s faster`
-              : ` · fastest ${formatTime(result.previousBest)} (+${(result.clearTime - result.previousBest).toFixed(1)}s)`}
+              ? ` ${t('ui.resultsScreen.yourFastestYetS', {
+                  v1: (result.previousBest - result.clearTime).toFixed(1),
+                })}`
+              : ` ${t('ui.resultsScreen.fastestS', {
+                  v1: formatTime(result.previousBest),
+                  v2: (result.clearTime - result.previousBest).toFixed(1),
+                })}`}
         </p>
+      )}
+      {result.clearTime !== null && (
+        <p className={`time-medal ${timeMedal(level, result.clearTime).toLowerCase()}`}>
+          {t('ui.resultsScreen.timeMedal')} <strong>{timeMedal(level, result.clearTime)}</strong>
+        </p>
+      )}
+      {result.clearTime !== null && result.splits.length > 1 && (
+        <table className="splits">
+          <thead>
+            <tr>
+              <th scope="col">{t('ui.resultsScreen.sunshard')}</th>
+              <th scope="col">{t('ui.resultsScreen.today')}</th>
+              <th scope="col">{t('ui.resultsScreen.fastestBefore')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.splits.map((time, i) => {
+              const best = result.previousSplits?.[i];
+              const diff = best === undefined ? null : time - best;
+              return (
+                <tr key={i} className={diff !== null && diff < 0 ? 'met' : undefined}>
+                  <th scope="row">{i + 1}</th>
+                  <td>{formatTime(time)}</td>
+                  <td>
+                    {best === undefined
+                      ? '–'
+                      : `${formatTime(best)} (${diff !== null && diff <= 0 ? '' : '+'}${(diff ?? 0).toFixed(1)}s)`}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
       {!tally.cleared && (
         <p className="day-stats">
-          Bring every Sunshard home to clear {level.name} and open the next lesson.
+          {t('ui.resultsScreen.bringEverySunshardHome')} {level.name}{' '}
+          {t('ui.resultsScreen.andOpenTheNext')}
         </p>
       )}
+      <PracticePanel level={level} />
     </>
   );
 }
@@ -235,7 +367,7 @@ function ChallengeBody({ result, level }: { result: DayResult; level: LevelDefin
             />
           ))}
           <TallyRow
-            label="Total"
+            label={t('ui.resultsScreen.total')}
             note={
               challenge.ranked !== challenge.total
                 ? `The medal is judged on ${challenge.ranked}, Glowcaps aside`
@@ -248,33 +380,45 @@ function ChallengeBody({ result, level }: { result: DayResult; level: LevelDefin
         </tbody>
       </table>
       {challenge.perfectBloom && (
-        <p className="best">Perfect Bloom: every Sunshard home, not one Sproutling lost</p>
+        <p className="best">{t('ui.resultsScreen.perfectBloomEverySunshard')}</p>
       )}
-      <section className="next-rank" aria-label="How to do better">
+      <section className="next-rank" aria-label={t('ui.resultsScreen.howToDoBetter')}>
         <h2>
           {next ? (
             <>
-              Next: <span className={`rank-${next.rank.toLowerCase()}`}>{next.rank}</span>
+              {t('ui.resultsScreen.next')}{' '}
+              <span className={`rank-${next.rank.toLowerCase()}`}>{next.rank}</span>
             </>
           ) : (
-            'Top medal'
+            t('ui.resultsScreen.topMedal')
           )}
         </h2>
         <p>
           {next
-            ? `${next.rank} needs ${next.score} points${challenge.ranked < next.score ? `: ${next.score - challenge.ranked} more` : ''}${
-                (next.rank === 'Platinum' || next.rank === 'Diamond') && !challenge.gateMet && gate
-                  ? `. ${gate}`
-                  : ''
-              }${next.finishBy !== null ? `. A perfect day finishes by ${formatTime(next.finishBy)}.` : '.'}`
-            : 'Nothing above Diamond. Try the next lesson, or another challenge.'}
+            ? t('ui.resultsScreen.needsPoints', {
+                rank: next.rank,
+                score: next.score,
+                v3: challenge.ranked < next.score ? `: ${next.score - challenge.ranked} more` : '',
+                v4:
+                  (next.rank === 'Platinum' || next.rank === 'Diamond') &&
+                  !challenge.gateMet &&
+                  gate
+                    ? `. ${gate}`
+                    : '',
+                v5:
+                  next.finishBy !== null
+                    ? `. A perfect day finishes by ${formatTime(next.finishBy)}.`
+                    : '.',
+              })
+            : t('ui.resultsScreen.nothingAboveDiamondTry')}
         </p>
       </section>
       <p className="day-stats">
-        Day finished in {formatTime(result.elapsed)} · {result.workersAlive} Sproutlings home ·{' '}
-        {result.enemiesDefeated} {result.enemiesDefeated === 1 ? 'beast' : 'beasts'} defeated
+        {t('ui.resultsScreen.dayFinishedIn')} {formatTime(result.elapsed)} · {result.workersAlive}{' '}
+        {t('ui.resultsScreen.sproutlingsHome')} {result.enemiesDefeated}{' '}
+        {result.enemiesDefeated === 1 ? 'beast' : 'beasts'} {t('ui.resultsScreen.defeated')}
       </p>
-      {result.isBestScore && <p className="best">New best score</p>}
+      {result.isBestScore && <p className="best">{t('ui.resultsScreen.newBestScore')}</p>}
       {result.run && <BoardLine run={result.run} />}
     </>
   );
@@ -292,7 +436,7 @@ function BattleBody({ result, level }: { result: DayResult; level: LevelDefiniti
       <Verdict text={battleVerdict(battle.outcome, level.id)} happy={battle.outcome !== 'lost'} />
       <div className="race-final">
         <span>
-          You <strong>{battle.you}</strong>
+          {t('ui.resultsScreen.you')} <strong>{battle.you}</strong>
         </span>
         <span className="race-vs">{battle.unit}</span>
         <span>
@@ -301,7 +445,8 @@ function BattleBody({ result, level }: { result: DayResult; level: LevelDefiniti
       </div>
       <p className="day-stats">{battle.reason}</p>
       <p className="day-stats">
-        {formatTime(result.elapsed)} played · {result.workersAlive} Sproutlings home
+        {formatTime(result.elapsed)} {t('ui.resultsScreen.played')} {result.workersAlive}{' '}
+        {t('ui.resultsScreen.sproutlingsHome2')}
       </p>
     </>
   );
@@ -322,7 +467,9 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
   return (
     <>
       <h1 className="rank stamp story-stamp">
-        {report.finishedToday ? 'The Clock is whole' : `Day ${report.day}`}
+        {report.finishedToday
+          ? t('ui.resultsScreen.theClockIsWhole')
+          : t('ui.resultsScreen.day', { day: report.day })}
       </h1>
       {report.finishedToday && (
         <Verdict
@@ -332,47 +479,89 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
       )}
       <table>
         <tbody>
-          <tr>
-            <th scope="row">Clock parts home</th>
-            <td>
-              {report.partsHome} of {report.partsTotal}
-            </td>
-          </tr>
+          {report.partsTotal > 0 && (
+            <tr>
+              <th scope="row">{t('ui.resultsScreen.clockPartsHome')}</th>
+              <td>
+                {report.partsHome} {t('ui.resultsScreen.of')} {report.partsTotal}
+              </td>
+            </tr>
+          )}
           {report.newParts.map((id) => (
             <tr key={id} className="met">
-              <th scope="row">New: {relicFor(level.id, id).name}</th>
+              <th scope="row">
+                {t('ui.resultsScreen.new')} {relicFor(level.id, id).name}
+              </th>
               <td>✓</td>
             </tr>
           ))}
+          {report.newGifts.map((ability) => (
+            <tr key={ability} className="met">
+              <th scope="row">
+                {t('ui.resultsScreen.theClockSGift')} {t(`gift.${ability}.name` as MessageKey)}.{' '}
+                {t(`gift.${ability}.text` as MessageKey)}
+              </th>
+              <td>★</td>
+            </tr>
+          ))}
           <tr>
-            <th scope="row">Other relics found today</th>
+            <th scope="row">{t('ui.resultsScreen.otherRelicsFoundToday')}</th>
             <td>{report.relics}</td>
           </tr>
+          <tr className="met">
+            <th scope="row">{t('ui.resultsScreen.coinsEarned')}</th>
+            <td>
+              🪙 {report.money} <small>({t('ui.resultsScreen.coinsInHand', { coins: report.purse })})</small>
+            </td>
+          </tr>
+          {report.recovered > 0 && (
+            <tr className="met">
+              <th scope="row">{t('ui.resultsScreen.restWard')}</th>
+              <td>+{report.recovered}</td>
+            </tr>
+          )}
+          {report.nursed > 0 && (
+            <tr className="met">
+              <th scope="row">{t('ui.resultsScreen.nursery')}</th>
+              <td>+{report.nursed}</td>
+            </tr>
+          )}
+          {report.fed > 0 && (
+            <tr>
+              <th scope="row">{t('ui.resultsScreen.nectar')}</th>
+              <td>{report.fed}</td>
+            </tr>
+          )}
           <tr>
-            <th scope="row">Sproutlings home by sunset</th>
+            <th scope="row">{t('ui.resultsScreen.sproutlingsHomeBySunset')}</th>
             <td>{home}</td>
           </tr>
           {report.leftBehind > 0 && (
             <tr className="missed">
-              <th scope="row">Left out at sunset</th>
+              <th scope="row">{t('ui.resultsScreen.leftOutAtSunset')}</th>
               <td>−{report.leftBehind}</td>
             </tr>
           )}
           {report.lost > 0 && (
             <tr className="missed">
-              <th scope="row">Lost during the day</th>
+              <th scope="row">{t('ui.resultsScreen.lostDuringTheDay')}</th>
               <td>−{report.lost}</td>
             </tr>
           )}
           <tr>
-            <th scope="row">Grown today</th>
+            <th scope="row">{t('ui.resultsScreen.grownToday')}</th>
             <td>+{report.grown}</td>
           </tr>
         </tbody>
       </table>
-      {done.length > 0 && <p className="day-stats">{done.join(' · ')}. They stay that way.</p>}
+      {done.length > 0 && (
+        <p className="day-stats">
+          {done.join(' · ')}
+          {t('ui.resultsScreen.theyStayThatWay')}
+        </p>
+      )}
       <p className="day-stats">
-        The Kiln holds {stock} for tomorrow:{' '}
+        {t('ui.resultsScreen.theKilnHolds')} {stock} {t('ui.resultsScreen.forTomorrow')}{' '}
         {SPROUT_KINDS.filter((kind) => report.stock[kind] > 0)
           .map((kind) => `${report.stock[kind]} ${SPROUTS[kind].plural}`)
           .join(', ') || 'nobody'}
@@ -389,17 +578,21 @@ export function ResultsScreen({ level }: { level: LevelDefinition }) {
   const startDay = useGameStore((state) => state.startDay);
   const leaveDay = useGameStore((state) => state.leaveDay);
   const showStory = useGameStore((state) => state.showStory);
+  const online = useGameStore((state) => state.online !== null);
   const stinger = result ? stingerFor(result) : null;
   // The fanfare lands with the stamp, after the tally has counted up.
   useEffect(() => {
     if (!stinger) return;
     const fanfare = window.setTimeout(() => audio.play(stinger), 1050);
     const thump = window.setTimeout(() => audio.play('logPlaced'), 1500);
+    // An achievement unlocked gets its own chime, once the stamp has landed.
+    const unlocked = (result?.achievements.length ?? 0) > 0;
+    const chime = window.setTimeout(() => unlocked && audio.play('unlock'), 2100);
     const ticks = [0.1, 0.3, 0.5, 0.7, 0.9, 1.1].map((at) =>
       window.setTimeout(() => audio.play('tick', { gain: 0.5 }), at * 1000),
     );
-    return () => [fanfare, thump, ...ticks].forEach((timer) => window.clearTimeout(timer));
-  }, [stinger]);
+    return () => [fanfare, thump, chime, ...ticks].forEach((timer) => window.clearTimeout(timer));
+  }, [stinger, result]);
   // Focus the main button for keyboard players without scrolling the stamp out of view.
   useEffect(() => {
     document.querySelector<HTMLElement>('.results [data-primary]')?.focus({ preventScroll: true });
@@ -433,74 +626,109 @@ export function ResultsScreen({ level }: { level: LevelDefinition }) {
       ? `Time Attack · ${level.stage <= MAIN_LEVELS.length && !level.side ? `Lesson ${level.stage}` : 'Below'}${hard ? ' · Hard' : ''}`
       : `${MODES[mode].name}${result.battle ? ` against ${RIVAL_NAMES[rival]}` : ''}`;
 
+  const award = awardFor(result, level);
+
+  const headline =
+    campaign && result.reason === 'timeUp'
+      ? 'The sun has set'
+      : campaign && result.reason === 'endedEarly'
+        ? 'You called it a day'
+        : HEADLINES[result.reason];
+
   return (
     <div className="screen overlay">
-      <div className="panel results">
+      <div
+        className="panel results"
+        role="dialog"
+        aria-labelledby="results-eyebrow"
+        aria-describedby="results-summary"
+      >
         <section className="results-main">
-          <p className="eyebrow">
-            {eyebrow} ·{' '}
-            {campaign && result.reason === 'timeUp'
-              ? 'The sun has set'
-              : campaign && result.reason === 'endedEarly'
-                ? 'You called it a day'
-                : HEADLINES[result.reason]}
+          <p className="eyebrow" id="results-eyebrow">
+            {eyebrow} · {headline}
           </p>
+          {/* Read out once by screen readers: the outcome in one sentence, before the details. */}
+          <p className="sr-only" id="results-summary" role="status">
+            {resultSummary(result)}
+          </p>
+          {award && <MedalCeremony award={award} />}
           {body}
-          {result.bestChain >= 3 && <p className="day-stats">Longest chain: ×{result.bestChain}</p>}
-          {result.caveRelics > 0 && (
+          {result.bestChain >= 3 && (
             <p className="day-stats">
-              Relics brought up from below: {result.caveRelics} (added to the Field Guide)
+              {t('ui.resultsScreen.longestChain')}
+              {result.bestChain}
             </p>
           )}
-          {result.unlockedNext && next && <p className="best">Opened: {next.name}</p>}
+          {result.caveRelics > 0 && (
+            <p className="day-stats">
+              {t('ui.resultsScreen.relicsBroughtUpFrom')} {result.caveRelics}{' '}
+              {t('ui.resultsScreen.addedToTheField')}
+            </p>
+          )}
+          {result.unlockedNext && next && (
+            <p className="best">
+              {t('ui.resultsScreen.opened')} {next.name}
+            </p>
+          )}
           <div className="results-actions">
             {story && level.id === 'restoration-day' && result.tally.cleared && (
               <button type="button" onClick={() => showStory('epilogue')} data-primary>
-                Read the ending
+                {t('ui.resultsScreen.readTheEnding')}
               </button>
             )}
             {next && nextUnlocked && result.tally.cleared && (
               <button type="button" onClick={() => startDay(next.id, 'lessons')} data-primary>
-                Next lesson: {next.name}
+                {t('ui.resultsScreen.nextLesson')} {next.name}
               </button>
             )}
-            <button
-              type="button"
-              className={next && nextUnlocked && result.tally.cleared ? 'secondary' : undefined}
-              onClick={() => startDay(level.id)}
-              data-primary={!(next && nextUnlocked && result.tally.cleared) || undefined}
-            >
-              {campaign
-                ? `Start day ${(result.campaign?.day ?? 0) + 1}`
-                : result.battle
-                  ? 'Rematch'
-                  : 'Try again'}{' '}
-              <kbd>R</kbd>
-            </button>
+            {!online && (
+              <button
+                type="button"
+                className={next && nextUnlocked && result.tally.cleared ? 'secondary' : undefined}
+                onClick={() => startDay(level.id)}
+                data-primary={!(next && nextUnlocked && result.tally.cleared) || undefined}
+              >
+                {campaign
+                  ? t('ui.resultsScreen.startDay', { v1: (result.campaign?.day ?? 0) + 1 })
+                  : result.battle
+                    ? t('ui.resultsScreen.rematch')
+                    : t('ui.resultsScreen.tryAgain')}{' '}
+                <ActionPrompt action="restart" />
+              </button>
+            )}
             {below && (
               <button
                 type="button"
                 className="secondary"
                 onClick={() => startDay(below.id, 'lessons')}
               >
-                Go down to {below.name}
+                {t('ui.resultsScreen.goDownTo')} {below.name}
               </button>
             )}
             <button type="button" className="secondary" onClick={leaveDay}>
               {campaign
-                ? 'Base camp'
+                ? t('ui.resultsScreen.goHome')
                 : story
-                  ? 'Lesson map'
+                  ? t('ui.resultsScreen.lessonMap')
                   : result.battle
-                    ? 'All battles'
-                    : 'All challenges'}
+                    ? t('ui.resultsScreen.allBattles')
+                    : t('ui.resultsScreen.allChallenges')}
             </button>
           </div>
         </section>
         <section className="results-side">
+          <DayGraphs timeline={result.timeline} />
+          <ShareCardButton result={result} level={level} fieldName={level.name} />
+          {replayable(mode) && (
+            <WatchReplayButton title={t('ui.resultsScreen.justNow', { name: level.name })} />
+          )}
           {story && result.tally.cleared && LESSON_STORY[level.id] && (
             <blockquote className="journal-note">
-              <small>{result.firstClear ? 'New journal entry' : 'From the journal'}</small>
+              <small>
+                {result.firstClear
+                  ? t('ui.resultsScreen.newJournalEntry')
+                  : t('ui.resultsScreen.fromTheJournal')}
+              </small>
               {LESSON_STORY[level.id].journal}
             </blockquote>
           )}
@@ -508,8 +736,10 @@ export function ResultsScreen({ level }: { level: LevelDefinition }) {
             <div className="unlocks">
               <p className="eyebrow">
                 {result.achievements.length === 1
-                  ? 'Achievement unlocked'
-                  : `${result.achievements.length} achievements unlocked`}
+                  ? t('ui.resultsScreen.achievementUnlocked')
+                  : t('ui.resultsScreen.achievementsUnlocked', {
+                      length: result.achievements.length,
+                    })}
               </p>
               <ul>
                 {result.achievements.map((id) => {

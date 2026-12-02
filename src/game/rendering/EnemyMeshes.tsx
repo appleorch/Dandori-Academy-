@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
+  DoubleSide,
   RingGeometry,
   type Color,
   type Group,
@@ -11,8 +12,10 @@ import {
 } from 'three';
 import type { Entity } from '../core/ecs';
 import { useGameStore } from '../core/gameStore';
+import { PALETTE_SETS } from './palette';
 import { HARD } from '../core/difficulty';
 import { isShielded } from '../enemies/combat';
+import { flightHeight, isDormant, isOpen } from '../enemies/beasts';
 import { useOverlayLayer } from './overlay';
 import { TextSprite } from './TextSprite';
 import { gameTextures } from './textures';
@@ -482,7 +485,116 @@ function MoundBody({ r, glint }: { r: number; glint: string }) {
   );
 }
 
+/** An arena pillar: a stone column, cracked once a charge has struck it. */
+function PillarBody({ box, cracked }: { box: Box; cracked: boolean }) {
+  return (
+    <>
+      <mesh position={[0, 1.6, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[box.w * 0.45, box.w * 0.5, 3.2, 10]} />
+        <meshStandardMaterial color="#a8a294" roughness={0.95} />
+      </mesh>
+      <mesh position={[0, 3.3, 0]} castShadow>
+        <boxGeometry args={[box.w * 1.05, 0.25, box.d * 1.05]} />
+        <meshStandardMaterial color="#8e887a" roughness={0.95} />
+      </mesh>
+      {cracked &&
+        [0, 1, 2].map((i) => (
+          <mesh
+            key={i}
+            position={[
+              Math.sin(i * 2.1) * box.w * 0.46,
+              1 + i * 0.6,
+              Math.cos(i * 2.1) * box.w * 0.46,
+            ]}
+            rotation={[0, i * 2.1, i % 2 ? 0.8 : -0.8]}
+          >
+            <planeGeometry args={[0.08, 0.8]} />
+            <meshBasicMaterial color="#2a2420" side={2} />
+          </mesh>
+        ))}
+    </>
+  );
+}
+
+/** Buried treasure's tell: a faint star that glints over the mound every few seconds. */
+function BuriedSparkle({ r, seed }: { r: number; seed: number }) {
+  const star = useRef<Mesh>(null);
+  useFrame(({ clock }) => {
+    if (!star.current) return;
+    // A glint about a third of a second long, every four seconds, each mound in its own time.
+    const phase = (clock.elapsedTime + seed * 0.37) % 4;
+    const glint = phase < 0.35 ? Math.sin((phase / 0.35) * Math.PI) : 0;
+    star.current.visible = glint > 0.01;
+    star.current.scale.setScalar(0.2 + glint);
+    star.current.rotation.z = clock.elapsedTime * 2;
+  });
+  return (
+    <mesh ref={star} position={[0, r * 0.9, 0]} visible={false}>
+      <octahedronGeometry args={[r * 0.3, 0]} />
+      <meshBasicMaterial color="#fff8d0" toneMapped={false} transparent opacity={0.9} />
+    </mesh>
+  );
+}
+
+/** The guided morning's fence: white pickets on two rails, opened by itself, never broken. */
+function FenceBody({ box }: { box: Box }) {
+  const long = box.w >= box.d;
+  const length = long ? box.w : box.d;
+  const posts = Math.max(2, Math.round(length / 1.6));
+  return (
+    <>
+      {[0.45, 1.05].map((y) => (
+        <mesh key={y} position={[0, y, 0]} castShadow>
+          <boxGeometry args={[long ? length : 0.14, 0.14, long ? 0.14 : length]} />
+          <meshStandardMaterial color="#f2ead8" roughness={0.8} />
+        </mesh>
+      ))}
+      {Array.from({ length: posts }, (_, i) => {
+        const along = (i / (posts - 1) - 0.5) * length;
+        return (
+          <mesh key={i} position={[long ? along : 0, 0.7, long ? 0 : along]} castShadow>
+            <boxGeometry args={[0.22, 1.4, 0.22]} />
+            <meshStandardMaterial color="#fffaf0" roughness={0.8} />
+          </mesh>
+        );
+      })}
+    </>
+  );
+}
+
 /** A wall of thorny bramble filling a gate's box. */
+/** A weak stretch of wall: old brick like the rest, but for a crack running through it. */
+function HiddenWallBody({ box }: { box: Box }) {
+  const long = box.w >= box.d;
+  const length = long ? box.w : box.d;
+  return (
+    <>
+      <mesh position={[0, 1.25, 0]} castShadow receiveShadow>
+        <boxGeometry args={[box.w, 2.5, box.d]} />
+        <meshStandardMaterial color="#a8583a" roughness={0.9} />
+      </mesh>
+      {/* The crack: a dark zig-zag on both faces. */}
+      {[-1, 1].map((side) =>
+        [0, 1, 2, 3].map((i) => {
+          const along = (i / 3 - 0.5) * length * 0.3;
+          const y = 0.4 + i * 0.5;
+          const off = side * ((long ? box.d : box.w) / 2 + 0.01);
+          return (
+            <mesh
+              key={`${side}:${i}`}
+              position={[long ? along : off, y, long ? off : along]}
+              rotation={[0, long ? 0 : Math.PI / 2, i % 2 ? 0.7 : -0.7]}
+            >
+              <planeGeometry args={[0.08, 0.6]} />
+              <meshBasicMaterial color="#2a1d14" side={2} />
+            </mesh>
+          );
+        }),
+      )}
+    </>
+  );
+}
+
 function GateBody({ box }: { box: Box }) {
   const stems = Math.max(3, Math.round(Math.max(box.w, box.d) * 1.6));
   const long = box.w >= box.d;
@@ -731,6 +843,401 @@ function SnufferBody({
   );
 }
 
+// ---- The eight beasts with rules of their own (see enemies/beasts.ts) ----
+
+function MothBody({ r, wings }: { r: number; wings: React.Ref<Group> }) {
+  return (
+    <>
+      <mesh position={[0, 0, 0]} scale={[0.5, 0.5, 1.3]} castShadow>
+        <sphereGeometry args={[r * 0.5, 14, 10]} />
+        <meshStandardMaterial color="#d8c08a" roughness={0.9} />
+      </mesh>
+      <group ref={wings}>
+        {[-1, 1].map((side) => (
+          <mesh
+            key={side}
+            name={side < 0 ? 'left' : 'right'}
+            position={[side * r * 0.75, 0, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+          >
+            <circleGeometry args={[r * 0.75, 12]} />
+            <meshStandardMaterial color="#cdb47e" roughness={0.95} side={DoubleSide} />
+          </mesh>
+        ))}
+      </group>
+      <Eye x={-r * 0.14} y={r * 0.12} z={r * 0.6} size={r * 0.12} glow="#ff7a3a" />
+      <Eye x={r * 0.14} y={r * 0.12} z={r * 0.6} size={r * 0.12} glow="#ff7a3a" />
+    </>
+  );
+}
+
+function GrubBody({ r }: { r: number }) {
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <mesh key={i} position={[0, r * (0.45 - i * 0.05), -i * r * 0.55]} castShadow>
+          <sphereGeometry args={[r * (0.6 - i * 0.1), 14, 10]} />
+          <meshStandardMaterial color={i === 0 ? '#e8c9a8' : '#d9b48e'} roughness={0.7} />
+        </mesh>
+      ))}
+      <mesh position={[0, r * 0.45, r * 0.5]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[r * 0.22, r * 0.07, 6, 12]} />
+        <meshStandardMaterial color="#5a2a2a" roughness={0.6} />
+      </mesh>
+    </>
+  );
+}
+
+function ShellbackBody({ r, gait }: { r: number; gait: Gait }) {
+  return (
+    <>
+      {[-0.5, 0, 0.5].flatMap((along, i) =>
+        [-1, 1].map((side) => (
+          <Leg
+            key={`${along}:${side}`}
+            gait={gait}
+            x={side * r * 0.7}
+            z={along * r}
+            length={r * 0.45}
+            radius={r * 0.08}
+            color="#1e2a20"
+            offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+          />
+        )),
+      )}
+      {/* The underside, soft and pale: what a flip lays open. */}
+      <mesh position={[0, r * 0.32, 0]} scale={[1, 0.3, 1.25]}>
+        <sphereGeometry args={[r * 0.8, 16, 10]} />
+        <meshStandardMaterial color="#e6c86a" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, r * 0.5, 0]} scale={[1, 0.55, 1.3]} castShadow>
+        <sphereGeometry args={[r * 0.85, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color="#2e5a3a" roughness={0.25} metalness={0.45} />
+      </mesh>
+      <Eye x={-r * 0.22} y={r * 0.45} z={r * 1.0} size={r * 0.11} glow="#ffd04a" />
+      <Eye x={r * 0.22} y={r * 0.45} z={r * 1.0} size={r * 0.11} glow="#ffd04a" />
+    </>
+  );
+}
+
+function SlugBody({ r, jaw }: { r: number; jaw: React.Ref<Group> }) {
+  return (
+    <>
+      <mesh position={[0, r * 0.35, 0]} scale={[0.8, 0.45, 1.5]} castShadow>
+        <sphereGeometry args={[r * 0.8, 18, 12]} />
+        <meshStandardMaterial color="#9a7ab8" roughness={0.3} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * r * 0.2, r * 0.75, r * 0.9]}
+          rotation={[0.5, 0, side * 0.3]}
+        >
+          <cylinderGeometry args={[r * 0.04, r * 0.06, r * 0.5, 6]} />
+          <meshStandardMaterial color="#7a5a98" roughness={0.4} />
+        </mesh>
+      ))}
+      <group ref={jaw} position={[0, r * 0.25, r * 1.1]}>
+        <mesh scale={[1, 0.4, 0.6]}>
+          <sphereGeometry args={[r * 0.3, 12, 8]} />
+          <meshStandardMaterial color="#4a2a5a" roughness={0.5} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
+function NewtBody({ r, gait, jaw }: { r: number; gait: Gait; jaw: React.Ref<Group> }) {
+  return (
+    <>
+      {[-0.4, 0.4].flatMap((along, i) =>
+        [-1, 1].map((side) => (
+          <Leg
+            key={`${along}:${side}`}
+            gait={gait}
+            x={side * r * 0.55}
+            z={along * r}
+            length={r * 0.3}
+            radius={r * 0.08}
+            color="#2a5a52"
+            offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+          />
+        )),
+      )}
+      <mesh position={[0, r * 0.3, 0]} scale={[0.6, 0.4, 1.6]} castShadow>
+        <sphereGeometry args={[r * 0.75, 16, 10]} />
+        <meshStandardMaterial color="#3a8a78" roughness={0.3} />
+      </mesh>
+      <mesh position={[0, r * 0.25, -r * 1.3]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[r * 0.22, r * 1, 8]} />
+        <meshStandardMaterial color="#2f7466" roughness={0.3} />
+      </mesh>
+      <mesh position={[0, r * 0.52, 0]} scale={[0.1, 0.5, 1.3]}>
+        <sphereGeometry args={[r * 0.6, 8, 6]} />
+        <meshStandardMaterial color="#e86a3a" roughness={0.5} />
+      </mesh>
+      <group ref={jaw} position={[0, r * 0.32, r * 1.1]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[r * 0.25, r * 0.6, 8]} />
+          <meshStandardMaterial color="#357e6e" roughness={0.3} />
+        </mesh>
+      </group>
+      <Eye x={-r * 0.2} y={r * 0.5} z={r * 0.95} size={r * 0.1} glow="#fff07a" />
+      <Eye x={r * 0.2} y={r * 0.5} z={r * 0.95} size={r * 0.1} glow="#fff07a" />
+    </>
+  );
+}
+
+function HedgehogBody({ r, gait }: { r: number; gait: Gait }) {
+  const spines = useMemo(
+    () =>
+      Array.from({ length: 22 }, (_, i) => {
+        const a = (i / 22) * Math.PI * 2;
+        const up = 0.35 + (i % 3) * 0.25;
+        return { a, up };
+      }),
+    [],
+  );
+  return (
+    <>
+      {[-0.4, 0.4].flatMap((along, i) =>
+        [-1, 1].map((side) => (
+          <Leg
+            key={`${along}:${side}`}
+            gait={gait}
+            x={side * r * 0.5}
+            z={along * r}
+            length={r * 0.3}
+            radius={r * 0.08}
+            color="#5a4030"
+            offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+          />
+        )),
+      )}
+      <mesh position={[0, r * 0.55, 0]} castShadow>
+        <sphereGeometry args={[r * 0.7, 16, 12]} />
+        <meshStandardMaterial color="#7a5a40" roughness={0.8} />
+      </mesh>
+      {spines.map(({ a, up }, i) => (
+        <mesh
+          key={i}
+          position={[
+            Math.sin(a) * r * 0.55,
+            r * (0.55 + up * 0.5),
+            Math.cos(a) * r * 0.55 - r * 0.1,
+          ]}
+          rotation={[Math.cos(a) * (1.4 - up), 0, -Math.sin(a) * (1.4 - up)]}
+        >
+          <coneGeometry args={[r * 0.06, r * 0.55, 5]} />
+          <meshStandardMaterial color="#e8d8b0" roughness={0.6} />
+        </mesh>
+      ))}
+      <mesh position={[0, r * 0.45, r * 0.7]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[r * 0.22, r * 0.45, 8]} />
+        <meshStandardMaterial color="#c8a888" roughness={0.6} />
+      </mesh>
+      <Eye x={-r * 0.16} y={r * 0.6} z={r * 0.68} size={r * 0.08} glow="#2a1d14" />
+      <Eye x={r * 0.16} y={r * 0.6} z={r * 0.68} size={r * 0.08} glow="#2a1d14" />
+    </>
+  );
+}
+
+function MimicBody({ r, jaw }: { r: number; jaw: React.Ref<Group> }) {
+  return (
+    <>
+      <mesh position={[0, r * 0.4, 0]}>
+        <cylinderGeometry args={[r * 0.2, r * 0.28, r * 0.8, 10]} />
+        <meshStandardMaterial color="#efe4c8" roughness={0.7} />
+      </mesh>
+      <group ref={jaw} position={[0, r * 0.8, 0]}>
+        {/* The tell: the cap glows a touch redder than a real Glowcap's. */}
+        <mesh scale={[1, 0.55, 1]} castShadow>
+          <sphereGeometry args={[r * 0.7, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial
+            color="#9adf6a"
+            emissive="#c8a040"
+            emissiveIntensity={0.7}
+            roughness={0.4}
+          />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
+function WaspNestBody({ r }: { r: number }) {
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} position={[0, r * (0.4 + i * 0.4), 0]} castShadow>
+          <sphereGeometry args={[r * (0.75 - Math.abs(i - 1.2) * 0.15), 14, 8]} />
+          <meshStandardMaterial color={i % 2 ? '#cbb89a' : '#b8a482'} roughness={1} />
+        </mesh>
+      ))}
+      <mesh position={[0, r * 0.7, r * 0.62]}>
+        <circleGeometry args={[r * 0.2, 10]} />
+        <meshBasicMaterial color="#2a1d14" />
+      </mesh>
+    </>
+  );
+}
+
+function SparkWaspBody({ r, wings }: { r: number; wings: React.Ref<Group> }) {
+  return (
+    <>
+      <mesh scale={[0.6, 0.6, 1.4]} castShadow>
+        <sphereGeometry args={[r * 0.5, 10, 8]} />
+        <meshStandardMaterial color="#f0c83a" emissive="#ffb000" emissiveIntensity={0.4} />
+      </mesh>
+      <mesh position={[0, 0, -r * 0.35]} scale={[0.62, 0.62, 0.3]}>
+        <sphereGeometry args={[r * 0.5, 10, 8]} />
+        <meshStandardMaterial color="#2a1d14" />
+      </mesh>
+      <group ref={wings}>
+        {[-1, 1].map((side) => (
+          <mesh key={side} position={[side * r * 0.4, r * 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[r * 0.38, 8]} />
+            <meshBasicMaterial color="#e8f4ff" transparent opacity={0.6} side={DoubleSide} />
+          </mesh>
+        ))}
+      </group>
+    </>
+  );
+}
+
+/** Boss: broad dusk-coloured wings with eye-spots, a furred body and a crest of feelers. */
+function GalewingBody({ r, wings }: { r: number; wings: React.Ref<Group> }) {
+  return (
+    <>
+      <mesh scale={[0.55, 0.5, 1.4]} castShadow>
+        <sphereGeometry args={[r * 0.5, 16, 12]} />
+        <meshStandardMaterial color="#5a4a6a" roughness={0.9} />
+      </mesh>
+      <group ref={wings}>
+        {[-1, 1].map((side) => (
+          <group key={side}>
+            <mesh position={[side * r * 0.85, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} castShadow>
+              <circleGeometry args={[r * 0.85, 16]} />
+              <meshStandardMaterial color="#7a5a9a" roughness={0.9} side={DoubleSide} />
+            </mesh>
+            <mesh position={[side * r * 1.0, 0.02, -r * 0.1]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[r * 0.25, 12]} />
+              <meshBasicMaterial color="#ffcf6a" side={DoubleSide} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * r * 0.12, r * 0.2, r * 0.75]}
+          rotation={[0.9, 0, side * 0.4]}
+        >
+          <cylinderGeometry args={[r * 0.015, r * 0.02, r * 0.6, 4]} />
+          <meshStandardMaterial color="#3a2a4a" />
+        </mesh>
+      ))}
+      <Eye x={-r * 0.12} y={r * 0.1} z={r * 0.62} size={r * 0.09} glow="#ff6a3a" />
+      <Eye x={r * 0.12} y={r * 0.1} z={r * 0.62} size={r * 0.09} glow="#ff6a3a" />
+    </>
+  );
+}
+
+/** Boss: a huge pike-jawed newt with a gilded crest, wearing the pond's weed. */
+function MirelordBody({ r, gait, jaw }: { r: number; gait: Gait; jaw: React.Ref<Group> }) {
+  return (
+    <>
+      <NewtBody r={r} gait={gait} jaw={jaw} />
+      {[-0.5, 0, 0.5].map((along, i) => (
+        <mesh key={i} position={[0, r * 0.75, along * r]} rotation={[0, 0, 0]}>
+          <coneGeometry args={[r * 0.12, r * 0.45, 6]} />
+          <meshStandardMaterial color="#d8b04a" metalness={0.5} roughness={0.3} />
+        </mesh>
+      ))}
+      <mesh position={[r * 0.3, r * 0.5, -r * 0.3]} rotation={[0.3, 0.4, 1.2]}>
+        <torusGeometry args={[r * 0.35, r * 0.05, 6, 12, Math.PI]} />
+        <meshStandardMaterial color="#4a7a3a" roughness={0.9} />
+      </mesh>
+    </>
+  );
+}
+
+/**
+ * Final boss: the Academy's old clockwork Warden, grown huge and wound wrong. A brass body on
+ * two legs, a clock face for a head with its hands spinning, and a glowing heart that shows
+ * when it is open.
+ */
+function HollowWardenBody({
+  r,
+  gait,
+  belly,
+}: {
+  r: number;
+  gait: Gait;
+  belly: React.Ref<MeshStandardMaterial>;
+}) {
+  const hands = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (hands.current) hands.current.rotation.z = -clock.elapsedTime * 3;
+  });
+  return (
+    <>
+      {[-1, 1].map((side, i) => (
+        <Leg
+          key={side}
+          gait={gait}
+          x={side * r * 0.35}
+          z={0}
+          length={r * 0.9}
+          radius={r * 0.14}
+          color="#6a4a2a"
+          offset={i * Math.PI}
+        />
+      ))}
+      <mesh position={[0, r * 1.5, 0]} castShadow>
+        <cylinderGeometry args={[r * 0.5, r * 0.62, r * 1.3, 12]} />
+        <meshStandardMaterial color="#b8863a" metalness={0.7} roughness={0.3} />
+      </mesh>
+      <mesh position={[0, r * 1.55, r * 0.5]}>
+        <sphereGeometry args={[r * 0.2, 14, 10]} />
+        <meshStandardMaterial
+          ref={belly}
+          color="#ffcf6a"
+          emissive="#ff8a2a"
+          emissiveIntensity={0}
+        />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * r * 0.75, r * 1.5, 0]}
+          rotation={[0, 0, side * 0.3]}
+          castShadow
+        >
+          <cylinderGeometry args={[r * 0.12, r * 0.1, r * 1.1, 8]} />
+          <meshStandardMaterial color="#8a6a3a" metalness={0.6} roughness={0.35} />
+        </mesh>
+      ))}
+      <group position={[0, r * 2.45, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[r * 0.5, r * 0.5, r * 0.25, 24]} />
+          <meshStandardMaterial color="#efe4c8" roughness={0.5} />
+        </mesh>
+        <group ref={hands} position={[0, 0, r * 0.14]}>
+          <mesh position={[0, r * 0.18, 0]}>
+            <boxGeometry args={[r * 0.04, r * 0.36, r * 0.02]} />
+            <meshStandardMaterial color="#2a1d14" />
+          </mesh>
+          <mesh position={[r * 0.12, 0, 0]}>
+            <boxGeometry args={[r * 0.24, r * 0.04, r * 0.02]} />
+            <meshStandardMaterial color="#2a1d14" />
+          </mesh>
+        </group>
+      </group>
+    </>
+  );
+}
+
 interface EnemyMeshProps {
   sim: Simulation;
   entity: Entity;
@@ -749,6 +1256,18 @@ const BAR_HEIGHT: Record<EnemyKind, number> = {
   bellwether: 2.6,
   skitter: 1.3,
   snuffer: 2.4,
+  moth: 2.6,
+  grub: 1.6,
+  shellback: 1.8,
+  slug: 1.6,
+  newt: 1.4,
+  hedgehog: 1.6,
+  mimic: 1.4,
+  waspnest: 2.6,
+  sparkwasp: 1.6,
+  galewing: 4.6,
+  mirelord: 3,
+  hollowwarden: 5.4,
 };
 
 /**
@@ -771,8 +1290,11 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
   const chargeLength = spec.chargeSpeed * spec.chargeTime;
   const windup = spec.windup * (sim.hard ? HARD.windup : 1);
   const showHealth = useGameStore((state) => state.settings.healthBars);
+  const danger = useGameStore((state) => PALETTE_SETS[state.settings.palette].hazards.danger);
   const gait = useMemo<Gait>(() => ({ phase: 0, stride: 0 }), []);
   const jaw = useRef<Group>(null);
+  const wings = useRef<Group>(null);
+  const ripple = useRef<Mesh>(null);
   const biteZone = useRef<Mesh>(null);
   const aggroRing = useRef<Mesh>(null);
   const alertIcon = useRef<Group>(null);
@@ -843,6 +1365,40 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
       const withered = enemy.hp <= 0;
       model.scale.setScalar(withered ? 0.45 : 1);
       model.rotation.z = withered ? 0.6 : 0;
+    }
+    // Beasts with rules of their own show their state.
+    const lift = flightHeight(enemy);
+    if (lift > 0) {
+      model.position.y += lift + Math.sin(time * 3 + entity) * 0.12;
+      if (wings.current) {
+        const flap = Math.sin(time * (enemy.kind === 'sparkwasp' ? 60 : 14)) * 0.7;
+        wings.current.children.forEach((wing, i) => (wing.rotation.y = (i === 0 ? 1 : -1) * flap));
+      }
+    }
+    if (enemy.kind === 'grub') {
+      // Underground: only a ripple of earth shows, quickening as it winds up to erupt.
+      const under = !isOpen(enemy);
+      model.visible = !under;
+      if (ripple.current) {
+        ripple.current.visible = under;
+        const pulse = windingUp
+          ? 1 + Math.abs(Math.sin(time * 14)) * 0.5
+          : 1 + Math.sin(time * 4) * 0.1;
+        ripple.current.scale.setScalar(pulse);
+      }
+    }
+    if (enemy.kind === 'shellback' && isOpen(enemy)) {
+      // On its back, legs waving.
+      model.rotation.z = Math.PI;
+      model.position.y = r * 1.1 + Math.sin(time * 6) * 0.04;
+    }
+    if (enemy.kind === 'hedgehog' && isOpen(enemy)) model.scale.set(1.05, 0.8, 0.8);
+    if (isDormant(enemy)) {
+      // Asleep, or keeping still in disguise: slow breathing, and for a mimic now and then a twitch.
+      model.rotation.x = 0;
+      model.scale.y *= 1 + Math.sin(time * 1.2) * 0.04;
+      if (enemy.kind === 'mimic' && Math.sin(time * 0.9 + entity) > 0.97)
+        model.rotation.z = Math.sin(time * 40) * 0.12;
     }
     if (belly.current) belly.current.emissiveIntensity = winded ? 1 + Math.sin(time * 8) * 0.5 : 0;
     if (shield.current) {
@@ -951,9 +1507,27 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
         {enemy.kind === 'bellwether' && <BellwetherBody r={r} bell={bell} gait={gait} />}
         {enemy.kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} />}
         {enemy.kind === 'snuffer' && <SnufferBody r={r} gait={gait} belly={belly} />}
+        {enemy.kind === 'moth' && <MothBody r={r} wings={wings} />}
+        {enemy.kind === 'grub' && <GrubBody r={r} />}
+        {enemy.kind === 'shellback' && <ShellbackBody r={r} gait={gait} />}
+        {enemy.kind === 'slug' && <SlugBody r={r} jaw={jaw} />}
+        {enemy.kind === 'newt' && <NewtBody r={r} gait={gait} jaw={jaw} />}
+        {enemy.kind === 'hedgehog' && <HedgehogBody r={r} gait={gait} />}
+        {enemy.kind === 'mimic' && <MimicBody r={r} jaw={jaw} />}
+        {enemy.kind === 'waspnest' && <WaspNestBody r={r} />}
+        {enemy.kind === 'sparkwasp' && <SparkWaspBody r={r} wings={wings} />}
+        {enemy.kind === 'galewing' && <GalewingBody r={r} wings={wings} />}
+        {enemy.kind === 'mirelord' && <MirelordBody r={r} gait={gait} jaw={jaw} />}
+        {enemy.kind === 'hollowwarden' && <HollowWardenBody r={r} gait={gait} belly={belly} />}
         {enemy.shape &&
           ((enemy.shape as GateSpawn).style === 'crystal' ? (
             <CrystalGateBody box={enemy.shape} />
+          ) : (enemy.shape as GateSpawn).style === 'pillar' ? (
+            <PillarBody box={enemy.shape} cracked={enemy.hp < enemy.maxHp} />
+          ) : (enemy.shape as GateSpawn).style === 'fence' ? (
+            <FenceBody box={enemy.shape} />
+          ) : (enemy.shape as GateSpawn).style === 'hidden' ? (
+            <HiddenWallBody box={enemy.shape} />
           ) : (
             <GateBody box={enemy.shape} />
           ))}
@@ -965,7 +1539,14 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
             }
           />
         )}
+        {enemy.buried && <BuriedSparkle r={r} seed={enemy.homeX + enemy.homeZ} />}
       </group>
+      {enemy.kind === 'grub' && (
+        <mesh ref={ripple} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+          <ringGeometry args={[r * 0.5, r * 1.1, 20]} />
+          <meshStandardMaterial color="#6a4a2a" roughness={1} transparent opacity={0.8} />
+        </mesh>
+      )}
       {enemy.kind === 'lanternroot' && (
         <mesh ref={shield} position={[0, r * 1.2, 0]}>
           <icosahedronGeometry args={[r * 1.35, 2]} />
@@ -992,7 +1573,7 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
           <mesh ref={lane} visible={false}>
             <planeGeometry args={[r * 2, chargeLength]} />
             <meshBasicMaterial
-              color="#ff5a3c"
+              color={danger}
               transparent
               opacity={0.28}
               depthTest={false}
@@ -1047,7 +1628,7 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
       <mesh ref={tether} visible={false}>
         <planeGeometry args={[0.08, 1]} />
         <meshBasicMaterial
-          color="#ff5a3c"
+          color={danger}
           transparent
           opacity={0.55}
           depthTest={false}
@@ -1056,7 +1637,7 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
         />
       </mesh>
       <group ref={alertIcon} position={[0, r * BAR_HEIGHT[enemy.kind] + 2, 0]} visible={false}>
-        <TextSprite y={0} getText={ALERT_TEXT} color="#ff5a3c" />
+        <TextSprite y={0} getText={ALERT_TEXT} color={danger} />
       </group>
       <group ref={barGroup} position={[0, r * BAR_HEIGHT[enemy.kind] + 1, 0]}>
         <sprite scale={[BAR_WIDTH + 0.12, 0.34, 1]}>

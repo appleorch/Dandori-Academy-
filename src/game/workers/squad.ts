@@ -41,12 +41,13 @@ export function setIdle(sim: Simulation, entity: Entity, worker: Worker, scanDel
 export function joinSquad(sim: Simulation, entity: Entity, worker: Worker): void {
   detachWorker(sim, entity, worker);
   worker.state = 'follow';
+  worker.party = sim.activeWarden;
   worker.stun = Math.min(worker.stun, 0.2);
   // The whistle is what saves a burning or floundering Sproutling.
   if (worker.peril) {
     const at = sim.transforms.require(entity);
     sim.stats.rescued++;
-    sim.emit('rescued', at.x, at.z);
+    sim.emit('rescued', at.x, at.z, 0, worker.kind);
   }
   worker.peril = null;
   worker.perilTime = 0;
@@ -61,7 +62,8 @@ export function removeWorker(sim: Simulation, entity: Entity, worker: Worker): v
 /** Sends every squad member off duty; they pick up nearby work on their own. */
 export function dismissSquad(sim: Simulation): void {
   for (const [entity, worker] of sim.workers.entries()) {
-    if (worker.state === 'follow') setIdle(sim, entity, worker);
+    if (worker.state === 'follow' && worker.party === sim.activeWarden)
+      setIdle(sim, entity, worker);
   }
   sim.emit('dismiss', sim.captainTransform.x, sim.captainTransform.z);
 }
@@ -70,7 +72,7 @@ export function dismissSquad(sim: Simulation): void {
 export function rushSquad(sim: Simulation): void {
   let sent = false;
   for (const [, worker] of sim.workers.entries()) {
-    if (worker.state !== 'follow' || worker.stun > 0) continue;
+    if (worker.state !== 'follow' || worker.stun > 0 || worker.party !== sim.activeWarden) continue;
     const spot = sim.nav.nearestWalkable(
       sim.cursor.x + sim.rng.range(-0.8, 0.8),
       sim.cursor.z + sim.rng.range(-0.8, 0.8),
@@ -112,13 +114,26 @@ export function latchOn(
   worker.target = enemyEntity;
   worker.slot = Math.atan2(transform.x - enemyTransform.x, transform.z - enemyTransform.z);
   enemy.latched.push(entity);
-  sim.emit('latch', transform.x, transform.z);
+  sim.emit('latch', transform.x, transform.z, 0, worker.kind);
 }
 
-export function killWorker(sim: Simulation, entity: Entity, worker: Worker): void {
+/** How a Sproutling was lost, for how its last moment is drawn. */
+export type DeathCause = 'fire' | 'water' | 'shock' | 'crushed' | 'eaten';
+
+/** How many recent losses are kept for the renderer. */
+const FALLEN_KEPT = 64;
+
+export function killWorker(
+  sim: Simulation,
+  entity: Entity,
+  worker: Worker,
+  cause: DeathCause = 'crushed',
+): void {
   detachWorker(sim, entity, worker);
   const at = sim.transforms.require(entity);
-  sim.emit('workerLost', at.x, at.z);
+  sim.fallen.push({ x: at.x, z: at.z, kind: worker.kind, cause, tick: sim.tick });
+  if (sim.fallen.length > FALLEN_KEPT) sim.fallen.shift();
+  sim.emit('workerLost', at.x, at.z, 0, worker.kind);
   sim.ecs.destroy(entity);
   sim.stats.workersLost++;
 }

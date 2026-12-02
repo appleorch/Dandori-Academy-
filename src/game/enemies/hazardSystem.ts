@@ -1,7 +1,7 @@
-import { damageCaptain } from '../captain/captainSystem';
+import { hurtWardensNear } from '../captain/captainSystem';
 import type { Hazard } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
-import { killWorker, setIdle } from '../workers/squad';
+import { killWorker, setIdle, type DeathCause } from '../workers/squad';
 import { HARD } from '../core/difficulty';
 import { HAZARDS, type HazardKind } from './enemyKinds';
 import { PERIL_SECONDS } from '../core/config';
@@ -16,6 +16,19 @@ const LANDING_EVENT: Record<HazardKind, SimEventType> = {
   stomp: 'slam',
   flame: 'flare',
   arc: 'zap',
+  wave: 'splash',
+};
+
+/** How a hazard that lands on a Sproutling finishes it. */
+const DEATH_BY: Record<HazardKind, DeathCause> = {
+  glob: 'crushed',
+  pebble: 'crushed',
+  drip: 'water',
+  slam: 'crushed',
+  stomp: 'crushed',
+  flame: 'fire',
+  arc: 'shock',
+  wave: 'water',
 };
 
 /** Resolves a hazard where it lands: kills up to its limit, stuns the rest, hurts the captain. */
@@ -24,7 +37,8 @@ function land(sim: Simulation, hazard: Hazard): void {
   const kills = hazard.kind === 'drip' && sim.hard ? HARD.dripKills : spec.kills;
   let killed = 0;
   for (const [entity, worker] of sim.workers.entries()) {
-    if (worker.state === 'thrown' || worker.state === 'attacking') continue;
+    if (worker.state === 'thrown' || worker.state === 'attacking' || worker.state === 'planted')
+      continue;
     if (spec.spares === worker.kind) continue;
     const at = sim.transforms.require(entity);
     if (Math.hypot(at.x - hazard.toX, at.z - hazard.toZ) > hazard.radius) continue;
@@ -39,19 +53,15 @@ function land(sim: Simulation, hazard: Hazard): void {
       continue;
     }
     if (killed < kills) {
-      killWorker(sim, entity, worker);
+      killWorker(sim, entity, worker, DEATH_BY[hazard.kind]);
       killed++;
     } else if (spec.stun > 0) {
       setIdle(sim, entity, worker);
       worker.stun = spec.stun;
     }
   }
-  const captain = sim.captainTransform;
-  if (
-    spec.hurtsCaptain &&
-    Math.hypot(captain.x - hazard.toX, captain.z - hazard.toZ) <= hazard.radius
-  ) {
-    damageCaptain(sim, hazard.toX, hazard.toZ);
+  if (spec.hurtsCaptain) {
+    hurtWardensNear(sim, hazard.toX, hazard.toZ, hazard.radius, hazard.toX, hazard.toZ);
   }
   sim.emit(LANDING_EVENT[hazard.kind], hazard.toX, hazard.toZ);
 }

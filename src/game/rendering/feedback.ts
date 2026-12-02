@@ -1,5 +1,36 @@
-import { audio } from '../audio/audioManager';
+import { audio, type VoiceLine } from '../audio/audioManager';
+import type { SproutKind } from '../workers/sprouts';
 import type { SimEvent, SimEventType } from '../simulation/events';
+
+/** What a Sproutling says when it makes an event. */
+const VOICED: Partial<Record<SimEventType, VoiceLine>> = {
+  throw: 'throw',
+  land: 'land',
+  grab: 'lift',
+  latch: 'throw',
+  rescued: 'relief',
+  workerLost: 'death',
+  burned: 'alarm',
+  drowned: 'alarm',
+  pluck: 'pluck',
+  nectar: 'gulp',
+  deliver: 'cheer',
+};
+
+/** A lost Sproutling's spirit: a few soft lights in its kind's colour, drifting slowly up. */
+const SPIRIT_COLOURS: Record<SproutKind, readonly [number, number, number]> = {
+  ember: [1, 0.55, 0.35],
+  dew: [0.55, 0.8, 1],
+  stone: [0.85, 0.8, 0.72],
+  spark: [1, 0.92, 0.45],
+  thorn: [0.7, 0.45, 1],
+};
+const SPIRITS = Object.fromEntries(
+  Object.entries(SPIRIT_COLOURS).map(([kind, color]) => [
+    kind,
+    { count: 4, color, speed: 0.15, lift: 1.3, life: 2.6, size: 0.22, gravity: -0.04 },
+  ]),
+) as Record<SproutKind, BurstStyle>;
 import { ParticleSystem, type BurstStyle } from './particles';
 
 export interface Popup {
@@ -104,11 +135,16 @@ const WEIGHT: Partial<Record<SimEventType, readonly [number, number]>> = {
   stomp: [0.06, 0.25],
 };
 
-/** How far to the side a sound must be before it sits fully in one ear. */
-const PAN_RANGE = 18;
-/** Sounds fade with distance from the Warden, down to this floor. */
-const HEARING_RANGE = 70;
-const QUIETEST = 0.3;
+/** A burst for reduced motion: fewer particles, thrown less far, that settle sooner. */
+function calmed(style: BurstStyle): BurstStyle {
+  return {
+    ...style,
+    count: Math.max(1, Math.ceil(style.count * 0.35)),
+    speed: style.speed * 0.5,
+    lift: style.lift * 0.5,
+    life: style.life * 0.8,
+  };
+}
 
 /**
  * Turns simulation events into what the player sees, hears and feels: sounds,
@@ -123,6 +159,13 @@ export class Feedback {
   punch = 0;
   /** Seconds the simulation holds still, so a big hit lands with weight. */
   hitstop = 0;
+  /**
+   * Reduced motion (a setting): no shake, punch or hit-stop, and smaller, calmer bursts.
+   * Sounds and popups are unchanged.
+   */
+  calm = false;
+  /** The story: what comes home is money, and the popups say so. */
+  money = false;
   /** Height of the ground at a point, so effects on raised terraces sit on them. */
   ground: (x: number, z: number) => number = () => 0;
   /** Where the listener stands: the Warden. Sounds are panned and faded from here. */
@@ -132,12 +175,20 @@ export class Feedback {
   handle(event: SimEvent): void {
     const dx = event.x - this.listenerX;
     const distance = Math.hypot(dx, event.z - this.listenerZ);
-    audio.play(event.type, {
-      pan: Math.max(-1, Math.min(1, dx / PAN_RANGE)),
-      gain: Math.max(QUIETEST, 1 - distance / HEARING_RANGE),
-      pitch: event.amount,
-    });
-    const weight = WEIGHT[event.type];
+    // Placed where it happened; the distance fades it (see audio.setListener).
+    void dx;
+    void distance;
+    audio.play(event.type, { at: { x: event.x, z: event.z }, pitch: event.amount });
+    const line = VOICED[event.type];
+    if (line && event.kind) {
+      audio.voice(event.kind, line, { at: { x: event.x, z: event.z } });
+    }
+    if (event.type === 'workerLost' && event.kind) {
+      // Its spirit rises in its kind's colour, slow enough to be seen from the camera.
+      const lift = this.ground(event.x, event.z);
+      this.particles.burst(event.x, 0.6 + lift, event.z, SPIRITS[event.kind]);
+    }
+    const weight = this.calm ? undefined : WEIGHT[event.type];
     if (weight) {
       this.hitstop = Math.max(this.hitstop, weight[0]);
       this.punch = Math.max(this.punch, weight[1]);
@@ -145,10 +196,12 @@ export class Feedback {
     const reaction = REACTIONS[event.type];
     if (reaction?.burst) {
       const lift = this.ground(event.x, event.z);
-      this.particles.burst(event.x, reaction.height + lift, event.z, reaction.burst);
+      const burst = this.calm ? calmed(reaction.burst) : reaction.burst;
+      this.particles.burst(event.x, reaction.height + lift, event.z, burst);
     }
-    if (reaction?.shake) this.shake = Math.max(this.shake, reaction.shake);
-    if (event.type === 'deliver') this.popup(`+${event.amount}`, event.x, event.z);
+    if (reaction?.shake && !this.calm) this.shake = Math.max(this.shake, reaction.shake);
+    if (event.type === 'deliver')
+      this.popup(this.money ? `+${event.amount} coins` : `+${event.amount}`, event.x, event.z, this.money ? '#ffe08a' : '#ffd257');
     if (event.type === 'chain') {
       this.popup(
         `Chain ×${event.amount}`,

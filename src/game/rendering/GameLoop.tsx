@@ -4,19 +4,51 @@ import { Vector3 } from 'three';
 import { audio } from '../audio/audioManager';
 import type { Intensity } from '../audio/music';
 import type { InputController } from '../commands/input';
+import { assistAim, jobSpots } from '../commands/aimAssist';
+import { connectedPads } from '../commands/gamepad';
 import { FixedClock } from '../core/clock';
-import { SIM_DT } from '../core/config';
+import { CAPTAIN, SIM_DT } from '../core/config';
 import { useGameStore } from '../core/gameStore';
+import { PartnerPad } from '../commands/partner';
+import { battleHash } from '../net/lockstep';
 import { splitKey } from '../save/saveManager';
-import { ENEMY_SPECS } from '../enemies/enemyKinds';
+import { ENEMY_SPECS, type EnemyKind } from '../enemies/enemyKinds';
 import type { Battle, BattleOutcome } from '../modes/battle';
 import type { Expedition } from '../simulation/expedition';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
-import { Coach } from '../story/coach';
+import { Coach, spokenKey, type CoachControls } from '../story/coach';
+import { padName } from '../commands/bindings';
+import { useInputDevice } from '../commands/device';
 import { Headmaster } from '../story/headmaster';
 import { relicFor } from '../story/relics';
 import type { Feedback } from './feedback';
+import { recordSteps } from './perf';
+
+/** Seconds between a carrying crew's chants, and how near the Warden one must be to hear it. */
+const HEAVE_SECONDS = 1.1;
+const HEAVE_RANGE = 16;
+import { PLUCK_INTERVAL, pluck, sproutsNear } from '../workers/growth';
+import { Recorder, replayable } from '../replay/replay';
+import { bestKey, LAST_KEY, putReplay } from '../replay/replayStore';
+import { GAME_VERSION } from '../core/changelog';
+import type { ModeId } from '../modes/modes';
+import { KIND_SCENES, LINE_SECONDS, openingScene } from '../story/scenes';
+import {
+  advanceGuide,
+  FIRST_DAY_WARNING,
+  GUIDE_STEPS,
+  guideText,
+  KIND_TRIES,
+  newGuide,
+  SUNSET_WARNING,
+  type GuideProgress,
+} from '../story/guide';
+import { currentSection } from '../campaign/campaign';
+import type { DayPhase } from '../audio/music';
+import { STORY_SUNSET_SECONDS } from './SkyLight';
+import { ambientEmitters, nearestEmitters } from '../audio/spatial';
+import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 
 const HUD_INTERVAL_FRAMES = 6;
 /** A chime sounds when this much of the day is left, and the music picks up. */
@@ -31,7 +63,27 @@ const FAST_FORWARD = 3;
 const STRIDE = 1.5;
 /** How close the Warden must stand to the little door to knock. */
 const SECRET_RANGE = 2.6;
+/** Sproutlings a press of the action key calls out of the Kiln. */
+const KILN_CALL = 10;
 const probe = new Vector3();
+
+/** Ashwick names the controls the player has bound, on whatever they are holding right now. */
+const liveControls: CoachControls = {
+  pad: () => useInputDevice.getState().device === 'pad',
+  name: (action) => {
+    const bindings = useGameStore.getState().settings.bindings;
+    if (useInputDevice.getState().device === 'pad') {
+      const button = bindings.pad[action];
+      if (button !== null) return padName(button);
+    }
+    const code = bindings.keys[action].find((slot) => slot !== null);
+    return code ? spokenKey(code) : 'its key (none is bound: see Settings)';
+  },
+  toggled: (action) => {
+    const settings = useGameStore.getState().settings;
+    return action === 'whistle' ? settings.whistleToggle : settings.fastToggle;
+  },
+};
 
 interface GameLoopProps {
   expedition: Expedition;
@@ -41,6 +93,53 @@ interface GameLoopProps {
   fx: Feedback;
   /** Called when the Warden goes down a way down or comes back up: the scene follows. */
   onSwitch: (sim: Simulation) => void;
+}
+
+/** The part of the day the music is arranged for, by the day clock. */
+function musicPhase(sim: Simulation): DayPhase {
+  const length = sim.level.dayLength;
+  if (length <= 0 || sim.visit) return 'day';
+  const gone = 1 - sim.timeLeft / length;
+  const sunset = sim.story ? STORY_SUNSET_SECONDS : length * 0.15;
+  if (sim.timeLeft <= sunset) return 'sunset';
+  if (gone < 0.12) return 'morning';
+  return 'day';
+}
+
+/** Seconds a boss's intro holds the day. */
+const BOSS_INTRO_SECONDS = 3;
+
+/** Each boss's variation on the boss music: the key it is played in. */
+const BOSS_KEYS: Partial<Record<EnemyKind, number>> = {
+  gravelmaw: -2,
+  lanternroot: 3,
+  bellwether: 0,
+  snuffer: -5,
+  galewing: 5,
+  mirelord: -3,
+  hollowwarden: -7,
+};
+
+/** A line under each boss's name in its intro. */
+const BOSS_TITLES: Partial<Record<string, string>> = {
+  gravelmaw: 'Old Tenant of the Pit',
+  lanternroot: 'The Light That Grew Teeth',
+  bellwether: 'It Tolls for Thee, Mostly',
+  snuffer: 'Keeper of the Undercroft Dark',
+  galewing: 'Rider of the Evening Wind',
+  mirelord: 'Sovereign of the Flooded Pool',
+  hollowwarden: 'Keeper of the Stopped Hour',
+};
+
+/** The first boss to be roused (hunting, hurt or clung to), with where it is. */
+function rousedBoss(sim: Simulation): { kind: EnemyKind; x: number; z: number } | null {
+  for (const [entity, enemy] of sim.enemies.entries()) {
+    if (!ENEMY_SPECS[enemy.kind].boss || enemy.hp <= 0) continue;
+    if (!enemy.alert && enemy.hp >= enemy.maxHp && enemy.latched.length === 0) continue;
+    const at = sim.transforms.require(entity);
+    return { kind: enemy.kind, x: at.x, z: at.z };
+  }
+  return null;
 }
 
 /** How tense the music should be: a boss fight, danger nearby, or an ordinary working day. */
@@ -58,6 +157,33 @@ function mood(sim: Simulation): { boss: boolean; intensity: Intensity } {
 }
 
 /**
+ * Keeps a finished day's replay: always as the last day played, and as the field's best when
+ * the day was a new best (the fastest clear, or the best score).
+ */
+async function keepReplay(recorder: Recorder, sim: Simulation, mode: ModeId): Promise<void> {
+  const log = await recorder.log(
+    { level: sim.level.id, difficulty: sim.level.difficulty, mode },
+    GAME_VERSION,
+  );
+  await putReplay(LAST_KEY, log);
+  const result = useGameStore.getState().result;
+  const best =
+    result !== null &&
+    (mode === 'lessons'
+      ? result.clearTime !== null &&
+        (result.previousBest === null || result.clearTime < result.previousBest)
+      : result.isBestScore);
+  if (best)
+    await putReplay(bestKey(log.level, log.difficulty, mode, log.partner !== undefined), log);
+}
+
+/** How long a new kind's first try stays up, at most, and the first sunset's warning. */
+const KIND_TRY_SECONDS = 40;
+/** Frames waited on the other player before the HUD says so. */
+const STALL_FRAMES = 30;
+const WARNING_SECONDS = 12;
+
+/**
  * The main loop. Each rendered frame it projects the pointer onto the ground, runs
  * the fixed simulation steps that are due, hands their events to the feedback layer,
  * and forwards state to the HUD store, the coach and the soundtrack.
@@ -70,10 +196,41 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
   const [clock] = useState(() => new FixedClock(SIM_DT, 5 * FAST_FORWARD));
   const [coach] = useState(
     () =>
-      new Coach(typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches),
+      new Coach(
+        typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches,
+        liveControls,
+      ),
   );
   const [headmaster] = useState(() => new Headmaster(surface));
   const frame = useRef(0);
+  const pluckWait = useRef(0);
+  const introTime = useRef(0);
+  const sceneTime = useRef(0);
+  const sceneLine = useRef(-1);
+  const sceneOf = useRef('');
+  const partsToday = useRef(0);
+  // The day's inputs, noted for its replay (every day but the story's and battles).
+  const [recorder] = useState(() => {
+    const { playMode } = useGameStore.getState();
+    // A practice run's replay is not kept (it starts partway through another day). A co-op
+    // day's notes both players' inputs.
+    const practising = useGameStore.getState().practice !== null;
+    return replayable(playMode) && !practising ? new Recorder() : null;
+  });
+  const [partnerPad] = useState(() => new PartnerPad());
+  const stalled = useRef(0);
+  // The guided morning (undefined until the day's first look), kinds already met, a new
+  // kind's first try, and the first day's sunset warning.
+  const guide = useRef<GuideProgress | null | undefined>(undefined);
+  const known = useRef(new Set<SproutKind>());
+  const kindTry = useRef<{ kind: Exclude<SproutKind, 'ember'>; shown: number } | null>(null);
+  const warned = useRef(false);
+  const warnFor = useRef(0);
+  const heard = useRef(new Map<number, { alert: boolean; state: string; hp: number }>());
+  const emitting = useRef<Simulation | null>(null);
+  // The field's ambient emitters stop with the day.
+  useEffect(() => () => audio.stopEmitters(), []);
+  const heaveBeat = useRef(-1);
   const walked = useRef(0);
   const lastSpot = useRef({ x: surface.captainTransform.x, z: surface.captainTransform.z });
   const wasFast = useRef(false);
@@ -89,8 +246,82 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
 
   useEffect(() => input.attach(element), [input, element]);
 
+  /** The story's teaching: the guided morning, each new kind, and the first sunset. */
+  const storyGuide = (sim: Simulation, seconds: number): void => {
+    const store = useGameStore.getState();
+    const campaign = store.save.campaign;
+    // A returning player may skip the guided morning, even partway through.
+    if (campaign.tutorial === 'skipped' && sim.fenceUp) {
+      sim.openFence();
+      guide.current = null;
+    }
+    if (guide.current === undefined) {
+      guide.current = sim.fenceUp ? newGuide(sim) : null;
+      known.current = new Set([
+        'ember',
+        ...SPROUT_KINDS.filter((kind) => campaign.stock[kind] > 0),
+      ]);
+    }
+    if (guide.current) guide.current = advanceGuide(guide.current, sim, seconds);
+    // The first of a kind brought in: a short scene, then something to try with it.
+    for (const [, worker] of sim.workers.entries()) {
+      const kind = worker.kind;
+      if (kind === 'ember' || known.current.has(kind)) continue;
+      known.current.add(kind);
+      if (!store.save.scenesSeen.includes(KIND_SCENES[kind].id)) {
+        store.playScene(KIND_SCENES[kind]);
+        kindTry.current = { kind, shown: 0 };
+        // And a small, safe puzzle to try the new kind on.
+        const spot = sim.spawnPractice(kind);
+        if (spot) fx.popup('Something to try', spot.x, spot.z, '#bfe6ff');
+      }
+    }
+    if (kindTry.current) {
+      const trying = kindTry.current;
+      trying.shown += seconds;
+      let tried = false;
+      for (const [, worker] of sim.workers.entries()) {
+        if (worker.kind === trying.kind && worker.state === 'thrown') tried = true;
+      }
+      if (tried || trying.shown > KIND_TRY_SECONDS) kindTry.current = null;
+    }
+    // The first day: a gentle warning three minutes before sunset.
+    if (campaign.day === 0 && sim.timeLeft <= FIRST_DAY_WARNING && !warned.current) {
+      warned.current = true;
+      warnFor.current = WARNING_SECONDS;
+      audio.speak('ashwick', SUNSET_WARNING);
+    }
+    warnFor.current = Math.max(0, warnFor.current - seconds);
+    if (warnFor.current > 0) {
+      store.setGuide({ text: SUNSET_WARNING, step: 0, of: 0, skippable: false });
+    } else if (guide.current) {
+      const step = guide.current.step;
+      store.setGuide({
+        text: guideText(GUIDE_STEPS[step], liveControls, coach.touch),
+        step: step + 1,
+        of: GUIDE_STEPS.length,
+        skippable: GUIDE_STEPS[step] !== 'open',
+      });
+    } else if (kindTry.current) {
+      store.setGuide({ text: KIND_TRIES[kindTry.current.kind], step: 0, of: 0, skippable: false });
+    } else {
+      store.setGuide(null);
+    }
+  };
+
   useFrame(({ camera }, delta) => {
     const sim = expedition.active;
+    const store = useGameStore.getState();
+    // Presses count only while the day runs: any made while it is stopped are thrown away, not
+    // saved up, and toggles let go.
+    const live = store.phase === 'playing' && !store.paused && !store.briefing && !surface.ended;
+    if (!live) input.clearPresses();
+    input.live = live;
+    // Co-op: the last pad plugged in is the second player's; the first keeps the rest.
+    const pads = connectedPads();
+    const shared = surface.coop ? PartnerPad.share(pads) : { first: pads, partner: null };
+    input.pollPads(shared.first, delta);
+    input.update(delta);
     probe.set(input.pointerX, input.pointerY, 0.5).unproject(camera).sub(camera.position);
     // Where the pointer meets the ground: first the flat floor, then the height found there,
     // twice, which settles onto a terrace top or a ramp.
@@ -104,19 +335,89 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       t = (lift - camera.position.y) / probe.y;
     }
     // Dragging the on-screen whistle button aims relative to the captain instead.
+    // So does a gamepad's right stick, which snaps onto a job close to its line (aim assist).
     const aim = input.aimOffset;
-    const cursorX = aim ? sim.captainTransform.x + aim.x : camera.position.x + probe.x * t;
-    const cursorZ = aim ? sim.captainTransform.z + aim.z : camera.position.z + probe.z * t;
+    let cursorX = aim ? sim.captainTransform.x + aim.x : camera.position.x + probe.x * t;
+    let cursorZ = aim ? sim.captainTransform.z + aim.z : camera.position.z + probe.z * t;
+    if (input.padOwnsAim && input.aimAssist && live) {
+      const from = sim.captainTransform;
+      const snapped = assistAim(
+        from,
+        { x: cursorX, z: cursorZ },
+        jobSpots(sim),
+        CAPTAIN.cursorRange,
+      );
+      cursorX = snapped.x;
+      cursorZ = snapped.z;
+    }
 
-    const store = useGameStore.getState();
     if (store.endRequested) {
       useGameStore.setState({ endRequested: false });
-      if (!surface.ended) surface.endNow();
+      if (!surface.ended) {
+        // Called from below: everyone comes back up first, with whatever the caves gave.
+        const floors = expedition.comeUp();
+        for (let i = 0; i < floors; i++) recorder?.event('up');
+        if (floors > 0) onSwitch(expedition.active);
+        surface.endNow();
+        recorder?.event('end');
+      }
     }
     if (store.paused || store.briefing) {
       audio.setWhistle(false);
-      // Any press made while the game was stopped is thrown away, not saved up.
-      input.takeInteract();
+      return;
+    }
+    // A story scene: the day waits; each line stays a while, and a press moves it on.
+    if (store.scene) {
+      const line = store.scene.scene.lines[store.scene.line];
+      if (sceneLine.current !== store.scene.line || sceneOf.current !== store.scene.scene.id) {
+        sceneLine.current = store.scene.line;
+        sceneOf.current = store.scene.scene.id;
+        sceneTime.current = 0;
+        audio.speak(line.who, line.text);
+      }
+      sceneTime.current += Math.min(delta, 0.1);
+      if (sceneTime.current > (line.seconds ?? LINE_SECONDS) || input.takeInteract()) {
+        store.nextSceneLine();
+      }
+      audio.setWhistle(false);
+      return;
+    }
+    sceneLine.current = -1;
+    // The story's beats: the first day in a section opens with its scene.
+    if (sim.story && sim === surface && sim.tick === 0) {
+      const section = store.save.campaign.section;
+      const opening = openingScene(section);
+      if (opening && !store.save.scenesSeen.includes(opening.id)) {
+        store.playScene(opening);
+        return;
+      }
+    }
+    // A boss's intro: the day waits while it is shown; any press of the interact key, the
+    // whistle or a click ends it early.
+    if (store.bossIntro) {
+      // Capped, so one slow frame never skips the intro altogether.
+      introTime.current += Math.min(delta, 0.1);
+      if (introTime.current > BOSS_INTRO_SECONDS || input.takeInteract() || input.held('whistle')) {
+        store.showBossIntro(null);
+      }
+      audio.setWhistle(false);
+      return;
+    }
+    const roused = rousedBoss(sim);
+    if (roused && !store.save.bossIntros.includes(sim.level.id)) {
+      introTime.current = 0;
+      const spec = ENEMY_SPECS[roused.kind];
+      store.showBossIntro({
+        field: sim.level.id,
+        kind: roused.kind,
+        name: spec.name,
+        title: BOSS_TITLES[roused.kind] ?? '',
+        x: roused.x,
+        z: roused.z,
+      });
+      audio.play('bossSting');
+      audio.sting('boss');
+      audio.playMusic('boss');
       return;
     }
     const fast = input.fast && !sim.ended;
@@ -130,9 +431,42 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     const steps = fx.hitstop > 0 ? 0 : clock.advance(delta * (fast ? FAST_FORWARD : 1));
     fx.listenerX = sim.captainTransform.x;
     fx.listenerZ = sim.captainTransform.z;
+    audio.setListener(sim.captainTransform.x, sim.captainTransform.z);
+    // The place being played's ambient emitters, placed from its own features.
+    if (emitting.current !== sim) {
+      emitting.current = sim;
+      heard.current.clear();
+      const all = ambientEmitters(sim.level);
+      audio.startEmitters(nearestEmitters(all, sim.captainTransform.x, sim.captainTransform.z));
+    }
     let switched = false;
+    const stepStart = performance.now();
     for (let i = 0; i < steps && !sim.ended; i++) {
-      sim.step(input.sample(cursorX, cursorZ));
+      const sample = input.sample(cursorX, cursorZ);
+      const online = store.online;
+      if (online && battle && sim === surface) {
+        // Online: this side's input is decided a few steps ahead and sent; a step is played
+        // only once the other side's input for it is here, on both fields at once.
+        online.lockstep.submit(sample);
+        if (!online.lockstep.ready()) {
+          stalled.current++;
+          break;
+        }
+        stalled.current = 0;
+        const both = online.lockstep.take();
+        sim.step(both.mine);
+        battle.stepRival(both.theirs);
+        online.lockstep.check(() =>
+          online.host ? battleHash(sim, battle.rival) : battleHash(battle.rival, sim),
+        );
+      } else {
+        const partner = sim.partnerWarden;
+        const raw = partner ? partnerPad.sample(shared.partner, partner.x, partner.z) : undefined;
+        // Recorded days are played on the log's grid, so the log replays them exactly.
+        const first = recorder ? recorder.input(sample) : sample;
+        const second = raw && recorder ? recorder.partner(raw) : raw;
+        sim.step(first, second);
+      }
       // The rival keeps pace step by step, and the battle is called the moment it is won.
       if (battle && sim === surface && !surface.ended) {
         battle.advance(1);
@@ -146,11 +480,45 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       if (sim === surface) headmaster.events(sim.events);
       // Below: a cave that is finished, or a Warden who fell there, settles the visit.
       if (expedition.below) {
+        const was = expedition.active;
         expedition.settle();
-        if (!expedition.below) {
+        if (expedition.active !== was) {
           switched = true;
           break;
         }
+      }
+    }
+    recordSteps(performance.now() - stepStart, steps);
+    // Online news for the HUD: waiting on the other side, out of step, or left.
+    const session = store.online;
+    if (session) {
+      store.setNetStatus(
+        session.lockstep.left
+          ? 'The other player has left.'
+          : session.lockstep.desync !== null
+            ? 'Out of step with the other player: the result may differ on their screen.'
+            : stalled.current > STALL_FRAMES
+              ? 'Waiting for the other player…'
+              : null,
+      );
+    }
+    // The beasts, heard: a call when one notices you, its tell as it winds up, a yelp when hurt,
+    // and now and then an idle grumble.
+    if (steps > 0) {
+      for (const [entity, enemy] of sim.enemies.entries()) {
+        if (enemy.shape || enemy.kind === 'mound' || enemy.kind === 'rootknot') continue;
+        const at = sim.transforms.require(entity);
+        const was = heard.current.get(entity);
+        if (was) {
+          if (enemy.alert && !was.alert) audio.creature(enemy.kind, 'alert', at);
+          if (enemy.state === 'windup' && was.state !== 'windup')
+            audio.creature(enemy.kind, 'tell', at);
+          if (enemy.hp < was.hp - 4 && enemy.hp > 0) audio.creature(enemy.kind, 'hurt', at);
+          if (enemy.hp <= 0 && was.hp > 0) audio.creature(enemy.kind, 'death', at);
+        }
+        if (!enemy.alert && enemy.hp > 0 && Math.random() < 0.0015)
+          audio.creature(enemy.kind, 'idle', at);
+        heard.current.set(entity, { alert: enemy.alert, state: enemy.state, hp: enemy.hp });
       }
     }
     fx.update(delta);
@@ -166,6 +534,13 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       const relic = relicFor(sim.level.id, id, spawn?.variant);
       fx.popup(relic.name, sim.level.kiln.x, sim.level.kiln.z - 3, '#fff2c8');
       headmaster.relic(relic);
+      // A Clock part home in the story: a sting and a word, and the day goes on. It is fitted
+      // to the Great Clock at the home base, after the day.
+      if (sim.story && currentSection(store.save.campaign).parts.includes(id)) {
+        partsToday.current++;
+        fx.popup('A Clock part! It goes on the Clock tonight.', sim.level.kiln.x, sim.level.kiln.z - 5, '#ffe2a0', true);
+        audio.sting('part');
+      }
     }
     // Each Sunshard home is compared with the same shard on the best story clear (surface only).
     const splits = sim === surface && store.playMode === 'lessons';
@@ -228,6 +603,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
         }
         if (battle) store.setRace(battle.race(surface));
         store.finishDay(surface, surface.ended, expedition.haul, outcome);
+        if (recorder) void keepReplay(recorder, surface, store.playMode);
       }
       return;
     }
@@ -237,7 +613,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       secret !== undefined && Math.hypot(spot.x - secret.x, spot.z - secret.z) < SECRET_RANGE;
     store.setNearSecret(atDoor);
     // The way down (on the surface) and the way back up (where the Warden arrived below).
-    const descent = expedition.below ? undefined : sim.level.descent;
+    const descent = sim.level.descent;
     const atStair =
       descent !== undefined && Math.hypot(spot.x - descent.x, spot.z - descent.z) < SECRET_RANGE;
     const start = sim.level.captain;
@@ -246,7 +622,88 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     if (atStair && store.nearDescent === null) audio.play('beaconLit');
     store.setNearDescent(atStair && descent ? descent.to : null);
     store.setNearAscent(atAscent);
-    if (input.takeInteract()) {
+    // The story's own actions: switch Warden, split the squad, spray.
+    if (sim.story) {
+      if (input.take('switchWarden') && sim.switchWarden()) audio.play('select');
+      if (input.take('splitSquad')) {
+        const sent = sim.splitSquad();
+        if (sent > 0) fx.popup(`${sent} sent to the other Warden`, spot.x, spot.z, '#bfe6ff');
+      }
+    }
+    // Sorting the squad by kind: noted for the replay, as it is not an input.
+    if (input.take('sortSquad')) {
+      sim.sortSquad();
+      recorder?.event('sort');
+    }
+    // Sprays: the story's, or a field's own. Noted for the replay, as they are not inputs.
+    if (input.take('emberbrew') && sim.sprayEmberbrew()) {
+      recorder?.event('emberbrew');
+      fx.popup('Emberbrew!', spot.x, spot.z, '#ff9a5a');
+    }
+    if (input.take('stillwater') && sim.sprayStillwater()) {
+      recorder?.event('stillwater');
+      fx.popup('Stillwater!', spot.x, spot.z, '#9ad0ff');
+    }
+    const pressed = input.takeInteract();
+    // The story's Kiln: Sproutlings wait inside it, called out and sent in by the Warden standing
+    // at it, from the HUD's Kiln panel or (a press of the action key) ten at a time.
+    const atKiln = sim.story && sim.atKiln();
+    store.setNearKiln(atKiln);
+    const sprouts = sim.story ? sproutsNear(sim) : 0;
+    store.setNearSprouts(sprouts);
+    for (const order of store.takeKilnOrders()) {
+      if (order.type === 'pluck') {
+        const picked = sim.story ? pluck(sim, Infinity) : 0;
+        if (picked > 0) audio.play('pluck');
+        continue;
+      }
+      if (!sim.story || !atKiln) continue;
+      const moved = order.type === 'in' ? sim.sendIn() : sim.callOut(order.count, order.kind);
+      if (moved > 0) {
+        audio.play(order.type === 'in' ? 'rescued' : 'pluck');
+        fx.popup(
+          order.type === 'in' ? `${moved} into the Kiln` : `${moved} called out`,
+          sim.level.kiln.x,
+          sim.level.kiln.z,
+          '#ffe2a0',
+        );
+      }
+    }
+    // The Observatory's telescope: look through it and hidden treasure appears.
+    const scope = sim.level.telescope;
+    const atScope =
+      scope !== undefined &&
+      !sim.telescopeAimed &&
+      Math.hypot(spot.x - scope.x, spot.z - scope.z) < SECRET_RANGE;
+    store.setNearTelescope(atScope);
+    if (atScope && pressed) {
+      sim.aimTelescope();
+      fx.popup('Something glints out there…', scope.x, scope.z, '#9ad0ff');
+      return;
+    }
+    // Sprouts in reach come first: a press plucks the nearest, and holding the key sweeps through
+    // a whole patch, one after another.
+    pluckWait.current = Math.max(0, pluckWait.current - delta);
+    if (
+      sprouts > 0 &&
+      !atDoor &&
+      !atStair &&
+      !atAscent &&
+      (pressed || (input.held('interact') && pluckWait.current === 0))
+    ) {
+      if (pluck(sim) > 0) {
+        pluckWait.current = PLUCK_INTERVAL;
+        audio.play('pluck');
+      }
+    } else if (atKiln && pressed && !atDoor && !atStair && !atAscent) {
+      // Ten of the kind in hand, or of any kind when none of it are inside.
+      const inHand = sim.kilnCounts()[sim.selected] > 0 ? sim.selected : undefined;
+      const moved = sim.callOut(KILN_CALL, inHand);
+      if (moved > 0) {
+        audio.play('pluck');
+        fx.popup(`${moved} called out`, sim.level.kiln.x, sim.level.kiln.z, '#ffe2a0');
+      }
+    } else if (pressed) {
       if (atDoor) {
         audio.play('knock');
         store.openPoker();
@@ -255,16 +712,37 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
         if (why) {
           fx.popup(why, spot.x, spot.z, '#ffd0a0');
         } else if (expedition.descend()) {
+          recorder?.event('down');
           audio.play('doorOpen');
           onSwitch(expedition.active);
           return;
         }
       } else if (atAscent) {
         expedition.ascend();
+        recorder?.event('up');
         audio.play('doorOpen');
         onSwitch(expedition.active);
         return;
       }
+    }
+
+    // Crews chant as they carry, in time with each other: one "heave-ho" for the nearest haul
+    // on the move, on a shared beat.
+    const beat = Math.floor((sim.tick * SIM_DT) / HEAVE_SECONDS);
+    if (beat !== heaveBeat.current) {
+      heaveBeat.current = beat;
+      let nearest = HEAVE_RANGE;
+      let crew: SproutKind | null = null;
+      for (const [entity, haul] of sim.carryables.entries()) {
+        if (!haul.moving || haul.carriers.length === 0) continue;
+        const at = sim.transforms.require(entity);
+        const dist = Math.hypot(at.x - spot.x, at.z - spot.z);
+        if (dist < nearest) {
+          nearest = dist;
+          crew = sim.workers.require(haul.carriers[0]).kind;
+        }
+      }
+      if (crew) audio.voice(crew, 'heave', { gain: 1 - nearest / HEAVE_RANGE });
     }
 
     frame.current++;
@@ -280,12 +758,21 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       // Ashwick and the Headmaster watch the surface; below, the Warden is on their own.
       if (sim === surface) {
         store.setHint(store.settings.hints ? coach.update(sim, seconds) : null);
+        if (sim.story) storyGuide(sim, seconds);
         const line = headmaster.update(seconds);
         if (line && store.settings.commentary) store.say(line);
       }
       const { boss, intensity } = mood(sim);
       audio.playMusic(boss ? 'boss' : sim.level.theme);
+      const fight = rousedBoss(sim);
+      if (fight) {
+        const phase =
+          [...sim.enemies.entries()].find(([, e]) => e.kind === fight.kind)?.[1].phase ?? 0;
+        audio.setBossMusic(BOSS_KEYS[fight.kind] ?? 0, phase);
+      }
       audio.setMusicMood(intensity, sim.timeLeft <= LAST_CALL_SECONDS);
+      // The music follows the day: a morning arrangement, the working day, then sunset.
+      audio.setDayPhase(musicPhase(sim));
     }
   }, -1);
 

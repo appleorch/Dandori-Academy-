@@ -1,6 +1,10 @@
 import { NEIGHBORS, type NavGrid } from '../navigation/NavGrid';
 import { MinHeap } from './minHeap';
 
+/** How much shorter a step along a belt counts, and how much longer a step against one. */
+export const BELT_WITH = 0.45;
+export const BELT_AGAINST = 3;
+
 /**
  * Shared shortest-path field toward one goal cell. Many agents heading to the same
  * place (the squad to the captain, hauls to the Kiln) read it instead of pathing individually.
@@ -11,7 +15,14 @@ export class FlowField {
   readonly dist: Float32Array;
   private goal = -1;
 
-  constructor(private readonly nav: NavGrid) {
+  /**
+   * `belts`: a field for hauls, which counts a step along a conveyor belt as shorter (the belt
+   * carries the haul as the crew walks) and against one as longer.
+   */
+  constructor(
+    private readonly nav: NavGrid,
+    private readonly belts = false,
+  ) {
     this.dirX = new Float32Array(nav.size);
     this.dirZ = new Float32Array(nav.size);
     this.dist = new Float32Array(nav.size);
@@ -49,7 +60,14 @@ export class FlowField {
         if (!nav.canStep(cx + dx, cz + dz, -dx, -dz)) continue;
         const next = (cz + dz) * cols + cx + dx;
         const step = dx !== 0 && dz !== 0 ? Math.SQRT2 : 1;
-        const nextDist = dist[current] + step;
+        let cost = step;
+        if (this.belts && nav.beltX && nav.beltZ) {
+          // The agent steps from `next` towards `current`: (-dx, -dz).
+          const along = (-dx * nav.beltX[next] - dz * nav.beltZ[next]) / step;
+          if (along > 0.5) cost *= BELT_WITH;
+          else if (along < -0.5) cost *= BELT_AGAINST;
+        }
+        const nextDist = dist[current] + cost;
         if (nextDist >= dist[next]) continue;
         dist[next] = nextDist;
         // The neighbour walks back toward `current`, i.e. against the expansion step.

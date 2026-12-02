@@ -2,9 +2,19 @@ import type { Entity } from '../core/ecs';
 import type { Enemy, Transform } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
 import { BEACON } from '../core/config';
+import { beastDamage, walkersCanReach } from './beasts';
 import { ENEMY_SPECS } from './enemyKinds';
 import type { GateSpawn } from '../world/levelTypes';
 import { SPROUTS, type SproutKind } from '../workers/sprouts';
+
+/** The kind that truly hurts the Hollow Warden in each of its phases. */
+export const WARDEN_WEAKNESS: readonly SproutKind[] = ['stone', 'ember', 'dew', 'spark'];
+/** The share of damage any other kind does to it. */
+export const WARDEN_GLANCING = 0.12;
+
+export function wardenWeakness(enemy: Enemy): SproutKind {
+  return WARDEN_WEAKNESS[Math.min(enemy.phase, WARDEN_WEAKNESS.length - 1)];
+}
 
 /** Distance from a point to an enemy's surface: its circle, or a gate's rectangle. */
 export function enemyReach(enemy: Enemy, at: Transform, x: number, z: number): number {
@@ -32,6 +42,8 @@ export function isShielded(sim: Simulation, entity: Entity, enemy: Enemy): boole
 /** Fraction of damage that gets through right now: armour outside recovery, nothing while shielded. */
 export function damageTaken(sim: Simulation, entity: Entity, enemy: Enemy): number {
   if (isShielded(sim, entity, enemy)) return 0;
+  const own = beastDamage(enemy);
+  if (own !== undefined) return own;
   return enemy.state === 'recover' ? 1 : ENEMY_SPECS[enemy.kind].armour;
 }
 
@@ -44,7 +56,7 @@ export function inBeaconLight(sim: Simulation, x: number, z: number): boolean {
 
 /** Whether workers should bother attacking it: alive, and not fully shielded. */
 export function isTargetable(sim: Simulation, entity: Entity, enemy: Enemy): boolean {
-  return enemy.hp > 0 && damageTaken(sim, entity, enemy) > 0;
+  return enemy.hp > 0 && walkersCanReach(enemy) && damageTaken(sim, entity, enemy) > 0;
 }
 
 /**
@@ -58,8 +70,10 @@ export function damageEnemy(
   amount: number,
   kind: SproutKind = 'ember',
 ): void {
-  const crystal = (enemy.shape as GateSpawn | null)?.style === 'crystal';
-  const share = crystal ? SPROUTS[kind].crystal : 1;
+  const style = (enemy.shape as GateSpawn | null)?.style;
+  let share = style === 'crystal' ? SPROUTS[kind].crystal : style === 'bramble' ? SPROUTS[kind].bramble : 1;
+  // The Hollow Warden: in each phase only one kind truly hurts it.
+  if (enemy.kind === 'hollowwarden' && kind !== wardenWeakness(enemy)) share *= WARDEN_GLANCING;
   enemy.hp -= amount * share * damageTaken(sim, entity, enemy);
 }
 

@@ -15,6 +15,8 @@ import { FIELD_WORK } from './levels/fieldWork';
 import { KINDLING } from './levels/kindling';
 import { LONG_ROAD } from './levels/longRoad';
 import { WILD_MARCHES } from './levels/wildMarches';
+import { dressField } from './levels/challenges/field';
+import { BATTLE_SPECS } from './levels/battles';
 import { CHALLENGE_SPECS } from './levels/challenges';
 
 export type * from './levelTypes';
@@ -29,13 +31,15 @@ function themeOf(stage: number): LevelTheme {
 
 /** Total value of every Sunshard in a lesson. */
 export function treasureTotal(
-  level: Pick<LevelDefinition, 'treasures' | 'enemies' | 'roots'>,
+  level: Pick<LevelDefinition, 'treasures' | 'enemies' | 'roots' | 'floors'>,
 ): number {
   const weights =
     level.treasures.reduce((sum, t) => sum + t.weight, 0) +
     level.enemies.reduce((sum, enemy) => sum + (enemy.drop ?? 0), 0) +
     (level.roots ?? []).reduce((sum, root) => sum + root.drop, 0);
-  return weights * SHARD_VALUE_PER_WEIGHT;
+  // An Expedition's caves are the day's too.
+  const below = (level.floors ?? []).reduce((sum, floor) => sum + treasureTotal(floor), 0);
+  return weights * SHARD_VALUE_PER_WEIGHT + below;
 }
 
 /** The optional treasure of a lesson: how many of each kind of bonus, and what each is worth. */
@@ -105,22 +109,33 @@ export function rankedBonusTotal(level: Pick<LevelDefinition, 'treasures' | 'blo
  * every mound hiding one), and every carcass of the beasts placed in it. Sproutlings grown
  * from beasts a boss calls in mid-fight come on top.
  */
-export function sproutlingsPossible(level: LevelDefinition): number {
+export function sproutlingsPossible(
+  level: Pick<
+    LevelDefinition,
+    'startingWorkers' | 'pods' | 'enemies' | 'roots' | 'ambushes' | 'floors'
+  >,
+): number {
   let total = level.startingWorkers + level.pods.length * POD.workerYield;
+  // An Expedition's caves grow Sproutlings too (each has a Kiln), and nobody starts there.
+  for (const floor of level.floors ?? [])
+    total += sproutlingsPossible({ ...floor, startingWorkers: 0 });
   for (const enemy of level.enemies) {
     if (enemy.kind === 'mound') total += enemy.reveals === 'pod' ? POD.workerYield : 0;
     else total += ENEMY_SPECS[enemy.kind].carcassYield;
   }
   for (let i = 0; i < (level.roots ?? []).length; i++)
     total += ENEMY_SPECS.lanternroot.carcassYield;
+  // Escort's ambushes are beasts too, carried home like any other.
+  for (const ambush of level.ambushes ?? []) total += ENEMY_SPECS[ambush.kind].carcassYield;
   return total;
 }
 
 /** Number of Sunshards in a lesson, counting those that bosses drop. */
 export function shardCount(
-  level: Pick<LevelDefinition, 'treasures' | 'enemies' | 'roots'>,
+  level: Pick<LevelDefinition, 'treasures' | 'enemies' | 'roots' | 'floors'>,
 ): number {
   return (
+    (level.floors ?? []).reduce((sum, floor) => sum + shardCount(floor), 0) +
     level.treasures.length +
     level.enemies.filter((enemy) => (enemy.drop ?? 0) > 0).length +
     (level.roots ?? []).length
@@ -165,7 +180,8 @@ export const LEVELS: readonly LevelDefinition[] = [
   ...DEPTHS.filter((spec) => !spec.side),
   ...CURRICULUM,
   ...DEPTHS.filter((spec) => spec.side),
-].map((spec) => withPar(spec));
+  // Lessons written without dressing of their own are dressed for their setting (art only).
+].map((spec) => withPar(spec.props ? spec : { ...dressField(spec), ...spec }));
 
 /**
  * Every challenge's own fields, in each challenge's order. They are not lessons: they have no
@@ -175,13 +191,27 @@ export const CHALLENGE_LEVELS: readonly LevelDefinition[] = CHALLENGE_SPECS.map(
   withPar(spec),
 );
 
+/**
+ * The battle arenas, each built for one battle (`arena`): fields of their own, not copies of the
+ * lessons. Every one is open from the start.
+ */
+export const BATTLE_LEVELS: readonly LevelDefinition[] = BATTLE_SPECS.map((spec) => withPar(spec));
+
 const BY_ID = new Map<string, LevelDefinition>(
-  [...LEVELS, ...CHALLENGE_LEVELS].map((level) => [level.id, level]),
+  [...LEVELS, ...CHALLENGE_LEVELS, ...BATTLE_LEVELS].map((level) => [level.id, level]),
 );
 
 /** A lesson or challenge field by id, or undefined. */
 export function levelById(id: string): LevelDefinition | undefined {
-  return BY_ID.get(id);
+  return BY_ID.get(id) ?? MADE.get(id);
+}
+
+/** Fields made while the game runs (the daily challenge), once made and checked. */
+const MADE = new Map<string, LevelDefinition>();
+
+/** Makes a generated field findable by its id, like any other (see world/daily.ts). */
+export function registerLevel(level: LevelDefinition): void {
+  if (!BY_ID.has(level.id)) MADE.set(level.id, level);
 }
 
 /** A lesson as played on the given difficulty: Hard has a shorter day and its own par. */

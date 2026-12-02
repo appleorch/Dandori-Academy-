@@ -1,4 +1,5 @@
-import { damageCaptain } from '../captain/captainSystem';
+import type { Box } from '../navigation/NavGrid';
+import { hurtWardensNear } from '../captain/captainSystem';
 import { HARD } from '../core/difficulty';
 import type { Entity } from '../core/ecs';
 import { moveAgent, steerTo } from '../navigation/steering';
@@ -13,9 +14,14 @@ import {
   spawnSap,
   spawnTreasure,
 } from '../world/spawn';
+import { dropDewdrop } from '../workers/growth';
+import { SPROUTS } from '../workers/sprouts';
+import { beastBrain, flightHeight, nearWater, onBeastDefeated } from './beasts';
 import { ENEMY, ENEMY_SPECS, HAZARDS, type EnemySpec } from './enemyKinds';
 
 const dir = { x: 0, z: 0 };
+/** The parent given to kin a boss calls to its side, which leave no carcass. */
+const BROOD = -2;
 
 /** Telegraph time, shorter on Hard. */
 function windupOf(sim: Simulation, spec: EnemySpec): number {
@@ -37,8 +43,10 @@ function walk(
   speed: number,
   dt: number,
 ): void {
-  steerTo(sim.nav, enemy.mover, at, x, z, dt, dir);
-  moveAgent(sim.nav, at, dir.x * speed * dt, dir.z * speed * dt);
+  // A Pike Newt swims: it moves on the ground that includes the water.
+  const nav = enemy.kind === 'newt' || enemy.kind === 'mirelord' ? sim.wadeNav : sim.nav;
+  steerTo(nav, enemy.mover, at, x, z, dt, dir);
+  moveAgent(nav, at, dir.x * speed * dt, dir.z * speed * dt);
   if (dir.x !== 0 || dir.z !== 0) at.facing = Math.atan2(dir.x, dir.z);
 }
 
@@ -53,12 +61,21 @@ function pickPrey(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform)
     const dist = Math.hypot(prey.x - at.x, prey.z - at.z);
     if (dist >= bestDist) return;
     if (Math.hypot(prey.x - enemy.homeX, prey.z - enemy.homeZ) > spec.territory) return;
+    // A Pike Newt hunts only in the water or on its banks.
+    if ((enemy.kind === 'newt' || enemy.kind === 'mirelord') && !nearWater(sim, prey.x, prey.z))
+      return;
     best = prey;
     bestDist = dist;
   };
   consider(sim.captainTransform);
+  // Co-op: the second player's Warden is fair game too.
+  const partner = sim.partnerWarden;
+  if (partner) consider({ x: partner.x, y: 0, z: partner.z, facing: 0 });
   for (const [entity, worker] of sim.workers.entries()) {
-    if (worker.state === 'thrown' || worker.state === 'attacking') continue;
+    // A Spark Wasp does not bother with a Sparkling it cannot sting.
+    if (enemy.kind === 'sparkwasp' && worker.kind === 'spark') continue;
+    if (worker.state === 'thrown' || worker.state === 'attacking' || worker.state === 'planted')
+      continue;
     consider(sim.transforms.require(entity));
   }
   return best;
@@ -68,7 +85,8 @@ function pickPrey(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform)
 function densestCluster(sim: Simulation, at: Transform, range: number): Transform | null {
   const grounded: Transform[] = [];
   for (const [entity, worker] of sim.workers.entries()) {
-    if (worker.state === 'thrown' || worker.state === 'attacking') continue;
+    if (worker.state === 'thrown' || worker.state === 'attacking' || worker.state === 'planted')
+      continue;
     const spot = sim.transforms.require(entity);
     if (Math.hypot(spot.x - at.x, spot.z - at.z) <= range) grounded.push(spot);
   }
@@ -91,7 +109,8 @@ function wander(sim: Simulation, enemy: Enemy, at: Transform, dt: number): void 
   enemy.wanderTimer -= dt;
   if (enemy.wanderTimer <= 0) {
     enemy.wanderTimer = sim.rng.range(2, 5);
-    const spot = sim.nav.nearestWalkable(
+    const swims = enemy.kind === 'newt' || enemy.kind === 'mirelord';
+    const spot = (swims ? sim.wadeNav : sim.nav).nearestWalkable(
       enemy.homeX + sim.rng.range(-ENEMY.wanderRange, ENEMY.wanderRange),
       enemy.homeZ + sim.rng.range(-ENEMY.wanderRange, ENEMY.wanderRange),
     );
@@ -122,17 +141,22 @@ function bite(sim: Simulation, enemy: Enemy, at: Transform): void {
   let eaten = 0;
   for (const [entity, worker] of sim.workers.entries()) {
     if (eaten >= ENEMY_SPECS[enemy.kind].biteVictims) break;
-    if (worker.state === 'thrown' || worker.state === 'attacking') continue;
+    // A Spark Wasp's sting cannot hurt a Sparkling.
+    if (enemy.kind === 'sparkwasp' && worker.kind === 'spark') continue;
+    if (worker.state === 'thrown' || worker.state === 'attacking' || worker.state === 'planted')
+      continue;
     const prey = sim.transforms.require(entity);
     if (Math.hypot(prey.x - mouthX, prey.z - mouthZ) <= ENEMY.biteRange) {
-      killWorker(sim, entity, worker);
+      // A Thornling bitten poisons the biter.
+      if (SPROUTS[worker.kind].poison > 0) {
+        enemy.hp -= SPROUTS[worker.kind].poison;
+        sim.stats.poisoned++;
+      }
+      killWorker(sim, entity, worker, 'eaten');
       eaten++;
     }
   }
-  const captain = sim.captainTransform;
-  if (Math.hypot(captain.x - mouthX, captain.z - mouthZ) <= ENEMY.biteRange) {
-    damageCaptain(sim, at.x, at.z);
-  }
+  hurtWardensNear(sim, mouthX, mouthZ, ENEMY.biteRange, at.x, at.z);
   sim.emit('bite', mouthX, mouthZ);
 }
 
@@ -151,7 +175,13 @@ function charge(
   const blocked = Math.hypot(at.x - beforeX, at.z - beforeZ) < step * 0.5;
 
   for (const [entity, worker] of sim.workers.entries()) {
-    if (worker.state === 'thrown' || worker.state === 'attacking' || worker.stun > 0) continue;
+    if (
+      worker.state === 'thrown' ||
+      worker.state === 'attacking' ||
+      worker.state === 'planted' ||
+      worker.stun > 0
+    )
+      continue;
     const prey = sim.transforms.require(entity);
     if (Math.hypot(prey.x - at.x, prey.z - at.z) > enemy.radius + 0.25) continue;
     if (enemy.trampled < spec.trampleKills) {
@@ -166,13 +196,30 @@ function charge(
       worker.stun = ENEMY.shakeStun;
     }
   }
-  const captain = sim.captainTransform;
-  if (Math.hypot(captain.x - at.x, captain.z - at.z) <= enemy.radius + 0.5) {
-    damageCaptain(sim, at.x, at.z);
-  }
+  hurtWardensNear(sim, at.x, at.z, enemy.radius + 0.5, at.x, at.z);
   enemy.timer -= dt;
-  if (blocked) return 'wall';
+  if (blocked) {
+    crackPillar(
+      sim,
+      at.x + enemy.aimX * (enemy.radius + 0.8),
+      at.z + enemy.aimZ * (enemy.radius + 0.8),
+    );
+    return 'wall';
+  }
   return enemy.timer <= 0 ? 'done' : null;
+}
+
+/** A charge that ends against an arena pillar cracks it: two and it comes down. */
+function crackPillar(sim: Simulation, x: number, z: number): void {
+  for (const [, gate] of sim.enemies.entries()) {
+    const box = gate.shape as (Box & { style?: string }) | null;
+    if (gate.kind !== 'gate' || box?.style !== 'pillar' || gate.hp <= 0) continue;
+    if (Math.abs(x - box.x) <= box.w / 2 + 0.8 && Math.abs(z - box.z) <= box.d / 2 + 0.8) {
+      gate.hp -= 1;
+      sim.emit('crack', box.x, box.z);
+      return;
+    }
+  }
 }
 
 /** Throws every clinging worker to the ground nearby and leaves them dazed. */
@@ -225,7 +272,12 @@ function wither(sim: Simulation, enemy: Enemy, at: Transform): void {
   enemy.hp = 0;
   enemy.state = 'recover';
   const core = sim.enemies.get(enemy.parent);
-  enemy.timer = core && core.phase > 0 ? ENEMY.knotRegrowLate : ENEMY.knotRegrow;
+  enemy.timer =
+    core && core.phase > 1
+      ? ENEMY.knotRegrowLast
+      : core && core.phase > 0
+        ? ENEMY.knotRegrowLate
+        : ENEMY.knotRegrow;
   const siblings = [...sim.enemies.entries()].filter(([, other]) => other.parent === enemy.parent);
   if (siblings.every(([, other]) => other.hp <= 0)) {
     // Every knot is down: the core is open for a while, then they all come back together.
@@ -245,10 +297,14 @@ function defeat(sim: Simulation, entity: Entity, enemy: Enemy, at: Transform): v
   } else if (enemy.kind === 'mound') {
     if (enemy.reveals === 'pod') spawnPod(sim, ground, 200 + entity);
     if (enemy.reveals === 'sap') spawnSap(sim, ground, entity);
+    if (enemy.buried) spawnTreasure(sim, { ...enemy.buried, x: ground.x, z: ground.z });
     sim.emit('dug', ground.x, ground.z);
   } else {
-    if (spec.carcassYield > 0) spawnCarcass(sim, ground.x, ground.z, enemy.kind);
+    if (spec.carcassYield > 0 && enemy.parent !== BROOD)
+      spawnCarcass(sim, ground.x, ground.z, enemy.kind);
+    dropDewdrop(sim, ground);
     sim.stats.enemiesDefeated++;
+    if (!sim.stats.beatenKinds.includes(enemy.kind)) sim.stats.beatenKinds.push(enemy.kind);
     if (spec.boss) sim.stats.bossesDefeated.push(enemy.kind);
     sim.emit('enemyDefeated', ground.x, ground.z);
   }
@@ -266,6 +322,7 @@ function defeat(sim: Simulation, entity: Entity, enemy: Enemy, at: Transform): v
       spawnPod(sim, sim.nav.nearestWalkable(ground.x - 1.5, ground.z + (i * 2 - 1) * 1.5), 100 + i);
     }
   }
+  onBeastDefeated(sim, enemy, at);
   sim.ecs.destroy(entity);
   sim.entityVersion++;
 }
@@ -325,6 +382,19 @@ function strike(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform): 
     enemy.state = 'charge';
     enemy.timer = spec.chargeTime;
     enemy.trampled = 0;
+  } else if (spec.attack === 'slam' && enemy.kind === 'hollowwarden') {
+    // Each slam leaves the hazard only this phase's kind can stand, scattered round it.
+    const hazard = (['stomp', 'flame', 'wave', 'arc'] as const)[Math.min(enemy.phase, 3)];
+    if (enemy.phase > 0) {
+      for (let i = 0; i < 4; i++) {
+        const angle = (i / 4) * Math.PI * 2 + sim.rng.range(0, 1);
+        const spot = sim.nav.nearestWalkable(
+          at.x + Math.sin(angle) * 5,
+          at.z + Math.cos(angle) * 5,
+        );
+        spawnHazard(sim, hazard, at, spot, HAZARDS[hazard].flight, i * 0.25);
+      }
+    }
   } else if (spec.attack === 'slam') {
     if (enemy.phase > 0) {
       for (let i = 0; i < PEBBLES; i++) {
@@ -343,13 +413,20 @@ function strike(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform): 
       return;
     }
     at.facing = Math.atan2(target.x - at.x, target.z - at.z);
-    spawnHazard(sim, 'glob', at, sim.nav.nearestWalkable(target.x, target.z));
+    // The Mire Lord spits pond water rather than a glob.
+    const spit = enemy.kind === 'mirelord' ? 'wave' : 'glob';
+    spawnHazard(sim, spit, at, sim.wadeNav.nearestWalkable(target.x, target.z));
     if (enemy.kind === 'lanternroot' && enemy.phase > 0) {
       const second = sim.nav.nearestWalkable(
         target.x + sim.rng.range(-2, 2),
         target.z + sim.rng.range(-2, 2),
       );
       spawnHazard(sim, 'glob', at, second, HAZARDS.glob.flight, ENEMY.secondGlobDelay);
+    }
+    // The Mire Lord's later spits come with a wave that floors the bank round it.
+    if (enemy.kind === 'mirelord' && enemy.phase > 0) {
+      spawnHazard(sim, 'stomp', at, at);
+      sim.emit('splash', at.x, at.z);
     }
     sim.emit('spit', at.x, at.z);
   }
@@ -384,7 +461,44 @@ function updatePhase(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transfo
     enemy.phase = phase;
     sim.emit('phase', at.x, at.z);
     if (enemy.kind === 'snuffer') snuff(sim, at);
+    if (phase >= 2) callBrood(sim, enemy, at);
   }
+}
+
+/** A boss's last phase calls help: the Lanternroot's seeds sprout, the others call their kin. */
+function callBrood(sim: Simulation, enemy: Enemy, at: Transform): void {
+  const brood: Partial<Record<Enemy['kind'], Enemy['kind']>> = {
+    lanternroot: 'spitter',
+    galewing: 'moth',
+    mirelord: 'newt',
+  };
+  const kind = brood[enemy.kind];
+  if (!kind) return;
+  for (let i = 0; i < 2; i++) {
+    const angle = sim.rng.range(0, Math.PI * 2);
+    const nav = kind === 'newt' ? sim.wadeNav : sim.nav;
+    const spot = nav.nearestWalkable(at.x + Math.sin(angle) * 6, at.z + Math.cos(angle) * 6);
+    // Kin called to the Galewing's or the Mire Lord's side leave no carcass: they are not part
+    // of the field's tally. (The Lanternroot's sprouts are ordinary Bogspitters.)
+    const kin = enemy.kind !== 'lanternroot';
+    const called = spawnEnemy(sim, spot.x, spot.z, kind);
+    if (kin) sim.enemies.require(called).parent = BROOD;
+  }
+  sim.emit('regrow', at.x, at.z);
+}
+
+/** The Gravelmaw's last phase: it goes under and comes up beneath the biggest crowd, rearing. */
+function burrow(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform): void {
+  const crowd = densestCluster(sim, at, spec.territory) ?? sim.captainTransform;
+  if (Math.hypot(crowd.x - enemy.homeX, crowd.z - enemy.homeZ) > spec.territory) return;
+  for (const latched of [...enemy.latched]) setIdle(sim, latched, sim.workers.require(latched));
+  sim.emit('dug', at.x, at.z);
+  const spot = sim.nav.nearestWalkable(crowd.x, crowd.z);
+  at.x = spot.x;
+  at.z = spot.z;
+  beginWindup(enemy, at, windupOf(sim, spec), crowd.x, crowd.z);
+  spawnHazard(sim, 'slam', at, at, windupOf(sim, spec));
+  sim.emit('slamWindup', at.x, at.z);
 }
 
 /** The Snuffer's breath: nearby beacons go dark and Skitters crawl out of the walls. */
@@ -424,8 +538,10 @@ export function updateEnemies(sim: Simulation, dt: number): void {
       defeat(sim, entity, enemy, at);
       continue;
     }
-    if (spec.attack === 'none') continue;
+    if (spec.attack === 'none' && enemy.kind !== 'waspnest') continue;
     updatePhase(sim, enemy, spec, at);
+    // Beasts with a rule of their own may decide this step themselves (see beasts.ts).
+    const own = beastBrain(sim, entity, enemy, spec, at, dt);
 
     if (enemy.latched.length > 0) {
       enemy.shake += dt;
@@ -435,7 +551,9 @@ export function updateEnemies(sim: Simulation, dt: number): void {
       enemy.shake = Math.max(0, enemy.shake - dt * 2);
     }
 
-    if (enemy.state === 'roam') {
+    if (own) {
+      // Decided above.
+    } else if (enemy.state === 'roam') {
       roam(sim, enemy, spec, at, dt);
     } else if (enemy.state === 'charge') {
       const ended = charge(sim, enemy, spec, at, dt);
@@ -447,6 +565,7 @@ export function updateEnemies(sim: Simulation, dt: number): void {
           strike(sim, enemy, spec, at);
         } else {
           enemy.state = 'roam';
+          if (enemy.kind === 'gravelmaw' && enemy.phase > 1) burrow(sim, enemy, spec, at);
           // The Bellwether's last phase wakes with a stomp that floors the squad.
           if (enemy.kind === 'bellwether' && enemy.phase > 1) {
             spawnHazard(sim, 'stomp', at, at);
@@ -461,7 +580,7 @@ export function updateEnemies(sim: Simulation, dt: number): void {
       const transform = sim.transforms.require(latched);
       transform.x = at.x + Math.sin(worker.slot) * enemy.radius * 0.7;
       transform.z = at.z + Math.cos(worker.slot) * enemy.radius * 0.7;
-      transform.y = 0.55;
+      transform.y = 0.55 + flightHeight(enemy);
     }
   }
 }

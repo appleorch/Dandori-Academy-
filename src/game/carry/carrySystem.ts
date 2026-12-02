@@ -6,7 +6,16 @@ import type { FlowField } from '../pathfinding/flowField';
 import type { Carryable, Transform } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
 import { setIdle } from '../workers/squad';
-import { mostCommon, SPROUT_KINDS, SPROUTS, type Squad, type SproutKind } from '../workers/sprouts';
+import { UPGRADE_EFFECT } from '../campaign/upgrades';
+import {
+  mostCommon,
+  SPROUT_KINDS,
+  SPROUTS,
+  STAGE_SPEED,
+  stageOf,
+  type Squad,
+  type SproutKind,
+} from '../workers/sprouts';
 
 /** How many carriers a crew counts as: a Stoneling lifts like two. */
 export function crewStrength(sim: Simulation, crew: readonly Entity[]): number {
@@ -33,7 +42,21 @@ export function carrySpeed(sim: Simulation, carryable: Carryable): number {
   const spare = carryable.maxCarriers - carryable.weight;
   const extra = spare > 0 ? Math.min(1, (count - carryable.weight) / spare) : 0;
   const sap = sim.sapTimer > 0 ? SAP.speedUp : 1;
-  return (carryable.baseSpeed + carryable.bonusSpeed * extra) * sap;
+  const keel = sim.abilities.has('carry') ? UPGRADE_EFFECT.carrySpeed : 1;
+  return (
+    (carryable.baseSpeed + carryable.bonusSpeed * extra) * sap * keel * crewStage(sim, carryable)
+  );
+}
+
+/** How much faster a crew of grown Sproutlings carries: the average of their stages' speeds (1 for leaves). */
+function crewStage(sim: Simulation, carryable: Carryable): number {
+  if (carryable.carriers.length === 0) return 1;
+  let sum = 0;
+  for (const entity of carryable.carriers) {
+    const worker = sim.workers.require(entity);
+    sum += STAGE_SPEED[stageOf(worker.growth)] * sim.boost.carry[worker.kind];
+  }
+  return sum / carryable.carriers.length;
 }
 
 interface Destination extends Point {
@@ -85,12 +108,21 @@ export function destinationOf(
       bestDist = dist;
     }
   }
-  // A crew of Dewlings may cut straight through the water to the Kiln, if that is shorter.
+  // A crew of Dewlings may cut straight through the water, to the Kiln or a lit beacon, if
+  // that is shorter than any way round on dry ground.
   if (wading) {
-    const wade = sim.wadeKilnField.dist[sim.wadeNav.cellIndexAt(at.x, at.z)];
-    if (wade < bestDist) {
-      return { ...sim.level.kiln, field: sim.wadeKilnField, nav: sim.wadeNav, site: -1 };
+    const wadeCell = sim.wadeNav.cellIndexAt(at.x, at.z);
+    let wadeDist = sim.wadeKilnField.dist[wadeCell];
+    let wadeBest: Destination = { ...sim.level.kiln, field: sim.wadeKilnField, nav: sim.wadeNav, site: -1 };
+    for (const beacon of sim.beacons) {
+      if (!beacon.lit || !beacon.wadeField) continue;
+      const dist = beacon.wadeField.dist[wadeCell];
+      if (dist < wadeDist) {
+        wadeBest = { x: beacon.x, z: beacon.z, field: beacon.wadeField, nav: sim.wadeNav, site: -1 };
+        wadeDist = dist;
+      }
     }
+    if (wadeDist < bestDist) return wadeBest;
   }
   return best;
 }
@@ -137,6 +169,8 @@ function extendChain(sim: Simulation, at: Point): void {
 export function extinctKind(sim: Simulation): SproutKind | null {
   for (const kind of SPROUT_KINDS) {
     if (!sim.knownKinds.has(kind) || sim.kiln.queue.includes(kind)) continue;
+    // In the story a kind waiting inside the Kiln is not gone.
+    if (sim.kilnStore.some((sprout) => sprout.kind === kind)) continue;
     let alive = false;
     for (const [, worker] of sim.workers.entries()) {
       if (worker.kind === kind) {
@@ -162,7 +196,8 @@ function deliver(sim: Simulation, entity: Entity, carryable: Carryable, to: Dest
   }
   if (to.site >= 0) {
     const site = sim.bridges[to.site];
-    site.delivered++;
+    // The Bridgewright's Kit makes every log count twice.
+    site.delivered += sim.abilities.has('bridgekit') ? UPGRADE_EFFECT.logsPerDelivery : 1;
     sim.emit('logPlaced', to.x, to.z, site.needs - site.delivered);
     if (site.delivered >= site.needs) {
       site.built = true;
@@ -178,7 +213,7 @@ function deliver(sim: Simulation, entity: Entity, carryable: Carryable, to: Dest
       sim.stats.bonus.dewglassPoints += carryable.weight * DEWGLASS_BONUS_PER_WEIGHT;
     }
     extendChain(sim, to);
-    sim.emit('deliver', to.x, to.z, carryable.value);
+    sim.emit('deliver', to.x, to.z, carryable.value, mostCommon(crew));
     settleTwin(sim, carryable, to);
   } else if (carryable.kind === 'bloom') {
     // Bonus score: it counts towards the total but not towards clearing the lesson.
@@ -187,10 +222,20 @@ function deliver(sim: Simulation, entity: Entity, carryable: Carryable, to: Dest
     sim.stats.bonus.glowcaps++;
     sim.stats.bonus.glowcapPoints += carryable.value;
     extendChain(sim, to);
-    sim.emit('deliver', to.x, to.z, carryable.value);
+    sim.emit('deliver', to.x, to.z, carryable.value, mostCommon(crew));
   } else if (carryable.kind === 'sap') {
     sim.sapTimer = SAP.seconds;
     sim.emit('sap', to.x, to.z, SAP.seconds);
+  } else if (carryable.kind === 'berry') {
+    // Brewed at once: the spray is in hand for the rest of today, and kept for tomorrow.
+    if (carryable.id.startsWith('berry-ember')) {
+      sim.stats.berries.ember++;
+      sim.items.emberbrew++;
+    } else {
+      sim.stats.berries.still++;
+      sim.items.stillwater++;
+    }
+    sim.emit('sap', to.x, to.z, 0);
   }
   if (carryable.kind === 'treasure' || carryable.kind === 'carcass' || carryable.kind === 'bloom') {
     sim.stats.weightDelivered += carryable.weight;
@@ -242,6 +287,25 @@ function checkCrack(sim: Simulation, carryable: Carryable, at: Transform): void 
   carryable.moving = moving;
 }
 
+/**
+ * Whether a straight walk from one point to another goes along a conveyor belt, either way (one
+ * crossed at right angles makes no difference to the walk, and is walked straight over).
+ */
+function crossesBelt(nav: NavGrid, x0: number, z0: number, x1: number, z1: number): boolean {
+  if (!nav.beltX || !nav.beltZ) return false;
+  const length = Math.hypot(x1 - x0, z1 - z0);
+  if (length < 0.01) return false;
+  const ux = (x1 - x0) / length;
+  const uz = (z1 - z0) / length;
+  const steps = Math.ceil(length / 0.5);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const cell = nav.cellIndexAt(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
+    if (Math.abs(nav.beltX[cell] * ux + nav.beltZ[cell] * uz) > 0.5) return true;
+  }
+  return false;
+}
+
 /** Moves every sufficiently staffed haul towards its destination and delivers arrivals. */
 export function updateCarrying(sim: Simulation, dt: number): void {
   sim.sapTimer = Math.max(0, sim.sapTimer - dt);
@@ -260,7 +324,9 @@ export function updateCarrying(sim: Simulation, dt: number): void {
       }
       let dirX = toX / dist;
       let dirZ = toZ / dist;
-      if (!to.nav.lineOfSight(at.x, at.z, to.x, to.z)) {
+      // Straight home when it is in sight, unless a conveyor belt lies between: then the route
+      // decides whether to ride it.
+      if (!to.nav.lineOfSight(at.x, at.z, to.x, to.z) || crossesBelt(to.nav, at.x, at.z, to.x, to.z)) {
         const cell = to.nav.cellIndexAt(at.x, at.z);
         dirX = to.field.dirX[cell];
         dirZ = to.field.dirZ[cell];

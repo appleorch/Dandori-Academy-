@@ -3,3 +3,9 @@ dist
 *.log
 .DS_Store
 .board-build
+test-results
+playwright-report
+
+release/
+.desktop-stage/
+.wrangler/

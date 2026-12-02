@@ -3,7 +3,7 @@ import type { Box, Ledge, Point } from '../navigation/NavGrid';
 import type { ShardVariant } from '../simulation/components';
 import type { Difficulty } from '../core/difficulty';
 import type { Squad, SproutKind } from '../workers/sprouts';
-import type { ChallengeId } from '../modes/modes';
+import type { BattleId, ChallengeId } from '../modes/modes';
 
 /**
  * A field built for one challenge: which, its place in that challenge's list, and the test
@@ -38,8 +38,56 @@ export interface CoilSpawn {
 /** The look and sound of a lesson's setting. It changes nothing about the rules. */
 export type LevelTheme = 'meadow' | 'autumn' | 'marsh' | 'dusk' | 'cave' | 'terrarium';
 
-/** How a wall is drawn. Rules treat every wall alike. */
-export type WallLook = 'rock' | 'ruin' | 'cliff' | 'parapet';
+/**
+ * How a wall is drawn. Rules treat every wall alike. Besides rock, ruins, terrace cliffs and
+ * parapets, a wall can be drawn as one of the garden's giant everyday objects (see
+ * docs-design/ART_DIRECTION.md and src/game/rendering/kit.ts).
+ */
+export type WallLook =
+  | 'rock'
+  | 'ruin'
+  | 'cliff'
+  | 'parapet'
+  | 'hedge'
+  | 'brick'
+  | 'flowerpot'
+  | 'fence'
+  | 'book'
+  | 'tile'
+  | 'root'
+  | 'glass'
+  | 'gear'
+  /** A drop: no walking across, though a throw carries over. */
+  | 'pit';
+
+/** A giant everyday object placed for art only (see `LevelDefinition.props`). */
+export type PropKind =
+  | 'flowerpot'
+  | 'watering-can'
+  | 'trowel'
+  | 'glove'
+  | 'croquet-hoop'
+  | 'button'
+  | 'teacup'
+  | 'acorn-cap'
+  | 'conker'
+  | 'spool'
+  | 'pocket-watch'
+  | 'thimble'
+  | 'coin'
+  | 'candle'
+  | 'book-stack'
+  | 'plant-label'
+  | 'lily-pad'
+  | 'gear';
+
+export interface PropSpawn extends Point {
+  kind: PropKind;
+  /** Size relative to the prop's usual size (see the art direction's scale table). */
+  scale?: number;
+  /** Turn about the vertical, in radians. */
+  turn?: number;
+}
 
 /** A solid box in the level, with how it should look. */
 export interface Wall extends Box {
@@ -67,6 +115,8 @@ export interface TreasureSpawn extends Point {
   variant?: ShardVariant;
   /** Rune shared with exactly one other treasure: both home within 10 s earns a bonus. */
   twin?: string;
+  /** Buried: under a mound with a faint sparkle, until dug up by Sproutlings. */
+  buried?: boolean;
 }
 
 /** A river crossing waiting to be built: a water box that becomes walkable once enough Span-logs arrive at its bank. */
@@ -92,11 +142,18 @@ export interface EnemySpawn extends Point {
   reveals?: 'pod' | 'sap';
 }
 
+/** A belt over a box of ground that carries what is on it in direction (dx, dz), a unit vector. */
+export interface Conveyor extends Box {
+  dx: number;
+  dz: number;
+}
+
 /** A bramble wall across a path, with the health it takes to break. */
 export interface GateSpawn extends Box {
   hp: number;
   /** Bramble by default; crystal gates are the Academy's own, grown over the old doorways. */
-  style?: 'bramble' | 'crystal';
+  /** `hidden`: a weak wall that looks like any other, but for a crack: a secret way in. */
+  style?: 'bramble' | 'crystal' | 'hidden' | 'fence' | 'pillar';
   /** Health it has left, when worn down on an earlier day of the story; `hp` otherwise. */
   left?: number;
 }
@@ -150,6 +207,18 @@ export interface LevelDefinition {
   startingWorkers: number;
   /** Which kinds the starting squad is made of; it must add up to `startingWorkers`. All Emberlings if absent. */
   squad?: Squad;
+  /**
+   * Story only: the growth (see `stageOf`) of each starting Sproutling, per kind, in the order
+   * they are spawned. Missing entries are leaves.
+   */
+  squadGrowth?: Partial<Record<SproutKind, readonly number[]>>;
+  /**
+   * Story only: berry bushes. A berry carried home is brewed into a spray: an Emberberry into
+   * Emberbrew, a Stillberry into Stillwater.
+   */
+  berries?: readonly (Point & { kind: 'ember' | 'still' })[];
+  /** Story only: Dewdrops of nectar growing on plants, drunk by the first Sproutling to reach one. */
+  dewdrops?: readonly Point[];
   captain: Point;
   kiln: Point;
   obstacles: Wall[];
@@ -163,9 +232,22 @@ export interface LevelDefinition {
   pods: PodSpawn[];
   /** Flame vents: they flare every `period` seconds. Only Emberlings walk through fire. */
   vents?: VentSpawn[];
+  /** Conveyor belts: anything on one (hauls, Sproutlings on foot) is carried along it. */
+  conveyors?: Conveyor[];
+  /**
+   * Story only: a telescope that, once looked through (the interact key beside it), shows
+   * treasure hidden until then: the treasures listed in `reveals`.
+   */
+  telescope?: Point & { reveals: string[] };
   /** Spark coils: a pair of pylons that arc across the gap between them now and then. Only Sparklings are safe. */
   coils?: CoilSpawn[];
   enemies: EnemySpawn[];
+  /** Sprays the day starts with, outside the story (two Escort fields grant some). */
+  items?: { emberbrew: number; stillwater: number };
+  /** Glass floors over drops: walkable panes, drawn over the dark below (art only). */
+  glassFloors?: { x: number; z: number; w: number; d: number }[];
+  /** Escort: beasts that arrive during the day, each `at` seconds in (see Simulation.step). */
+  ambushes?: (EnemySpawn & { at: number })[];
   gates?: GateSpawn[];
   drips?: DripSpawn[];
   blooms?: BloomSpawn[];
@@ -187,10 +269,25 @@ export interface LevelDefinition {
   descent?: Point & { to: string };
   /** A side lesson: not part of the numbered run, opened by finding its way down. */
   side?: boolean;
+  /** How walls without a `look` of their own are drawn. Art only: no rule reads it. */
+  wallLook?: WallLook;
+  /**
+   * Giant everyday objects placed round the field for art only: no rule, test player or
+   * fingerprint sees them. Keep them out of where anything walks or is carried.
+   */
+  props?: PropSpawn[];
   /** A challenge's own field; see `ChallengeField`. Lessons have none. */
   challenge?: ChallengeField;
+  /** A battle arena: the battle it is built for (Marble Race, Bingo Race or Dandori Duel). */
+  arena?: BattleId;
   /** No clock: the day lasts until its goal is met, or the player calls it. `dayLength` is 0. */
   untimed?: boolean;
+  /**
+   * An Expedition's caves, shallowest first: the field's way down leads to the first, and each
+   * but the last has a way down to the next. Their treasure is the day's, counted with the
+   * field's own (see `shardCount`); each is played as its own simulation (see Expedition).
+   */
+  floors?: readonly LevelSpec[];
 }
 
 /** A lesson as written, before its par score is derived. The theme defaults to its chapter's. */

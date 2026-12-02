@@ -1,27 +1,127 @@
+import { t } from '../i18n/i18n';
+import type { MessageKey } from '../i18n/en';
 import { useEffect } from 'react';
 import { audio } from '../game/audio/audioManager';
-import { useGameStore, type BossSnapshot } from '../game/core/gameStore';
+import { useGameStore, type BossSnapshot, type HudSnapshot } from '../game/core/gameStore';
 import { fieldTitle, formatTime } from './format';
 import { currentSection } from '../game/campaign/campaign';
+import { STORY_CAVES } from '../game/campaign/sections';
 import type { InputController } from '../game/commands/input';
 import { SPROUT_KINDS, SPROUTS } from '../game/workers/sprouts';
-import { SprocketPortrait } from './Portrait';
 import { isChallenge, medalTargets, MODES } from '../game/modes/modes';
 import { levelById, type LevelDefinition } from '../game/world/level';
 import { RacePanel } from './RacePanel';
+import { ClockDial, KindWheel, useHudDetails } from './HudParts';
+import { KindGlyph } from './KindGlyph';
+import { ActionPrompt } from './Glyph';
+import { SPEAKER_NAMES, type Speaker } from '../game/story/scenes';
+import { AshwickPortrait, QuillPortrait, SprocketPortrait, TindlePortrait } from './Portrait';
+
+/** The portrait for whoever is speaking in a scene (the Warden has none: it is you). */
+function speakerPortrait(who: Speaker) {
+  if (who === 'sprocket') return <SprocketPortrait mood="muse" />;
+  if (who === 'ashwick') return <AshwickPortrait />;
+  if (who === 'tindle') return <TindlePortrait />;
+  if (who === 'quill') return <QuillPortrait />;
+  return null;
+}
+import { keyLabel, type Action } from '../game/commands/bindings';
+
+const KIND_ACTIONS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4'];
+/** From this many in the squad, the HUD suggests sorting it by kind. */
+const FORMATION_HINT = 40;
 
 /** How long a remark of the Headmaster's stays up: it fades out over the end of this. */
 const SPROCKET_SECONDS = 5.6;
 
-const GUARD_TEXT: Record<BossSnapshot['guard'], string> = {
-  open: 'Open: full damage!',
-  armoured: 'Armoured',
-  shielded: 'Shielded: break the root-knots',
-  dark: 'In the dark: light a beacon nearby',
+const GUARD_TEXT: Record<BossSnapshot['guard'], MessageKey> = {
+  open: 'hud.guard.open',
+  armoured: 'hud.guard.armoured',
+  shielded: 'hud.guard.shielded',
+  dark: 'hud.guard.dark',
 };
 
 /** In-day overlay: clock, treasure progress, a day bar marked with each rank's deadline, where
  * the workforce is, and the pause button. */
+/**
+ * The story's Kiln, while the Warden stands at it: who is waiting inside, by kind, and buttons
+ * to call them out (ten, all, or one of a kind) or send the squad back in. Every button is a tap,
+ * so the panel works the same on a touch screen.
+ */
+function KilnPanel({ hud, touch }: { hud: HudSnapshot; touch: boolean }) {
+  const orderKiln = useGameStore((state) => state.orderKiln);
+  const inside = SPROUT_KINDS.reduce((sum, kind) => sum + hud.kilnStock[kind], 0);
+  // The action key calls out ten of the kind in hand, or of any kind if none of it are inside.
+  const keyed =
+    hud.kilnStock[hud.selected] > 0 ? hud.selected : SPROUT_KINDS.find((k) => hud.kilnStock[k] > 0);
+  return (
+    <div className="kiln-panel" role="group" aria-label={t('hud.kiln.title', { count: inside })}>
+      <strong>{t('hud.kiln.title', { count: inside })}</strong>
+      <span className="kiln-room">
+        {t('hud.kiln.room', { out: hud.total, limit: hud.fieldLimit, room: Math.max(0, hud.fieldLimit - hud.total) })}
+      </span>
+      <ul className="kiln-kinds">
+        {SPROUT_KINDS.filter((kind) => hud.kilnStock[kind] > 0).map((kind) => (
+          <li key={kind}>
+            <span className="kiln-count">
+              <KindGlyph kind={kind} /> {hud.kilnStock[kind]}
+            </span>
+            {[1, 10].map((count) => (
+              <button
+                key={count}
+                type="button"
+                className="chip"
+                aria-label={t('hud.kiln.callSome', { count, kind: SPROUTS[kind].plural })}
+                onClick={() => orderKiln({ type: 'call', count, kind })}
+              >
+                +{count}
+                {count === 10 && kind === keyed && !touch && <ActionPrompt action="interact" />}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="chip"
+              aria-label={t('hud.kiln.callEvery', { kind: SPROUTS[kind].plural })}
+              onClick={() => orderKiln({ type: 'call', count: Infinity, kind })}
+            >
+              {t('hud.kiln.all')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="kiln-actions">
+        <button
+          type="button"
+          className="chip knock"
+          disabled={inside === 0}
+          onClick={() => orderKiln({ type: 'call', count: Infinity })}
+        >
+          {t('hud.kiln.callAll')}
+        </button>
+        <button
+          type="button"
+          className="chip"
+          disabled={hud.squad === 0}
+          onClick={() => orderKiln({ type: 'in' })}
+        >
+          {t('hud.kiln.sendIn')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The name of the place a way down leads to, wherever it is written. */
+function placeName(id: string, level: LevelDefinition | null): string {
+  return (
+    levelById(id)?.name ??
+    STORY_CAVES.find((cave) => cave.id === id)?.name ??
+    (level?.floors ?? []).find((floor) => floor.id === id)?.name ??
+    levelById(level?.id ?? '')?.floors?.find((floor) => floor.id === id)?.name ??
+    t('hud.theWayDown')
+  );
+}
+
 export function Hud({
   level,
   touch,
@@ -32,21 +132,42 @@ export function Hud({
   input?: InputController;
 }) {
   const hud = useGameStore((state) => state.hud);
+  const bindings = useGameStore((state) => state.settings.bindings);
   const mode = useGameStore((state) => state.playMode);
   const race = useGameStore((state) => state.race);
   const phase = useGameStore((state) => state.phase);
   const pause = useGameStore((state) => state.pause);
   const hint = useGameStore((state) => state.hint);
+  const guide = useGameStore((state) => state.guide);
+  const netStatus = useGameStore((state) => state.online?.status ?? null);
+  const skipTutorial = useGameStore((state) => state.skipTutorial);
   const sprocket = useGameStore((state) => state.sprocket);
   const nearSecret = useGameStore((state) => state.nearSecret);
+  const nearKiln = useGameStore((state) => state.nearKiln);
+  const inScene = useGameStore((state) => state.scene !== null);
+  const nearSprouts = useGameStore((state) => state.nearSprouts);
+  const orderKiln = useGameStore((state) => state.orderKiln);
+  const nearTelescope = useGameStore((state) => state.nearTelescope);
+  const bossIntro = useGameStore((state) => state.bossIntro);
+  const showBossIntro = useGameStore((state) => state.showBossIntro);
   const openPoker = useGameStore((state) => state.openPoker);
   const nearDescent = useGameStore((state) => state.nearDescent);
   const nearAscent = useGameStore((state) => state.nearAscent);
-  const below = nearDescent ? levelById(nearDescent) : undefined;
+  // A way down may lead to a lesson's cave, a story cave or an Expedition's next floor: the
+  // button shows whichever it is, and shows even when the place has no name to give.
+  const below = nearDescent ? { name: placeName(nearDescent, level) } : undefined;
   const campaign = useGameStore((state) => state.save.campaign);
+  const [details, toggleDetails] = useHudDetails();
   useEffect(() => {
-    if (hint) audio.play('hint');
+    if (!hint) return;
+    audio.play('hint');
+    audio.speak('ashwick', hint);
   }, [hint]);
+  // The Headmaster's remarks are spoken as well as shown.
+  useEffect(() => {
+    if (sprocket) audio.speak('sprocket', sprocket.text);
+  }, [sprocket]);
+
   // The Headmaster's banner leaves once it has faded, so it never sits in the way unseen.
   const remark = sprocket?.id;
   useEffect(() => {
@@ -74,10 +195,11 @@ export function Hud({
       )
     : [];
   const live = hud.challenge;
+  const squadSize = SPROUT_KINDS.reduce((sum, kind) => sum + hud.squadKinds[kind], 0);
   // Where the workforce is: along the bottom on a desktop; on touch, up top, clear of the controls.
   const counts = (
     <div className={touch ? 'hud-row counts' : 'hud-row bottom'}>
-      <div className="chip squad-kinds" aria-label="Squad by kind">
+      <div className="chip squad-kinds" aria-label={t('hud.squadByKind')}>
         {SPROUT_KINDS.map((kind, i) =>
           hud.squadKinds[kind] > 0 || hud.selected === kind ? (
             <button
@@ -85,21 +207,39 @@ export function Hud({
               type="button"
               className={hud.selected === kind ? `kind ${kind} chosen` : `kind ${kind}`}
               onClick={() => input?.queueSelect(kind)}
-              title={`${SPROUTS[kind].plural}: ${SPROUTS[kind].knack}${touch ? '' : ` (key ${i + 1})`}`}
+              aria-label={`${hud.squadKinds[kind]} ${SPROUTS[kind].plural}${hud.selected === kind ? t('hud.chosenToThrow') : ''}`}
+              aria-pressed={hud.selected === kind}
+              title={`${SPROUTS[kind].plural}: ${SPROUTS[kind].knack}${
+                touch || !keyLabel(bindings, KIND_ACTIONS[i])
+                  ? ''
+                  : ` (${keyLabel(bindings, KIND_ACTIONS[i])})`
+              }`}
             >
-              <span className="dot" /> {hud.squadKinds[kind]}
+              <KindGlyph kind={kind} /> {hud.squadKinds[kind]}
               {hud.selected === kind && <small>{SPROUTS[kind].plural}</small>}
             </button>
           ) : null,
         )}
       </div>
-      <div className="chip">
-        <span className="dot working" /> Working {hud.working}
-      </div>
+      {squadSize > 1 && (
+        <button
+          type="button"
+          className={hud.throwAny ? 'chip any-kind chosen' : 'chip any-kind'}
+          onClick={() => input?.queueSelect('any')}
+          aria-pressed={hud.throwAny}
+          title={t('hud.anyTitle')}
+        >
+          {t('hud.any')}
+        </button>
+      )}
       <div className={hud.idle > 0 ? 'chip idle-warning' : 'chip'}>
-        <span className="dot idle" /> Idle {hud.idle}
+        <span className="dot idle" /> {t('hud.idle', { count: hud.idle })}
       </div>
-      <div className="chip">Field {hud.total}</div>
+      {squadSize >= FORMATION_HINT && !hud.sorted && !touch && (
+        <div className="chip formation-hint" role="status">
+          {t('hud.formation', { key: keyLabel(bindings, 'sortSquad') || '—' })}
+        </div>
+      )}
     </div>
   );
 
@@ -108,12 +248,14 @@ export function Hud({
       <div className="hud-row">
         <div className="chip hud-level">
           {story
-            ? `Day ${campaign.day + (phase === 'results' ? 0 : 1)} · ${level.name}`
+            ? t('hud.storyDay', {
+                day: campaign.day + (phase === 'results' ? 0 : 1),
+                field: level.name,
+              })
             : mode === 'lessons'
               ? fieldTitle(level)
               : `${MODES[mode].name} · ${fieldTitle(level)}`}
         </div>
-        {level.difficulty === 'hard' && <div className="chip hard-chip">Hard</div>}
         <div
           className={
             hud.below
@@ -124,77 +266,68 @@ export function Hud({
           }
           title={
             hud.below
-              ? 'The day above waits until you come back up'
+              ? t('hud.clock.below')
               : untimed
-                ? 'No clock today: time taken, for your own interest'
+                ? t('hud.clock.untimed')
                 : story
-                  ? 'Daylight left. At sunset everyone away from the Kiln and the lit beacons is lost'
+                  ? t('hud.clock.story')
                   : undefined
           }
         >
-          {untimed ? `⏱ ${formatTime(hud.elapsed)}` : formatTime(hud.timeLeft)}
+          {untimed ? (
+            `⏱ ${formatTime(hud.elapsed)}`
+          ) : story && !hud.below ? (
+            <ClockDial timeLeft={hud.timeLeft} dayLength={level.dayLength} />
+          ) : (
+            formatTime(hud.timeLeft)
+          )}
           {hud.below && ' ⏸'}
         </div>
         {sunset && (
           <div className="chip sunset" role="status">
-            Sunset: back to the Kiln or a lit beacon!
+            {t('hud.sunset')}
           </div>
         )}
         {hud.below ? (
           <div className="chip below-chip">
-            Below: {hud.below} · Relics {hud.treasuresCollected}/{hud.treasuresTotal}
+            {t(mode === 'expedition' ? 'hud.floor' : 'hud.below', {
+              place: hud.below,
+              got: hud.treasuresCollected,
+              of: hud.treasuresTotal,
+            })}
           </div>
         ) : (
           <>
             {section ? (
-              <div
-                className="chip"
-                title="Parts of the Great Clock home, today and on earlier days"
-              >
-                Clock parts {partsHome}/{section.parts.length}
-              </div>
+              <>
+                {section.parts.length > 0 && (
+                  <div className="chip" title={t('hud.partsTitle')}>
+                    {t('hud.parts', { got: partsHome, of: section.parts.length })}
+                  </div>
+                )}
+                <div className="chip money-chip" title={t('hud.moneyTitle')}>
+                  {t('hud.money', { coins: hud.treasureValue })}
+                </div>
+              </>
             ) : (
               <div
                 className="chip"
-                title={
-                  mode === 'lessons'
-                    ? 'Bring every Sunshard home to clear the lesson'
-                    : 'Sunshards home'
-                }
+                title={mode === 'lessons' ? t('hud.shardsLesson') : t('hud.shardsHome')}
               >
-                Sunshards {hud.treasuresCollected}/{hud.treasuresTotal}
+                {t('hud.shards', { got: hud.treasuresCollected, of: hud.treasuresTotal })}
               </div>
             )}
             {live && (
-              <div
-                className="chip score-chip"
-                title="Points banked so far; any time bonus is added when the day ends"
-              >
-                Score <strong>{live.total}</strong>
+              <div className="chip score-chip" title={t('hud.scoreTitle')}>
+                {t('hud.score')} <strong>{live.total}</strong>
                 {live.next ? (
                   <small className={`rank-${live.next.rank.toLowerCase()}`}>
                     {' '}
-                    · {live.next.rank} at {live.next.score}
+                    {t('hud.nextRank', { rank: live.next.rank, score: live.next.score })}
                   </small>
                 ) : (
-                  <small className="rank-diamond"> · Diamond pace</small>
+                  <small className="rank-diamond"> {t('hud.diamondPace')}</small>
                 )}
-              </div>
-            )}
-            {hud.bonusOf > 0 && (
-              <div
-                className="chip bonus-chip"
-                title="Bonus treasure: twin pairs home on time and Dewglass kept whole"
-              >
-                Bonus {hud.bonusGot}/{hud.bonusOf}
-              </div>
-            )}
-            {hud.glowcapsOf > 0 && (
-              <div
-                className="chip bonus-chip"
-                title="Glowcaps: extra points in challenges, never needed for a medal"
-              >
-                Glowcaps {hud.glowcapsGot}/{hud.glowcapsOf}
               </div>
             )}
           </>
@@ -202,9 +335,9 @@ export function Hud({
         {hud.split !== null && (
           <div
             className={hud.split <= 0 ? 'chip split ahead' : 'chip split behind'}
-            title="Compared with your fastest clear, at the same Sunshard"
+            title={t('hud.splitTitle')}
           >
-            PB {hud.split <= 0 ? '−' : '+'}
+            {t('hud.pb')} {hud.split <= 0 ? '−' : '+'}
             {Math.abs(hud.split).toFixed(1)}s
           </div>
         )}
@@ -212,29 +345,85 @@ export function Hud({
           // Keyed so each new link replays the pop. Prefixed: keys must never collide with a
           // sibling's, or React leaves stale copies behind.
           <div key={`chain-${hud.chain}`} className="chip chain" aria-live="polite">
-            Chain <strong>×{hud.chain}</strong>
+            {t('hud.chain')} <strong>×{hud.chain}</strong>
           </div>
         )}
-        <div className="chip" aria-label={`Warden health ${hud.captainHp}`}>
+        <div className="chip" aria-label={t('hud.health', { hp: hud.captainHp })}>
           {'♥'.repeat(hud.captainHp) || '0'}
         </div>
+        <button
+          type="button"
+          className={details ? 'chip details-toggle open' : 'chip details-toggle'}
+          onClick={toggleDetails}
+          aria-expanded={details}
+          aria-controls="hud-details"
+        >
+          {details ? t('hud.less') : t('hud.more')}
+        </button>
         {phase === 'playing' && (
           <button type="button" className="chip quit" onClick={pause}>
-            Pause {!touch && <kbd>Esc</kbd>}
+            {t('hud.pause')} {!touch && <ActionPrompt action="pause" />}
           </button>
         )}
       </div>
-      {hud.boss && (
+      {details && (
+        <div className="hud-details" id="hud-details">
+          {level.difficulty === 'hard' && <div className="chip hard-chip">{t('hud.hard')}</div>}
+          <div className="chip">
+            <span className="dot working" /> {t('hud.working', { count: hud.working })}
+          </div>
+          {section ? (
+            <div
+              className={`chip field-chip${hud.total >= hud.fieldLimit ? ' full' : ''}`}
+              title={t('hud.fieldTitle')}
+            >
+              {t('hud.fieldOut', { out: hud.total, limit: hud.fieldLimit })}
+            </div>
+          ) : (
+            <div className="chip">{t('hud.field', { count: hud.total })}</div>
+          )}
+          {hud.bonusOf > 0 && (
+            <div className="chip bonus-chip" title={t('hud.bonusTitle')}>
+              {t('hud.bonus', { got: hud.bonusGot, of: hud.bonusOf })}
+            </div>
+          )}
+          {hud.glowcapsOf > 0 && (
+            <div className="chip bonus-chip" title={t('hud.glowcapsTitle')}>
+              {t('hud.glowcaps', { got: hud.glowcapsGot, of: hud.glowcapsOf })}
+            </div>
+          )}
+        </div>
+      )}
+      <KindWheel input={input} squad={hud.squadKinds} />
+      {bossIntro && (
+        <button type="button" className="boss-intro" onClick={() => showBossIntro(null)}>
+          <strong>{bossIntro.name}</strong>
+          <em>{bossIntro.title}</em>
+          <small>{t('hud.clickToSkip')}</small>
+        </button>
+      )}
+      {hud.boss && !bossIntro && (
         <div
           className={`bossbar ${hud.boss.guard}`}
           role="img"
-          aria-label={`${hud.boss.name} health ${Math.round(hud.boss.health * 100)} percent, ${GUARD_TEXT[hud.boss.guard]}`}
+          aria-label={t('hud.bossHealth', {
+            name: hud.boss.name,
+            percent: Math.round(hud.boss.health * 100),
+            guard: t(GUARD_TEXT[hud.boss.guard]),
+          })}
         >
           <span className="bossbar-name">
-            {hud.boss.name} <small>{GUARD_TEXT[hud.boss.guard]}</small>
+            {hud.boss.name} <small>{t(GUARD_TEXT[hud.boss.guard])}</small>
+            {hud.boss.weakTo && (
+              <small> {t('hud.weakTo', { kind: SPROUTS[hud.boss.weakTo].plural })}</small>
+            )}
           </span>
           <span className="bossbar-track">
             <span className="bossbar-fill" style={{ width: `${hud.boss.health * 100}%` }} />
+            {/* Where each phase begins: the fight changes when the bar crosses a mark. */}
+            {hud.boss.phases.map((at) => (
+              <span key={at} className="bossbar-phase" style={{ left: `${at * 100}%` }} />
+            ))}
           </span>
         </div>
       )}
@@ -246,18 +435,23 @@ export function Hud({
               className="chip twin-timer"
               style={{ borderColor: twin.colour, color: twin.colour }}
             >
-              Twin {twin.letter} ({twin.shape}): bring its other half home in{' '}
+              {t('hud.twin', { letter: twin.letter, shape: twin.shape })}{' '}
               <strong>{Math.ceil(twin.left)}s</strong>
             </div>
           ))}
         </div>
       )}
       {race && phase === 'playing' && <RacePanel race={race} />}
+      {netStatus && (
+        <div className="chip net-status" role="status">
+          {netStatus}
+        </div>
+      )}
       {!hud.below && !untimed && (
         <div
           className="daybar"
           role="img"
-          aria-label={`Day ${Math.round(elapsed * 100)} percent over`}
+          aria-label={t('hud.dayOver', { percent: Math.round(elapsed * 100) })}
         >
           <div className="daybar-fill" style={{ width: `${elapsed * 100}%` }} />
           {marks.map((mark) => (
@@ -265,7 +459,7 @@ export function Hud({
               key={mark.rank}
               className={`daybar-mark rank-${mark.rank.toLowerCase()}`}
               style={{ left: `${(mark.at / level.dayLength) * 100}%` }}
-              title={`${mark.rank} pace: everything done by here`}
+              title={t('hud.paceMark', { rank: mark.rank })}
             >
               {mark.rank[0]}
             </span>
@@ -276,9 +470,44 @@ export function Hud({
       {touch && counts}
       {phase === 'playing' && (
         <div className="callouts">
+          {(hud.items.emberbrew > 0 || hud.items.stillwater > 0 || hud.warden !== null) && (
+            <p className="chip story-kit" role="status">
+              {hud.warden !== null && (
+                <span>
+                  {t('hud.warden', { n: hud.warden + 1 })} <ActionPrompt action="switchWarden" />
+                </span>
+              )}
+              {hud.items.emberbrew > 0 && (
+                <span>
+                  {' '}
+                  {t('hud.emberbrew', { count: hud.items.emberbrew })}{' '}
+                  <ActionPrompt action="emberbrew" />
+                </span>
+              )}
+              {hud.items.stillwater > 0 && (
+                <span>
+                  {' '}
+                  {t('hud.stillwater', { count: hud.items.stillwater })}{' '}
+                  <ActionPrompt action="stillwater" />
+                </span>
+              )}
+              {hud.brew > 0 && <span> {t('hud.brewed', { seconds: Math.ceil(hud.brew) })}</span>}
+            </p>
+          )}
+          {nearTelescope && (
+            <button type="button" className="chip knock" onClick={() => input?.queueInteract()}>
+              {t('hud.telescope')} {!touch && <ActionPrompt action="interact" />}
+            </button>
+          )}
+          {nearSprouts > 0 && !inScene && !nearSecret && !nearTelescope && (
+            <button type="button" className="chip knock pluck" onClick={() => orderKiln({ type: 'pluck' })}>
+              {t('hud.pluck', { count: nearSprouts })} {!touch && <ActionPrompt action="interact" />}
+            </button>
+          )}
+          {nearKiln && !inScene && !nearSecret && !nearTelescope && <KilnPanel hud={hud} touch={touch} />}
           {nearSecret && (
             <button type="button" className="chip knock" onClick={openPoker}>
-              Knock on the little door {!touch && <kbd>E</kbd>}
+              {t('hud.knock')} {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
           {below && (
@@ -287,7 +516,8 @@ export function Hud({
               className="chip knock descend"
               onClick={() => input?.queueInteract()}
             >
-              Go down to {below.name} (the day above waits) {!touch && <kbd>E</kbd>}
+              {t('hud.goDown', { place: below.name })}{' '}
+              {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
           {nearAscent && (
@@ -296,12 +526,32 @@ export function Hud({
               className="chip knock descend"
               onClick={() => input?.queueInteract()}
             >
-              Go back up {!touch && <kbd>E</kbd>}
+              {t('hud.goUp')} {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
-          {hint ? (
+          {guide ? (
+            <div className="guide-panel" role="status">
+              {guide.of > 0 && (
+                <small className="guide-step">
+                  {t('hud.guideStep', { step: guide.step, of: guide.of })}
+                </small>
+              )}
+              <p>
+                <strong>{t('hud.ashwick')}</strong> {guide.text}
+              </p>
+              {guide.skippable && (
+                <button
+                  type="button"
+                  className="chip knock guide-skip"
+                  onClick={() => skipTutorial(true)}
+                >
+                  {t('hud.skipGuide')}
+                </button>
+              )}
+            </div>
+          ) : hint ? (
             <p className="coach" role="status">
-              <strong>Ashwick</strong> {hint}
+              <strong>{t('hud.ashwick')}</strong> {hint}
             </p>
           ) : (
             sprocket && (
@@ -312,7 +562,7 @@ export function Hud({
               >
                 <SprocketPortrait mood={sprocket.mood} />
                 <p>
-                  <strong>Headmaster Sprocket</strong>
+                  <strong>{t('hud.sprocket')}</strong>
                   {sprocket.text}
                 </p>
               </div>
@@ -325,6 +575,33 @@ export function Hud({
       {phase === 'playing' && !hud.below && !untimed && hud.timeLeft <= 30 && hud.timeLeft > 0 && (
         <div className="urgent-vignette" aria-hidden="true" />
       )}
+    </div>
+  );
+}
+
+/**
+ * A story scene's current line: who is speaking, with their portrait, along the bottom of the
+ * screen. Click it for the next line, or Skip. Shown even before the day's HUD has anything to
+ * show, as the first morning's scene plays before the day begins.
+ */
+export function ScenePanel() {
+  const scene = useGameStore((state) => state.scene);
+  const nextSceneLine = useGameStore((state) => state.nextSceneLine);
+  const endScene = useGameStore((state) => state.endScene);
+  if (!scene) return null;
+  const line = scene.scene.lines[scene.line];
+  return (
+    <div className="scene-line" role="dialog" aria-label={t('hud.scene')}>
+      <button type="button" className="scene-say" onClick={nextSceneLine}>
+        {speakerPortrait(line.who)}
+        <span>
+          <strong>{SPEAKER_NAMES[line.who]}</strong>
+          {line.text}
+        </span>
+      </button>
+      <button type="button" className="secondary small scene-skip" onClick={endScene}>
+        {t('hud.skip')}
+      </button>
     </div>
   );
 }

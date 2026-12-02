@@ -1,4 +1,14 @@
+import { CAPTAIN } from '../core/config';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
+import {
+  actionsForKey,
+  DEFAULT_BINDINGS,
+  RESERVED_KEY,
+  type Action,
+  type Bindings,
+} from './bindings';
+import { noteDevice } from './device';
+import { PadReader, type PadFrame, type PadSnapshot, type Vec } from './gamepad';
 
 /** One simulation step's worth of player commands. */
 export interface InputState {
@@ -11,9 +21,11 @@ export interface InputState {
   dismiss: boolean;
   /** Send the whole squad running to the cursor. */
   rush: boolean;
-  /** Switch the kind of Sproutling to throw: to the next one in the squad, or to a given kind. */
+  /** Switch the kind of Sproutling to throw: to the next one in the squad, the previous one, or a given kind. */
   cycleKind: boolean;
-  selectKind: SproutKind | null;
+  cycleBack: boolean;
+  /** A kind to throw, or 'any' for whoever stands nearest the Warden. */
+  selectKind: SproutKind | 'any' | null;
 }
 
 export const NO_INPUT: InputState = {
@@ -26,6 +38,7 @@ export const NO_INPUT: InputState = {
   dismiss: false,
   rush: false,
   cycleKind: false,
+  cycleBack: false,
   selectKind: null,
 };
 
@@ -35,17 +48,61 @@ const DEFAULT_ZOOM = 26;
 /** Tall, narrow screens see little to the sides, so they start further out. */
 const PORTRAIT_ZOOM = 38;
 const STICK_DEADZONE = 0.2;
+/** Zoom units per second while a zoom key or button is held. */
+const ZOOM_KEY_RATE = 28;
+/** With the right stick at rest, the pad's cursor sits this far ahead of the Warden as they walk. */
+const REST_AIM = 5;
+/** How quickly the resting cursor swings round to where the Warden walks, per second. */
+const REST_AIM_EASE = 6;
+
+/** Actions that happen once per press and wait for the next simulation step to read them. */
+const ONE_SHOTS = [
+  'dismiss',
+  'charge',
+  'interact',
+  'nextKind',
+  'prevKind',
+  'switchWarden',
+  'splitSquad',
+  'emberbrew',
+  'stillwater',
+  'sortSquad',
+] as const;
+type OneShot = (typeof ONE_SHOTS)[number];
+const KIND_ACTIONS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4'];
+
+/** How far the right stick must lean, held on the kind wheel, to point at a slice. */
+const WHEEL_LEAN = 0.5;
+/** The mouse counts as leant fully this far from the screen's middle (as a share of half). */
+const POINTER_LEAN = 0.3;
+
+/**
+ * The kind wheel's slice a stick points at: up, right, down and left are the four kinds in
+ * order (Emberlings at the top). Null while the stick is near the centre.
+ */
+export function wheelSlot(x: number, z: number): number | null {
+  if (Math.hypot(x, z) < WHEEL_LEAN) return null;
+  // Clockwise from straight up the screen (minus z).
+  const angle = (Math.atan2(x, -z) + Math.PI * 2) % (Math.PI * 2);
+  return Math.round(angle / (Math.PI / 2)) % 4;
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/** Keys the browser must not act on while they steer the game (scrolling, focus moves). */
+function shouldSwallow(code: string): boolean {
+  return code !== RESERVED_KEY && !/^F\d{1,2}$/.test(code);
+}
+
 /**
- * Collects keyboard, mouse and touch state and turns it into InputState.
+ * Collects keyboard, mouse, gamepad and touch state and turns it into InputState, through the
+ * player's bindings (see bindings.ts).
  *
- * Touch on the play field throws at the touched point and two fingers pinch to
- * zoom. The on-screen joystick and buttons (see TouchControls) drive the public
- * stick, whistle and aim fields directly.
+ * Touch on the play field throws at the touched point and two fingers pinch to zoom. The
+ * on-screen joystick and buttons (see TouchControls) drive the public stick, whistle and aim
+ * fields directly. Gamepads are read once a frame by `pollPads`.
  */
 export class InputController {
   /** Pointer position in normalised device coordinates. */
@@ -60,42 +117,81 @@ export class InputController {
   /** True while the on-screen whistle button is held. */
   whistleButton = false;
   /**
-   * Cursor position relative to the captain, set while the whistle button is being
-   * dragged. Null means the cursor follows the pointer instead.
+   * Cursor position relative to the captain, set while the whistle button is being dragged
+   * or while a gamepad is aiming. Null means the cursor follows the pointer instead.
    */
   aimOffset: { x: number; z: number } | null = null;
-  private readonly keys = new Set<string>();
-  private leftDown = false;
-  private rightDown = false;
-  private dismissQueued = false;
-  private rushQueued = false;
-  private interactQueued = false;
-  private cycleQueued = false;
-  private selectQueued: SproutKind | null = null;
   /** True while the on-screen fast-forward button is held. */
   fastButton = false;
-  /** The tactical view: the camera pulls right out to show the whole course. Toggled with V. */
+  /** The tactical view: the camera pulls right out to show the whole course. */
   tactical = false;
+  /** The player's bindings, from the settings. */
+  bindings: Bindings = DEFAULT_BINDINGS;
+  /** Press once to start whistling or fast-forwarding and again to stop, instead of holding. */
+  whistleToggle = false;
+  fastToggle = false;
+  /** Snap a stick's aim onto the nearest job in a small cone (see aimAssist.ts). */
+  aimAssist = true;
+  /**
+   * Whether the day is running: presses made while it is paused, briefing or over are dropped
+   * and keys are left to the menus. Set by the game loop each frame.
+   */
+  live = false;
+  private readonly keys = new Set<string>();
+  /** A finger on the play field, which throws. */
+  private touchDown = false;
+  private readonly queued = new Set<OneShot>();
+  private selectQueued: SproutKind | 'any' | null = null;
+  private whistleLatched = false;
+  private fastLatched = false;
+  private readonly pad = new PadReader();
+  private padFrame: PadFrame | null = null;
+  /** The kind wheel: whether it is held open, and the slice pointed at. */
+  private wheelOpen = false;
+  private wheelPick: number | null = null;
+  /** The pad's cursor, relative to the Warden, while the pad has the aim. */
+  private padAim: Vec = { x: 0, z: -REST_AIM };
+  private padHasAim = false;
 
-  /** Fast-forward: Shift, or the on-screen button. */
+  /** Fast-forward: held, toggled, or the on-screen button. */
   get fast(): boolean {
-    return this.fastButton || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    return this.fastButton || (this.fastToggle ? this.fastLatched : this.held('fastForward'));
   }
 
-  /** Look at idle Emberlings: Tab. */
+  /** Look at idle Sproutlings while held. */
   get peek(): boolean {
-    return this.keys.has('Tab');
+    return this.held('peek');
   }
 
-  /** The on-screen counterpart of E: knock, go down or come back up. */
+  /** Whether a gamepad stick is steering the cursor (so aim assist applies). */
+  get padOwnsAim(): boolean {
+    return this.padHasAim;
+  }
+
+  /** Whether an action's key, mouse button or pad button is down right now. */
+  held(action: Action): boolean {
+    for (const code of this.bindings.keys[action]) {
+      if (code !== null && this.keys.has(code)) return true;
+    }
+    return this.padFrame?.held.has(action) ?? false;
+  }
+
+  /** The on-screen counterpart of the interact key: knock, go down or come back up. */
   queueInteract(): void {
-    this.interactQueued = true;
+    this.queued.add('interact');
   }
 
-  /** True once per press of the interact key (E). */
+  /** True once per press of a story action (switch Warden, split, a spray). */
+  take(action: 'switchWarden' | 'splitSquad' | 'emberbrew' | 'stillwater' | 'sortSquad'): boolean {
+    const queued = this.queued.has(action);
+    this.queued.delete(action);
+    return queued;
+  }
+
+  /** True once per press of the interact key. */
   takeInteract(): boolean {
-    const queued = this.interactQueued;
-    this.interactQueued = false;
+    const queued = this.queued.has('interact');
+    this.queued.delete('interact');
     return queued;
   }
 
@@ -107,21 +203,21 @@ export class InputController {
   }
 
   queueRush(): void {
-    this.rushQueued = true;
+    this.queued.add('charge');
   }
 
   /** Chooses a kind of Sproutling to throw (a HUD chip). */
-  queueSelect(kind: SproutKind): void {
+  queueSelect(kind: SproutKind | 'any'): void {
     this.selectQueued = kind;
   }
 
   /** Switches to the next kind of Sproutling in the squad (the on-screen button). */
   queueCycle(): void {
-    this.cycleQueued = true;
+    this.queued.add('nextKind');
   }
 
   queueDismiss(): void {
-    this.dismissQueued = true;
+    this.queued.add('dismiss');
   }
 
   /** Lets go of every on-screen control, for when they disappear mid-press. */
@@ -130,7 +226,114 @@ export class InputController {
     this.stickZ = 0;
     this.whistleButton = false;
     this.fastButton = false;
-    this.aimOffset = null;
+    if (!this.padHasAim) this.aimOffset = null;
+  }
+
+  /** Drops every press waiting for a step and every latched toggle: the day stopped. */
+  clearPresses(): void {
+    this.queued.clear();
+    this.selectQueued = null;
+    this.whistleLatched = false;
+    this.fastLatched = false;
+  }
+
+  /** Lets go of everything held, as when the window loses focus. */
+  releaseAll(): void {
+    this.keys.clear();
+    this.touchDown = false;
+    this.clearPresses();
+  }
+
+  /** What a press of an action does at once: queue it for the next step, or flip a toggle. */
+  press(action: Action): void {
+    if (!this.live) return;
+    if ((ONE_SHOTS as readonly Action[]).includes(action)) this.queued.add(action as OneShot);
+    const kind = KIND_ACTIONS.indexOf(action);
+    if (kind >= 0) this.selectQueued = SPROUT_KINDS[kind];
+    if (action === 'kindAny') this.selectQueued = 'any';
+    if (action === 'tactical') this.tactical = !this.tactical;
+    if (action === 'whistle' && this.whistleToggle) this.whistleLatched = !this.whistleLatched;
+    if (action === 'fastForward' && this.fastToggle) this.fastLatched = !this.fastLatched;
+  }
+
+  private pressCode(code: string): void {
+    for (const action of actionsForKey(this.bindings, code)) this.press(action);
+  }
+
+  /**
+   * Reads the gamepads for this frame: their presses, the left stick's movement and the right
+   * stick's aim. With the right stick at rest the cursor swings ahead of the walking Warden.
+   */
+  pollPads(pads: readonly PadSnapshot[], dt: number): void {
+    const frame = this.pad.read(pads, this.bindings);
+    this.padFrame = frame;
+    // Letting go of the wheel chooses whatever it points at. (The keyboard's wheel, if held,
+    // is looked after in `update`.)
+    const wheel = frame.held.has('kindWheel');
+    const keyWheel = this.keyWheelHeld();
+    if (!keyWheel) {
+      if (!wheel && this.wheelOpen && this.wheelPick !== null) {
+        this.selectQueued = SPROUT_KINDS[this.wheelPick];
+      }
+      if (wheel && !this.wheelOpen) this.wheelPick = null;
+      this.wheelOpen = wheel;
+    }
+    if (!frame.active) return;
+    noteDevice('pad');
+    for (const action of frame.pressed) this.press(action);
+    if (wheel) {
+      // While the wheel is open the right stick points at a kind instead of aiming.
+      const slot = wheelSlot(frame.aim.x, frame.aim.z);
+      if (slot !== null) this.wheelPick = slot;
+      return;
+    }
+    const reach = CAPTAIN.cursorRange;
+    const aiming = frame.aim.x !== 0 || frame.aim.z !== 0;
+    const walking = frame.move.x !== 0 || frame.move.z !== 0;
+    if (aiming) {
+      this.padAim = { x: frame.aim.x * reach, z: frame.aim.z * reach };
+      this.padHasAim = true;
+    } else if (walking) {
+      const length = Math.hypot(frame.move.x, frame.move.z);
+      const ease = Math.min(1, dt * REST_AIM_EASE);
+      const tx = (frame.move.x / length) * REST_AIM;
+      const tz = (frame.move.z / length) * REST_AIM;
+      if (!this.padHasAim) this.padAim = { x: tx, z: tz };
+      this.padAim = {
+        x: this.padAim.x + (tx - this.padAim.x) * ease,
+        z: this.padAim.z + (tz - this.padAim.z) * ease,
+      };
+      this.padHasAim = true;
+    }
+    if (this.padHasAim) this.aimOffset = { ...this.padAim };
+  }
+
+  private keyWheelHeld(): boolean {
+    return this.bindings.keys.kindWheel.some((code) => code !== null && this.keys.has(code));
+  }
+
+  /** The kind wheel as it stands: open or not, and the slice pointed at. */
+  wheel(): { open: boolean; pick: number | null } {
+    return { open: this.wheelOpen, pick: this.wheelPick };
+  }
+
+  /** Per-frame upkeep that is not tied to simulation steps: zooming with held keys or buttons. */
+  update(dt: number): void {
+    // The kind wheel on the keyboard: the mouse's lean from the screen's middle points.
+    if (this.keyWheelHeld()) {
+      if (!this.wheelOpen) this.wheelPick = null;
+      this.wheelOpen = true;
+      const slot = wheelSlot(this.pointerX / POINTER_LEAN, -this.pointerY / POINTER_LEAN);
+      if (slot !== null) this.wheelPick = slot;
+    } else if (this.wheelOpen && !(this.padFrame?.held.has('kindWheel') ?? false)) {
+      if (this.wheelPick !== null) this.selectQueued = SPROUT_KINDS[this.wheelPick];
+      this.wheelOpen = false;
+      this.wheelPick = null;
+    }
+    const zoom = (this.held('zoomOut') ? 1 : 0) - (this.held('zoomIn') ? 1 : 0);
+    if (zoom !== 0 && this.live) {
+      this.zoom = clamp(this.zoom + zoom * ZOOM_KEY_RATE * dt * this.zoomSpeed, MIN_ZOOM, MAX_ZOOM);
+    }
   }
 
   /** Starts listening. Returns a function that removes every listener. */
@@ -145,15 +348,13 @@ export class InputController {
     };
 
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.code === 'KeyQ' && !event.repeat) this.dismissQueued = true;
-      if (event.code === 'KeyF' && !event.repeat) this.rushQueued = true;
-      if (event.code === 'KeyE' && !event.repeat) this.interactQueued = true;
-      if (event.code === 'KeyC' && !event.repeat) this.cycleQueued = true;
-      const digit = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(event.code);
-      if (digit >= 0 && !event.repeat) this.selectQueued = SPROUT_KINDS[digit];
-      if (event.code === 'KeyV' && !event.repeat) this.tactical = !this.tactical;
-      if (event.code === 'Space' || event.code === 'Tab') event.preventDefault();
+      noteDevice('keyboard');
       this.keys.add(event.code);
+      // Paused, briefing or over: the keys belong to the menus.
+      if (!this.live) return;
+      const bound = actionsForKey(this.bindings, event.code).length > 0;
+      if (bound && shouldSwallow(event.code)) event.preventDefault();
+      if (!event.repeat) this.pressCode(event.code);
     };
     const onKeyUp = (event: KeyboardEvent): void => {
       this.keys.delete(event.code);
@@ -163,8 +364,17 @@ export class InputController {
       this.pointerX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointerY = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     };
+    /** The mouse takes the aim back from a gamepad once it actually moves. */
+    const mouseAims = (): void => {
+      noteDevice('keyboard');
+      if (this.padHasAim) {
+        this.padHasAim = false;
+        this.aimOffset = null;
+      }
+    };
     const onPointerMove = (event: PointerEvent): void => {
       if (event.pointerType !== 'touch') {
+        if (event.movementX !== 0 || event.movementY !== 0) mouseAims();
         aimAt(event);
         return;
       }
@@ -180,46 +390,44 @@ export class InputController {
     };
     const onPointerDown = (event: PointerEvent): void => {
       if (event.pointerType === 'touch') {
+        noteDevice('touch');
         element.setPointerCapture(event.pointerId);
         touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
         if (touches.size === 1) {
           aimAt(event);
-          this.leftDown = true;
+          this.touchDown = true;
         } else if (touches.size === 2) {
           // A second finger turns the gesture into a pinch and stops the throwing.
-          this.leftDown = false;
+          this.touchDown = false;
           pinching = true;
           pinchDistance = touchSpread();
           pinchZoom = this.zoom;
         }
         return;
       }
+      mouseAims();
       aimAt(event);
-      if (event.button === 0) this.leftDown = true;
-      if (event.button === 2) this.rightDown = true;
-      if (event.button === 1) {
-        event.preventDefault();
-        this.rushQueued = true;
-      }
+      const code = `Mouse${event.button}`;
+      // The middle button would otherwise start the browser's autoscroll.
+      if (event.button === 1) event.preventDefault();
+      this.pressCode(code);
+      this.keys.add(code);
     };
     const onPointerUp = (event: PointerEvent): void => {
       if (event.pointerType === 'touch') {
         if (!touches.delete(event.pointerId)) return;
-        this.leftDown = false;
+        this.touchDown = false;
         if (touches.size === 0) pinching = false;
         return;
       }
-      if (event.button === 0) this.leftDown = false;
-      if (event.button === 2) this.rightDown = false;
+      this.keys.delete(`Mouse${event.button}`);
     };
     const onWheel = (event: WheelEvent): void => {
       this.zoom = clamp(this.zoom + event.deltaY * 0.02 * this.zoomSpeed, MIN_ZOOM, MAX_ZOOM);
     };
     const onContextMenu = (event: Event): void => event.preventDefault();
     const onBlur = (): void => {
-      this.keys.clear();
-      this.leftDown = false;
-      this.rightDown = false;
+      this.releaseAll();
       touches.clear();
       pinching = false;
     };
@@ -243,36 +451,38 @@ export class InputController {
       element.removeEventListener('pointerdown', onPointerDown);
       element.removeEventListener('wheel', onWheel);
       element.removeEventListener('contextmenu', onContextMenu);
-      this.leftDown = false;
+      this.releaseAll();
     };
   }
 
-  /** Builds the commands for one step. One-shot presses (dismiss, rush) are consumed by the first step that reads them. */
+  /** Builds the commands for one step. One-shot presses are consumed by the first step that reads them. */
   sample(cursorX: number, cursorZ: number): InputState {
-    const { keys } = this;
-    const right = keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0;
-    const left = keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0;
-    const down = keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0;
-    const up = keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0;
+    const right = this.held('moveRight') ? 1 : 0;
+    const left = this.held('moveLeft') ? 1 : 0;
+    const down = this.held('moveDown') ? 1 : 0;
+    const up = this.held('moveUp') ? 1 : 0;
     const stick = Math.hypot(this.stickX, this.stickZ) > STICK_DEADZONE ? 1 : 0;
-    const dismiss = this.dismissQueued;
-    const rush = this.rushQueued;
-    const cycleKind = this.cycleQueued;
+    // Pad buttons bound to movement are counted in `held`; the pad's stick adds here.
+    const padMove = this.padFrame?.move ?? { x: 0, z: 0 };
+    const take = (action: OneShot): boolean => {
+      const queued = this.queued.has(action);
+      this.queued.delete(action);
+      return queued;
+    };
     const selectKind = this.selectQueued;
-    this.dismissQueued = false;
-    this.rushQueued = false;
-    this.cycleQueued = false;
     this.selectQueued = null;
     return {
-      moveX: clamp(right - left + this.stickX * stick, -1, 1),
-      moveZ: clamp(down - up + this.stickZ * stick, -1, 1),
+      moveX: clamp(right - left + this.stickX * stick + padMove.x, -1, 1),
+      moveZ: clamp(down - up + this.stickZ * stick + padMove.z, -1, 1),
       cursorX,
       cursorZ,
-      throwHeld: this.leftDown,
-      whistleHeld: this.rightDown || keys.has('Space') || this.whistleButton,
-      dismiss,
-      rush,
-      cycleKind,
+      throwHeld: this.held('throw') || this.touchDown,
+      whistleHeld:
+        (this.whistleToggle ? this.whistleLatched : this.held('whistle')) || this.whistleButton,
+      dismiss: take('dismiss'),
+      rush: take('charge'),
+      cycleKind: take('nextKind'),
+      cycleBack: take('prevKind'),
       selectKind,
     };
   }

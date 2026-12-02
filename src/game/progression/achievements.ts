@@ -9,7 +9,10 @@ import {
   type DayRecord,
   type SaveData,
 } from '../save/saveManager';
-import { recoveredRelics, RELICS } from '../story/relics';
+import { allRelics, recoveredRelics, RELICS } from '../story/relics';
+import { plannedBuildings, sectionCompletion } from '../campaign/campaign';
+import { BUILDING_ORDER } from '../campaign/homeBase';
+import { RELIC_SETS, setProgress } from '../story/relicSets';
 import { CHALLENGE_LEVELS, LEVELS, MAIN_LEVELS } from '../world/level';
 
 export interface Achievement {
@@ -94,6 +97,395 @@ function feat(
   return { id, name, description, earned: (_save, day) => day !== null && test(day) };
 }
 
+/** Days of the daily challenge played, told by the treasure brought home on them. */
+function dailies(save: SaveData): number {
+  const days = new Set<string>();
+  for (const key of save.treasuresCollected) {
+    const match = /^hunt-daily-(\d{4}-\d{2}-\d{2}):/.exec(key);
+    if (match) days.add(match[1]);
+  }
+  return days.size;
+}
+
+const isDailyDay = (day: DayRecord) => day.levelId.startsWith('hunt-daily-');
+const storyDay = (day: DayRecord) => day.mode === 'campaign';
+const partsHome = (save: SaveData) => Object.keys(save.campaign.parts).length;
+
+/** Parts home in every section of the story. */
+function allParts(save: SaveData): number {
+  let count = Object.keys(save.campaign.parts).length;
+  for (const [id, record] of Object.entries(save.campaign.others)) {
+    if (id !== save.campaign.section) count += Object.keys(record.parts).length;
+  }
+  return count;
+}
+
+/** A section's parts home, wherever the expedition is now. */
+function sectionParts(save: SaveData, section: string): number {
+  const parts =
+    save.campaign.section === section ? save.campaign.parts : save.campaign.others[section]?.parts;
+  return Object.keys(parts ?? {}).length;
+}
+
+/** Levels built across the home base, and kinds of building put up. */
+// Building sites count as soon as they are paid for: the building is as good as up.
+const baseLevels = (save: SaveData) =>
+  Object.values(plannedBuildings(save.campaign)).reduce((sum, level) => sum + (level ?? 0), 0);
+const baseKinds = (save: SaveData) =>
+  Object.values(plannedBuildings(save.campaign)).filter((level) => (level ?? 0) > 0).length;
+
+/** The achievements added in 0.52.0. */
+function HOME_ACHIEVEMENTS(): Achievement[] {
+  const story = (d: DayRecord) => d.mode === 'campaign';
+  return [
+    // Plucking and the coloured Kilns.
+    feat('first-pluck', 'Pulled Up', 'Pluck a sprout the Kiln shot out.', (d) => story(d) && at(d, 'plucked') > 0),
+    feat(
+      'pluck-50',
+      'Weeding Season',
+      'Pluck fifty sprouts in one story day.',
+      (d) => story(d) && at(d, 'plucked') >= 50,
+    ),
+    counter('pluck-500', 'Green Fingers', 'Pluck five hundred sprouts in all.', 500, (s) =>
+      s.totals.plucked,
+    ),
+    feat(
+      'five-kinds',
+      'Five of a Kind',
+      'End a story day with all five kinds of Sproutling alive.',
+      (d) => story(d) && at(d, 'kindsAlive') >= 5,
+    ),
+    // The Great Clock, section by section and whole.
+    counter('orchard-parts', 'Striking Train', 'Bring all ten of the Sunken Orchard’s Clock parts home.', 10, (s) =>
+      sectionParts(s, 'orchard'),
+    ),
+    counter('foundry-parts', 'Case and Face', 'Bring all ten of the Clockwork Foundry’s Clock parts home.', 10, (s) =>
+      sectionParts(s, 'foundry'),
+    ),
+    counter('observatory-parts', 'The Heart of It', 'Bring all ten of the Frostglass Observatory’s parts home.', 10, (s) =>
+      sectionParts(s, 'observatory'),
+    ),
+    counter('parts-all', 'The Clock Strikes', 'Bring every one of the Great Clock’s 42 parts home.', 42, allParts),
+    {
+      id: 'ending-golden',
+      name: 'Golden Hour',
+      description: 'Reach the golden ending: the whole Clock home in good time.',
+      earned: (save) => save.campaign.ending === 'golden',
+    },
+    {
+      id: 'ending-late',
+      name: 'Better Late',
+      description: 'Reach an ending with the Clock whole, however long it took.',
+      earned: (save) => save.campaign.ending === 'late' || save.campaign.ending === 'golden',
+    },
+    {
+      id: 'wilds-all',
+      name: 'Gone to Seed',
+      description: 'Find everything in the Autumn Wilds: every relic home and every beast beaten.',
+      earned: (save) => sectionCompletion(save.campaign, 'wilds') >= 1,
+    },
+    // The newer bosses.
+    feat('galewing', 'Grounded', 'Defeat the Galewing.', (d) => d.bossesDefeated.includes('galewing')),
+    feat('mirelord', 'Drained', 'Defeat the Mire Lord.', (d) => d.bossesDefeated.includes('mirelord')),
+    feat('hollowwarden', 'Rewound', 'Defeat the Hollow Warden.', (d) =>
+      d.bossesDefeated.includes('hollowwarden'),
+    ),
+    // Money and the home base.
+    counter('coins-10k', 'Pocket Money', 'Earn 10,000 coins in the story.', 10000, (s) => s.campaign.earned),
+    counter('coins-100k', 'Treasury', 'Earn 100,000 coins in the story.', 100000, (s) => s.campaign.earned),
+    counter('first-building', 'Groundbreaking', 'Put up a building at the home base.', 1, baseKinds),
+    counter('every-building', 'Town Planner', 'Put up every kind of building at the home base.', BUILDING_ORDER.length, baseKinds),
+    counter('base-levels', 'Master Builder', 'Raise the home base’s buildings forty levels in all.', 40, baseLevels),
+    {
+      id: 'full-field',
+      name: 'Full House',
+      description: 'Raise the Bunkhouse until the field holds a hundred Sproutlings.',
+      earned: (save) => (save.campaign.buildings.bunkhouse ?? 0) >= 4,
+    },
+    {
+      id: 'fully-trained',
+      name: 'Fighting Fit',
+      description: 'Train every kind to full strength: the Drill Yard, Sparring Ring and Carrying Yard at their top.',
+      earned: (save) =>
+        (['drillYard', 'sparringRing', 'carryYard'] as const).every((id) => (save.campaign.buildings[id] ?? 0) >= 3),
+    },
+    counter('first-cosmetic', 'Window Shopping', 'Buy something to wear or paint at the Trading Post.', 1, (s) =>
+      s.campaign.owned.length,
+    ),
+    counter('wardrobe-full', 'Dressed for Every Day', 'Buy everything the Trading Post sells to wear or paint.', 21, (s) =>
+      s.campaign.owned.length,
+    ),
+    // Thornlings.
+    {
+      id: 'thornlings',
+      name: 'Prickly Customers',
+      description: 'Build the Thornling Kiln and raise a new kind.',
+      earned: (save) => (save.campaign.buildings.thornKiln ?? 0) > 0,
+    },
+    feat('bramble', 'Hedge Trimmer', 'Break a bramble gate.', (d) => at(d, 'brambleBroken') > 0),
+    feat('poison', 'Bitter Mouthful', 'Let a beast bite a Thornling, and regret it.', (d) => at(d, 'poisoned') > 0),
+    // Playing together.
+    feat('coop-day', 'Two Heads', 'Finish a day with a second Warden on the same screen.', (d) => d.feats?.coop === true),
+    feat('online-win', 'Across the Wire', 'Win a battle against a rival online.', (d) => d.battle === 'won' && d.feats?.online === true),
+    // The secrets.
+    {
+      id: 'square-hollow',
+      name: 'The Other Door',
+      description: 'Find Square Hollow.',
+      secret: true,
+      earned: (save) => save.secrets.includes('squarehollow'),
+    },
+    {
+      id: 'lantern-hollow',
+      name: 'Follow the Moth',
+      description: 'Catch the moth on every page it hides on, and follow it down.',
+      secret: true,
+      earned: (save) => save.secrets.includes('lanternhollow'),
+    },
+    {
+      id: 'all-secrets',
+      name: 'Keeper of Secrets',
+      description: 'Find all three of the academy’s secrets.',
+      secret: true,
+      earned: (save) =>
+        ['squarehollow', 'lanternhollow'].every((id) => save.secrets.includes(id)) &&
+        (save.secrets.includes('poker') || 'back-room' in save.achievements),
+    },
+    secret('gloom-keeper', 'Keeper of the Gloom', 'Beat a keeper of the Gloomwood in Lantern Hollow.'),
+    secret('gloom-all', 'Out of the Woods', 'Beat all four keepers of the Gloomwood.'),
+  ];
+}
+
+/** The achievements added in 0.40.0 (built late, as they use the helpers above). */
+function MORE_ACHIEVEMENTS(): Achievement[] {
+  const found = (save: SaveData) => recoveredRelics(save.treasuresCollected);
+  const setDone = (id: string) => (save: SaveData) => {
+    const relicSet = RELIC_SETS.find((candidate) => candidate.id === id);
+    return relicSet ? setProgress(relicSet, found(save)) : 0;
+  };
+  return [
+    // The daily challenge.
+    counter('daily-1', 'Morning Round', 'Play the daily challenge.', 1, dailies),
+    counter('daily-7', 'A Week of Mornings', 'Play the daily challenge on seven days.', 7, dailies),
+    counter('daily-30', 'Groundskeeper', 'Play the daily challenge on thirty days.', 30, dailies),
+    feat(
+      'daily-gold',
+      'Golden Morning',
+      'Earn Gold or better on a daily challenge.',
+      (d) => isDailyDay(d) && d.rank !== null && rankValue(d.rank) >= rankValue('Gold'),
+    ),
+    feat(
+      'daily-platinum',
+      'Before Breakfast',
+      'Earn Platinum or better on a daily challenge.',
+      (d) => isDailyDay(d) && d.rank !== null && rankValue(d.rank) >= rankValue('Platinum'),
+    ),
+    feat(
+      'daily-perfect',
+      'Spotless',
+      'Finish a daily challenge without losing anyone.',
+      (d) => isDailyDay(d) && cleared(d) && d.workersLost === 0,
+    ),
+    // Escort.
+    counter('escort-1', 'Heavy Lifting', 'Earn a medal on an Escort field.', 1, (save) =>
+      medalsIn(save, 'escort', 'Bronze'),
+    ),
+    counter('escort-6', 'Porter’s Guild', 'Earn a medal on six Escort fields.', 6, (save) =>
+      medalsIn(save, 'escort', 'Bronze'),
+    ),
+    counter(
+      'escort-12',
+      'Every Stone Home',
+      'Earn a medal on all twelve Escort fields.',
+      12,
+      (save) => medalsIn(save, 'escort', 'Bronze'),
+    ),
+    counter(
+      'escort-gold',
+      'Lodestone Bearer',
+      'Earn Gold or better on six Escort fields.',
+      6,
+      (save) => medalsIn(save, 'escort', 'Gold'),
+    ),
+    counter('escort-diamond', 'Unshakeable', 'Earn Diamond on an Escort field.', 1, (save) =>
+      medalsIn(save, 'escort', 'Diamond'),
+    ),
+    feat(
+      'escort-clean',
+      'Not a Scratch',
+      'Bring an Escort relic home without losing anyone.',
+      (d) => d.mode === 'escort' && cleared(d) && d.workersLost === 0,
+    ),
+    // Expedition.
+    counter('dive-1', 'Down the Stair', 'Earn a medal on an Expedition field.', 1, (save) =>
+      medalsIn(save, 'expedition', 'Bronze'),
+    ),
+    counter('dive-6', 'Spelunker', 'Earn a medal on six Expedition fields.', 6, (save) =>
+      medalsIn(save, 'expedition', 'Bronze'),
+    ),
+    counter(
+      'dive-12',
+      'The Bottom of Everything',
+      'Earn a medal on all twelve Expedition fields.',
+      12,
+      (save) => medalsIn(save, 'expedition', 'Bronze'),
+    ),
+    counter(
+      'dive-diamond',
+      'Lantern in the Dark',
+      'Earn Diamond on an Expedition field.',
+      1,
+      (save) => medalsIn(save, 'expedition', 'Diamond'),
+    ),
+    feat(
+      'dive-clean',
+      'Nobody Left Below',
+      'Empty every floor of an Expedition without losing anyone.',
+      (d) => d.mode === 'expedition' && cleared(d) && d.workersLost === 0,
+    ),
+    // Relics and their sets.
+    counter(
+      'relics-50',
+      'Cabinet of Curiosities',
+      'Recover fifty relics.',
+      50,
+      (s) => found(s).size,
+    ),
+    counter('relics-100', 'Museum Piece', 'Recover a hundred relics.', 100, (s) => found(s).size),
+    counter(
+      'relics-150',
+      'Grand Cabinet',
+      'Recover a hundred and fifty relics.',
+      150,
+      (s) => found(s).size,
+    ),
+    counter(
+      'relics-all',
+      'The Whole Collection',
+      'Recover every relic there is, the Grounds Collection’s too.',
+      allRelics().length,
+      (s) => found(s).size,
+    ),
+    ...RELIC_SETS.map((relicSet) =>
+      counter(
+        `set-${relicSet.id}`,
+        relicSet.name,
+        `Complete the ${relicSet.name} relic set.`,
+        8,
+        setDone(relicSet.id),
+      ),
+    ),
+    // The story's newer ways.
+    counter('parts-10', 'Ten Cogs', 'Bring ten Great Clock parts home.', 10, partsHome),
+    counter('parts-25', 'Half a Clock', 'Bring twenty-five Great Clock parts home.', 25, partsHome),
+    feat(
+      'story-hard',
+      'Iron Will',
+      'Bring a Clock part home in a story on Hard.',
+      (d) =>
+        storyDay(d) &&
+        d.campaign?.difficulty === 'hard' &&
+        Object.keys(d.campaign.parts).length > 0,
+    ),
+    feat(
+      'story-relaxed',
+      'Taking It Easy',
+      'Play a day of a Relaxed story.',
+      (d) => storyDay(d) && d.campaign?.difficulty === 'relaxed',
+    ),
+    feat(
+      'lawn-open',
+      'Out of the Lawn',
+      'Finish the guided morning.',
+      (d) => storyDay(d) && d.campaign?.tutorial === 'done',
+    ),
+    counter(
+      'secrets',
+      'Behind the Cracks',
+      'Find every section’s secret glade relic.',
+      4,
+      (save) =>
+        ['quad', 'orchard', 'foundry', 'observatory'].filter((id) =>
+          found(save).has(`secret-${id}`),
+        ).length,
+    ),
+    feat(
+      'no-night-losses',
+      'Safe and Sound',
+      'End a story day after the first with nobody left out at sunset.',
+      (d) =>
+        storyDay(d) &&
+        (d.campaign?.day ?? 0) > 1 &&
+        d.campaign?.totals.leftBehind === 0 &&
+        d.workersAlive > 0,
+    ),
+    // Battles.
+    counter('battles-25', 'Seasoned Rival', 'Win twenty-five battles.', 25, (save) =>
+      battlesWon(save),
+    ),
+    feat(
+      'battle-flawless',
+      'Flawless Victory',
+      'Win a battle without losing a Sproutling.',
+      (d) => d.battle === 'won' && d.workersLost === 0,
+    ),
+    // Challenges, all of them.
+    counter(
+      'every-challenge',
+      'Jack of All Trades',
+      'Earn a medal in every challenge.',
+      CHALLENGE_IDS.length,
+      (save) => CHALLENGE_IDS.filter((mode) => medalsIn(save, mode, 'Bronze') > 0).length,
+    ),
+    counter(
+      'gold-50',
+      'Fifty Golds',
+      'Earn Gold or better on fifty challenge fields.',
+      50,
+      (save) => lessonsAtLeast(save, 'Gold'),
+    ),
+    feat(
+      'long-chain',
+      'Conveyor Belt',
+      'Bring twenty treasures home in one day.',
+      (d) => d.treasureIds.length >= 20,
+    ),
+    feat(
+      'no-hits',
+      'Untouchable Escort',
+      'Bring an Escort relic home with the Warden never hit.',
+      (d) => d.mode === 'escort' && cleared(d) && d.captainHits === 0,
+    ),
+    feat(
+      'buzzer-beater',
+      'Buzzer Beater',
+      'Finish a challenge with less than three seconds left.',
+      (d) => d.rank !== null && cleared(d) && d.timeLeft > 0 && d.timeLeft < 3,
+    ),
+    // A few kept quiet until earned.
+    {
+      ...feat(
+        'lonely',
+        'Party of One',
+        'Finish a challenge with exactly one Sproutling left.',
+        (d) => d.rank !== null && d.workersAlive === 1,
+      ),
+      secret: true,
+    },
+    {
+      ...feat(
+        'hoarder',
+        'Hoarder',
+        'Bring home thirty treasures in a single day.',
+        (d) => d.treasureIds.length >= 30,
+      ),
+      secret: true,
+    },
+    secret('photographer', 'Say Cheese', 'Save a photo in photo mode.'),
+    secret('replay-fan', 'Instant Replay', 'Watch a replay to the end.'),
+  ];
+}
+
 /** Earned by something other than a finished day; see `grantAchievement`. */
 function secret(id: string, name: string, description: string): Achievement {
   return { id, name, description, secret: true, earned: () => false };
@@ -101,7 +493,7 @@ function secret(id: string, name: string, description: string): Achievement {
 
 /** A feat the finished day recorded, or 0 if it predates that feat. */
 function at(day: DayRecord, key: keyof DayFeats): number {
-  return day.feats?.[key] ?? 0;
+  return Number(day.feats?.[key] ?? 0);
 }
 
 /** Ids of the side lessons, the caves: their relics are keyed by cave in the save. */
@@ -582,6 +974,12 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     'All the Way In',
     'Go all in three times running in the back room, then keep going.',
   ),
+  // 0.40.0: forty more, over the daily challenge, Escort, relic sets, the story's new ways and
+  // playing together.
+  ...MORE_ACHIEVEMENTS(),
+  // 0.52.0: the home base, plucking, the Great Clock whole, Thornlings and the secrets; and
+  // what had gone without one: the later sections, the endings, the newer bosses, co-op.
+  ...HOME_ACHIEVEMENTS(),
 ];
 
 export interface UnlockResult {

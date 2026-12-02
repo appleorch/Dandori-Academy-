@@ -28,12 +28,15 @@ export function spawnWorker(
   z: number,
   state: WorkerState,
   kind: SproutKind = 'ember',
+  growth = 0,
 ): Entity {
   sim.knownKinds.add(kind);
   const entity = sim.ecs.create();
   sim.transforms.set(entity, { x, y: 0, z, facing: 0 });
   sim.workers.set(entity, {
     kind,
+    growth,
+    party: sim.activeWarden,
     state,
     target: NO_ENTITY,
     stun: 0,
@@ -45,6 +48,7 @@ export function spawnWorker(
     throwToZ: 0,
     throwTime: 0,
     throwDuration: 0,
+    seed: false,
     rushX: 0,
     rushZ: 0,
     rushTime: 0,
@@ -125,6 +129,17 @@ export function spawnSap(sim: Simulation, at: Point, index: number): Entity {
   });
 }
 
+/** A berry, story only: carried home, it is brewed into a spray. */
+export function spawnBerry(sim: Simulation, at: Point, index: number, kind: 'ember' | 'still') {
+  return addCarryable(sim, at, {
+    id: `berry-${kind}-${index}`,
+    kind: 'berry',
+    weight: 1,
+    maxCarriers: 2,
+    radius: 0.45,
+  });
+}
+
 /** A Span-log, carried to a bridge site's bank rather than the Kiln. */
 export function spawnLog(sim: Simulation, at: Point, index: number): Entity {
   return addCarryable(sim, at, { id: `log-${index}`, kind: 'log', ...LOG });
@@ -156,6 +171,8 @@ interface EnemyOptions {
   /** Weight of the Sunshard it drops on defeat. */
   drop?: number;
   reveals?: 'pod' | 'sap';
+  /** A mound over buried treasure. */
+  buried?: TreasureSpawn;
   /** Its place in the lesson's list (see `Enemy.spawn`). */
   spawn?: number;
 }
@@ -180,6 +197,7 @@ export function spawnEnemy(
     charges: 0,
     drop: options.drop ?? 0,
     reveals: options.reveals ?? null,
+    buried: options.buried ?? null,
     hp,
     maxHp: hp,
     radius: spec.radius,
@@ -199,6 +217,10 @@ export function spawnEnemy(
     wanderTimer: 0,
     latched: [],
     mover: createMover(),
+    special: 0,
+    specialTimer: 0,
+    prey: NO_ENTITY,
+    grabHp: hp,
   });
   sim.entityVersion++;
   return entity;

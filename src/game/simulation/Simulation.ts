@@ -1,7 +1,8 @@
 import { updateCaptain } from '../captain/captainSystem';
 import { updateCarrying } from '../carry/carrySystem';
-import type { InputState } from '../commands/input';
-import { CAPTAIN, SIM_DT } from '../core/config';
+import { NO_INPUT, type InputState } from '../commands/input';
+import { CAPTAIN, KILN, SIM_DT, WORKER } from '../core/config';
+import type { GateSpawn, TreasureSpawn } from '../world/levelTypes';
 import { HARD } from '../core/difficulty';
 import { EcsWorld, type Entity, type Store } from '../core/ecs';
 import { Rng } from '../core/rng';
@@ -12,11 +13,16 @@ import { updateHazards } from '../enemies/hazardSystem';
 import { updateBlooms } from '../carry/bloomSystem';
 import { applySeparation } from '../flocking/separation';
 import { updateKiln } from '../kiln/kilnSystem';
+import { updateConveyors } from '../world/conveyorSystem';
+import { TRACK_EVERY } from '../modes/timeAttack';
+import { updateDewdrops } from '../workers/growth';
+import { emptyFog, reveal } from '../campaign/fog';
+import type { Ability } from '../campaign/upgrades';
 import { NavGrid, type Box, type Point } from '../navigation/NavGrid';
 import { FlowField } from '../pathfinding/flowField';
 import { updateSelection, updateThrowing } from '../throwing/throwSystem';
 import { updateWhistle } from '../whistle/whistleSystem';
-import { dismissSquad, rushSquad } from '../workers/squad';
+import { dismissSquad, removeWorker, rushSquad, type DeathCause } from '../workers/squad';
 import { updateWorkers } from '../workers/workerSystem';
 import { shardCount, type LevelDefinition } from '../world/level';
 import { Beacon, updateBeacons } from '../carry/beacon';
@@ -28,6 +34,7 @@ import {
   spawnSap,
   spawnTreasure,
   spawnWorker,
+  spawnBerry,
 } from '../world/spawn';
 import type {
   Captain,
@@ -42,6 +49,14 @@ import type {
 import type { EnemyKind } from '../enemies/enemyKinds';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 import type { SimEvent, SimEventType } from './events';
+
+/** The sprays and the second Warden: how long, how far, and when two Wardens merge. */
+const ITEM = { brewSeconds: 20, stillSeconds: 8, stillRange: 12, mergeRange: 3 } as const;
+/** Emberbrew's boost to walking and to striking. */
+/** How close the Warden must stand to the Kiln to call Sproutlings out or send them in. */
+export const KILN_REACH = 6;
+
+export const BREW = { speed: 4 / 3, attack: 1.5 } as const;
 import { PhysicsWorld } from './physics';
 
 /** The starting squad as a list of kinds: the lesson's make-up, or all Emberlings. */
@@ -83,6 +98,50 @@ export interface SimOptions {
   endsWhen?: EndsWhen;
   /** Whether the Kiln grows new Sproutlings. Off for a fixed-squad trial. */
   growth?: boolean;
+  /**
+   * The story: Sproutlings start inside the Kiln to be called out, new ones go in there the same
+   * way, and beaten beasts drop Dewdrops that grow them. Off everywhere paces are measured.
+   */
+  story?: boolean;
+  /** Story only: the Great Clock's gifts in force today (see campaign/upgrades.ts). */
+  abilities?: ReadonlySet<Ability>;
+  /** Story only: what the Warden had already seen of this section; marked further as they go. */
+  explored?: Uint8Array;
+  /** Story only: sprays brought along. */
+  items?: { emberbrew: number; stillwater: number };
+  /** Story only: how the home base's training has each kind walking, striking and carrying. */
+  boost?: SproutBoost;
+  /** Story only: how many Sproutlings the field holds today (the home base's Bunkhouse). */
+  fieldLimit?: number;
+  /**
+   * Local co-op: a second Warden played by a second player at the same time, with half the
+   * squad. Each step takes both players' inputs (see `step`).
+   */
+  coop?: boolean;
+}
+
+/** Multipliers on each kind's walking, striking and carrying, from the story's home base. */
+export interface SproutBoost {
+  speed: Record<SproutKind, number>;
+  attack: Record<SproutKind, number>;
+  carry: Record<SproutKind, number>;
+}
+
+const evenly = (): Record<SproutKind, number> =>
+  Object.fromEntries(SPROUT_KINDS.map((kind) => [kind, 1])) as Record<SproutKind, number>;
+
+/** No boost at all: every mode but the story. */
+export const NO_BOOST: SproutBoost = { speed: evenly(), attack: evenly(), carry: evenly() };
+
+/** What one Warden carries that the other does not: kept for the Warden not being stepped. */
+interface WardenSide {
+  x: number;
+  z: number;
+  facing: number;
+  state: Captain;
+  cursorX: number;
+  cursorZ: number;
+  selected: SproutKind;
 }
 
 export interface SimStats {
@@ -90,7 +149,11 @@ export interface SimStats {
   treasuresCollected: string[];
   treasuresTotal: number;
   workersLost: number;
+  /** Story only: berries carried home today, by kind. */
+  berries: { ember: number; still: number };
   enemiesDefeated: number;
+  /** Kinds of beast beaten today. */
+  beatenKinds: string[];
   bossesDefeated: string[];
   bloomsCollected: number;
   /** Seconds into the day at which each Sunshard arrived, in order: the day's splits. */
@@ -110,6 +173,9 @@ export interface SimStats {
   grown: number;
   /** Sproutlings whistled out of fire or water in time. */
   rescued: number;
+  /** Story: sprouts plucked from the ground, and beasts poisoned by a Thornling they bit. */
+  plucked: number;
+  poisoned: number;
   /** Sproutlings lost to fire or water. */
   perilLosses: number;
   /** Every haul delivered, in order. */
@@ -130,6 +196,13 @@ export interface WorkerCounts {
  * dependencies: the same inputs always produce the same day.
  * `initPhysics()` must have resolved before constructing one.
  */
+/** How often the day's timeline is noted, in steps: every five seconds. */
+export const TIMELINE_EVERY = 300;
+/** How often idle hands are counted, in steps. */
+const WORKLOAD_EVERY = 30;
+/** How far from the Kiln a practice puzzle may be set. */
+const PRACTICE_REACH = 60;
+
 export class Simulation {
   readonly ecs = new EcsWorld();
   readonly transforms: Store<Transform> = this.ecs.createStore();
@@ -214,6 +287,57 @@ export class Simulation {
   readonly growth: boolean;
   /** A day with no clock (see `LevelDefinition.untimed`): only its goal or the player ends it. */
   readonly untimed: boolean;
+  /** The story's growing and plucking (see `SimOptions.story`). */
+  readonly story: boolean;
+  /** The Great Clock's gifts in force today; always empty outside the story. */
+  readonly abilities: ReadonlySet<Ability>;
+  /** Story only: the fog-of-war map of what the Warden has seen (see campaign/fog.ts). */
+  readonly explored: Uint8Array | null;
+  /**
+   * Story only, once the Clock grants it: the second Warden. One is played (`activeWarden`);
+   * the other stands at `otherWarden` with their own squad. Null for a day with one Warden,
+   * which is every day outside the story: nothing below changes anything then.
+   */
+  otherWarden: { x: number; z: number } | null = null;
+  activeWarden = 0;
+  /** Story only: sprays in hand today, and seconds left of an Emberbrew. */
+  readonly items = { emberbrew: 0, stillwater: 0 };
+  brewTimer = 0;
+  /** Whether the Warden throws whoever stands nearest, whatever their kind. */
+  throwAny = false;
+  /** Whether the squad walks sorted by kind, each kind in its own group behind the Warden. */
+  squadSorted = false;
+  /** Escort: how many of the level's ambushes have arrived. */
+  private ambushed = 0;
+  /** Local co-op: whether both Wardens are played at once, and the one not being stepped. */
+  readonly coop: boolean;
+  private partner: WardenSide | null = null;
+  /** Worker-seconds spent idle and in all, sampled through the day: the share left idle. */
+  readonly workload = { idle: 0, all: 0 };
+  /** Story only: whether the guided morning's fence was standing, and has been opened. */
+  fenceUp = false;
+  fenceOpened = false;
+  /** The Warden's path through the day, (x, z) every TRACK_EVERY steps: a best run's ghost. */
+  readonly track: number[] = [];
+  /** The day as it went, every TIMELINE_EVERY steps: Sproutlings on the field and hauls home. */
+  readonly timeline: { field: number[]; home: number[] } = { field: [], home: [] };
+  /** Treasure the telescope has yet to show, and whether it has been looked through today. */
+  readonly hiddenTreasures: TreasureSpawn[] = [];
+  telescopeAimed = false;
+  /** Dewdrops lying on the field, waiting to be drunk. */
+  readonly dewdrops: Point[];
+  /**
+   * The story's Sproutlings waiting inside the Kiln, called out by the Warden standing at it
+   * (`callOut`) and sent back in (`sendIn`). They are safe there at sunset.
+   */
+  readonly kilnStore: { kind: SproutKind; growth: number }[] = [];
+  /** Each kind's walking, striking and carrying (the story's home base; even everywhere else). */
+  readonly boost: SproutBoost;
+  /** How many Sproutlings the field holds: `WORKER.maxOnField`, or less early in the story. */
+  readonly fieldLimit: number;
+  /** Recent losses, newest last, for drawing each one's last moment (never read by the rules). */
+  readonly fallen: { x: number; z: number; kind: SproutKind; cause: DeathCause; tick: number }[] =
+    [];
 
   constructor(
     readonly level: LevelDefinition,
@@ -223,7 +347,23 @@ export class Simulation {
     this.endsWhen = options.endsWhen ?? 'shards';
     this.growth = options.growth ?? true;
     this.untimed = level.untimed ?? false;
+    this.story = options.story ?? false;
+    // The story brings its own sprays; a field may grant some of its own.
+    this.items.emberbrew = this.story
+      ? (options.items?.emberbrew ?? 0)
+      : (level.items?.emberbrew ?? 0);
+    this.items.stillwater = this.story
+      ? (options.items?.stillwater ?? 0)
+      : (level.items?.stillwater ?? 0);
+    this.abilities = this.story ? (options.abilities ?? new Set()) : new Set();
+    this.boost = this.story ? (options.boost ?? NO_BOOST) : NO_BOOST;
+    this.fieldLimit = this.story
+      ? Math.min(WORKER.maxOnField, options.fieldLimit ?? WORKER.maxOnField)
+      : WORKER.maxOnField;
+    this.explored = this.story ? (options.explored ?? emptyFog(level)) : null;
+    this.dewdrops = [];
     this.hard = level.difficulty === 'hard';
+    this.fenceUp = (level.gates ?? []).some((gate) => gate.style === 'fence');
     this.captainMaxHp = this.hard ? HARD.captainHp : CAPTAIN.maxHp;
     this.captainState.hp = this.captainMaxHp;
     this.walls = [
@@ -237,11 +377,13 @@ export class Simulation {
     this.wadeWalls = [...level.obstacles, ...(level.gates ?? [])];
     this.wadeNav = new NavGrid(level.width, level.depth, this.wadeWalls);
     this.wadeNav.setLedges(level.ledges ?? []);
-    this.wadeKilnField = new FlowField(this.wadeNav);
+    this.nav.setBelts(level.conveyors ?? []);
+    this.wadeNav.setBelts(level.conveyors ?? []);
+    this.wadeKilnField = new FlowField(this.wadeNav, true);
     this.wadeKilnField.compute(this.wadeNav.cellIndexAt(level.kiln.x, level.kiln.z));
     this.physics = new PhysicsWorld(level.width, level.depth, this.walls, level.captain, SIM_DT);
     this.rng = new Rng(level.seed);
-    this.kilnField = new FlowField(this.nav);
+    this.kilnField = new FlowField(this.nav, true);
     this.kilnField.compute(this.nav.cellIndexAt(level.kiln.x, level.kiln.z));
     this.squadField = new FlowField(this.nav);
     this.bridges = (level.bridges ?? []).map((bridge) => {
@@ -255,7 +397,12 @@ export class Simulation {
       return site;
     });
     this.beacons = (level.beacons ?? []).map((spot) => {
-      const beacon = new Beacon(spot.x, spot.z, this.nav);
+      const beacon = new Beacon(
+        spot.x,
+        spot.z,
+        this.nav,
+        (level.water ?? []).length > 0 || (level.bridges ?? []).length > 0 ? this.wadeNav : null,
+      );
       beacon.lit = spot.lit ?? false;
       return beacon;
     });
@@ -267,6 +414,8 @@ export class Simulation {
       treasuresTotal: shardCount(level),
       workersLost: 0,
       enemiesDefeated: 0,
+      berries: { ember: 0, still: 0 },
+      beatenKinds: [],
       bossesDefeated: [],
       bloomsCollected: 0,
       deliveryTimes: [],
@@ -281,6 +430,8 @@ export class Simulation {
       },
       grown: 0,
       rescued: 0,
+      plucked: 0,
+      poisoned: 0,
       perilLosses: 0,
       deliveries: [],
       weightDelivered: 0,
@@ -294,19 +445,52 @@ export class Simulation {
       facing: 0,
     });
     this.anchor = { ...level.captain };
+    if (this.explored) reveal(this.explored, level, level.captain.x, level.captain.z);
+    this.coop = options.coop === true;
+    if (this.abilities.has('secondWarden') || this.coop) {
+      // The second Warden starts beside the Kiln, ready to be switched to.
+      this.otherWarden = this.nav.nearestWalkable(level.kiln.x + 4, level.kiln.z + 4);
+    }
     this.cursor = { ...level.captain };
 
     const kinds = startingKinds(level);
+    const seen: Partial<Record<SproutKind, number>> = {};
     kinds.forEach((kind, i) => {
+      const nth = seen[kind] ?? 0;
+      seen[kind] = nth + 1;
+      const growth = level.squadGrowth?.[kind]?.[nth] ?? 0;
       const angle = (i / kinds.length) * Math.PI * 2;
+      if (this.story) {
+        // The story's squad waits inside the Kiln, to be called out by the Warden.
+        this.kilnStore.push({ kind, growth });
+        return;
+      }
       const spot = this.nav.nearestWalkable(
         level.captain.x + Math.sin(angle) * 1.5,
         level.captain.z + Math.cos(angle) * 1.5,
       );
-      spawnWorker(this, spot.x, spot.z, 'follow', kind);
+      spawnWorker(this, spot.x, spot.z, 'follow', kind, growth);
     });
     this.selected = kinds[0] ?? 'ember';
-    for (const treasure of level.treasures) spawnTreasure(this, treasure);
+    // Co-op: every other Sproutling of the starting squad goes with the second player.
+    if (this.coop) {
+      let i = 0;
+      for (const [, worker] of this.workers.entries()) if (i++ % 2 === 1) worker.party = 1;
+    }
+    if (this.story) {
+      (level.berries ?? []).forEach((berry, index) => spawnBerry(this, berry, index, berry.kind));
+      for (const drop of level.dewdrops ?? [])
+        this.dewdrops.push(this.nav.nearestWalkable(drop.x, drop.z));
+    }
+    // Treasure shown only by the telescope waits until it is looked through.
+    const hidden = new Set(level.telescope?.reveals ?? []);
+    for (const treasure of level.treasures) {
+      if (hidden.has(treasure.id)) this.hiddenTreasures.push(treasure);
+      // Buried treasure lies under a mound until the mound is dug.
+      else if (treasure.buried)
+        spawnEnemy(this, treasure.x, treasure.z, 'mound', { buried: treasure });
+      else spawnTreasure(this, treasure);
+    }
     level.pods.forEach((pod, index) => spawnPod(this, pod, index, pod.kind));
     for (const pod of level.pods) if (pod.kind) this.knownKinds.add(pod.kind);
     (level.logs ?? []).forEach((log, index) => spawnLog(this, log, index));
@@ -342,6 +526,201 @@ export class Simulation {
     return (this.tick - 1) * SIM_DT;
   }
 
+  /** What a Warden does with a step's input: walk, aim, whistle, throw, dismiss, charge. */
+  private wardenPhase(input: InputState, dt: number): void {
+    updateSelection(this, input);
+    updateCaptain(this, input, dt);
+    updateBeacons(this);
+    updateWhistle(this, input, dt);
+    updateThrowing(this, input, dt);
+    if (input.dismiss) dismissSquad(this);
+    if (input.rush) rushSquad(this);
+  }
+
+  /**
+   * Co-op: puts the other Warden in the first's place for their turn (position, hearts, aim,
+   * chosen kind, whistle), keeping the first's aside, and the other way round. The world sees
+   * one Warden at a time; the one aside stands where they are, their squad round them.
+   */
+  private swapSides(): void {
+    const here: WardenSide = {
+      x: this.captainTransform.x,
+      z: this.captainTransform.z,
+      facing: this.captainTransform.facing,
+      state: { ...this.captainState },
+      cursorX: this.cursor.x,
+      cursorZ: this.cursor.z,
+      selected: this.selected,
+    };
+    const other = this.otherWarden;
+    if (!other) return;
+    const side = this.partner ?? {
+      x: other.x,
+      z: other.z,
+      facing: 0,
+      state: { ...this.captainState, whistleRadius: 0, throwCooldown: 0, throwLatched: false },
+      cursorX: other.x,
+      cursorZ: other.z,
+      selected: this.selected,
+    };
+    this.captainTransform.x = side.x;
+    this.captainTransform.z = side.z;
+    this.captainTransform.facing = side.facing;
+    Object.assign(this.captainState, side.state);
+    this.cursor.x = side.cursorX;
+    this.cursor.z = side.cursorZ;
+    this.selected = side.selected;
+    this.physics.placeCaptain(this.captainTransform);
+    this.partner = here;
+    this.otherWarden = { x: here.x, z: here.z };
+    this.activeWarden = 1 - this.activeWarden;
+    // The squad's way to its Warden follows whoever is in place.
+    const anchor = this.nav.nearestWalkable(this.captainTransform.x, this.captainTransform.z);
+    this.anchor.x = anchor.x;
+    this.anchor.z = anchor.z;
+    this.squadField.compute(this.nav.cellIndexAt(anchor.x, anchor.z));
+  }
+
+  /** Co-op: the second player's Warden takes a hit (no knock-back: they are not in play). */
+  hurtPartner(): void {
+    if (!this.coop || !this.otherWarden) return;
+    // Before their first turn their side is not yet set aside: take it as it starts.
+    if (!this.partner) {
+      this.swapSides();
+      this.swapSides();
+    }
+    const side = this.partner;
+    if (!side || side.state.invuln > 0) return;
+    side.state.hp--;
+    side.state.invuln = CAPTAIN.invulnTime;
+    this.emit('captainHurt', side.x, side.z);
+    if (side.state.hp <= 0) this.ended = 'captainDown';
+  }
+
+  /** Co-op: where the second player's Warden is, and how they stand, between steps. */
+  get partnerWarden(): { x: number; z: number; hp: number; selected: SproutKind } | null {
+    if (!this.coop || !this.otherWarden) return null;
+    return {
+      x: this.otherWarden.x,
+      z: this.otherWarden.z,
+      hp: this.partner?.state.hp ?? this.captainState.hp,
+      selected: this.partner?.selected ?? this.selected,
+    };
+  }
+
+  /**
+   * Story: a small, safe puzzle for a kind met for the first time, near the Kiln and for today
+   * only. Dewlings: a shard in the nearest water, which only they can fetch. Stonelings: a heavy
+   * shard, which two of them lift as four of anyone else would. (Sparklings have the section's
+   * corner ledge.) Returns where it was put, or null.
+   */
+  spawnPractice(kind: SproutKind): { x: number; z: number } | null {
+    const { kiln } = this.level;
+    if (kind === 'dew') {
+      let best: { x: number; z: number } | null = null;
+      let bestDist = PRACTICE_REACH;
+      for (let dx = -PRACTICE_REACH; dx <= PRACTICE_REACH; dx += 2) {
+        for (let dz = -PRACTICE_REACH; dz <= PRACTICE_REACH; dz += 2) {
+          const x = kiln.x + dx;
+          const z = kiln.z + dz;
+          const dist = Math.hypot(dx, dz);
+          if (dist < bestDist && this.inWater(x, z)) {
+            best = { x, z };
+            bestDist = dist;
+          }
+        }
+      }
+      if (!best) return null;
+      spawnTreasure(this, { id: 'practice-dew', ...best, weight: 1 });
+      return best;
+    }
+    if (kind === 'stone') {
+      const spot = this.nav.nearestWalkable(kiln.x + 8, kiln.z + 6);
+      spawnTreasure(this, { id: 'practice-stone', x: spot.x, z: spot.z, weight: 4 });
+      return spot;
+    }
+    return null;
+  }
+
+  /** Sorts the squad by kind behind the Warden, or mixes it again. */
+  /** Whether the Warden stands close enough to the Kiln to call Sproutlings out or send them in. */
+  atKiln(): boolean {
+    const { x, z } = this.captainTransform;
+    return Math.hypot(x - this.level.kiln.x, z - this.level.kiln.z) <= KILN_REACH;
+  }
+
+  /**
+   * Calls up to `count` Sproutlings out of the Kiln into the squad, of one kind or any, as many
+   * as the field has room for. Those grown most come first. Returns how many came out.
+   */
+  callOut(count: number, kind?: SproutKind): number {
+    let called = 0;
+    const room = this.fieldLimit - this.workers.size;
+    const order = this.kilnStore
+      .map((sprout, i) => ({ ...sprout, i }))
+      .filter((sprout) => kind === undefined || sprout.kind === kind)
+      .sort((a, b) => b.growth - a.growth)
+      .slice(0, Math.max(0, Math.min(count, room)));
+    const taken = new Set(order.map((sprout) => sprout.i));
+    const { x, z } = this.level.kiln;
+    order.forEach((sprout, n) => {
+      const turn = (n / Math.max(1, order.length)) * Math.PI * 2;
+      const spot = this.nav.nearestWalkable(
+        x + Math.sin(turn) * KILN.spawnRing,
+        z + Math.cos(turn) * KILN.spawnRing,
+      );
+      spawnWorker(this, spot.x, spot.z, 'follow', sprout.kind, sprout.growth);
+      called++;
+    });
+    if (called > 0) {
+      for (let i = this.kilnStore.length - 1; i >= 0; i--)
+        if (taken.has(i)) this.kilnStore.splice(i, 1);
+      this.entityVersion++;
+      this.emit('spawn', x, z, called);
+    }
+    return called;
+  }
+
+  /** Sends the squad following the Warden back into the Kiln. Returns how many went in. */
+  sendIn(): number {
+    let sent = 0;
+    for (const [entity, worker] of [...this.workers.entries()]) {
+      if (worker.state !== 'follow' || worker.party !== this.activeWarden) continue;
+      this.kilnStore.push({ kind: worker.kind, growth: worker.growth });
+      removeWorker(this, entity, worker);
+      sent++;
+    }
+    if (sent > 0) {
+      this.entityVersion++;
+      this.emit('spawn', this.level.kiln.x, this.level.kiln.z, sent);
+    }
+    return sent;
+  }
+
+  /** Sproutlings waiting in the Kiln, by kind. */
+  kilnCounts(): Record<SproutKind, number> {
+    const counts: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
+    for (const sprout of this.kilnStore) counts[sprout.kind]++;
+    return counts;
+  }
+
+  sortSquad(): void {
+    this.squadSorted = !this.squadSorted;
+    this.emit('select', this.captainTransform.x, this.captainTransform.z, 1);
+  }
+
+  /** Opens the guided morning's fence: every fence gate gives way at once. */
+  openFence(): void {
+    if (!this.fenceUp) return;
+    for (const [, enemy] of this.enemies.entries()) {
+      if (enemy.kind === 'gate' && (enemy.shape as GateSpawn | null)?.style === 'fence') {
+        enemy.hp = 0;
+      }
+    }
+    this.fenceUp = false;
+    this.fenceOpened = true;
+  }
+
   /** Takes a wall out of the world (a broken gate) and reroutes everything around the change. */
   removeWall(box: Box): void {
     const index = this.walls.indexOf(box);
@@ -365,18 +744,37 @@ export class Simulation {
   }
 
   /** Advances the day by one fixed step. Does nothing once the day has ended. */
-  step(input: InputState): void {
+  step(input: InputState, partner?: InputState): void {
     if (this.ended) return;
     const dt = SIM_DT;
     this.tick++;
     this.events.length = 0;
-    updateSelection(this, input);
-    updateCaptain(this, input, dt);
-    updateBeacons(this);
-    updateWhistle(this, input, dt);
-    updateThrowing(this, input, dt);
-    if (input.dismiss) dismissSquad(this);
-    if (input.rush) rushSquad(this);
+    this.wardenPhase(input, dt);
+    // Local co-op: the second player's Warden takes their turn, then the first is put back.
+    if (this.coop && this.otherWarden) {
+      this.swapSides();
+      this.wardenPhase(
+        partner ?? {
+          ...NO_INPUT,
+          cursorX: this.captainTransform.x,
+          cursorZ: this.captainTransform.z,
+        },
+        dt,
+      );
+      this.swapSides();
+    }
+    // Escort: the day's ambushes arrive on time.
+    const ambushes = this.level.ambushes;
+    while (
+      ambushes &&
+      this.ambushed < ambushes.length &&
+      this.elapsed >= ambushes[this.ambushed].at
+    ) {
+      const ambush = ambushes[this.ambushed++];
+      const at = this.nav.nearestWalkable(ambush.x, ambush.z);
+      spawnEnemy(this, at.x, at.z, ambush.kind, { drop: 0 });
+      this.emit('spawn', at.x, at.z);
+    }
     updateEnemies(this, dt);
     updateDrips(this);
     updateVents(this);
@@ -385,13 +783,51 @@ export class Simulation {
     updateWorkers(this, dt);
     applySeparation(this);
     updateCarrying(this, dt);
+    updateConveyors(this, dt);
+    // The guided morning's fence opens once the first Clock part is home.
+    if (this.fenceUp && this.stats.treasuresCollected.some((id) => id.startsWith('part-'))) {
+      this.openFence();
+    }
+    if (this.tick % WORKLOAD_EVERY === 0) {
+      const counts = this.countWorkers();
+      this.workload.idle += counts.idle * WORKLOAD_EVERY * SIM_DT;
+      this.workload.all += counts.total * WORKLOAD_EVERY * SIM_DT;
+    }
+    if (this.tick % TIMELINE_EVERY === 0) {
+      this.timeline.field.push(this.workers.size);
+      this.timeline.home.push(this.stats.treasuresCollected.length);
+    }
+    if (this.tick % TRACK_EVERY === 0) {
+      this.track.push(
+        Math.round(this.captainTransform.x * 10) / 10,
+        Math.round(this.captainTransform.z * 10) / 10,
+      );
+    }
     updateKiln(this, dt);
+    updateDewdrops(this);
+    this.brewTimer = Math.max(0, this.brewTimer - dt);
+    // Two Wardens close together merge their squads (never in co-op: each player keeps theirs).
+    if (this.otherWarden && !this.coop) {
+      const { x, z } = this.otherWarden;
+      if (Math.hypot(this.captainTransform.x - x, this.captainTransform.z - z) < ITEM.mergeRange) {
+        for (const [, worker] of this.workers.entries()) worker.party = this.activeWarden;
+      }
+    }
+    // The fog lifts round the Warden: a few times a second is plenty.
+    if (this.explored && this.tick % 15 === 0) {
+      reveal(this.explored, this.level, this.captainTransform.x, this.captainTransform.z);
+    }
 
     if (!this.visit && !this.untimed) this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (this.ended) return;
     if (this.goalMet()) {
       this.ended = 'allCollected';
-    } else if (this.workers.size === 0 && this.kiln.queue.length === 0) {
+    } else if (
+      this.workers.size === 0 &&
+      this.kiln.queue.length === 0 &&
+      // Those waiting inside the Kiln are not lost.
+      this.kilnStore.length === 0
+    ) {
       this.ended = 'wipedOut';
     } else if (this.timeLeft === 0 && !this.untimed) {
       this.ended = 'timeUp';
@@ -442,15 +878,84 @@ export class Simulation {
     return this.bridges.some((site) => !site.built && inside(site.box));
   }
 
-  emit(type: SimEventType, x: number, z: number, amount = 0): void {
-    this.events.push({ type, x, z, amount });
+  emit(type: SimEventType, x: number, z: number, amount = 0, kind?: SproutKind): void {
+    this.events.push(kind ? { type, x, z, amount, kind } : { type, x, z, amount });
+  }
+
+  /**
+   * Switches to the other Warden: the camera and the controls go to them, and the Warden just
+   * left stands where they are with their squad.
+   */
+  switchWarden(): boolean {
+    const other = this.otherWarden;
+    // In co-op each player has their own Warden: there is nobody to switch to.
+    if (!other || this.coop) return false;
+    const here = { x: this.captainTransform.x, z: this.captainTransform.z };
+    this.physics.placeCaptain(other);
+    this.captainTransform.x = other.x;
+    this.captainTransform.z = other.z;
+    this.otherWarden = here;
+    this.activeWarden = 1 - this.activeWarden;
+    this.emit('select', other.x, other.z);
+    return true;
+  }
+
+  /** Sends half of the squad (the back half of each kind) over to the other Warden. */
+  splitSquad(): number {
+    if (!this.otherWarden) return 0;
+    const squad = [...this.workers.entries()].filter(
+      ([, w]) => w.state === 'follow' && w.party === this.activeWarden,
+    );
+    let sent = 0;
+    squad.forEach(([, worker], i) => {
+      if (i % 2 === 1) {
+        worker.party = 1 - this.activeWarden;
+        sent++;
+      }
+    });
+    return sent;
+  }
+
+  /** Emberbrew: for 20 seconds the squad walks a third faster and strikes half as hard again. */
+  sprayEmberbrew(): boolean {
+    if (this.items.emberbrew <= 0) return false;
+    this.items.emberbrew--;
+    this.brewTimer = ITEM.brewSeconds;
+    this.emit('sap', this.captainTransform.x, this.captainTransform.z, ITEM.brewSeconds);
+    return true;
+  }
+
+  /** Stillwater: every beast near the Warden stands frozen for 8 seconds. */
+  sprayStillwater(): boolean {
+    if (this.items.stillwater <= 0) return false;
+    this.items.stillwater--;
+    const { x, z } = this.captainTransform;
+    for (const [entity, enemy] of this.enemies.entries()) {
+      if (enemy.shape || enemy.hp <= 0) continue;
+      const at = this.transforms.require(entity);
+      if (Math.hypot(at.x - x, at.z - z) > ITEM.stillRange) continue;
+      enemy.state = 'recover';
+      enemy.timer = Math.max(enemy.timer, ITEM.stillSeconds);
+    }
+    this.emit('splash', x, z);
+    return true;
+  }
+
+  /** Looks through the telescope: the treasure it shows appears where it lies. */
+  aimTelescope(): boolean {
+    if (this.telescopeAimed || !this.level.telescope) return false;
+    this.telescopeAimed = true;
+    for (const treasure of this.hiddenTreasures.splice(0)) spawnTreasure(this, treasure);
+    this.entityVersion++;
+    this.emit('beaconLit', this.level.telescope.x, this.level.telescope.z);
+    return true;
   }
 
   countWorkers(): WorkerCounts {
     const counts: WorkerCounts = { total: this.workers.size, squad: 0, idle: 0, working: 0 };
     for (const [, worker] of this.workers.entries()) {
-      if (worker.state === 'follow') counts.squad++;
-      else if (worker.state === 'idle') counts.idle++;
+      if (worker.state === 'follow' && worker.party === this.activeWarden) counts.squad++;
+      else if (worker.state === 'idle' || worker.state === 'planted') counts.idle++;
       else counts.working++;
     }
     return counts;

@@ -1,3 +1,4 @@
+import { GRASS_BORDER_THEMES } from './kit';
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
@@ -155,6 +156,20 @@ function margins(level: LevelDefinition, rng: Rng, count: number): Placement[] {
     if (onClearGround(level, x, z)) spots.push(spot(level, rng, x, z, 0.7, 1.3));
   }
   return spots;
+}
+
+/** How far round a prop of scale 1 the tree ring keeps clear. */
+const PROP_CLEARING = 9;
+
+/** The placements that do not stand where one of the field's props does. */
+function clearOfProps(level: LevelDefinition, spots: Placement[]): Placement[] {
+  const props = level.props ?? [];
+  if (props.length === 0) return spots;
+  return spots.filter((spot) =>
+    props.every(
+      (prop) => Math.hypot(spot.x - prop.x, spot.z - prop.z) > PROP_CLEARING * (prop.scale ?? 1),
+    ),
+  );
 }
 
 /** Spots just outside the field, all the way round: for things that frame the arena. */
@@ -376,7 +391,16 @@ const RIB_CURVE = Array.from({ length: 7 }, (_, i) => {
   });
 });
 
-export function Scenery({ level, sim }: { level: LevelDefinition; sim?: Simulation }) {
+export function Scenery({
+  level,
+  sim,
+  density = 1,
+}: {
+  level: LevelDefinition;
+  sim?: Simulation;
+  /** Share of the foliage drawn, by graphics level (see FOLIAGE_DENSITY in GameCanvas). */
+  density?: number;
+}) {
   const look: ThemeLook = themeOf(level.theme);
   const cave = look.stoneFloor;
   const glasshouse = level.theme === 'terrarium';
@@ -385,13 +409,22 @@ export function Scenery({ level, sim }: { level: LevelDefinition; sim?: Simulati
     const area = level.width * level.depth;
     const ruins = margins(level, rng, cave ? 0 : Math.round(area / 900));
     return {
-      grass: scatter(level, rng, Math.round(Math.min(9000, area * 1.6) * look.bladeDensity)),
-      flowers: cave ? [] : scatter(level, rng, Math.round(area / 30)),
+      grass: scatter(
+        level,
+        rng,
+        Math.round(Math.min(9000, area * 1.6) * look.bladeDensity * density),
+      ),
+      flowers: cave ? [] : scatter(level, rng, Math.round((area / 30) * density)),
       pebbles: scatter(level, rng, Math.round(area / (cave ? 25 : 45))),
       leaves: cave
         ? []
         : scatter(level, rng, Math.round(area / (level.theme === 'autumn' ? 8 : 40))),
-      trees: look.trees && !glasshouse ? treeLine(level, rng) : [],
+      // The tree ring makes room for the giant objects dressing the field (see kit.ts).
+      // Settings edged with giant grass at insect scale have no tree ring (see kit.ts).
+      trees:
+        look.trees && !glasshouse && !GRASS_BORDER_THEMES.includes(level.theme)
+          ? clearOfProps(level, treeLine(level, rng))
+          : [],
       clovers: cave ? [] : margins(level, rng, Math.round(area / 90)),
       mushrooms: margins(level, rng, Math.round(area / (cave ? 110 : 220))),
       crystals: cave ? margins(level, rng, Math.round(area / 330)) : [],
@@ -402,7 +435,7 @@ export function Scenery({ level, sim }: { level: LevelDefinition; sim?: Simulati
       gears: cave ? [] : margins(level, rng, Math.round(area / (glasshouse ? 700 : 2400))),
       ribs: glasshouse ? perimeter(level, 12, 6) : [],
     };
-  }, [level, look, cave, glasshouse]);
+  }, [level, look, cave, glasshouse, density]);
 
   const grass = useMemo(grassMaterial, []);
   const assets = useMemo(() => {

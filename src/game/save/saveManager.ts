@@ -21,6 +21,8 @@ export interface SaveTotals {
   glowcaps: number;
   /** Times the Warden has gone down a way down and come back up. */
   caveTrips: number;
+  /** Story sprouts plucked from the ground, over every day. */
+  plucked: number;
 }
 
 /** What a day did that the achievements look for, beyond its score. Every field may be missing. */
@@ -40,7 +42,7 @@ export interface DayFeats {
   crystalBroken: number;
   rescued: number;
   grown: number;
-  /** How many of the four kinds were alive at the end. */
+  /** How many kinds were alive at the end. */
   kindsAlive: number;
   /** Caves gone down into and come back up from, and caves emptied of every relic. */
   caves: number;
@@ -49,6 +51,14 @@ export interface DayFeats {
   beasts: number;
   /** Longest chain of deliveries. */
   bestChain: number;
+  /** Bramble gates broken. */
+  brambleBroken?: number;
+  /** Story: sprouts plucked, and bites a Thornling poisoned. */
+  plucked?: number;
+  poisoned?: number;
+  /** Played as two Wardens on one screen, or against a rival online. */
+  coop?: boolean;
+  online?: boolean;
 }
 
 /**
@@ -104,6 +114,19 @@ export interface SaveData {
    * story before 0.19.0, now Time Attack, keeps its progress in `story` and `stage`.)
    */
   campaign: CampaignState;
+  /** Fields where a boss's intro has been shown: each plays once per field per save. */
+  bossIntros: string[];
+  /** Story scenes already played (see story/scenes.ts): each plays once per save. */
+  scenesSeen: string[];
+  /**
+   * The secrets found (see ui/SecretsMenu.tsx): `poker`, `squarehollow`, `lanternhollow`; and the
+   * menu pages the moth has been caught on, as `moth:<page>`.
+   */
+  secrets: string[];
+  /** Time Attack: the Warden's path through the fastest clear, by split key, for its ghost. */
+  ghosts: Record<string, string>;
+  /** Kinds of beast beaten at least once, which open their Field Guide entries. */
+  beastsBeaten: string[];
 }
 
 export interface StoryProgress {
@@ -123,10 +146,12 @@ export function modeKey(mode: string, levelId: string, difficulty: Difficulty): 
 }
 
 /** Where a player's own runs are kept: by challenge, or (for runs from before) by lesson alone. */
-export function runsKey(run: Pick<RunEntry, 'mode' | 'level' | 'difficulty'>): string {
-  return run.mode
+export function runsKey(run: Pick<RunEntry, 'mode' | 'level' | 'difficulty' | 'coop'>): string {
+  const key = run.mode
     ? modeKey(run.mode, run.level, run.difficulty)
     : splitKey(run.level, run.difficulty);
+  // Co-op runs are kept apart from the solo ones, as their boards are.
+  return run.coop ? `${key}+coop` : key;
 }
 
 /** Most posted-run keys a save remembers. */
@@ -165,6 +190,10 @@ export function markPosted(save: SaveData, run: RunEntry): SaveData {
 export const RUNS_KEPT = 10;
 
 export interface DayRecord {
+  /** Time Attack: the Warden's path, packed (see modes/timeAttack.ts), kept if a best clear. */
+  track?: string;
+  /** Kinds of beast beaten today, for the Field Guide. */
+  beastsBeaten?: readonly string[];
   levelId: string;
   difficulty: Difficulty;
   /** How the day was played; a day from before modes existed was the story. */
@@ -228,6 +257,7 @@ export function emptySave(): SaveData {
       rescued: 0,
       glowcaps: 0,
       caveTrips: 0,
+      plucked: 0,
     },
     discovered: [],
     bestSplits: {},
@@ -239,6 +269,11 @@ export function emptySave(): SaveData {
     bests: {},
     battles: {},
     campaign: newCampaign(),
+    bossIntros: [],
+    scenesSeen: [],
+    secrets: [],
+    beastsBeaten: [],
+    ghosts: {},
   };
 }
 
@@ -373,6 +408,19 @@ export function parseSave(value: unknown): SaveData | null {
     bests: isNumberRecord(value.bests) ? value.bests : {},
     battles: parseBattles(value.battles),
     campaign: parseCampaign(value.campaign) ?? newCampaign(),
+    bossIntros: Array.isArray(value.bossIntros)
+      ? value.bossIntros.filter((id): id is string => typeof id === 'string')
+      : [],
+    ghosts: isStringRecord(value.ghosts) ? value.ghosts : {},
+    scenesSeen: Array.isArray(value.scenesSeen)
+      ? value.scenesSeen.filter((id): id is string => typeof id === 'string')
+      : [],
+    secrets: Array.isArray(value.secrets)
+      ? value.secrets.filter((id): id is string => typeof id === 'string')
+      : [],
+    beastsBeaten: Array.isArray(value.beastsBeaten)
+      ? value.beastsBeaten.filter((id): id is string => typeof id === 'string')
+      : [],
   };
 }
 
@@ -422,15 +470,74 @@ function parseBattles(value: unknown): Record<string, BattleRecord> {
   return battles;
 }
 
-/** Reads the save, falling back to a fresh one if it is missing, corrupt or from another version. */
-export function loadSave(storage: SaveStorage): SaveData {
-  try {
-    const raw = storage.getItem(STORAGE_KEY);
-    if (raw === null) return emptySave();
-    return parseSave(JSON.parse(raw)) ?? emptySave();
-  } catch {
-    return emptySave();
+/**
+ * Steps that bring a stored save up to date, keyed by the version they upgrade from. Each takes
+ * the raw JSON of that version and returns the raw JSON of the next. `parseSave` then fills in
+ * any field added within the current version. Add a step here whenever SAVE_VERSION changes.
+ */
+export const SAVE_MIGRATIONS: Readonly<
+  Record<string, (raw: Record<string, unknown>) => Record<string, unknown>>
+> = {};
+
+/** Runs the migration steps on raw JSON until it reaches SAVE_VERSION; null if it cannot. */
+export function migrateSave(
+  value: unknown,
+  migrations: typeof SAVE_MIGRATIONS = SAVE_MIGRATIONS,
+): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  let raw = value;
+  for (let guard = 0; raw.version !== SAVE_VERSION; guard++) {
+    const step = typeof raw.version === 'string' ? migrations[raw.version] : undefined;
+    if (!step || guard > 100) return null;
+    raw = step(raw);
   }
+  return raw;
+}
+
+/** What loading found: the save to play with, and a copy of stored data that could not be read. */
+export interface LoadedSave {
+  save: SaveData;
+  /**
+   * Set when progress was stored but could not be read: the storage key it was copied to,
+   * so it is never overwritten and can be recovered or sent with a bug report.
+   */
+  backupKey: string | null;
+}
+
+/** Where unreadable save data is kept, by when it was found. */
+export const BACKUP_PREFIX = 'dandori-academy-save-unreadable-';
+
+/**
+ * Reads the save. A missing save starts fresh. A save that is stored but cannot be read (corrupt,
+ * or from a version this build cannot migrate) also starts fresh, but its data is first copied
+ * to a backup key, so playing on never destroys it.
+ */
+export function loadSaveChecked(storage: SaveStorage, now: Date = new Date()): LoadedSave {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(STORAGE_KEY);
+  } catch {
+    return { save: emptySave(), backupKey: null };
+  }
+  if (raw === null) return { save: emptySave(), backupKey: null };
+  try {
+    const save = parseSave(migrateSave(JSON.parse(raw)));
+    if (save) return { save, backupKey: null };
+  } catch {
+    // Not JSON: kept below like any other unreadable save.
+  }
+  const backupKey = `${BACKUP_PREFIX}${now.toISOString()}`;
+  try {
+    storage.setItem(backupKey, raw);
+  } catch {
+    return { save: emptySave(), backupKey: null };
+  }
+  return { save: emptySave(), backupKey };
+}
+
+/** Reads the save, falling back to a fresh one if it is missing or unreadable (see loadSaveChecked). */
+export function loadSave(storage: SaveStorage): SaveData {
+  return loadSaveChecked(storage).save;
 }
 
 /** Writes the save. Returns false when storage is unavailable or full. */
@@ -522,7 +629,10 @@ export function recordDay(save: SaveData, day: DayRecord): SaveData {
   const story = mode === 'lessons';
   const key = splitKey(day.levelId, day.difficulty);
   const ids = [
-    ...day.treasureIds.map((id) => `${day.levelId}:${id}`),
+    // A story practice shard is no relic for the Field Guide.
+    ...day.treasureIds
+      .filter((id) => !id.startsWith('practice-'))
+      .map((id) => `${day.levelId}:${id}`),
     ...(day.extraTreasures ?? []),
   ];
   let medals = save.medals;
@@ -574,6 +684,15 @@ export function recordDay(save: SaveData, day: DayRecord): SaveData {
     bests,
     battles,
     campaign: day.campaign ?? save.campaign,
+    bossIntros: save.bossIntros,
+    scenesSeen: save.scenesSeen,
+    secrets: save.secrets,
+    // A new fastest clear keeps its path for the ghost.
+    ghosts:
+      story && day.track && fasterSplits(save.bestSplits, key, day.splits) !== save.bestSplits
+        ? { ...save.ghosts, [key]: day.track }
+        : save.ghosts,
+    beastsBeaten: [...new Set([...save.beastsBeaten, ...(day.beastsBeaten ?? [])])],
     totals: {
       days: save.totals.days + 1,
       treasures: save.totals.treasures + day.treasureIds.length,
@@ -583,6 +702,7 @@ export function recordDay(save: SaveData, day: DayRecord): SaveData {
       rescued: save.totals.rescued + (day.feats?.rescued ?? 0),
       glowcaps: save.totals.glowcaps + (day.feats?.glowcaps ?? 0),
       caveTrips: save.totals.caveTrips + (day.feats?.caves ?? 0),
+      plucked: save.totals.plucked + (day.feats?.plucked ?? 0),
     },
   };
 }

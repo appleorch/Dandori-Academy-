@@ -1,503 +1,888 @@
-import { terrace, terraces } from '../../course';
-import { challengeFields, type FieldSpec } from './field';
+import { byPace, Field } from './build';
+import { challengeFields } from './field';
 
 /**
- * Treasure Hunt fields. The day ends with the last Sunshard, and treasure, survivors and time
- * all score, so each field is a hoard with its own trick for getting it home quickly and whole:
- * twins to time, Dewglass to keep whole, Lodestones to over-staff, ponds, caches and shelves.
+ * Treasure Hunt fields, each written by hand around its own idea. The day ends with the last
+ * Sunshard; treasure, survivors and time all score, so every field is a route to plan: where to
+ * go first, what to send ahead, which shortcut is worth its price.
  */
 
-const SHELVES = terraces(
-  terrace([-16, -30, 14, -12], 4, [
-    { side: 'w', from: -26, to: -20, kind: 'ramp' },
-    { side: 'e', from: -24, to: -18, kind: 'ledge' },
-  ]),
-  terrace([4, 10, 34, 28], 4, [
-    { side: 'e', from: 12, to: 18, kind: 'ramp' },
-    { side: 'w', from: 16, to: 22, kind: 'ledge' },
-  ]),
-  terrace([30, -26, 44, -6], 3, [{ side: 's', from: 34, to: 40, kind: 'ramp' }]),
-);
+/** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
+const PACE: Record<string, number> = {
+  'picnic-blanket': 162,
+  'the-sundial': 99,
+  'stepping-stones': 271,
+  'the-reading-room': 512,
+  'flowerpot-terraces': 238,
+  'the-scullery': 172,
+  'hedge-maze': 248,
+  'drip-grotto': 159,
+  'island-keep': 298,
+  'the-spiral': 344,
+  'night-market': 119,
+  'clock-face': 296,
+};
 
-const HOARD_TERRACE = terraces(
-  terrace([26, -34, 52, -16], 3.5, [{ side: 's', from: 30, to: 36, kind: 'ramp' }]),
-);
-
-const FIELDS: FieldSpec[] = [
-  {
-    id: 'scattered-light',
-    name: 'Scattered Light',
+/** A picnic blanket's tiled cross splits the lawn in four, each quarter open at a different place. */
+function picnicBlanket() {
+  return new Field({
+    id: 'picnic-blanket',
+    name: 'Picnic Blanket',
     brief:
-      'Fourteen little Sunshards strewn across an open lawn. None needs more than two carriers, so the hunt is all in the throwing: keep the squad moving from shard to shard and never let anyone stand idle.',
+      'A giant picnic blanket lies across the lawn, its raised seams splitting it into four quarters, each open to the next at a different place. Sixteen little shards are strewn about. Walk the Warden through the middle and throw as you pass: nobody should stand idle. One of the shards in the far quarter is a Mimic.',
     theme: 'meadow',
-    width: 60,
-    depth: 40,
-    dayLength: 150,
-    pace: 81,
-    seed: 201,
-    startingWorkers: 12,
-    captain: { x: -23, z: 1 },
-    kiln: { x: -26, z: 0 },
-    obstacles: [],
-    treasures: [
-      { id: 'shard-1', x: -16, z: -12, weight: 1 },
-      { id: 'shard-2', x: -15, z: 12, weight: 1 },
-      { id: 'shard-3', x: -10, z: 0, weight: 2 },
-      { id: 'shard-4', x: -4, z: -15, weight: 1 },
-      { id: 'shard-5', x: -3, z: 9, weight: 2 },
-      { id: 'shard-6', x: 2, z: -5, weight: 1 },
-      { id: 'shard-7', x: 4, z: 16, weight: 1 },
-      { id: 'shard-8', x: 8, z: 4, weight: 2 },
-      { id: 'shard-9', x: 11, z: -12, weight: 1 },
-      { id: 'shard-10', x: 14, z: 11, weight: 2 },
-      { id: 'shard-11', x: 18, z: -3, weight: 1 },
-      { id: 'shard-12', x: 21, z: -16, weight: 2 },
-      { id: 'shard-13', x: 24, z: 6, weight: 1 },
-      { id: 'shard-14', x: 26, z: 16, weight: 2 },
-    ],
-    pods: [{ x: -18, z: 4 }],
-    enemies: [],
-  },
-  {
-    id: 'twin-gardens',
-    name: 'Twin Gardens',
-    brief:
-      'The Kiln stands in the middle of the garden, and each rune shard has its twin on the far side. Bring both halves of a pair home within ten seconds of each other for half their value again: start the far one first.',
-    theme: 'meadow',
-    width: 70,
-    depth: 44,
-    dayLength: 110,
-    pace: 57,
-    seed: 202,
-    startingWorkers: 14,
-    captain: { x: 3, z: 1 },
-    kiln: { x: 0, z: 0 },
-    obstacles: [
-      { x: -14, z: -8, w: 2, d: 8 },
-      { x: 14, z: 8, w: 2, d: 8 },
-    ],
-    treasures: [
-      { id: 'twin-a1', x: -26, z: -12, weight: 2, twin: 'a' },
-      { id: 'twin-a2', x: 26, z: 12, weight: 2, twin: 'a' },
-      { id: 'twin-b1', x: -24, z: 14, weight: 3, twin: 'b' },
-      { id: 'twin-b2', x: 24, z: -14, weight: 3, twin: 'b' },
-      { id: 'twin-c1', x: -12, z: 6, weight: 1, twin: 'c' },
-      { id: 'twin-c2', x: 12, z: -6, weight: 1, twin: 'c' },
-      { id: 'twin-d1', x: 0, z: -18, weight: 2, twin: 'd' },
-      { id: 'twin-d2', x: 0, z: 18, weight: 2, twin: 'd' },
-      { id: 'shard-1', x: -30, z: 0, weight: 4 },
-      { id: 'shard-2', x: 30, z: 0, weight: 4 },
-    ],
-    pods: [
-      { x: -6, z: 10 },
-      { x: 6, z: -10 },
-    ],
-    enemies: [],
-  },
-  {
-    id: 'glasswork',
-    name: 'Glasswork',
-    brief:
-      'Five Dewglass shards, worth half as much again while whole, and they crack if their crew is broken up. The drips on the damp path and the Bogspitter on the rise will do exactly that. Send Dewlings through the wet, and silence the Bogspitter first.',
-    theme: 'marsh',
+    look: 'tile',
     width: 72,
-    depth: 46,
-    dayLength: 230,
-    pace: 124,
-    seed: 203,
-    startingWorkers: 14,
-    squad: { ember: 10, dew: 4 },
-    captain: { x: -29, z: 1 },
-    kiln: { x: -32, z: 0 },
-    obstacles: [
-      { x: -4, z: -12, w: 2, d: 16 },
-      { x: 12, z: 12, w: 2, d: 16 },
-    ],
-    drips: [
-      { x: -4, z: 4, period: 4, offset: 0 },
-      { x: -4, z: 9, period: 4, offset: 2 },
-      { x: 12, z: -4, period: 4, offset: 1 },
-    ],
-    treasures: [
-      { id: 'glass-1', x: -16, z: -12, weight: 2, variant: 'dewglass' },
-      { id: 'glass-2', x: 4, z: -16, weight: 3, variant: 'dewglass' },
-      { id: 'glass-3', x: 6, z: 14, weight: 2, variant: 'dewglass' },
-      { id: 'glass-4', x: 22, z: -10, weight: 4, variant: 'dewglass' },
-      { id: 'glass-5', x: 26, z: 16, weight: 3, variant: 'dewglass' },
-      { id: 'shard-1', x: -18, z: 10, weight: 2 },
-      { id: 'shard-2', x: 4, z: 0, weight: 3 },
-      { id: 'shard-3', x: 28, z: 0, weight: 5 },
-      { id: 'shard-4', x: 20, z: 6, weight: 1 },
-    ],
-    pods: [
-      { x: -22, z: -4, kind: 'dew' },
-      { x: 18, z: -2 },
-    ],
-    enemies: [{ x: 26, z: -16, kind: 'spitter' }],
-  },
-  {
-    id: 'lodestone-quarry',
-    name: 'Lodestone Quarry',
-    brief:
-      'Three Lodestones lie in the quarry. Each crawls with a bare crew and runs with three times as many: over-staff them and they come home quickly. Stonelings lift like two; a crystal gate seals the side pit, and only they crack it at full strength.',
-    theme: 'autumn',
-    width: 80,
-    depth: 48,
-    dayLength: 310,
-    pace: 167,
-    seed: 204,
-    startingWorkers: 16,
-    squad: { ember: 10, stone: 6 },
-    captain: { x: -33, z: 1 },
-    kiln: { x: -36, z: 0 },
-    obstacles: [
-      { x: 18, z: -17, w: 2, d: 14 },
-      { x: 29, z: -4, w: 22, d: 2 },
-    ],
-    gates: [{ x: 18, z: -7, w: 2, d: 6, hp: 140, style: 'crystal' }],
-    treasures: [
-      { id: 'lode-1', x: -12, z: -10, weight: 4, variant: 'lodestone' },
-      { id: 'lode-2', x: 4, z: 12, weight: 6, variant: 'lodestone' },
-      { id: 'lode-3', x: 28, z: -14, weight: 6, variant: 'lodestone' },
-      { id: 'shard-1', x: -20, z: 12, weight: 2 },
-      { id: 'shard-2', x: 0, z: -16, weight: 3 },
-      { id: 'shard-3', x: 30, z: 14, weight: 4 },
-      { id: 'shard-4', x: 34, z: -18, weight: 2 },
-    ],
-    pods: [
-      { x: -24, z: -4, kind: 'stone' },
-      { x: 10, z: 0 },
-    ],
-    enemies: [{ x: 20, z: 12, kind: 'mossback' }],
-  },
-  {
-    id: 'sunken-hoard',
-    name: 'Sunken Hoard',
-    brief:
-      'A drowned hoard in the middle of the lake. Dewlings wade in, lift, and walk straight out to the Kiln without going round. The rest of the squad works the shore, where a Mossback waits on the far bank.',
-    theme: 'marsh',
-    width: 70,
-    depth: 46,
-    dayLength: 170,
-    pace: 91,
-    seed: 205,
-    startingWorkers: 14,
-    squad: { ember: 6, dew: 8 },
-    captain: { x: -27, z: 1 },
-    kiln: { x: -30, z: 0 },
-    obstacles: [],
-    water: [{ x: 4, z: 0, w: 22, d: 24 }],
-    treasures: [
-      { id: 'sunk-1', x: -4, z: -6, weight: 2 },
-      { id: 'sunk-2', x: 0, z: 6, weight: 3 },
-      { id: 'sunk-3', x: 6, z: -2, weight: 4 },
-      { id: 'sunk-4', x: 10, z: 8, weight: 2 },
-      { id: 'sunk-5', x: 12, z: -8, weight: 3 },
-      { id: 'shard-1', x: -16, z: -16, weight: 2 },
-      { id: 'shard-2', x: -14, z: 16, weight: 3 },
-      { id: 'shard-3', x: 24, z: -16, weight: 3 },
-      { id: 'shard-4', x: 26, z: 16, weight: 4 },
-    ],
-    pods: [{ x: -20, z: 6, kind: 'dew' }],
-    enemies: [{ x: 26, z: 0, kind: 'mossback' }],
-  },
-  {
-    id: 'sap-rush',
-    name: 'Sap Rush',
-    brief:
-      'A long field with the heaviest shards at the far end. Four Sapdrops each speed every haul by two fifths for half a minute: bring one home just as the big loads start walking, not before.',
-    theme: 'meadow',
-    width: 110,
-    depth: 40,
-    dayLength: 360,
-    pace: 200,
-    seed: 206,
-    startingWorkers: 16,
-    captain: { x: -48, z: 1 },
-    kiln: { x: -51, z: 0 },
-    obstacles: [
-      { x: -10, z: -10, w: 3, d: 10 },
-      { x: 14, z: 10, w: 3, d: 10 },
-    ],
-    saps: [
-      { x: -36, z: -10 },
-      { x: -20, z: 12 },
-      { x: 4, z: -12 },
-      { x: 26, z: 0 },
-    ],
-    treasures: [
-      { id: 'shard-1', x: -30, z: 6, weight: 2 },
-      { id: 'shard-2', x: -12, z: 6, weight: 3 },
-      { id: 'shard-3', x: 6, z: 4, weight: 4 },
-      { id: 'shard-4', x: 24, z: -12, weight: 5 },
-      { id: 'shard-5', x: 36, z: 12, weight: 6 },
-      { id: 'shard-6', x: 44, z: -6, weight: 8 },
-      { id: 'shard-7', x: 48, z: 10, weight: 4 },
-    ],
-    pods: [
-      { x: -26, z: -4 },
-      { x: 12, z: -4 },
-    ],
-    enemies: [{ x: 40, z: 2, kind: 'spitter' }],
-  },
-  {
-    id: 'behind-brambles',
-    name: 'Behind Brambles',
-    brief:
-      'Three walled yards, each sealed by a bramble gate, each with its shards waiting inside. Throw over the walls to start the work early, but nothing comes out until the gate is down: break the gates first.',
-    theme: 'autumn',
-    width: 72,
-    depth: 48,
-    dayLength: 260,
-    pace: 141,
-    seed: 207,
-    startingWorkers: 14,
-    squad: { ember: 10, spark: 4 },
-    captain: { x: -29, z: 1 },
-    kiln: { x: -32, z: 0 },
-    obstacles: [
-      // The west yard: walls on three sides, its gate facing the Kiln.
-      { x: -4, z: -16, w: 2, d: 12 },
-      { x: 3, z: -2, w: 16, d: 2 },
-      { x: 10, z: -12, w: 2, d: 20 },
-      // The south yard, its gate facing west.
-      { x: 25, z: 4, w: 22, d: 2 },
-      { x: 14, z: 16, w: 2, d: 12 },
-      // The east yard, its gate on the corridor between the other two.
-      { x: 18, z: -19, w: 2, d: 10 },
-      { x: 27, z: -6, w: 20, d: 2 },
-    ],
-    gates: [
-      { x: -4, z: -6, w: 2, d: 8, hp: 120 },
-      { x: 14, z: 7, w: 2, d: 6, hp: 120 },
-      { x: 18, z: -10, w: 2, d: 8, hp: 140 },
-    ],
-    treasures: [
-      { id: 'shard-1', x: -18, z: -12, weight: 2 },
-      { id: 'shard-2', x: -16, z: 14, weight: 2 },
-      { id: 'shard-3', x: 4, z: -14, weight: 3 },
-      { id: 'shard-4', x: 0, z: -8, weight: 2 },
-      { id: 'shard-5', x: 26, z: 16, weight: 5 },
-      { id: 'shard-6', x: 30, z: 10, weight: 3 },
-      { id: 'shard-7', x: 28, z: -14, weight: 6 },
-      { id: 'shard-8', x: 32, z: -20, weight: 2 },
-    ],
-    pods: [
-      { x: -20, z: 0, kind: 'spark' },
-      { x: 4, z: 12 },
-    ],
-    enemies: [{ x: 2, z: -18, kind: 'mossback' }],
-  },
-  {
-    id: 'hidden-caches',
-    name: 'Hidden Caches',
-    brief:
-      'Six of the ten Sunshards are buried. Idle Sproutlings dig a mound up by themselves: leave a few at each and come back for what they find. One mound hides only a pod; the rest hide treasure.',
-    theme: 'autumn',
-    width: 64,
-    depth: 44,
-    dayLength: 210,
-    pace: 112,
-    seed: 208,
-    startingWorkers: 12,
-    captain: { x: -25, z: 1 },
-    kiln: { x: -28, z: 0 },
-    obstacles: [{ x: 6, z: 0, w: 2, d: 14 }],
-    treasures: [
-      { id: 'shard-1', x: -16, z: -12, weight: 2 },
-      { id: 'shard-2', x: -14, z: 12, weight: 3 },
-      { id: 'shard-3', x: 14, z: -16, weight: 2 },
-      { id: 'shard-4', x: 24, z: 10, weight: 3 },
-    ],
-    pods: [],
-    enemies: [
-      { x: -6, z: -16, kind: 'mound', drop: 2 },
-      { x: -4, z: 8, kind: 'mound', drop: 3 },
-      { x: 0, z: -4, kind: 'mound', reveals: 'pod' },
-      { x: 14, z: 4, kind: 'mound', drop: 4 },
-      { x: 18, z: 16, kind: 'mound', drop: 2 },
-      { x: 24, z: -6, kind: 'mound', drop: 3 },
-      { x: 26, z: -16, kind: 'mound', drop: 1 },
-    ],
-  },
-  {
-    id: 'drip-gallery',
-    name: 'Drip Gallery',
-    brief:
-      'A long gallery under a leaking roof. Every drip knocks a carrier off a haul, but not a Dewling. Most of the treasure lies on the wet stones: send Dewling crews, and keep the Emberlings on the dry ends.',
-    theme: 'marsh',
-    width: 76,
-    depth: 40,
-    dayLength: 170,
-    pace: 89,
-    seed: 209,
-    startingWorkers: 14,
-    squad: { ember: 6, dew: 8 },
-    captain: { x: -31, z: 1 },
-    kiln: { x: -34, z: 0 },
-    obstacles: [
-      { x: 2, z: -12, w: 44, d: 2 },
-      { x: 2, z: 12, w: 44, d: 2 },
-    ],
-    drips: [
-      { x: -12, z: -4, period: 3, offset: 0 },
-      { x: -6, z: 5, period: 4, offset: 1 },
-      { x: 0, z: -3, period: 3, offset: 2 },
-      { x: 6, z: 4, period: 4, offset: 0 },
-      { x: 12, z: -5, period: 3, offset: 1 },
-      { x: 18, z: 3, period: 4, offset: 2 },
-    ],
-    treasures: [
-      { id: 'shard-1', x: -12, z: -4, weight: 2 },
-      { id: 'shard-2', x: -4, z: 6, weight: 3 },
-      { id: 'shard-3', x: 2, z: -4, weight: 2 },
-      { id: 'shard-4', x: 8, z: 5, weight: 4 },
-      { id: 'shard-5', x: 16, z: -4, weight: 3 },
-      { id: 'shard-6', x: 30, z: 0, weight: 5 },
-      { id: 'shard-7', x: -10, z: -16, weight: 2 },
-      { id: 'shard-8', x: 12, z: 16, weight: 3 },
-    ],
-    pods: [{ x: -24, z: 6, kind: 'dew' }],
-    enemies: [{ x: 28, z: 14, kind: 'mossback' }],
-  },
-  {
-    id: 'spark-vault',
-    name: 'Spark Vault',
-    brief:
-      'The vault’s three best pieces sit under spark coils, and anything but a Sparkling caught in an arc is lost at once. Sparklings for the coils, Emberlings for the rest, and a Ramhorn that patrols the vault floor.',
-    theme: 'dusk',
-    width: 66,
-    depth: 44,
-    dayLength: 210,
-    pace: 115,
-    seed: 210,
-    startingWorkers: 14,
+    depth: 52,
+    dayLength: 300,
+    seed: 1101,
     squad: { ember: 8, spark: 6 },
-    captain: { x: -27, z: 1 },
     kiln: { x: -30, z: 0 },
-    obstacles: [
-      { x: 4, z: -8, w: 3, d: 3 },
-      { x: 4, z: 8, w: 3, d: 3 },
-    ],
-    coils: [
-      { a: { x: 6, z: -18 }, b: { x: 12, z: -18 }, period: 4, offset: 1 },
-      { a: { x: 22, z: 17 }, b: { x: 28, z: 17 }, period: 4, offset: 3 },
-      { a: { x: 27, z: -10 }, b: { x: 27, z: -16 }, period: 5, offset: 2 },
-    ],
-    treasures: [
-      { id: 'vault-1', x: 9, z: -18, weight: 3 },
-      { id: 'vault-2', x: 25, z: 17, weight: 3 },
-      { id: 'vault-3', x: 27, z: -13, weight: 2 },
-      { id: 'shard-1', x: -14, z: -10, weight: 2 },
-      { id: 'shard-2', x: -12, z: 12, weight: 3 },
-      { id: 'shard-3', x: 10, z: 0, weight: 4 },
-      { id: 'shard-4', x: 18, z: 8, weight: 2 },
-    ],
-    pods: [{ x: -20, z: -4, kind: 'spark' }],
-    enemies: [{ x: 18, z: -4, kind: 'ramhorn' }],
-  },
-  {
-    id: 'high-shelves',
-    name: 'High Shelves',
-    brief:
-      'The treasure is stacked on high shelves, and the stairs up are on the far side. Throw Sproutlings up the cliffs instead. Two shelves have a one-way ledge on the near side to drop the hauls straight down; walk round to meet each haul at the bottom.',
-    theme: 'terrarium',
-    width: 100,
-    depth: 64,
-    dayLength: 320,
-    pace: 177,
-    seed: 211,
-    startingWorkers: 16,
-    squad: { ember: 12, stone: 2, spark: 2 },
-    captain: { x: -43, z: 1 },
-    kiln: { x: -46, z: 0 },
-    obstacles: [...SHELVES.walls],
-    plateaus: SHELVES.plateaus,
-    ramps: SHELVES.ramps,
-    ledges: SHELVES.ledges,
-    treasures: [
-      { id: 'shelf-1', x: -8, z: -24, weight: 3 },
-      { id: 'shelf-2', x: 6, z: -18, weight: 4 },
-      { id: 'shelf-3', x: 12, z: 16, weight: 3 },
-      { id: 'shelf-4', x: 26, z: 22, weight: 5 },
-      { id: 'shelf-5', x: 37, z: -20, weight: 4 },
-      { id: 'shard-1', x: -26, z: -12, weight: 2 },
-      { id: 'shard-2', x: -24, z: 16, weight: 3 },
-      { id: 'shard-3', x: 22, z: 0, weight: 3 },
-    ],
-    pods: [
-      { x: -30, z: 4, kind: 'spark' },
-      { x: 2, z: 2 },
-    ],
-    enemies: [{ x: 40, z: 6, kind: 'mossback' }],
-  },
-  {
-    id: 'grand-hoard',
-    name: 'Grand Hoard',
-    brief:
-      'Every kind of treasure the Academy knows, on one great field: twins across the river, Dewglass by the drips, a Lodestone on the terrace, a shard in a pond, another on a vent and another under a coil. Plan the whole day before the first throw.',
-    theme: 'terrarium',
-    width: 116,
-    depth: 72,
-    dayLength: 690,
-    pace: 379,
-    seed: 212,
-    startingWorkers: 20,
-    squad: { ember: 10, dew: 4, stone: 3, spark: 3 },
-    captain: { x: -51, z: 1 },
-    kiln: { x: -54, z: 0 },
-    obstacles: [
-      ...HOARD_TERRACE.walls,
-      { x: -24, z: -19, w: 2, d: 34 },
-      { x: -24, z: 23, w: 2, d: 26 },
-    ],
-    plateaus: HOARD_TERRACE.plateaus,
-    ramps: HOARD_TERRACE.ramps,
-    ledges: HOARD_TERRACE.ledges,
-    gates: [{ x: -24, z: 4, w: 2, d: 12, hp: 160 }],
-    water: [
-      // A ford in the far north is the long way across; the bridge is the short one.
-      { x: 8, z: -15, w: 4, d: 30 },
-      { x: 8, z: 22, w: 4, d: 28 },
-      { x: -40, z: 24, w: 8, d: 6 },
-    ],
-    bridges: [{ x: 8, z: 4, w: 4, d: 8, bank: { x: 3.5, z: 4 }, needs: 2 }],
-    logs: [
-      { x: -46, z: -22 },
-      { x: -34, z: 32 },
-    ],
-    vents: [{ x: -38, z: -28, period: 5, offset: 1 }],
-    coils: [{ a: { x: 40, z: 30 }, b: { x: 46, z: 30 }, period: 4, offset: 2 }],
-    drips: [
-      { x: 22, z: 10, period: 4, offset: 0 },
-      { x: 26, z: 16, period: 4, offset: 2 },
-    ],
-    treasures: [
-      { id: 'twin-a1', x: -10, z: -24, weight: 2, twin: 'a' },
-      { id: 'twin-a2', x: 22, z: 4, weight: 2, twin: 'a' },
-      { id: 'twin-b1', x: -14, z: 26, weight: 3, twin: 'b' },
-      { id: 'twin-b2', x: 30, z: 26, weight: 3, twin: 'b' },
-      { id: 'glass-1', x: 24, z: 14, weight: 3, variant: 'dewglass' },
-      { id: 'glass-2', x: -36, z: 10, weight: 2, variant: 'dewglass' },
-      { id: 'lode-1', x: 40, z: -24, weight: 6, variant: 'lodestone' },
-      { id: 'sunk-1', x: -40, z: 24, weight: 2 },
-      { id: 'vent-1', x: -38, z: -26, weight: 2 },
-      { id: 'coil-1', x: 43, z: 30, weight: 1 },
-      { id: 'shard-1', x: -44, z: -12, weight: 3 },
-      { id: 'shard-2', x: 48, z: 0, weight: 6 },
-    ],
-    pods: [
-      { x: -46, z: 12, kind: 'dew' },
-      { x: -10, z: 0, kind: 'stone' },
-      { x: 30, z: -8, kind: 'spark' },
-    ],
-    saps: [{ x: 16, z: -6 }],
-    enemies: [
-      { x: -4, z: -12, kind: 'mossback' },
-      { x: 34, z: 8, kind: 'spitter' },
-      { x: 46, z: -24, kind: 'mossback' },
-    ],
-  },
-];
+  })
+    .hline(0, -18, 34, [
+      [-4, 2],
+      [20, 26],
+    ])
+    .vline(8, -24, 24, [
+      [-17, -11],
+      [11, 17],
+    ])
+    .rock(-8, -14)
+    .rock(22, 14)
+    .shards(
+      [
+        [-20, -16],
+        [-12, -6],
+        [-4, -20],
+        [2, -10],
+        [-20, 16],
+        [-10, 8],
+        [0, 18],
+      ],
+      1,
+    )
+    .shards(
+      [
+        [14, -18],
+        [26, -8],
+        [30, -20],
+        [14, 8],
+        [28, 18],
+      ],
+      2,
+    )
+    .shards(
+      [
+        [-2, 6],
+        [20, -4],
+        [32, 6],
+        [16, 20],
+      ],
+      3,
+    )
+    .beast('mimic', 26, 10)
+    .bloom(30, -20, 70)
+    .done(PACE['picnic-blanket']);
+}
 
-export const HUNT_FIELDS = challengeFields('hunt', FIELDS);
+/** A sundial's gnomon walls part the garden into four wedges, twins on opposite sides. */
+function theSundial() {
+  return new Field({
+    id: 'the-sundial',
+    name: 'The Sundial',
+    brief:
+      'The Kiln stands at the foot of a sundial; its four long shadows wall the garden into quarters that open only at the rim. Each rune shard has its twin in the opposite quarter: bring both halves home within ten seconds of each other for half their value again. Start the far one first.',
+    theme: 'autumn',
+    look: 'ruin',
+    width: 80,
+    depth: 80,
+    dayLength: 360,
+    seed: 1102,
+    squad: { ember: 7, stone: 7, spark: 4 },
+    kiln: { x: -4, z: 4 },
+  })
+    .hline(0, 8, 38, [[28, 34]])
+    .hline(0, -38, -10, [[-34, -28]])
+    .vline(0, 10, 38, [[28, 34]])
+    .vline(0, -38, -8, [[-34, -28]])
+    .rock(20, 20, 4)
+    .rock(-20, -20, 4)
+    .rock(20, -22, 4)
+    .rock(-22, 20, 4)
+    .shard(28, -26, 3, { twin: 'a' })
+    .shard(-28, 26, 3, { twin: 'a' })
+    .shard(-28, -14, 2, { twin: 'b' })
+    .shard(28, 14, 2, { twin: 'b' })
+    .shard(14, -32, 2, { twin: 'c' })
+    .shard(-14, 32, 2, { twin: 'c' })
+    .shards(
+      [
+        [12, -12],
+        [-12, 12],
+        [30, 30],
+        [-30, -30],
+        [32, -8],
+        [-32, 8],
+      ],
+      1,
+    )
+    .shards(
+      [
+        [16, 30],
+        [-16, -30],
+      ],
+      4,
+    )
+    .beast('mossback', 24, -14)
+    .bloom(32, 32, 90)
+    .done(PACE['the-sundial']);
+}
+
+/** A lake of islands: bridge the channels with logs, or let Dewlings wade straight across. */
+function steppingStones() {
+  return (
+    new Field({
+      id: 'stepping-stones',
+      name: 'Stepping Stones',
+      brief:
+        'A lake of little islands between the Kiln and a far shore piled with treasure. Bridges wait for logs across the channels; Dewlings wade straight through, and the channels themselves hide shards only they can lift. Build the bridges for the heavy hoard, and send Dewlings for the rest.',
+      theme: 'marsh',
+      look: 'root',
+      width: 88,
+      depth: 60,
+      dayLength: 380,
+      seed: 1103,
+      squad: { dew: 7, ember: 6, stone: 5 },
+      kiln: { x: -36, z: 0 },
+    })
+      // Channels: three running north-south, two east-west between the island rows.
+      .water([-24, -30, -20, -3])
+      .water([-24, 3, -20, 30])
+      .water([-4, -30, 0, -3])
+      .water([-4, 3, 0, 30])
+      .water([16, -30, 20, -3])
+      .water([16, 3, 20, 30])
+      .water([-20, -12, -14, -8])
+      .water([-8, -12, -4, -8])
+      .water([0, -12, 8, -8])
+      .water([12, -12, 16, -8])
+      // (dry causeways at x 8 to 12 join the side islands to the middle one)
+      .water([-20, 8, -14, 12])
+      .water([-10, 8, -4, 12])
+      .water([0, 8, 8, 12])
+      .water([12, 8, 16, 12])
+      .bridge([-24, -3, -20, 3], { x: -27, z: 0 }, [
+        { x: -32, z: -10 },
+        { x: -32, z: 10 },
+      ])
+      .bridge([-4, -3, 0, 3], { x: -7, z: 0 }, [
+        { x: -12, z: -4 },
+        { x: -12, z: 4 },
+      ])
+      .bridge([16, -3, 20, 3], { x: 13, z: 0 }, [
+        { x: 12, z: -4 },
+        { x: 12, z: 4 },
+      ])
+      // Shards in the channels: Dewlings only.
+      .shards(
+        [
+          [-22, -18],
+          [-2, 20],
+          [18, -22],
+          [10, 10],
+          [-16, 10],
+        ],
+        2,
+      )
+      .shards(
+        [
+          [-10, -20],
+          [-12, 20],
+          [8, -20],
+          [6, 22],
+          [28, -22],
+          [30, 22],
+        ],
+        1,
+      )
+      .shards(
+        [
+          [30, -6],
+          [34, 6],
+          [28, 14],
+        ],
+        4,
+      )
+      .shard(36, -14, 5, { variant: 'lodestone' })
+      .beast('mossback', 30, 0)
+      .bloom(36, 22, 100)
+      .done(PACE['stepping-stones'])
+  );
+}
+
+/** Library aisles of books, a hidden way through the back stacks, Dewglass on the reading desk. */
+function theReadingRoom() {
+  return new Field({
+    id: 'the-reading-room',
+    name: 'The Reading Room',
+    brief:
+      'Aisles of giant books run the length of the reading room, open at alternate ends, so the long way round is very long. One stack at the back is not books at all but a cracked panel: break it and the aisles join up. Dewglass waits on the reading desk at the top of its steps; drop it and it cracks.',
+    theme: 'dusk',
+    look: 'book',
+    width: 84,
+    depth: 64,
+    dayLength: 720,
+    seed: 1104,
+    squad: { ember: 6, stone: 6, spark: 6 },
+    kiln: { x: -36, z: 24 },
+  })
+    .vline(-24, -32, 22, [])
+    .vline(-8, -22, 32, [])
+    .vline(8, -32, 22, [])
+    .vline(24, -22, 32, [])
+    .gate([-25, 10, -23, 16], 120, 'hidden')
+    .gate([7, -4, 9, 2], 120, 'hidden')
+    .terrace([30, -30, 40, -18], 3, [{ side: 's', from: 33, to: 37, kind: 'ramp' }])
+    .shard(33, -26, 2, { variant: 'dewglass' })
+    .shard(37, -24, 2, { variant: 'dewglass' })
+    .shards(
+      [
+        [-32, -20],
+        [-30, 0],
+        [-16, -26],
+        [-16, 10],
+        [0, -10],
+        [0, 26],
+        [16, -26],
+        [16, 8],
+        [32, 10],
+        [32, 26],
+      ],
+      2,
+    )
+    .shards(
+      [
+        [-16, -6],
+        [0, 12],
+        [16, -10],
+      ],
+      3,
+    )
+    .beast('skitter', 0, -20)
+    .beast('skitter', 16, 20)
+    .bloom(36, 0, 110)
+    .done(PACE['the-reading-room']);
+}
+
+/** Three tiers of flowerpot terraces, ramps at alternate ends and drops back down as shortcuts. */
+function flowerpotTerraces() {
+  return new Field({
+    id: 'flowerpot-terraces',
+    name: 'Flowerpot Terraces',
+    brief:
+      'Three tiers of flowerpot terraces climb away from the Kiln, each ramp at the opposite end from the last, so the way up zigzags. The way down need not: every tier has a drop straight back towards home. Heavy shards wait on the top tier; carry them down the drops, never the ramps.',
+    theme: 'meadow',
+    look: 'flowerpot',
+    width: 76,
+    depth: 72,
+    dayLength: 400,
+    seed: 1105,
+    squad: { stone: 8, ember: 6, dew: 4 },
+    kiln: { x: 0, z: 28 },
+  })
+    .terrace([-34, -34, 34, 12], 2, [
+      { side: 's', from: 24, to: 30, kind: 'ramp', length: 6 },
+      { side: 's', from: -8, to: -2, kind: 'ledge' },
+    ])
+    .terrace(
+      [-30, -34, 30, -4],
+      4,
+      [
+        { side: 's', from: -26, to: -20, kind: 'ramp', length: 5 },
+        { side: 's', from: 2, to: 8, kind: 'ledge' },
+      ],
+      2,
+    )
+    .terrace(
+      [-24, -34, 24, -18],
+      6,
+      [
+        { side: 's', from: 16, to: 22, kind: 'ramp', length: 5 },
+        { side: 's', from: -6, to: 0, kind: 'ledge' },
+      ],
+      4,
+    )
+    .shards(
+      [
+        [-28, 8],
+        [-14, 4],
+        [12, 6],
+        [28, 4],
+      ],
+      1,
+    )
+    .shards(
+      [
+        [-24, -10],
+        [-6, -12],
+        [14, -10],
+        [24, -8],
+      ],
+      2,
+    )
+    .shards(
+      [
+        [-16, -28],
+        [-2, -26],
+        [12, -28],
+      ],
+      4,
+    )
+    .shard(20, -24, 6)
+    .shards(
+      [
+        [-30, 22],
+        [24, 22],
+      ],
+      1,
+    )
+    .beast('mossback', -16, -10)
+    .bloom(-20, -26, 120)
+    .done(PACE['flowerpot-terraces']);
+}
+
+/** A scullery floor of conveyor belts: two carry hauls homeward, one carries them away. */
+function theScullery() {
+  return new Field({
+    id: 'the-scullery',
+    name: 'The Scullery',
+    brief:
+      'The scullery floor is all moving belts. Two run towards the Kiln and carry any haul set on them home for nothing; the third runs the wrong way and will take a careless crew back where it came from. Tiled counters split the room. Read the belts before you throw.',
+    theme: 'terrarium',
+    look: 'tile',
+    width: 80,
+    depth: 56,
+    dayLength: 360,
+    seed: 1106,
+    squad: { spark: 8, ember: 6, stone: 4 },
+    kiln: { x: -34, z: 0 },
+  })
+    .conveyor([-24, -22, 30, -16], -1, 0)
+    .conveyor([-24, 16, 30, 22], -1, 0)
+    .conveyor([-4, -6, 24, 0], 1, 0)
+    .hline(-11, -20, 34, [
+      [-6, 0],
+      [14, 20],
+    ])
+    .hline(9, -20, 34, [
+      [2, 8],
+      [22, 28],
+    ])
+    .rock(36, -4, 3, 'tile')
+    .shards(
+      [
+        [32, -19],
+        [24, 19],
+        [34, 19],
+        [12, -19],
+      ],
+      2,
+    )
+    .shards(
+      [
+        [28, 4],
+        [18, 4],
+      ],
+      3,
+    )
+    .shards(
+      [
+        [-14, -2],
+        [0, 4],
+        [16, 4],
+        [30, 4],
+        [-8, -26],
+        [10, -26],
+        [-8, 26],
+        [10, 26],
+      ],
+      1,
+    )
+    .shards(
+      [
+        [36, -26],
+        [36, 26],
+      ],
+      4,
+    )
+    .beast('hedgehog', 26, -26)
+    .bloom(34, 4, 80)
+    .done(PACE['the-scullery']);
+}
+
+/** A hedge maze with more than one way to its heart, where a Lodestone sits; a beacon halfway. */
+function hedgeMaze() {
+  return new Field({
+    id: 'hedge-maze',
+    name: 'Hedge Maze',
+    brief:
+      'A hedge maze with the Kiln at one corner and a crawling Lodestone at its heart. There is more than one way in, and none of them is short. A cold beacon halfway through lights a second place to bring things home to. The Lodestone creeps away from anyone too few to lift it: send enough, all at once.',
+    theme: 'meadow',
+    look: 'hedge',
+    width: 80,
+    depth: 80,
+    dayLength: 420,
+    seed: 1107,
+    squad: { stone: 8, ember: 8, spark: 4 },
+    kiln: { x: -32, z: 32 },
+  })
+    .pen([-30, -30, 30, 30], { n: [[-4, 2]], e: [[16, 22]], w: [[-22, -16]], s: [[8, 14]] })
+    .pen([-18, -18, 18, 18], { n: [[10, 16]], s: [[-14, -8]], e: [[-6, 0]] })
+    .pen([-8, -8, 8, 8], { w: [[-3, 3]], e: [[-3, 3]] })
+    .hline(-24, -30, -6)
+    .hline(24, 6, 30)
+    .vline(-24, -6, 30, [[10, 16]])
+    .vline(24, -30, 6, [[-16, -10]])
+    .shard(0, 0, 5, { variant: 'lodestone' })
+    .shards(
+      [
+        [-36, -36],
+        [36, -36],
+        [36, 36],
+        [-36, 0],
+        [0, -36],
+      ],
+      2,
+    )
+    .shards(
+      [
+        [-26, -10],
+        [26, 10],
+        [-12, 26],
+        [12, -26],
+        [-20, 20],
+        [20, -20],
+      ],
+      1,
+    )
+    .shards(
+      [
+        [-12, -12],
+        [12, 12],
+        [12, -12],
+      ],
+      3,
+    )
+    .beacon(-12, 12)
+    .beast('mossback', 26, -26)
+    .beast('skitter', -26, -26)
+    .bloom(36, -36, 120)
+    .done(PACE['hedge-maze']);
+}
+
+/** A dark grotto of rooms and tunnels where dewdrops fall; beacons light the way home. */
+function dripGrotto() {
+  return (
+    new Field({
+      id: 'drip-grotto',
+      name: 'Drip Grotto',
+      brief:
+        'A grotto of rooms and low tunnels under the garden, dark but for cold beacons: light them and hauls go to the nearest. Dewdrops fall in the tunnels on a steady beat; time the crews through between drops. The richest room is the farthest.',
+      theme: 'cave',
+      look: 'rock',
+      width: 84,
+      depth: 60,
+      dayLength: 420,
+      seed: 1108,
+      squad: { dew: 6, ember: 6, stone: 6 },
+      kiln: { x: -34, z: 0 },
+    })
+      // Rock between the rooms; the tunnels are the gaps.
+      .hline(-12, -42, 42, [
+        [-30, -24],
+        [-6, 0],
+        [20, 26],
+      ])
+      .hline(12, -42, 42, [
+        [-18, -12],
+        [6, 12],
+        [30, 36],
+      ])
+      .vline(-18, -12, 12, [[-3, 3]])
+      .vline(6, -30, -12, [[-24, -18]])
+      .vline(6, 12, 30, [[18, 24]])
+      .vline(24, -12, 12, [[-3, 3]])
+      .drip(-3, -12, 4, 0)
+      .drip(9, 12, 4, 2)
+      .drip(24, 0, 4, 1)
+      .beacon(-4, -22)
+      .beacon(14, 22)
+      .beacon(34, 0)
+      .shards(
+        [
+          [-30, -22],
+          [-12, -24],
+          [16, -24],
+          [34, -24],
+          [-30, 22],
+          [-6, 24],
+          [24, 24],
+        ],
+        2,
+      )
+      .shards(
+        [
+          [-8, 0],
+          [14, 0],
+          [30, -6],
+          [36, 6],
+        ],
+        3,
+      )
+      .shard(36, -2, 5)
+      .beast('grub', 30, -22)
+      .beast('skitter', -4, 22)
+      .bloom(36, 24, 130)
+      .done(PACE['drip-grotto'])
+  );
+}
+
+/** A keep on an island: four bridges in, each needing logs, the hoard inside behind brambles. */
+function islandKeep() {
+  return (
+    new Field({
+      id: 'island-keep',
+      name: 'Island Keep',
+      brief:
+        'A moated keep in the middle of the field, with four bridge sites in from the four sides and logs scattered on the banks. One bridge is enough to get in; more make every trip shorter. Inside, the hoard sits behind bramble gates, and the banks outside have plenty of their own.',
+      theme: 'autumn',
+      look: 'brick',
+      width: 84,
+      depth: 84,
+      dayLength: 440,
+      seed: 1109,
+      squad: { ember: 8, stone: 7, dew: 5 },
+      kiln: { x: -34, z: 34 },
+    })
+      // The moat, broken only where the bridge sites are.
+      .water([-22, -22, -3, -18])
+      .water([3, -22, 22, -18])
+      .water([-22, 18, -3, 22])
+      .water([3, 18, 22, 22])
+      .water([-22, -18, -18, -3])
+      .water([-22, 3, -18, 18])
+      .water([18, -18, 22, -3])
+      .water([18, 3, 22, 18])
+      .bridge([-3, -22, 3, -18], { x: 0, z: -25 }, [
+        { x: -10, z: -32 },
+        { x: 10, z: -32 },
+      ])
+      .bridge([-3, 18, 3, 22], { x: 0, z: 25 }, [
+        { x: -10, z: 32 },
+        { x: 10, z: 32 },
+      ])
+      .bridge([-22, -3, -18, 3], { x: -25, z: 0 }, [
+        { x: -32, z: -10 },
+        { x: -32, z: 10 },
+      ])
+      .bridge([18, -3, 22, 3], { x: 25, z: 0 }, [
+        { x: 32, z: -10 },
+        { x: 32, z: 10 },
+      ])
+      // The keep's walls, with a gate on each face.
+      .pen([-14, -14, 14, 14], { n: [[-3, 3]], s: [[-3, 3]], w: [[-3, 3]], e: [[-3, 3]] })
+      .gate([-3, -15, 3, -13], 120)
+      .gate([-3, 13, 3, 15], 120)
+      .gate([-15, -3, -13, 3], 120)
+      .gate([13, -3, 15, 3], 120)
+      .shards(
+        [
+          [-6, -6],
+          [6, 6],
+          [-6, 6],
+          [6, -6],
+        ],
+        4,
+      )
+      .shard(0, 0, 6)
+      .shards(
+        [
+          [-36, -36],
+          [36, -36],
+          [36, 36],
+          [-30, 0],
+          [30, -30],
+          [0, 36],
+          [0, -36],
+          [36, 0],
+        ],
+        2,
+      )
+      .shards(
+        [
+          [-12, -32],
+          [12, 32],
+          [-32, 12],
+          [32, -12],
+        ],
+        1,
+      )
+      .beast('ramhorn', 32, 32)
+      .beast('mossback', -32, -32)
+      .bloom(0, 4, 140)
+      .done(PACE['island-keep'])
+  );
+}
+
+/** A spiral hedge round to a hoard at its centre, with two bramble gates that cut across it. */
+function theSpiral() {
+  return (
+    new Field({
+      id: 'the-spiral',
+      name: 'The Spiral',
+      brief:
+        'A hedge spiral winds three times round the hoard at its centre. Walk it and the hoard is a long way off; break the two bramble gates that cut straight across the rings and it is a short one, once the brambles are down. Shards line the whole way round.',
+      theme: 'autumn',
+      look: 'hedge',
+      width: 80,
+      depth: 80,
+      dayLength: 500,
+      seed: 1110,
+      squad: { ember: 9, stone: 9, spark: 4 },
+      kiln: { x: -34, z: 34 },
+    })
+      // Ring 1 (outer), open in the south-west.
+      .hline(-30, -30, 30)
+      .vline(30, -30, 30)
+      .hline(30, -22, 30)
+      .vline(-30, -30, 22)
+      // Ring 2, open in the north-east.
+      .hline(-20, -20, 14)
+      .vline(-20, -20, 20)
+      .hline(20, -20, 20)
+      .vline(20, -12, 20)
+      // Ring 3 (inner), open in the south-west.
+      .hline(-10, -10, 10)
+      .vline(10, -10, 10)
+      .hline(10, -4, 10)
+      .vline(-10, -10, 4)
+      // The shortcuts: brambles across the rings on the west.
+      .gate([-31, -4, -29, 2], 140)
+      .gate([-21, -4, -19, 2], 140)
+      .gate([-11, -2, -9, 2], 100)
+      .shards(
+        [
+          [0, 0],
+          [-4, 4],
+          [4, -4],
+        ],
+        4,
+      )
+      .shard(4, 4, 6)
+      .shards(
+        [
+          [0, -25],
+          [25, 0],
+          [0, 25],
+          [-25, -20],
+          [25, -25],
+          [-25, 25],
+        ],
+        1,
+      )
+      .shards(
+        [
+          [0, -15],
+          [15, 0],
+          [0, 15],
+          [-15, -15],
+          [15, 15],
+        ],
+        2,
+      )
+      .beast('mossback', 15, -15)
+      .beast('spitter', -25, 0)
+      .bloom(25, 25, 120)
+      .done(PACE['the-spiral'])
+  );
+}
+
+/** A night market of fenced stalls, Glowcaps sprouting stall by stall through the day. */
+function nightMarket() {
+  return new Field({
+    id: 'night-market',
+    name: 'Night Market',
+    brief:
+      'A night market of fenced stalls. All day long Glowcaps sprout in one stall after another, and wilt if nobody lifts them in time: they are worth points but never a medal, so each one is a choice. The Sunshards are spread over every stall, the heaviest at the far end of the market.',
+    theme: 'dusk',
+    look: 'fence',
+    width: 84,
+    depth: 64,
+    dayLength: 400,
+    seed: 1111,
+    squad: { ember: 7, spark: 7, stone: 6 },
+    kiln: { x: -36, z: 0 },
+  })
+    .pen([-24, -28, -4, -8], { s: [[-16, -10]], e: [[-22, -16]] })
+    .pen([2, -28, 22, -8], { s: [[10, 16]], w: [[-22, -16]] })
+    .pen([28, -28, 40, -8], { s: [[31, 37]] })
+    .pen([-24, 8, -4, 28], { n: [[-16, -10]], e: [[16, 22]] })
+    .pen([2, 8, 22, 28], { n: [[10, 16]], w: [[16, 22]] })
+    .pen([28, 8, 40, 28], { n: [[31, 37]] })
+    .shards(
+      [
+        [-18, -20],
+        [-10, -14],
+        [8, -20],
+        [16, -14],
+        [-18, 20],
+        [-10, 14],
+        [8, 20],
+        [16, 14],
+      ],
+      2,
+    )
+    .shards(
+      [
+        [34, -20],
+        [34, 20],
+      ],
+      5,
+    )
+    .shards(
+      [
+        [-14, 0],
+        [6, 0],
+        [24, -2],
+        [36, 2],
+      ],
+      1,
+    )
+    .bloom(-14, -18, 40)
+    .bloom(12, 18, 90)
+    .bloom(34, -14, 140)
+    .bloom(-14, 22, 190)
+    .bloom(34, 16, 240)
+    .beast('moth', 12, -18)
+    .beast('moth', -14, 18)
+    .done(PACE['night-market']);
+}
+
+/** A clock face: the Kiln at the hub, twelve hour-alcoves round a ring road, crystal spokes. */
+function clockFace() {
+  return (
+    new Field({
+      id: 'clock-face',
+      name: 'Clock Face',
+      brief:
+        'The garden is laid out as a clock face: the Kiln at the hub, a ring road round it, and twelve hour-alcoves off the ring, each with its treasure. Crystal doors in the inner wall make spokes straight to the hub, but only Stonelings crack them quickly. Plan a lap of the hours, not a walk to each.',
+      theme: 'terrarium',
+      look: 'gear',
+      width: 96,
+      depth: 96,
+      dayLength: 480,
+      seed: 1112,
+      squad: { stone: 9, ember: 7, spark: 6 },
+      kiln: { x: -4, z: 0 },
+    })
+      // The inner wall round the hub, with a gap south and three crystal doors.
+      .pen([-14, -14, 14, 14], { s: [[-3, 3]], n: [[-3, 3]], e: [[-3, 3]], w: [[-3, 3]] })
+      .gate([-3, -15, 3, -13], 100, 'crystal')
+      .gate([13, -3, 15, 3], 100, 'crystal')
+      .gate([-15, -3, -13, 3], 100, 'crystal')
+      // The outer wall of the ring road, its alcoves between short spokes.
+      .pen([-30, -30, 30, 30], {
+        n: [
+          [-24, -18],
+          [-3, 3],
+          [18, 24],
+        ],
+        s: [
+          [-24, -18],
+          [-3, 3],
+          [18, 24],
+        ],
+        w: [
+          [-24, -18],
+          [-3, 3],
+          [18, 24],
+        ],
+        e: [
+          [-24, -18],
+          [-3, 3],
+          [18, 24],
+        ],
+      })
+      .vline(-12, -46, -30)
+      .vline(12, -46, -30)
+      .vline(-12, 30, 46)
+      .vline(12, 30, 46)
+      .hline(-12, -46, -30)
+      .hline(12, -46, -30)
+      .hline(-12, 30, 46)
+      .hline(12, 30, 46)
+      .shards(
+        [
+          [0, -40],
+          [0, 40],
+          [-40, 0],
+          [40, 0],
+        ],
+        4,
+      )
+      .shards(
+        [
+          [-24, -40],
+          [24, -40],
+          [-24, 40],
+          [24, 40],
+          [-40, -24],
+          [-40, 24],
+          [40, -24],
+          [40, 24],
+        ],
+        2,
+      )
+      .shards(
+        [
+          [-38, -38],
+          [38, -38],
+          [-38, 38],
+          [38, 38],
+        ],
+        3,
+      )
+      .shards(
+        [
+          [-22, 0],
+          [22, 0],
+          [0, -22],
+          [0, 22],
+        ],
+        1,
+      )
+      .beast('mossback', 38, 38)
+      .beast('spitter', -38, -38)
+      .beast('skitter', 40, -20)
+      .bloom(-38, 38, 150)
+      .done(PACE['clock-face'])
+  );
+}
+
+export const HUNT_FIELDS = challengeFields(
+  'hunt',
+  byPace([
+    picnicBlanket(),
+    theSundial(),
+    steppingStones(),
+    theReadingRoom(),
+    flowerpotTerraces(),
+    theScullery(),
+    hedgeMaze(),
+    dripGrotto(),
+    islandKeep(),
+    theSpiral(),
+    nightMarket(),
+    clockFace(),
+  ]),
+);

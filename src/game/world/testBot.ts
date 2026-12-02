@@ -1,7 +1,7 @@
 import { crewStrength, hasRoute } from '../carry/carrySystem';
 import { NO_INPUT, type InputState } from '../commands/input';
 import { NO_ENTITY, type Entity } from '../core/ecs';
-import { approachPoint, damageTaken, isTargetable } from '../enemies/combat';
+import { approachPoint, damageTaken, isTargetable, wardenWeakness } from '../enemies/combat';
 import { ENEMY, ENEMY_SPECS, HAZARDS } from '../enemies/enemyKinds';
 import type { Point } from '../navigation/NavGrid';
 import { createMover, steerTo } from '../navigation/steering';
@@ -105,6 +105,14 @@ function throwKind(sim: Simulation, job: Entity): SproutKind | null {
     squadOf(sim, 'stone') > 0
   )
     return 'stone';
+  // Stonelings flip a Shellback and curl a Thornback; Sparklings are safe from Spark Wasps.
+  if ((foe?.kind === 'shellback' || foe?.kind === 'hedgehog') && squadOf(sim, 'stone') > 0)
+    return 'stone';
+  if ((foe?.kind === 'sparkwasp' || foe?.kind === 'waspnest') && squadOf(sim, 'spark') > 0)
+    return 'spark';
+  // The Hollow Warden: whichever kind truly hurts it in this phase.
+  if (foe?.kind === 'hollowwarden' && squadOf(sim, wardenWeakness(foe)) > 0)
+    return wardenWeakness(foe);
   let best: SproutKind | null = null;
   let bestCount = 0;
   for (const kind of SPROUT_KINDS) {
@@ -117,11 +125,24 @@ function throwKind(sim: Simulation, job: Entity): SproutKind | null {
   return best;
 }
 
+/**
+ * Whether the test player goes after a foe: anything the squad can hurt, and besides that a
+ * Pollen Moth (only throws reach it) and a Mimic Cap it has seen through (a throw unmasks it
+ * without a bite).
+ */
+function worthFighting(sim: Simulation, entity: Entity, enemy: Enemy): boolean {
+  if (enemy.hp <= 0) return false;
+  if (enemy.kind === 'moth' || enemy.kind === 'mimic' || enemy.kind === 'galewing') return true;
+  return isTargetable(sim, entity, enemy);
+}
+
 /** True while a live enemy's home is close enough that it would hunt workers at this spot. */
 function guarded(sim: Simulation, x: number, z: number): boolean {
   for (const [, enemy] of sim.enemies.entries()) {
     const spec = ENEMY_SPECS[enemy.kind];
     if (spec.attack === 'none') continue;
+    // A Burrow Grub cannot be fought until it surfaces: carry on and take the risk.
+    if (enemy.kind === 'grub') continue;
     // A boss hunts across its whole territory, and its hauls' paths cross it too.
     const reach = spec.boss
       ? spec.territory + spec.aggroRange
@@ -133,7 +154,8 @@ function guarded(sim: Simulation, x: number, z: number): boolean {
 
 function unfinished(sim: Simulation, job: Entity): boolean {
   const enemy = sim.enemies.get(job);
-  if (enemy) return enemy.hp > 0 && (isTargetable(sim, job, enemy) || ENEMY_SPECS[enemy.kind].boss);
+  if (enemy)
+    return enemy.hp > 0 && (worthFighting(sim, job, enemy) || ENEMY_SPECS[enemy.kind].boss);
   if (!sim.carryables.has(job)) return false;
   const needed = shortfall(sim, job);
   if (needed <= 0) return false;
@@ -153,6 +175,49 @@ function fieldOf(sim: Simulation, kind: SproutKind): number {
 /** True when the haul has a way to where it goes; one shut behind a gate or river waits. */
 function reachable(sim: Simulation, entity: Entity, wading = false): boolean {
   return hasRoute(sim, sim.carryables.require(entity), sim.transforms.require(entity), wading);
+}
+
+/** From this many in the squad, a test player with two Wardens splits it between them. */
+const SPLIT_SQUAD = 20;
+const SPLIT_APART = 12;
+
+/** Sproutlings waiting round the other Warden, ready to be led. */
+function waitingWithOther(sim: Simulation): number {
+  let count = 0;
+  for (const [, worker] of sim.workers.entries()) {
+    if (worker.state === 'follow' && worker.party !== sim.activeWarden) count++;
+  }
+  return count;
+}
+
+/** The Warden gives a haul up after standing within this distance this many steps, unclaimed. */
+const STUCK_DISTANCE = 1;
+const STUCK_STEPS = 60 * 10;
+const STUCK_ABOVE = 2;
+
+/** Farthest the Warden ever stands from a job to throw at it (the widest style's throw). */
+const THROW_REACH = 7.5;
+const REACH_RINGS = [2, 4, 6, THROW_REACH];
+const REACH_ANGLES = 12;
+
+/**
+ * Whether the Warden can get within throwing reach of (x, z): the spot itself, or some spot
+ * around it, can be walked to. A job behind a closed gate, or across water with no way over,
+ * fails this until the way opens; one at the top of a cliff passes, as it is thrown up to.
+ */
+function throwable(sim: Simulation, x: number, z: number): boolean {
+  const dist = sim.squadField.dist;
+  if (Number.isFinite(dist[sim.nav.cellIndexAt(x, z)])) return true;
+  for (const ring of REACH_RINGS) {
+    for (let i = 0; i < REACH_ANGLES; i++) {
+      const angle = (i / REACH_ANGLES) * Math.PI * 2;
+      const px = x + Math.sin(angle) * ring;
+      const pz = z + Math.cos(angle) * ring;
+      if (!sim.nav.isWalkable(px, pz)) continue;
+      if (Number.isFinite(dist[sim.nav.cellIndexAt(px, pz)])) return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -229,11 +294,13 @@ function chooseJob(
   squad: number,
   total: number,
   prefer?: (carryable: Carryable) => boolean,
+  skip: ReadonlySet<Entity> = new Set(),
 ): Entity {
   const nearest = (candidates: Entity[]): Entity => {
     let best: Entity = NO_ENTITY;
     let bestDist = Infinity;
     for (const entity of candidates) {
+      if (skip.has(entity)) continue;
       const at = sim.transforms.require(entity);
       const foe = sim.enemies.get(entity);
       const wet = sim.inWater(at.x, at.z);
@@ -255,7 +322,9 @@ function chooseJob(
       needed > 0 &&
       squadStrength(sim, kind) >= needed &&
       !guarded(sim, at.x, at.z) &&
-      reachable(sim, entity, kind === 'dew')
+      reachable(sim, entity, kind === 'dew') &&
+      // A haul in the water is thrown to from a bank (see bankSpot); others need the Warden near.
+      (kind === 'dew' || throwable(sim, at.x, at.z))
     ) {
       hauls.push(entity);
     }
@@ -271,12 +340,15 @@ function chooseJob(
   // standing in a hazard waits for the one kind that can go in after it.
   const foes = [...sim.enemies.entries()]
     .filter(([entity, enemy]) => {
-      if (!isTargetable(sim, entity, enemy)) return false;
+      if (!worthFighting(sim, entity, enemy)) return false;
       // Crystal is left for Stonelings while there are any to call on.
       if ((enemy.shape as GateSpawn | null)?.style === 'crystal' && fieldOf(sim, 'stone') > 0) {
         if (squadOf(sim, 'stone') === 0) return false;
       }
       const at = sim.transforms.require(entity);
+      // A beast across water with no way over yet, or behind a closed gate, waits.
+      const spot = reachSpot(sim, enemy, at);
+      if (!throwable(sim, spot.x, spot.z)) return false;
       const kind = requiredKind(sim, at.x, at.z);
       return kind === null || squadOf(sim, kind) >= Math.min(FULL_SQUAD, squad);
     })
@@ -514,6 +586,8 @@ export interface GreedyPlayer {
   input(tick: number): InputState;
   /** The job it is on, for watching. */
   readonly job: Entity;
+  /** Times it has switched to the other Warden. */
+  readonly switches: number;
 }
 
 /**
@@ -528,11 +602,48 @@ export function greedyPlayer(
   const mover = createMover();
   const dir = { x: 0, z: 0 };
   let job: Entity = NO_ENTITY;
+  // Jobs given up on today: the Warden stood still at one for a while and nobody took it on
+  // (a relic on a ledge out of every reach but a kind's it has not got, say).
+  const skipped = new Set<Entity>();
+  let split = false;
+  let switches = 0;
+  const still = { x: sim.captainTransform.x, z: sim.captainTransform.z, since: 0 };
   const input = (tick: number): InputState => {
     const from = sim.captainTransform;
     const { squad, total } = sim.countWorkers();
+    if (Math.hypot(from.x - still.x, from.z - still.z) > STUCK_DISTANCE) {
+      still.x = from.x;
+      still.z = from.z;
+      still.since = tick;
+    } else if (tick - still.since > STUCK_STEPS && job !== NO_ENTITY) {
+      const haul = sim.carryables.get(job);
+      const at = sim.transforms.get(job);
+      // Only a haul well above the Warden, up where they stood still below it, is given up on
+      // (a high ledge); one waiting on a bridge, a gate or the water is worth waiting for.
+      const above =
+        at !== undefined &&
+        heightAt(sim.level, at.x, at.z) - heightAt(sim.level, from.x, from.z) > STUCK_ABOVE;
+      if (haul && above && haul.claimed.length === 0 && haul.carriers.length === 0) {
+        skipped.add(job);
+        job = NO_ENTITY;
+        still.since = tick;
+      }
+    }
+    // With a second Warden (the story's gift): a big squad is split between them, and when this
+    // Warden's squad is all at work the other takes over with theirs.
+    if (sim.otherWarden && !sim.coop) {
+      const apart = Math.hypot(from.x - sim.otherWarden.x, from.z - sim.otherWarden.z);
+      // Split only well away from the other Warden: Wardens close together merge their squads.
+      if (!split && squad >= SPLIT_SQUAD && apart > SPLIT_APART) {
+        sim.splitSquad();
+        split = true;
+      } else if (squad <= 2 && waitingWithOther(sim) >= 5 && sim.switchWarden()) {
+        job = NO_ENTITY;
+        switches++;
+      }
+    }
     if (!unfinished(sim, job) || (squad === 0 && !bossFight(sim, job))) {
-      job = chooseJob(sim, squad, total, prefer);
+      job = chooseJob(sim, squad, total, prefer, skipped);
     }
     // An enemy this close is dealt with first: fought with a squad, avoided without one.
     const threat = nearestEnemy(sim);
@@ -551,7 +662,13 @@ export function greedyPlayer(
       steerTo(sim.nav, mover, sim.anchor, cold.x, cold.z, 1 / 60, dir);
       input.moveX = dir.x;
       input.moveZ = dir.z;
-    } else if (foe && ENEMY_SPECS[foe.kind].armour < 1 && damageTaken(sim, job, foe) < 1) {
+    } else if (
+      foe &&
+      ENEMY_SPECS[foe.kind].armour < 1 &&
+      damageTaken(sim, job, foe) < 1 &&
+      // A Shellback never lies open by itself: it is flipped by throwing at it, not waited out.
+      foe.kind !== 'shellback'
+    ) {
       // An armoured boss: call everyone off it, wait out of reach until it lies open,
       // then pile on. A charger is baited into a pillar so that it ends up winded.
       const at = sim.transforms.require(job);
@@ -617,6 +734,9 @@ export function greedyPlayer(
     input,
     get job() {
       return job;
+    },
+    get switches() {
+      return switches;
     },
   };
 }

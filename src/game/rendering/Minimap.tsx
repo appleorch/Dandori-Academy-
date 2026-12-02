@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Vector3 } from 'three';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import type { Box } from '../navigation/NavGrid';
@@ -7,9 +7,12 @@ import { twinStyle } from '../world/twins';
 import type { Simulation } from '../simulation/Simulation';
 import type { GateSpawn } from '../world/levelTypes';
 import { inDanger } from './danger';
+import { FOG_CELL, fogSize } from '../campaign/fog';
 
 const MAP_WIDTH = 190;
 const REDRAW_FRAMES = 4;
+/** Idle Sproutlings this close together share one off-screen marker. */
+const IDLE_CELL = 16;
 const probe = new Vector3();
 
 function makeCanvas(className: string): HTMLCanvasElement {
@@ -24,7 +27,20 @@ function makeCanvas(className: string): HTMLCanvasElement {
  * pointing to any Emberling in danger that the camera cannot see. Both are plain
  * canvases laid over the game, drawn from the simulation each frame.
  */
-export function Minimap({ sim, rival }: { sim: Simulation; rival?: string }) {
+export function Minimap({
+  sim,
+  rival,
+  mapHeld,
+}: {
+  sim: Simulation;
+  rival?: string;
+  /** Whether the full-map key is held. */
+  mapHeld?: () => boolean;
+}) {
+  const heldMap = useRef(false);
+  useFrame(() => {
+    heldMap.current = mapHeld?.() ?? false;
+  });
   const gl = useThree((state) => state.gl);
   const { width, depth } = sim.level;
   const scale = MAP_WIDTH / width;
@@ -55,6 +71,9 @@ export function Minimap({ sim, rival }: { sim: Simulation; rival?: string }) {
   }, [gl, map, arrows, height, rival]);
 
   useFrame(({ camera, clock, size }) => {
+    // Held, the map key opens the full map: the same drawing, laid over the middle of the screen.
+    const big = !rival && heldMap.current;
+    if (map.classList.contains('big') !== big) map.classList.toggle('big', big);
     const time = clock.elapsedTime;
     const frame = Math.round(time * 60);
     if (rival) {
@@ -96,6 +115,53 @@ export function Minimap({ sim, rival }: { sim: Simulation; rival?: string }) {
         pen.fill();
         pen.restore();
       }
+    }
+
+    // Idle Sproutlings off screen, gathered by where they stand: a ringed count at the edge.
+    if (pen) {
+      const groups = new Map<string, { x: number; z: number; count: number }>();
+      for (const [entity, worker] of sim.workers.entries()) {
+        if (worker.state !== 'idle') continue;
+        const at = sim.transforms.require(entity);
+        const key = `${Math.floor(at.x / IDLE_CELL)},${Math.floor(at.z / IDLE_CELL)}`;
+        const group = groups.get(key);
+        if (group) {
+          group.x += at.x;
+          group.z += at.z;
+          group.count++;
+        } else groups.set(key, { x: at.x, z: at.z, count: 1 });
+      }
+      pen.font = '700 13px system-ui, sans-serif';
+      pen.textAlign = 'center';
+      pen.textBaseline = 'middle';
+      for (const group of groups.values()) {
+        probe.set(group.x / group.count, 0.4, group.z / group.count).project(camera);
+        const behind = probe.z > 1;
+        if (!behind && Math.abs(probe.x) <= 0.95 && Math.abs(probe.y) <= 0.95) continue;
+        const px = behind ? -probe.x : probe.x;
+        const py = behind ? -probe.y : probe.y;
+        const angle = Math.atan2(-py, px);
+        const edge = 0.86 / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)));
+        const sx = Math.min(
+          size.width - 30,
+          Math.max(30, size.width / 2 + Math.cos(angle) * edge * (size.width / 2)),
+        );
+        const sy = Math.min(
+          size.height - 110,
+          Math.max(70, size.height / 2 + Math.sin(angle) * edge * (size.height / 2)),
+        );
+        pen.fillStyle = 'rgba(28, 20, 16, 0.85)';
+        pen.strokeStyle = '#d9a79c';
+        pen.lineWidth = 2;
+        pen.beginPath();
+        pen.arc(sx, sy, 13, 0, Math.PI * 2);
+        pen.fill();
+        pen.stroke();
+        pen.fillStyle = '#fff6dc';
+        pen.fillText(String(group.count), sx, sy + 1);
+      }
+      pen.textAlign = 'start';
+      pen.textBaseline = 'alphabetic';
     }
 
     // Compass markers: home, and the nearest relic nobody has lifted yet, when off screen.
@@ -196,7 +262,12 @@ export function Minimap({ sim, rival }: { sim: Simulation; rival?: string }) {
       dot(beacon.x, beacon.z, 3, beacon.lit ? '#ffc06a' : '#6aa8ff');
     for (const [, enemy] of sim.enemies.entries()) {
       if (enemy.shape) {
-        box(enemy.shape, (enemy.shape as GateSpawn).style === 'crystal' ? '#7acaff' : '#4a5a22');
+        const style = (enemy.shape as GateSpawn).style;
+        // A hidden wall looks like any other wall on the map, too.
+        box(
+          enemy.shape,
+          style === 'crystal' ? '#7acaff' : style === 'hidden' ? '#8a8f98' : '#4a5a22',
+        );
       }
     }
     const { descent } = sim.level;
@@ -242,6 +313,23 @@ export function Minimap({ sim, rival }: { sim: Simulation; rival?: string }) {
       ink.fillStyle = 'rgba(255, 246, 220, 0.9)';
       ink.font = '600 11px system-ui, sans-serif';
       ink.fillText(rival, 6, height - 6);
+    }
+    // Story: ground the Warden has not seen yet stays dark.
+    const seen = sim.explored;
+    if (seen) {
+      const { cols, rows } = fogSize(sim.level);
+      ink.fillStyle = 'rgba(16, 12, 10, 0.88)';
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          if (seen[row * cols + col]) continue;
+          ink.fillRect(
+            col * FOG_CELL * scale,
+            row * FOG_CELL * scale,
+            FOG_CELL * scale + 0.5,
+            FOG_CELL * scale + 0.5,
+          );
+        }
+      }
     }
   };
 
