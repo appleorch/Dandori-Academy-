@@ -92,6 +92,14 @@ def body():
         v.co.y -= 0.025 * front * mid
         v.co.y *= 0.94
     subdivide(obj, 1)
+    # A crowd of up to 100, each drawn twice (shadows): keep the body near a thousand triangles.
+    budget = obj.modifiers.new("Budget", "DECIMATE")
+    budget.ratio = 0.5
+    from common import apply_modifiers
+
+    apply_modifiers(obj)
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
     bvh = BVHTree.FromObject(obj, bpy.context.evaluated_depsgraph_get())
 
     def surface(x, y):
@@ -127,16 +135,16 @@ def body():
 
 
 def eye():
-    obj = mesh_object("eye", uv_sphere((0, 0, 0), (0.062, 0.03, 0.082), 16, 10))
+    obj = mesh_object("eye", uv_sphere((0, 0, 0), (0.062, 0.03, 0.082), 12, 8))
     paint(obj, lambda p, n: shade(1.0))
     return obj
 
 
 def pupil():
-    parts = [mesh_object("pupil", uv_sphere(G(0, -0.004, -0.03), (0.044, 0.014, 0.058), 14, 8))]
+    parts = [mesh_object("pupil", uv_sphere(G(0, -0.004, -0.03), (0.044, 0.014, 0.058), 10, 6))]
     paint(parts[0], lambda p, n: (0.022, 0.012, 0.008))
     for (x, y), r in (((0.014, 0.02), 0.015), ((-0.012, -0.022), 0.007)):
-        shine = mesh_object("shine", uv_sphere(G(x, y, -0.014), (r, r * 0.5, r), 8, 5))
+        shine = mesh_object("shine", uv_sphere(G(x, y, -0.014), (r, r * 0.5, r), 6, 4))
         paint(shine, lambda p, n: shade(1.0))
         parts.append(shine)
     return join(parts, "pupil")
@@ -144,8 +152,8 @@ def pupil():
 
 def arm():
     parts = [
-        mesh_object("arm", tube([G(0, 0.02, 0), G(0, -0.1, 0.005), G(0, -0.19, 0.0)], 0.037, lambda t: 1 - 0.18 * t, 10, steps=3)),
-        mesh_object("hand", uv_sphere(G(0, -0.205, 0.005), (0.05, 0.047, 0.05), 12, 8)),
+        mesh_object("arm", tube([G(0, 0.02, 0), G(0, -0.1, 0.005), G(0, -0.19, 0.0)], 0.037, lambda t: 1 - 0.18 * t, 8, steps=3)),
+        mesh_object("hand", uv_sphere(G(0, -0.205, 0.005), (0.05, 0.047, 0.05), 10, 6)),
     ]
     for o in parts:
         paint(o, lambda p, n: shade(0.9))
@@ -159,7 +167,7 @@ def leg():
 
 
 def foot():
-    obj = mesh_object("foot", uv_sphere(G(0, 0, 0.02), (0.062, 0.042, 0.088), 12, 8))
+    obj = mesh_object("foot", uv_sphere(G(0, 0, 0.02), (0.062, 0.042, 0.088), 10, 6))
     paint(obj, lambda p, n: shade(1.0))
     return obj
 
@@ -193,7 +201,7 @@ def ember():
         (0.064, (0.065, 0.0, 0.0), (0.55, -0.15), -0.6),
         (0.064, (-0.065, 0.0, -0.01), (-0.55, -0.15), 0.6),
     ):
-        bm = uv_sphere((0, 0, 0), (1, 1, 1), 14, 10)
+        bm = uv_sphere((0, 0, 0), (1, 1, 1), 10, 8)
         for v in bm.verts:
             x, y, z = v.co
             if z > 0:
@@ -219,7 +227,7 @@ def dew():
     # A plump droplet with a little lean at the tip, a highlight and a glint.
     profile = [(0, 0), (0.05, 0.004), (0.085, 0.022), (0.108, 0.055), (0.114, 0.095), (0.104, 0.135),
                (0.08, 0.175), (0.052, 0.212), (0.026, 0.245), (0.009, 0.27), (0, 0.285)]
-    obj = mesh_object("dew", lathe(profile, 20))
+    obj = mesh_object("dew", lathe(profile, 16))
     for v in obj.data.vertices:
         v.co.x += 0.012 * max(0.0, v.co.z - 0.15) / 0.13
     glint = Vector((-0.06, -0.07, 0.15))
@@ -292,7 +300,7 @@ def spark():
 
 def thorn():
     # A woody knot with five curved thorns splayed out and one standing up.
-    parts = [mesh_object("knot", uv_sphere((0, 0, 0.04), (0.07, 0.07, 0.055), 12, 8))]
+    parts = [mesh_object("knot", uv_sphere((0, 0, 0.04), (0.07, 0.07, 0.055), 8, 6))]
     for i in range(6):
         if i < 5:
             a = i / 5 * math.tau
@@ -301,7 +309,7 @@ def thorn():
         else:
             pts = [Vector((0, 0, 0.06)), Vector((0.004, 0, 0.2)), Vector((0, 0, 0.33))]
         r = 0.05 if i < 5 else 0.058
-        parts.append(mesh_object("spike", tube(pts, r, lambda t: (1 - t) ** 1.1 + 0.02, 7, steps=4)))
+        parts.append(mesh_object("spike", tube(pts, r, lambda t: (1 - t) ** 1.1 + 0.02, 6, steps=3)))
     obj = join(parts, "thorn")
     paint(obj, lambda p, n: shade(min(1.0, 0.4 + 0.5 * min(1, max(0.0, p.z / 0.3) ** 0.9 + max(0, p.xy.length - 0.05) * 2.5))))
     return obj

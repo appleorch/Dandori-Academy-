@@ -63,6 +63,11 @@ drawn whole, one instanced mesh per part, in the finish its material wants:
 Keep painted colours below about `#e0d8c4`: brighter near-whites trip the game's bloom on
 sunlit faces.
 
+Budget: a field holds up to 100 Sproutlings and each is drawn twice (the shadow pass too), so a
+Sproutling stays near 3,000 triangles (the body is decimated to about 1,000). Measured with the
+F3 overlay on Many Hands (ten Emberlings, high graphics): 202 draw calls before the models and
+after; triangles per frame 83k with the built-in shapes, 174k with every model in.
+
 The game's own animation code drives the parts, so every state it already draws (carrying,
 flailing, wading, cowering, chatting, fright, blinking) works as before; the clips in
 `emberling.glb` are not used there. On low graphics the game keeps its built-in shapes.
