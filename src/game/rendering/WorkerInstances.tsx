@@ -247,10 +247,11 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
   const lastHome = useRef(0);
   const anims = useRef(new Map<Entity, Anim>());
   const drops = useRef<Drop[]>([]);
-  // The modelled Sproutling (art/scripts/game_parts.py), part for part, from medium graphics up;
-  // on low graphics, or until it loads, the built-in shapes.
-  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
-  const model = useModelParts('sproutling-parts', !lowGraphics);
+  // The modelled Sproutling (art/scripts/game_parts.py), part for part, on high graphics only:
+  // about 3,000 triangles each, drawn twice with shadows, a full squad of a hundred is too much
+  // for a weak laptop's GPU. On medium and low, or until it loads, the built-in shapes.
+  const highGraphics = useGameStore((state) => state.settings.graphics === 'high');
+  const model = useModelParts('sproutling-parts', highGraphics);
   const modelled = model !== null;
   const geometries = useMemo(
     () => ({

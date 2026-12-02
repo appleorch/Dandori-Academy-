@@ -94,7 +94,7 @@ const COMFORT_TOGGLES: readonly Toggle[] = [
 const GRAPHICS_HINTS: Record<GraphicsLevel, string> = {
   low: 'No shadows or effects. Smoothest on slow phones.',
   medium: 'Shadows, glow and the miniature depth-of-field look.',
-  high: 'Adds soft ambient shadows in creases and full resolution.',
+  high: 'Adds soft ambient shadows in creases, fully modelled Sproutlings and full resolution.',
 };
 
 const PALETTE_NAMES: Record<PaletteName, string> = {

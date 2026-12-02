@@ -19,10 +19,10 @@ The game draws the Sproutling as an instanced crowd, a part at a time
 (`src/game/rendering/KitMeshes.tsx`). `game_parts.py` builds the same designs as parts in those
 renderers' frames and writes them straight into the game:
 
-| File                                     | Triangles                                                            | Size (Meshopt) |
-| ---------------------------------------- | -------------------------------------------------------------------- | -------------- |
-| `src/assets/models/sproutling-parts.glb` | ~3,000 per Sproutling, plus its crown (50 to 600)                    | 43 KB          |
-| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter; meadow and household props, wall parts | 392 KB         |
+| File                                     | Triangles                                                       | Size (Meshopt) |
+| ---------------------------------------- | --------------------------------------------------------------- | -------------- |
+| `src/assets/models/sproutling-parts.glb` | ~3,000 per Sproutling, plus its crown (50 to 600)               | 43 KB          |
+| `src/assets/models/garden-props.glb`     | 1,600 a pot, 3,600 a planter; props capped at 2,400; wall parts | 246 KB         |
 
 All five crowns are modelled (flame, droplet, square cap with tassel, crossed bolt, burr of
 thorns), each with the outline and size of the built-in shape in
@@ -42,7 +42,7 @@ bark ridges and plank grain barely show at play distance. Preview: `render.py wa
 
 The household props come from `scripts/household_props.py`: teacup, acorn cap, conker, spool,
 pocket watch (`watch-case` metal + `watch-face`), thimble, coin, candle, book stack, plant label
-and lily pad, from about 150 to 2,600 triangles each. A candle keeps the kit's glowing flame (the
+and lily pad, from about 150 to 2,400 triangles each. A candle keeps the kit's glowing flame (the
 models carry no light), and the gear prop reuses the walls' `gear` part at its own size.
 `src/game/rendering/models/gardenModels.test.ts` checks that every part the kit asks for is in
 the shipped file under its exact name: a missing or renamed part (`button.001`) would otherwise
@@ -54,9 +54,9 @@ drawn whole, one instanced mesh per part, in the finish its material wants:
 
 | Prop         | Parts (finish)                          | Triangles |
 | ------------ | --------------------------------------- | --------- |
-| Watering can | `watering-can` (metal)                  | ~3,300    |
+| Watering can | `watering-can` (metal)                  | ~2,400    |
 | Trowel       | `trowel-blade` (metal), `trowel-handle` | ~900      |
-| Glove        | `glove`                                 | ~3,700    |
+| Glove        | `glove`                                 | ~2,400    |
 | Croquet hoop | `croquet-hoop`                          | ~600      |
 | Button       | `button`                                | ~400      |
 
@@ -65,12 +65,23 @@ sunlit faces.
 
 Budget: a field holds up to 100 Sproutlings and each is drawn twice (the shadow pass too), so a
 Sproutling stays near 3,000 triangles (the body is decimated to about 1,000). Measured with the
-F3 overlay on Many Hands (ten Emberlings, high graphics): 202 draw calls before the models and
-after; triangles per frame 83k with the built-in shapes, 174k with every model in.
+F3 overlay on Many Hands (ten Emberlings): 202 draw calls before the models and after.
+
+Weak laptops: `game_parts.py` caps every garden part on export (`PROP_BUDGET`, 2,400 triangles;
+the pot 1,600, the planter 3,600) with a collapse decimate, which keeps the outline and the paint;
+raise a model's detail in its own script and the cap still holds it. The modelled Sproutlings are
+drawn on high graphics only; medium keeps the modelled props and walls but the built-in
+Sproutlings, and low keeps the built-in shapes throughout. Triangles per frame on Many Hands:
+
+| Graphics | Built-in shapes | With the models |
+| -------- | --------------- | --------------- |
+| Low      | 58k             | 58k             |
+| Medium   | 79k             | 94k             |
+| High     | 83k             | 129k            |
 
 The game's own animation code drives the parts, so every state it already draws (carrying,
 flailing, wading, cowering, chatting, fright, blinking) works as before; the clips in
-`emberling.glb` are not used there. On low graphics the game keeps its built-in shapes.
+`emberling.glb` are not used there.
 
 ## Running the scripts
 

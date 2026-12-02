@@ -329,6 +329,30 @@ def potted_plant():
     return join([fp.pot(segments=56), *fp.soil(), *fp.seedling()], "flowerpot")
 
 
+# Triangle caps for the garden parts. A prop stands in the field a few times over and is drawn
+# again into the shadow map, so weak laptops pay for every triangle more than once. The common
+# pieces (pots, bricks) stay well under the cap; hero props are trimmed to it by a collapse
+# decimate, which keeps the outline and the painted colours.
+PROP_BUDGET = 2400
+BUDGETS = {"pot": 1600, "flowerpot": 3600}
+
+
+def triangles(obj):
+    return sum(len(p.vertices) - 2 for p in obj.data.polygons)
+
+
+def cap(obj, budget):
+    count = triangles(obj)
+    if count <= budget:
+        return obj
+    mod = obj.modifiers.new("cap", "DECIMATE")
+    mod.ratio = budget / count
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier="cap")
+    print(f"capped {obj.name}: {count} -> {triangles(obj)}")
+    return obj
+
+
 def export_selected(objects, path):
     for o in bpy.context.view_layer.objects:
         o.select_set(o in objects)
@@ -363,6 +387,7 @@ def main():
     sprout = [body(), eye(), pupil(), arm(), leg(), foot(), stalk(), leaf_part(), ember(), dew(), stone(), spark(), thorn()]
     export_selected(sprout, os.path.join(OUT, "sproutling-parts.glb"))
     garden = [unit_pot(), potted_plant(), *meadow_props.all_props(), *household_props.all_props(), *wall_parts.all_parts()]
+    garden = [cap(o, BUDGETS.get(o.name, PROP_BUDGET)) for o in garden]
     export_selected(garden, os.path.join(OUT, "garden-props.glb"))
 
 
