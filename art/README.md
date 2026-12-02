@@ -21,7 +21,7 @@ renderers' frames and writes them straight into the game:
 
 | File                                     | Triangles                                                            | Size (Meshopt) |
 | ---------------------------------------- | -------------------------------------------------------------------- | -------------- |
-| `src/assets/models/sproutling-parts.glb` | ~5,500 per Sproutling, plus its crown (all five kinds)               | 52 KB          |
+| `src/assets/models/sproutling-parts.glb` | ~3,000 per Sproutling, plus its crown (50 to 600)                    | 43 KB          |
 | `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter; meadow and household props, wall parts | 392 KB         |
 
 All five crowns are modelled (flame, droplet, square cap with tassel, crossed bolt, burr of
