@@ -66,15 +66,29 @@ interface LegProps {
   /** Phase offset, so legs move in a believable order. */
   offset: number;
   /**
-   * A modelled leg (art/scripts/creatures.py) for a hip length of 1, hip at its origin, foot
-   * at y = -1 and bending out to +X, in place of the plain capsule: scaled to `length` and
-   * turned round on the left side (x < 0). Coloured by its vertices.
+   * A modelled leg (art/scripts/creatures.py) for a hip length of 1, hip at its origin and
+   * foot at y = -1, in place of the plain capsule: scaled to `length`, coloured by its vertices.
    */
   geometry?: BufferGeometry;
+  /** Turn the modelled leg round on the left side (x < 0): for legs that bend out to +X. */
+  splayed?: boolean;
+  /** The modelled leg's roughness. */
+  roughness?: number;
 }
 
 /** A leg that swings from the hip as the creature walks. */
-function Leg({ gait, x, z, length, radius, color, offset, geometry }: LegProps) {
+function Leg({
+  gait,
+  x,
+  z,
+  length,
+  radius,
+  color,
+  offset,
+  geometry,
+  splayed = false,
+  roughness = 0.6,
+}: LegProps) {
   const hip = useRef<Group>(null);
   useFrame(() => {
     if (hip.current) hip.current.rotation.x = Math.sin(gait.phase + offset) * 0.55 * gait.stride;
@@ -85,10 +99,10 @@ function Leg({ gait, x, z, length, radius, color, offset, geometry }: LegProps) 
         <mesh
           geometry={geometry}
           scale={length}
-          rotation={[0, x < 0 ? Math.PI : 0, 0]}
+          rotation={[0, splayed && x < 0 ? Math.PI : 0, 0]}
           castShadow
         >
-          <meshStandardMaterial vertexColors roughness={0.6} metalness={0.2} />
+          <meshStandardMaterial vertexColors roughness={roughness} />
         </mesh>
       ) : (
         <mesh position={[0, -length / 2, 0]} castShadow>
@@ -129,6 +143,46 @@ function Eye({ x, y, z, size, glow }: EyeProps) {
   );
 }
 
+/** The parts of a modelled creature, when `model` has every one of `names`; otherwise null. */
+function creatureParts<K extends string>(
+  model: ModelParts | null,
+  names: Record<K, string>,
+): Record<K, BufferGeometry> | null {
+  if (!model) return null;
+  const parts = {} as Record<K, BufferGeometry>;
+  for (const key of Object.keys(names) as K[]) {
+    const part = model[names[key]];
+    if (!part) return null;
+    parts[key] = part;
+  }
+  return parts;
+}
+
+export const SKITTER_PARTS = {
+  shell: 'skitter-shell',
+  head: 'skitter-head',
+  jaws: 'skitter-jaws',
+  leg: 'skitter-leg',
+} as const;
+
+export const MOSSBACK_PARTS = {
+  body: 'mossback-body',
+  head: 'mossback-head',
+  jaw: 'mossback-jaw',
+  leg: 'mossback-leg',
+} as const;
+
+export const SPITTER_PARTS = { body: 'spitter-body', foot: 'spitter-foot' } as const;
+
+export const RAMHORN_PARTS = {
+  body: 'ramhorn-body',
+  head: 'ramhorn-head',
+  leg: 'ramhorn-leg',
+} as const;
+
+/** Every modelled creature's parts, for the test that checks the shipped file has them. */
+export const CREATURE_PARTS = [SKITTER_PARTS, MOSSBACK_PARTS, SPITTER_PARTS, RAMHORN_PARTS];
+
 const QUAD_LEGS: readonly (readonly [number, number, number])[] = [
   [-1, 0.55, 0],
   [1, 0.55, Math.PI],
@@ -137,8 +191,55 @@ const QUAD_LEGS: readonly (readonly [number, number, number])[] = [
 ];
 
 /** Slow grazer: a mossy, tufted shell over a squat body, with a jaw that gapes before it bites. */
-function MossbackBody({ r, gait, jaw }: { r: number; gait: Gait; jaw: React.Ref<Group> }) {
+function MossbackBody({
+  r,
+  gait,
+  jaw,
+  model,
+}: {
+  r: number;
+  gait: Gait;
+  jaw: React.Ref<Group>;
+  model: ModelParts | null;
+}) {
   const { grass } = gameTextures();
+  // The modelled mossback: lumpy moss with tufts and toadstools, brows, ears and toed feet.
+  const parts = creatureParts(model, MOSSBACK_PARTS);
+  if (parts) {
+    return (
+      <>
+        {QUAD_LEGS.map(([side, along, offset]) => (
+          <Leg
+            key={`${side}:${along}`}
+            gait={gait}
+            x={side * r * 0.55}
+            z={along * r}
+            length={r * 0.5}
+            radius={r * 0.17}
+            color="#4a3a26"
+            offset={offset}
+            geometry={parts.leg}
+            roughness={0.9}
+          />
+        ))}
+        <mesh geometry={parts.body} scale={r} castShadow>
+          <meshStandardMaterial vertexColors roughness={0.95} />
+        </mesh>
+        <group position={[0, r * 0.6, r * 1.0]}>
+          <mesh geometry={parts.head} scale={r} castShadow>
+            <meshStandardMaterial vertexColors roughness={0.85} />
+          </mesh>
+          <Eye x={-r * 0.24} y={r * 0.2} z={r * 0.3} size={r * 0.12} />
+          <Eye x={r * 0.24} y={r * 0.2} z={r * 0.3} size={r * 0.12} />
+          <group ref={jaw} position={[0, -r * 0.12, r * 0.15]}>
+            <mesh geometry={parts.jaw} scale={r}>
+              <meshStandardMaterial vertexColors roughness={0.8} />
+            </mesh>
+          </group>
+        </group>
+      </>
+    );
+  }
   return (
     <>
       {QUAD_LEGS.map(([side, along, offset]) => (
@@ -204,7 +305,39 @@ function MossbackBody({ r, gait, jaw }: { r: number; gait: Gait; jaw: React.Ref<
 }
 
 /** Long, low charger: shaggy back ridge, a single forward horn, long legs and a tufted tail. */
-function RamhornBody({ r, gait }: { r: number; gait: Gait }) {
+function RamhornBody({ r, gait, model }: { r: number; gait: Gait; model: ModelParts | null }) {
+  // The modelled ramhorn: shaggy coat, mane and tail tuft, a ridged horn, ears and hooves.
+  const parts = creatureParts(model, RAMHORN_PARTS);
+  if (parts) {
+    return (
+      <>
+        {QUAD_LEGS.map(([side, along, offset]) => (
+          <Leg
+            key={`${side}:${along}`}
+            gait={gait}
+            x={side * r * 0.5}
+            z={along * r * 1.05}
+            length={r * 0.62}
+            radius={r * 0.14}
+            color="#3e1f17"
+            offset={offset}
+            geometry={parts.leg}
+            roughness={0.8}
+          />
+        ))}
+        <mesh geometry={parts.body} scale={r} castShadow>
+          <meshStandardMaterial vertexColors roughness={0.9} />
+        </mesh>
+        <group position={[0, r * 0.9, r * 1.0]}>
+          <mesh geometry={parts.head} scale={r} castShadow>
+            <meshStandardMaterial vertexColors roughness={0.7} />
+          </mesh>
+          <Eye x={-r * 0.3} y={r * 0.15} z={r * 0.4} size={r * 0.1} glow="#ff6a2a" />
+          <Eye x={r * 0.3} y={r * 0.15} z={r * 0.4} size={r * 0.1} glow="#ff6a2a" />
+        </group>
+      </>
+    );
+  }
   return (
     <>
       {QUAD_LEGS.map(([side, along, offset]) => (
@@ -263,8 +396,11 @@ function RamhornBody({ r, gait }: { r: number; gait: Gait }) {
 }
 
 /** Swollen, spotted bulb on wriggling feet, with eye stalks and a glowing spout. */
-function SpitterBody({ r, gait }: { r: number; gait: Gait }) {
+function SpitterBody({ r, gait, model }: { r: number; gait: Gait; model: ModelParts | null }) {
   const feet = useRef<Group>(null);
+  // The modelled spitter: raised spots, soft ribs, a thick-lipped spout and curling feet. Its
+  // glowing drop and eye stalks stay as they are.
+  const parts = creatureParts(model, SPITTER_PARTS);
   useFrame(({ clock }) => {
     feet.current?.children.forEach((foot, i) => {
       foot.rotation.x = Math.sin(clock.elapsedTime * 6 + i * 1.3) * (0.15 + gait.stride * 0.35);
@@ -281,35 +417,54 @@ function SpitterBody({ r, gait }: { r: number; gait: Gait }) {
               position={[Math.sin(angle) * r * 0.6, r * 0.35, Math.cos(angle) * r * 0.6]}
               rotation={[0, angle, 0]}
             >
-              <mesh position={[0, -r * 0.18, r * 0.1]} rotation={[0.5, 0, 0]}>
-                <coneGeometry args={[r * 0.12, r * 0.5, 6]} />
-                <meshStandardMaterial color="#4a3266" roughness={0.8} />
-              </mesh>
+              {parts ? (
+                <mesh
+                  geometry={parts.foot}
+                  scale={r}
+                  position={[0, -r * 0.18, r * 0.1]}
+                  rotation={[0.5, 0, 0]}
+                >
+                  <meshStandardMaterial vertexColors roughness={0.7} />
+                </mesh>
+              ) : (
+                <mesh position={[0, -r * 0.18, r * 0.1]} rotation={[0.5, 0, 0]}>
+                  <coneGeometry args={[r * 0.12, r * 0.5, 6]} />
+                  <meshStandardMaterial color="#4a3266" roughness={0.8} />
+                </mesh>
+              )}
             </group>
           );
         })}
       </group>
-      <mesh position={[0, r * 1.05, 0]} scale={[1, 1.15, 1]} castShadow>
-        <sphereGeometry args={[r, 24, 18]} />
-        <meshStandardMaterial color="#6b4a8a" roughness={0.6} />
-      </mesh>
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-        const angle = i * 2.2;
-        const height = 0.7 + (i % 3) * 0.35;
-        return (
-          <mesh
-            key={i}
-            position={[Math.sin(angle) * r * 0.93, r * height, Math.cos(angle) * r * 0.93]}
-          >
-            <sphereGeometry args={[r * 0.11, 8, 6]} />
-            <meshStandardMaterial color="#b89ad6" roughness={0.5} />
+      {parts ? (
+        <mesh geometry={parts.body} scale={r} castShadow>
+          <meshStandardMaterial vertexColors roughness={0.55} />
+        </mesh>
+      ) : (
+        <>
+          <mesh position={[0, r * 1.05, 0]} scale={[1, 1.15, 1]} castShadow>
+            <sphereGeometry args={[r, 24, 18]} />
+            <meshStandardMaterial color="#6b4a8a" roughness={0.6} />
           </mesh>
-        );
-      })}
-      <mesh position={[0, r * 1.95, r * 0.5]} rotation={[0.7, 0, 0]} castShadow>
-        <cylinderGeometry args={[r * 0.34, r * 0.22, r * 0.9, 14, 1, true]} />
-        <meshStandardMaterial color="#3d2a52" roughness={0.8} side={2} />
-      </mesh>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+            const angle = i * 2.2;
+            const height = 0.7 + (i % 3) * 0.35;
+            return (
+              <mesh
+                key={i}
+                position={[Math.sin(angle) * r * 0.93, r * height, Math.cos(angle) * r * 0.93]}
+              >
+                <sphereGeometry args={[r * 0.11, 8, 6]} />
+                <meshStandardMaterial color="#b89ad6" roughness={0.5} />
+              </mesh>
+            );
+          })}
+          <mesh position={[0, r * 1.95, r * 0.5]} rotation={[0.7, 0, 0]} castShadow>
+            <cylinderGeometry args={[r * 0.34, r * 0.22, r * 0.9, 14, 1, true]} />
+            <meshStandardMaterial color="#3d2a52" roughness={0.8} side={2} />
+          </mesh>
+        </>
+      )}
       <mesh position={[0, r * 2.2, r * 0.7]}>
         <sphereGeometry args={[r * 0.2, 10, 8]} />
         <meshBasicMaterial color={[0.9, 1.6, 0.4]} toneMapped={false} />
@@ -723,28 +878,6 @@ function CrystalGateBody({ box }: { box: Box }) {
   );
 }
 
-/** The parts of a modelled creature, when `model` has every one of `names`; otherwise null. */
-function creatureParts<K extends string>(
-  model: ModelParts | null,
-  names: Record<K, string>,
-): Record<K, BufferGeometry> | null {
-  if (!model) return null;
-  const parts = {} as Record<K, BufferGeometry>;
-  for (const key of Object.keys(names) as K[]) {
-    const part = model[names[key]];
-    if (!part) return null;
-    parts[key] = part;
-  }
-  return parts;
-}
-
-export const SKITTER_PARTS = {
-  shell: 'skitter-shell',
-  head: 'skitter-head',
-  jaws: 'skitter-jaws',
-  leg: 'skitter-leg',
-} as const;
-
 /** Cave vermin: a low, glossy carapace on six quick legs, with eyes that shine in the dark. */
 function SkitterBody({
   r,
@@ -775,6 +908,7 @@ function SkitterBody({
               color="#2a2030"
               offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
               geometry={parts.leg}
+              splayed
             />
           )),
         )}
@@ -1592,9 +1726,11 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
   return (
     <group ref={group}>
       <group ref={body}>
-        {enemy.kind === 'mossback' && <MossbackBody r={r} gait={gait} jaw={jaw} />}
-        {enemy.kind === 'ramhorn' && <RamhornBody r={r} gait={gait} />}
-        {enemy.kind === 'spitter' && <SpitterBody r={r} gait={gait} />}
+        {enemy.kind === 'mossback' && (
+          <MossbackBody r={r} gait={gait} jaw={jaw} model={creatures} />
+        )}
+        {enemy.kind === 'ramhorn' && <RamhornBody r={r} gait={gait} model={creatures} />}
+        {enemy.kind === 'spitter' && <SpitterBody r={r} gait={gait} model={creatures} />}
         {enemy.kind === 'gravelmaw' && <GravelmawBody r={r} belly={belly} />}
         {enemy.kind === 'lanternroot' && <LanternrootBody r={r} />}
         {enemy.kind === 'rootknot' && <KnotBody r={r} />}

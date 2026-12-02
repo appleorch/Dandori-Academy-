@@ -81,15 +81,23 @@ Sproutlings, and low keeps the built-in shapes throughout. Triangles per frame o
 
 ### Creatures: `scripts/creatures.py`
 
-`creatures.py` writes `src/assets/models/creature-parts.glb` (about 21 KB) for
-`src/game/rendering/EnemyMeshes.tsx`. The first is the skitter, the most common enemy: a plated,
-glossy shell, a head with feelers, hooked jaws and one jointed leg (drawn six times, scaled by the
-leg's length and turned round on the left), about 3,800 triangles in all. Each part is built at a
-radius of 1 in the frame of the built-in shape it replaces, so the game's own animation (legs
-swinging from the hip, the jaw gaping before a bite), its glowing eyes and the hit flash work as
-before. A field holds a handful of enemies, not a hundred, so creatures are drawn from medium
-graphics up; low keeps the built-in shapes. Comparison: `docs-design/art/models-skitter-in-game.jpg`
-(built-in on the left, modelled on the right).
+`creatures.py` writes `src/assets/models/creature-parts.glb` for
+`src/game/rendering/EnemyMeshes.tsx`: the four most common enemies so far.
+
+| Creature | Parts                                                                  | Triangles |
+| -------- | ---------------------------------------------------------------------- | --------- |
+| Skitter  | plated shell, head with feelers, hooked jaws, leg (x6)                 | ~3,800    |
+| Mossback | body under lumpy moss with tufts and toadstools, head, jaw, leg (x4)   | ~3,600    |
+| Spitter  | spotted, ribbed bulb with a thick-lipped spout, foot (x6)              | ~2,600    |
+| Ramhorn  | shaggy body with mane and tail, head with ridged horn, hoofed leg (x4) | ~3,400    |
+
+Each part is built at a radius of 1 in the frame of the built-in shapes it replaces, so the
+game's own animation (legs swinging from the hip, a jaw gaping before a bite, a spitter's
+wriggling feet), its eyes, glows and the hit flash work as before. A field holds a handful of
+enemies, not a hundred, so creatures are drawn from medium graphics up; low keeps the built-in
+shapes. Comparisons (built-in on the left, modelled on the right):
+`docs-design/art/models-skitter-in-game.jpg`, `docs-design/art/models-creatures-in-game.jpg`;
+Blender render of the shipped parts: `docs-design/art/models-creatures.jpg`.
 
 The game's own animation code drives the parts, so every state it already draws (carrying,
 flailing, wading, cowering, chatting, fright, blinking) works as before; the clips in

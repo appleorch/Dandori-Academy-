@@ -16,6 +16,22 @@ tinted.
     skitter-leg     one leg for a hip length of 1: hip at the origin, a knee out to +X (clear of the shell),
                     the foot on the ground at y = -1; the game scales it by the leg's length
                     and turns it round for the left side
+
+    mossback-body   the squat body and its moss: lumpy blanket, bushy tufts, two toadstools
+    mossback-head   centred on its group at (0, 0.6, 1.0): snout, brows, ears
+    mossback-jaw    the lower jaw and three teeth, in the jaw group's frame
+    mossback-leg    a stout leg for a hip length of 1, foot on the ground at y = -1, toes to +Z
+
+    spitter-body    the spotted, ribbed bulb with its spout as a thick-walled funnel (the
+                    game's glowing drop sits in its mouth; the eye stalks stay built-in)
+    spitter-foot    one foot in the built-in cone's frame: centred, 0.5 long down Y
+
+    ramhorn-body    the shaggy body, its mane and tufted tail
+    ramhorn-head    centred on its group at (0, 0.9, 1.0): muzzle, ears, the long ridged horn
+    ramhorn-leg     a long leg with a dark hoof, for a hip length of 1
+
+Pieces of one part that want different colours are painted before they are joined: a join
+keeps each piece's colours, and painting after it would have to guess which piece is which.
 """
 
 import math
@@ -28,7 +44,7 @@ import bpy  # noqa: E402  (bpy first: it makes bmesh importable)
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
-from common import fbm, hex_rgb, join, mesh_object, mix, outward, paint, tube  # noqa: E402
+from common import fbm, hex_rgb, join, lathe, mesh_object, mix, outward, paint, tube, uv_sphere  # noqa: E402
 
 
 def G(x, y, z):
@@ -168,6 +184,338 @@ def leg():
     return obj
 
 
+# --- shared helpers -----------------------------------------------------------------------
+
+
+def ellipsoid(center, radii, segments=16, rings=10):
+    """An ellipsoid in game coordinates and radii (x, y, z)."""
+    rx, ry, rz = radii
+    return uv_sphere(G(*center), (rx, rz, ry), segments, rings)
+
+
+def reshape(bm, fn):
+    """Moves every vertex by fn(game position) -> game position."""
+    for v in bm.verts:
+        v.co = G(*fn(game(v.co)))
+    return bm
+
+
+def rot_x(p, a):
+    """A game point turned by `a` about X, as three.js's rotation.x turns it (+Y toward +Z)."""
+    c, s = math.cos(a), math.sin(a)
+    return Vector((p.x, p.y * c - p.z * s, p.y * s + p.z * c))
+
+
+def blade(base, lean, height, width, sides=3):
+    """A tapering blade of grass or fur from `base`, leaning by the game vector `lean`."""
+    b = Vector(base)
+    tip = b + Vector((lean[0], height, lean[2]))
+    mid = b.lerp(tip, 0.55) + Vector((lean[0] * 0.3, 0, lean[2] * 0.3))
+    return tube([G(*b), G(*mid), G(*tip)], width, lambda t: 1 - 0.9 * t, sides=sides, steps=2, cap=False)
+
+
+def stout_leg(name, radius, toes=3, toe_color=None, hoof=None, knee=0.0):
+    """A leg for a hip length of 1: hip at the origin, the sole on the ground at y = -1, facing
+    +Z. `knee` bends it back a little at the middle (a hoofed leg); `hoof` paints a dark hoof."""
+    pts = [G(0, 0.05, 0), G(0, -0.45, -knee), G(0, -0.88, 0.02)]
+    parts = [mesh_object(name + "-shank", tube(pts, radius, lambda t: 1 - 0.2 * t + 0.1 * math.sin(t * math.pi), sides=8, steps=3))]
+    if hoof:
+        parts.append(mesh_object(name + "-hoof", lathe([(0, -1.0), (radius * 0.95, -1.0), (radius * 0.92, -0.86), (radius * 0.75, -0.8), (0, -0.8)], 8)))
+    else:
+        parts.append(mesh_object(name + "-pad", ellipsoid((0, -0.9, 0.08), (radius * 1.1, 0.1, radius * 1.35), 10, 6)))
+        for i in range(toes):
+            x = (i - (toes - 1) / 2) * radius * 0.6
+            parts.append(mesh_object(name + "-toe", ellipsoid((x, -0.92, 0.08 + radius * 1.2), (radius * 0.2, 0.07, radius * 0.25), 6, 4)))
+    obj = join(parts, name)
+    outward(obj)
+    return obj
+
+
+# --- mossback -----------------------------------------------------------------------------
+
+MOSS_BODY = hex_rgb("#5a4630")
+MOSS_BELLY = hex_rgb("#7a6244")
+MOSS_DARK = hex_rgb("#2e3a1c")
+MOSS = hex_rgb("#437030")
+MOSS_LIGHT = hex_rgb("#6e9a3c")
+MOSS_TUFT = hex_rgb("#3a6a2a")
+MUSHROOM = hex_rgb("#a8522e")
+MOSS_HEAD = hex_rgb("#6b5238")
+TOOTH = hex_rgb("#d8cfb8")
+
+
+def mossback_body():
+    """The squat body and, over it, a blanket of lumpy moss with tufts and two toadstools."""
+    body = mesh_object("mb-body", ellipsoid((0, 0.62, 0), (1, 0.62, 1.15), 20, 12))
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1)
+    # Only the top shows above the body: drop the rest.
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.1], context="VERTS")
+
+    def lumpy(p):
+        d = p.normalized()
+        bump = 0.93 + 0.1 * abs(fbm(d * 2.5, 1.0, 2)) + 0.04 * fbm(d * 7, 1.0, 1)
+        q = d * bump
+        return (q.x * 0.95, 0.9 + q.y * 0.62, -0.1 + q.z * 1.05)
+
+    reshape(bm, lumpy)
+    moss = mesh_object("mb-moss", bm)
+
+    # Each piece is painted on its own, then joined: the join keeps every piece's colours.
+    def body_col(q, n):
+        g = game(q)
+        c = mix(MOSS_BELLY, MOSS_BODY, max(0.0, min(1.0, (g.y - 0.15) * 2)))
+        return mix(c, MOSS_DARK, 0.2 * max(0.0, fbm(q, 8)))
+
+    def moss_col(q, n):
+        c = mix(MOSS, MOSS_LIGHT, max(0.0, min(1.0, 0.5 + fbm(q, 4) * 1.2)))
+        return mix(c, MOSS_DARK, max(0.0, 0.4 - game(n).y) * 0.8)  # darker down the sides
+
+    paint(body, body_col)
+    paint(moss, moss_col)
+    parts = [body, moss]
+    for i in range(7):  # the tufts, where the built-in cones stood: short, bushy, splayed
+        angle = i * 2.4
+        ring = 0.35 + (i % 3) * 0.15
+        x, z = math.sin(angle) * ring, math.cos(angle) * ring - 0.1
+        top = 0.9 + 0.62 * 0.95 * math.sqrt(max(0.0, 1 - (x / 0.95) ** 2 - ((z + 0.1) / 1.05) ** 2))
+        base = Vector((x, top - 0.05, z))  # seated on the moss
+        for k in range(4):
+            a = k * 1.57 + i
+            tuft = mesh_object("tuft", blade(base + Vector((math.cos(a) * 0.05, 0, math.sin(a) * 0.05)), (math.cos(a) * 0.16, 0, math.sin(a) * 0.16), 0.32 + 0.06 * (k % 2), 0.09, sides=4))
+            paint(tuft, lambda q, n: mix(MOSS_TUFT, MOSS_LIGHT, max(0.0, min(1.0, (game(q).y - 1.2) * 2.5))))
+            parts.append(tuft)
+    for x, z, h in ((0.42, -0.55, 0.16), (-0.5, 0.25, 0.12)):  # toadstools in the moss
+        y = 1.2 - 0.2 * math.hypot(x, z + 0.1)
+        stem = lathe([(0, 0), (0.04, 0), (0.035, h), (0, h)], 8)
+        cap = lathe([(0.0, h - 0.01), (0.11, h - 0.02), (0.1, h + 0.03), (0.06, h + 0.07), (0, h + 0.08)], 10)
+        for bmx in (stem, cap):
+            for v in bmx.verts:
+                v.co += G(x, y, z)
+        stem, cap = mesh_object("stem", stem), mesh_object("cap", cap)
+        paint(stem, lambda q, n: TOOTH)
+        paint(cap, lambda q, n: TOOTH if fbm(q * 30, 1.0, 1) > 0.25 and game(n).y > 0.3 else MUSHROOM)  # pale spots
+        parts += [stem, cap]
+    return join(parts, "mossback-body")
+
+
+def mossback_head():
+    """The head, centred on its group at (0, 0.6, 1.0): a broad snout, heavy brows, small ears."""
+    head = ellipsoid((0, 0, 0), (0.46, 0.37, 0.45), 16, 12)
+
+    def snout(p):
+        if p.z > 0.1:  # a broad, blunt snout
+            p = Vector((p.x * (1 + 0.15 * p.z), p.y - 0.05 * p.z, p.z * 1.12))
+        if p.y > 0.12 and p.z > 0.12 and abs(p.x) > 0.08:  # brows over the eyes
+            p.y += 0.05 * math.exp(-(((abs(p.x) - 0.24) / 0.12) ** 2))
+        return p
+
+    reshape(head, snout)
+    parts = [mesh_object("mb-head", head)]
+    for side in (-1, 1):
+        ear = ellipsoid((side * 0.36, 0.28, -0.12), (0.1, 0.06, 0.14), 8, 5)
+        parts.append(mesh_object("ear", ear))
+    obj = join(parts, "mossback-head")
+
+    def col(q, n):
+        g = game(q)
+        c = mix(MOSS_HEAD, MOSS_BELLY, max(0.0, -game(n).y) * 0.6)
+        if g.z > 0.45 and abs(g.x) < 0.2 and abs(g.y + 0.02) < 0.08:  # nostrils
+            c = mix(c, MOSS_DARK, 0.6)
+        return mix(c, MOSS_BODY, 0.3 * max(0.0, fbm(q, 9)))
+
+    paint(obj, col)
+    return obj
+
+
+def mossback_jaw():
+    """The lower jaw in the jaw group's frame, with three blunt teeth along its front."""
+    parts = [mesh_object("mb-jaw", ellipsoid((0, -0.05, 0.18), (0.32, 0.11, 0.32), 12, 6))]
+    for t in (-1, 0, 1):
+        tooth = lathe([(0, 0), (0.045, 0), (0.035, 0.07), (0, 0.13)], 6)
+        for v in tooth.verts:
+            v.co += G(t * 0.14, 0.0, 0.4)
+        parts.append(mesh_object("tooth", tooth))
+    obj = join(parts, "mossback-jaw")
+    paint(obj, lambda q, n: TOOTH if game(q).y > 0.02 else mix(hex_rgb("#5a4030"), MOSS_BELLY, max(0.0, -game(n).y) * 0.5))
+    return obj
+
+
+def mossback_leg():
+    obj = stout_leg("mossback-leg", 0.34)
+
+    def col(q, n):
+        g = game(q)
+        if g.y < -0.86 and g.z > 0.42:  # toenails
+            return TOOTH
+        return mix(hex_rgb("#4a3a26"), MOSS_DARK, 0.25 * max(0.0, fbm(q, 6)) + 0.2 * max(0.0, -0.7 - g.y) / 0.3)
+
+    paint(obj, col)
+    return obj
+
+
+def mossback():
+    return [mossback_body(), mossback_head(), mossback_jaw(), mossback_leg()]
+
+
+# --- spitter ------------------------------------------------------------------------------
+
+SPIT = hex_rgb("#5e3e7e")
+SPIT_DARK = hex_rgb("#3d2a52")
+SPIT_SPOT = hex_rgb("#d4c0ea")
+SPIT_FOOT = hex_rgb("#4a3266")
+SPIT_LIP = hex_rgb("#5e7a2a")
+
+SPOTS = [(i * 2.2, 0.7 + (i % 3) * 0.35) for i in range(8)]
+SPOUT = (Vector((0, 1.95, 0.5)), 0.7)  # the spout's centre and tilt, as the built-in shape's
+
+
+def spitter_body():
+    """The swollen bulb with raised spots and faint ribs, and its spout as a thick-walled funnel.
+    The spots are small domes of their own (as the built-in shape's are): painted onto the bulb
+    they would come out as blotches, its vertices too far apart for a round edge."""
+    bm = ellipsoid((0, 1.05, 0), (1, 1.15, 1), 24, 18)
+
+    def swell(p):
+        d = Vector((p.x, (p.y - 1.05) / 1.15, p.z))
+        a = math.atan2(p.x, p.z)
+        k = 1 + 0.012 * math.cos(a * 9)  # faint ribs, top to bottom
+        if d.y < -0.6:  # a flatter base where the feet join
+            return (p.x * k * 0.94, 1.05 + (p.y - 1.05) * 0.97, p.z * k * 0.94)
+        return (p.x * k, p.y, p.z * k)
+
+    reshape(bm, swell)
+    body = mesh_object("sp-body", bm)
+    shade = lambda q, n: mix(mix(SPIT_DARK, SPIT, max(0.0, min(1.0, (game(q).y - 0.1) / 0.9))), SPIT_SPOT, 0.1 * max(0.0, fbm(q, 5)))  # noqa: E731
+    paint(body, shade)
+    parts = [body]
+    for a, h in SPOTS:  # domes where the built-in spots sit, half sunk into the bulb
+        d = Vector((math.sin(a) * 0.93, (h - 1.05) / 1.15, math.cos(a) * 0.93)).normalized()
+        n = Vector((d.x, d.y / 1.15, d.z)).normalized()  # the bulb's normal there
+        c = Vector((d.x, 1.05 + d.y * 1.15, d.z)) - n * 0.03
+        dome = ellipsoid((0, 0, 0), (0.12, 0.06, 0.12), 10, 6)
+        q = n.to_track_quat("Y", "Z")  # the dome's flat axis along the normal (game frame)
+        reshape(dome, lambda p, q=q, c=c: c + q @ p)
+        dome = mesh_object("spot", dome)
+        paint(dome, lambda q, n: SPIT_SPOT)
+        parts.append(dome)
+    # The spout: outer wall up, over a lip, and down the inside, so its one side always shows.
+    spout = lathe([(0.34, -0.5), (0.3, -0.1), (0.24, 0.38), (0.28, 0.45), (0.24, 0.5), (0.17, 0.42), (0.18, 0.0), (0.0, -0.2)], 14)
+    centre, tilt = SPOUT
+    reshape(spout, lambda p: rot_x(p, tilt) + centre)
+    spout = mesh_object("sp-spout", spout)
+    paint(spout, lambda q, n: SPIT_LIP if rot_x(game(q) - centre, -tilt).y > 0.43 else mix(SPIT_DARK, SPIT, 0.2))
+    parts.append(spout)
+    return join(parts, "spitter-body")
+
+
+def spitter_foot():
+    """One wriggling foot in the built-in cone's frame: centred, 0.5 long down Y, curling forward."""
+    pts = [G(0, 0.25, 0), G(0, 0.05, 0.01), G(0, -0.15, 0.04), G(0, -0.25, 0.1)]
+    obj = mesh_object("spitter-foot", tube(pts, 0.12, lambda t: 1 - 0.75 * t, sides=7, steps=3))
+    paint(obj, lambda q, n: mix(SPIT_FOOT, SPIT_SPOT, 0.35 * max(0.0, math.sin(game(q).y * 40))))
+    return obj
+
+
+def spitter():
+    return [spitter_body(), spitter_foot()]
+
+
+# --- ramhorn ------------------------------------------------------------------------------
+
+RAM = hex_rgb("#7a3b2e")
+RAM_LIGHT = hex_rgb("#a85a40")
+RAM_DARK = hex_rgb("#3e1f17")
+RAM_MANE = hex_rgb("#4a241c")
+RAM_MUZZLE = hex_rgb("#b0705a")
+HORN = hex_rgb("#d8ccb0")  # kept below the bloom line
+HORN_DARK = hex_rgb("#8a7458")
+
+
+def ramhorn_body():
+    """A long, shaggy body with a mane of tufts down its back and a tufted tail."""
+    bm = ellipsoid_along_z((0, 0.85, -0.2), (0.68, 0.68, 1.2), around=18, along=22)
+
+    def shag(p):
+        d = p - Vector((0, 0.85, -0.2))
+        k = 1 + 0.06 * fbm(p * Vector((3, 3, 1.2)), 1.0, 2)  # clumped fur
+        return Vector((0, 0.85, -0.2)) + d * k
+
+    reshape(bm, shag)
+    parts = [mesh_object("rh-body", bm)]
+    for i in range(9):  # the mane
+        z = 0.5 - i * 0.2
+        y = 0.85 + 0.62 * math.sqrt(max(0.0, 1 - ((z + 0.2) / 1.25) ** 2))
+        for k in (-1, 0, 1):
+            parts.append(mesh_object("mane", blade((k * 0.08, y - 0.05, z), (k * 0.1, 0, -0.18), 0.32 - abs(k) * 0.08, 0.07, sides=4)))
+    parts.append(mesh_object("tail", tube([G(0, 1.1, -1.25), G(0, 1.05, -1.5), G(0, 0.86, -1.7)], 0.07, lambda t: 1 - 0.3 * t, sides=6, steps=3)))
+    tuft = ellipsoid((0, 0.8, -1.76), (0.15, 0.17, 0.15), 8, 6)
+    reshape(tuft, lambda p: Vector((0, 0.8, -1.76)) + (p - Vector((0, 0.8, -1.76))) * (1 + 0.25 * fbm(p * 8, 1.0, 1)))
+    parts.append(mesh_object("tuft", tuft))
+    obj = join(parts, "ramhorn-body")
+
+    def col(q, n):
+        g, nn = game(q), game(n)
+        d = Vector((g.x / 0.68, (g.y - 0.85) / 0.68, (g.z + 0.2) / 1.2)).length
+        if d > 1.12 or g.z < -1.5:  # mane and tail
+            return mix(RAM_MANE, RAM_DARK, 0.4 * max(0.0, fbm(q, 9)))
+        c = mix(RAM_DARK, RAM, max(0.0, min(1.0, (g.y - 0.25) / 0.5)))
+        c = mix(c, RAM_LIGHT, 0.3 * max(0.0, fbm(q * Vector((3, 3, 1.2)), 1.0, 2)) + 0.1 * max(0.0, nn.y))
+        return c
+
+    paint(obj, col)
+    return obj
+
+
+def ramhorn_head():
+    """The head, centred on its group at (0, 0.9, 1.0): a pale muzzle, ears, and the long horn."""
+    parts = [mesh_object("rh-head", ellipsoid((0, 0, 0), (0.55, 0.52, 0.55), 16, 12))]
+    parts.append(mesh_object("muzzle", ellipsoid((0, -0.12, 0.42), (0.3, 0.23, 0.3), 12, 8)))
+    for side in (-1, 1):
+        ear = lathe([(0, 0), (0.09, 0.0), (0.05, 0.2), (0, 0.26)], 6)
+        reshape(ear, lambda p, s=side: Vector((s * 0.42 + p.x + s * p.y * 0.7, 0.3 + p.y * 0.6, -0.08 + p.z * 0.5)))  # leaning out
+        parts.append(mesh_object("ear", ear))
+    # The horn: from inside the brow out along +Z, curving up a little, ridged in a spiral.
+    pts = [G(0, 0.05, 0.25), G(0, 0.1, 0.65), G(0, 0.2, 1.0), G(0, 0.36, 1.28)]
+    horn = mesh_object("horn", tube(pts, 0.21, lambda t: (1 - t) ** 0.9 + 0.03, sides=10, steps=6))
+    for v in horn.data.vertices:
+        g = game(v.co)
+        if g.z > 0.35:
+            a = math.atan2(g.x, g.y - 0.15)
+            ridge = 0.5 + 0.5 * math.sin(a * 2 + g.z * 26)
+            c = Vector((0, 0.15 + 0.15 * (g.z - 0.25), g.z))
+            v.co = G(*(c + (g - c) * (1 + 0.1 * ridge)))
+    parts.append(horn)
+    obj = join(parts, "ramhorn-head")
+
+    def col(q, n):
+        g = game(q)
+        if g.z > 0.66 and abs(g.x) < 0.24 and g.y > -0.02:  # the horn
+            return mix(HORN, HORN_DARK, max(0.0, min(1.0, (1.25 - g.z) * 0.8)) * 0.5 + 0.2 * max(0.0, math.sin(g.z * 26)))
+        if g.z > 0.3 and g.y < 0.05:  # the muzzle, with nostrils
+            c = RAM_MUZZLE
+            if g.z > 0.66 and abs(abs(g.x) - 0.1) < 0.05:
+                c = mix(c, RAM_DARK, 0.7)
+            return c
+        if abs(g.x) > 0.36 and g.y > 0.3:  # ears, dark inside
+            return mix(RAM, RAM_DARK, 0.4)
+        return mix(hex_rgb("#8f4a38"), RAM_DARK, 0.25 * max(0.0, fbm(q, 7)) + 0.3 * max(0.0, -game(n).y))
+
+    paint(obj, col)
+    return obj
+
+
+def ramhorn_leg():
+    obj = stout_leg("ramhorn-leg", 0.23, hoof=True, knee=0.06)
+    paint(obj, lambda q, n: mix(RAM_DARK, hex_rgb("#1a0e0a"), 1.0 if game(q).y < -0.8 else 0.15 * max(0.0, fbm(q, 6))))
+    return obj
+
+
+def ramhorn():
+    return [ramhorn_body(), ramhorn_head(), ramhorn_leg()]
+
+
+
 def skitter():
     return [shell(), head(), jaws(), leg()]
 
@@ -177,7 +525,7 @@ def main():
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     game_parts.SHARED = game_parts.material("Vertex", rough=0.6, vcol=True)
-    parts = skitter()
+    parts = skitter() + mossback() + spitter() + ramhorn()
     for o in parts:
         print(o.name, game_parts.triangles(o))
     game_parts.export_selected(parts, os.path.join(game_parts.OUT, "creature-parts.glb"))

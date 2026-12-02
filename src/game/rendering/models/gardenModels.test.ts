@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SKITTER_PARTS } from '../EnemyMeshes';
+import { CREATURE_PARTS } from '../EnemyMeshes';
 import { gardenPartNames } from '../KitMeshes';
 
 /** The node names in a .glb file (its JSON chunk follows the 12-byte header and 8-byte chunk head). */
@@ -31,6 +31,8 @@ describe('the shipped models', () => {
 
   it('has every modelled creature part', () => {
     const names = nodeNames('src/assets/models/creature-parts.glb');
-    for (const part of Object.values(SKITTER_PARTS)) expect(names, part).toContain(part);
+    for (const creature of CREATURE_PARTS) {
+      for (const part of Object.values(creature)) expect(names, part).toContain(part);
+    }
   });
 });
