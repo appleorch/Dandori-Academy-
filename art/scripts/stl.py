@@ -25,9 +25,11 @@ import bpy  # noqa: E402  (bpy first: it makes bmesh importable)
 import bmesh  # noqa: E402
 from mathutils import Euler, Matrix, Vector  # noqa: E402
 
+import beasts as bs  # noqa: E402
 import creatures as cr  # noqa: E402
 import flowerpot as fp  # noqa: E402
 import game_parts as gp  # noqa: E402
+import warden_parts as wp  # noqa: E402
 import household_props  # noqa: E402
 import hub_decor  # noqa: E402
 import meadow_props  # noqa: E402
@@ -183,6 +185,174 @@ def bellwether():
     return parts
 
 
+QUAD_LEGS = [(-1, 0.55), (1, 0.55), (-1, -0.55), (1, -0.55)]
+
+
+def legs(leg, spots, length, splayed=False):
+    """A leg at each (x, z), as EnemyMeshes' Leg places it: hip at (x, length, z), scaled."""
+    out = []
+    for x, z in spots:
+        turn = math.pi if splayed and x < 0 else 0
+        out.append(put(leg, M((x, length, z), (0, turn, 0), length)))
+    return out
+
+
+def snuffer():
+    body, leg = bs.snuffer_body(), bs.snuffer_leg()
+    parts = [put(body, M())]
+    parts += legs(leg, [(s * 0.62, a * 0.9) for s, a in QUAD_LEGS], 0.38)
+    head = M((0, 0.58, 0.85))
+    for side in (-1, 1):  # the feelers, built-in cones in the game
+        for i in range(3):
+            c = cylinder(0.07, 0.005, 0.5, 6)
+            parts.append(put(c, head @ M((side * (0.62 + i * 0.07), 0.18 + i * 0.16, -0.12), (0, 0, -side * (1.1 - i * 0.3)))))
+            discard(c)
+    discard(body, leg)
+    return parts
+
+
+def winged(body, wing, eyes):
+    parts = [put(body, M()), put(wing, M()), put(wing, M(scale=(-1, 1, 1)))]
+    for x, y, z, size in eyes:
+        parts += eye(M(), x, y, z, size)
+    discard(body, wing)
+    return parts
+
+
+def moth():
+    w = bs.wing("moth-wing", 1.45, 1.0, 0.25, *(bs.hex_rgb(c) for c in ("#cdb47e", "#8a6a3e", "#f0d890", "#efe0b8")), thickness=0.06)
+    return winged(bs.moth_body(), w, [(-0.14, 0.12, 0.6, 0.12), (0.14, 0.12, 0.6, 0.12)])
+
+
+def galewing():
+    w = bs.wing("galewing-wing", 1.7, 1.15, 0.35, *(bs.hex_rgb(c) for c in ("#7a5a9a", "#4a3060", "#ffcf6a", "#c8b0e0")), eye_at=0.6, thickness=0.06)
+    return winged(bs.galewing_body(), w, [(-0.12, 0.1, 0.62, 0.09), (0.12, 0.1, 0.62, 0.09)])
+
+
+def grub():
+    return [bs.grub_body()]
+
+
+def shellback():
+    shell, leg = bs.shellback_shell(), bs.shellback_leg()
+    parts = [put(shell, M())]
+    parts += legs(leg, [(s * 0.7, a) for a in (-0.5, 0, 0.5) for s in (-1, 1)], 0.45, splayed=True)
+    for x in (-0.22, 0.22):
+        parts += eye(M(), x, 0.45, 1.0, 0.11)
+    discard(shell, leg)
+    return parts
+
+
+def slug():
+    body, mouth = bs.slug_body(), bs.slug_mouth()
+    parts = [put(body, M()), put(mouth, M((0, 0.25, 1.1)))]
+    discard(body, mouth)
+    return parts
+
+
+def newt_parts():
+    body, head, leg = bs.newt_body(), bs.newt_head(), bs.newt_leg()
+    parts = [put(body, M()), put(head, M((0, 0.32, 1.1)))]
+    parts += legs(leg, [(s * 0.55, a) for a in (-0.4, 0.4) for s in (-1, 1)], 0.3)
+    for x in (-0.2, 0.2):
+        parts += eye(M(), x, 0.5, 0.95, 0.1)
+    discard(body, head, leg)
+    return parts
+
+
+def newt():
+    return newt_parts()
+
+
+def mirelord():
+    crest = bs.mirelord_crest()
+    parts = newt_parts() + [put(crest, M())]
+    discard(crest)
+    return parts
+
+
+def hedgehog():
+    body, leg = bs.hedgehog_body(), bs.hedgehog_leg()
+    parts = [put(body, M())]
+    parts += legs(leg, [(s * 0.5, a) for a in (-0.4, 0.4) for s in (-1, 1)], 0.3)
+    for x in (-0.16, 0.16):
+        parts += eye(M(), x, 0.6, 0.68, 0.08)
+    discard(body, leg)
+    return parts
+
+
+def mimic():
+    stalk, cap = bs.mimic_stalk(), bs.mimic_cap()
+    parts = [put(stalk, M()), put(cap, M((0, 0.8, 0)))]
+    discard(stalk, cap)
+    return parts
+
+
+def waspnest():
+    return [bs.waspnest_body()]
+
+
+def sparkwasp():
+    body = bs.sparkwasp_body()
+    parts = [put(body, M())]
+    for side in (-1, 1):  # the see-through wings, as thin discs
+        disc = sphere(1, 16, 6)
+        parts.append(put(disc, M((side * 0.4, 0.2, -0.05), scale=(0.38, 0.04, 0.3))))
+        discard(disc)
+    discard(body)
+    return parts
+
+
+def lanternroot():
+    return [bs.lanternroot_stump(), bs.lanternroot_lantern()]
+
+
+def rootknot():
+    knot = bs.rootknot_knot()
+    core = sphere(1)
+    parts = [put(knot, M()), put(core, M((0, 0.95, 0), scale=0.3))]
+    discard(knot, core)
+    return parts
+
+
+def hollowwarden():
+    body, face, leg = bs.hollowwarden_body(), bs.hollowwarden_face(), bs.hollowwarden_leg()
+    parts = [put(body, M()), put(face, M((0, 2.45, 0)))]
+    parts += legs(leg, [(-0.35, 0), (0.35, 0)], 0.9)
+    heart = sphere(1)
+    parts.append(put(heart, M((0, 1.55, 0.5), scale=0.2)))
+    discard(body, face, leg, heart)
+    return parts
+
+
+def warden():
+    """The Warden standing, as CaptainMesh.tsx poses the parts at rest (lantern held out)."""
+    names = ["coat", "trim", "gear", "tail", "sleeve", "glove", "leg", "head", "hat", "hatband"]
+    src = dict(zip(names, (wp.coat(), wp.trim(), wp.gear(), wp.tails(), wp.sleeve(), wp.glove(), wp.leg(), wp.head(), wp.hat(), wp.hatband())))
+    hips = M((0, 0.42, 0))
+    parts = [put(src["leg"], hips @ M((side * 0.15, 0, 0))) for side in (-1, 1)]
+    parts += [put(src[n], hips) for n in ("coat", "trim", "gear")]
+    parts.append(put(src["tail"], hips @ M((0, 0.12, -0.2), (0.15, 0, 0))))
+    for i, side in enumerate((-1, 1)):
+        arm = hips @ M((side * 0.36, 0.52, 0), (-0.5 if i == 1 else 0, 0, (1 if i == 0 else -1) * 0.12))
+        parts += [put(src["sleeve"], arm), put(src["glove"], arm)]
+        if i == 1:  # the lantern
+            body = cylinder(0.07, 0.06, 0.14, 8)
+            glow = sphere(0.08, 12, 8)
+            parts += [put(body, arm @ M((0, -0.46, 0.06))), put(glow, arm @ M((0, -0.48, 0.06)))]
+            discard(body, glow)
+    pole = cylinder(0.03, 0.03, 0.5, 6)
+    bulb = sphere(0.07, 10, 8)
+    parts += [put(pole, hips @ M((0.16, 0.85, -0.36))), put(bulb, hips @ M((0.16, 1.12, -0.36)))]
+    discard(pole, bulb)
+    head = hips @ M((0, 0.92, 0))
+    parts += [put(src["head"], head), put(src["hat"], head @ M((0, 0.19, 0))), put(src["hatband"], head @ M((0, 0.19, 0)))]
+    neck = cylinder(0.12, 0.12, 0.2, 10)
+    parts.append(put(neck, hips @ M((0, 0.72, 0))))
+    discard(neck, *src.values())
+    return parts
+
+
 # --- Sproutlings, posed as WorkerInstances.tsx places them ---------------------------------
 
 CROWNS = {  # kind: (crown builder, on the stalk or the head, height, scale)
@@ -260,6 +430,22 @@ MODELS = {
     "mound": ("creatures", mound, 50),
     "gravelmaw": ("creatures", gravelmaw, 75),
     "bellwether": ("creatures", bellwether, 60),
+    "snuffer": ("creatures", snuffer, 65),
+    "moth": ("creatures", moth, 75),
+    "grub": ("creatures", grub, 50),
+    "shellback": ("creatures", shellback, 60),
+    "slug": ("creatures", slug, 60),
+    "newt": ("creatures", newt, 70),
+    "hedgehog": ("creatures", hedgehog, 50),
+    "mimic": ("creatures", mimic, 40),
+    "waspnest": ("creatures", waspnest, 55),
+    "sparkwasp": ("creatures", sparkwasp, 45),
+    "lanternroot": ("creatures", lanternroot, 60),
+    "rootknot": ("creatures", rootknot, 45),
+    "warden": ("sproutlings", warden, 60),
+    "galewing": ("bosses", galewing, 90),
+    "mirelord": ("bosses", mirelord, 90),
+    "hollowwarden": ("bosses", hollowwarden, 90),
     "emberling-hero": ("sproutlings", emberling_hero, 45),
     **{kind: ("sproutlings", lambda kind=kind: sproutling_kind(kind), 45) for kind in CROWNS},
     "flowerpot": ("props", gp.potted_plant, 45),

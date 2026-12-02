@@ -191,6 +191,29 @@ export const BELLWETHER_PARTS = {
   leg: 'bellwether-leg',
 } as const;
 
+export const SNUFFER_PARTS = { body: 'snuffer-body', leg: 'snuffer-leg' } as const;
+export const MOTH_PARTS = { body: 'moth-body', wing: 'moth-wing' } as const;
+export const GRUB_PARTS = { body: 'grub-body' } as const;
+export const SHELLBACK_PARTS = { shell: 'shellback-shell', leg: 'shellback-leg' } as const;
+export const SLUG_PARTS = { body: 'slug-body', mouth: 'slug-mouth' } as const;
+export const NEWT_PARTS = { body: 'newt-body', head: 'newt-head', leg: 'newt-leg' } as const;
+export const MIRELORD_PARTS = { crest: 'mirelord-crest' } as const;
+export const HEDGEHOG_PARTS = { body: 'hedgehog-body', leg: 'hedgehog-leg' } as const;
+export const MIMIC_PARTS = { stalk: 'mimic-stalk', cap: 'mimic-cap' } as const;
+export const WASPNEST_PARTS = { body: 'waspnest-body' } as const;
+export const SPARKWASP_PARTS = { body: 'sparkwasp-body' } as const;
+export const GALEWING_PARTS = { body: 'galewing-body', wing: 'galewing-wing' } as const;
+export const LANTERNROOT_PARTS = {
+  stump: 'lanternroot-stump',
+  lantern: 'lanternroot-lantern',
+} as const;
+export const ROOTKNOT_PARTS = { knot: 'rootknot-knot' } as const;
+export const HOLLOWWARDEN_PARTS = {
+  body: 'hollowwarden-body',
+  face: 'hollowwarden-face',
+  leg: 'hollowwarden-leg',
+} as const;
+
 /** Every modelled creature's parts, for the test that checks the shipped file has them. */
 export const CREATURE_PARTS = [
   SKITTER_PARTS,
@@ -200,7 +223,96 @@ export const CREATURE_PARTS = [
   MOUND_PARTS,
   GRAVELMAW_PARTS,
   BELLWETHER_PARTS,
+  SNUFFER_PARTS,
+  MOTH_PARTS,
+  GRUB_PARTS,
+  SHELLBACK_PARTS,
+  SLUG_PARTS,
+  NEWT_PARTS,
+  MIRELORD_PARTS,
+  HEDGEHOG_PARTS,
+  MIMIC_PARTS,
+  WASPNEST_PARTS,
+  SPARKWASP_PARTS,
+  GALEWING_PARTS,
+  LANTERNROOT_PARTS,
+  ROOTKNOT_PARTS,
+  HOLLOWWARDEN_PARTS,
 ];
+
+interface ModelledProps {
+  geometry: BufferGeometry;
+  r: number;
+  /** Where it sits, in units of the radius. */
+  at?: readonly [number, number, number];
+  roughness?: number;
+  metalness?: number;
+  emissive?: string;
+  glow?: number;
+  shadow?: boolean;
+}
+
+/** A modelled part (creature-parts.glb) at a radius of `r`, coloured by its vertices. */
+function Modelled({
+  geometry,
+  r,
+  at = [0, 0, 0],
+  roughness = 0.6,
+  metalness = 0,
+  emissive = '#000000',
+  glow = 0,
+  shadow = true,
+}: ModelledProps) {
+  return (
+    <mesh
+      geometry={geometry}
+      scale={r}
+      position={[at[0] * r, at[1] * r, at[2] * r]}
+      castShadow={shadow}
+    >
+      <meshStandardMaterial
+        vertexColors
+        roughness={roughness}
+        metalness={metalness}
+        emissive={emissive}
+        emissiveIntensity={glow}
+      />
+    </mesh>
+  );
+}
+
+/**
+ * A pair of modelled wings for the `wings` group the game flaps: each child turns by its
+ * rotation.y, which these set up as a beat about the body's long axis, hinged at the body.
+ */
+function ModelledWings({
+  geometry,
+  r,
+  wings,
+  roughness = 0.9,
+}: {
+  geometry: BufferGeometry;
+  r: number;
+  wings: React.Ref<Group>;
+  roughness?: number;
+}) {
+  return (
+    <group ref={wings}>
+      {[-1, 1].map((side) => (
+        <group key={side} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh
+            geometry={geometry}
+            scale={[side * r, r, r]}
+            rotation={[Math.PI / 2, 0, 0]}
+            castShadow
+          >
+            <meshStandardMaterial vertexColors roughness={roughness} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
 
 const QUAD_LEGS: readonly (readonly [number, number, number])[] = [
   [-1, 0.55, 0],
@@ -575,7 +687,16 @@ function GravelmawBody({
 }
 
 /** Ribbed amber bulb on a twisted stalk. */
-function LanternrootBody({ r }: { r: number }) {
+function LanternrootBody({ r, model }: { r: number; model: ModelParts | null }) {
+  const parts = creatureParts(model, LANTERNROOT_PARTS);
+  if (parts) {
+    return (
+      <>
+        <Modelled geometry={parts.stump} r={r} roughness={1} />
+        <Modelled geometry={parts.lantern} r={r} roughness={0.4} emissive="#ff8a1a" glow={0.6} />
+      </>
+    );
+  }
   return (
     <>
       <mesh position={[0, r * 0.4, 0]} castShadow>
@@ -601,13 +722,18 @@ function LanternrootBody({ r }: { r: number }) {
 }
 
 /** A knot of root with a glowing core; a grey stump while withered. */
-function KnotBody({ r }: { r: number }) {
+function KnotBody({ r, model }: { r: number; model: ModelParts | null }) {
+  const parts = creatureParts(model, ROOTKNOT_PARTS);
   return (
     <>
-      <mesh position={[0, r * 0.5, 0]} castShadow>
-        <dodecahedronGeometry args={[r * 0.8, 0]} />
-        <meshStandardMaterial color="#5b3a1e" roughness={0.9} flatShading />
-      </mesh>
+      {parts ? (
+        <Modelled geometry={parts.knot} r={r} roughness={0.9} />
+      ) : (
+        <mesh position={[0, r * 0.5, 0]} castShadow>
+          <dodecahedronGeometry args={[r * 0.8, 0]} />
+          <meshStandardMaterial color="#5b3a1e" roughness={0.9} flatShading />
+        </mesh>
+      )}
       <mesh position={[0, r * 0.95, 0]}>
         <sphereGeometry args={[r * 0.3, 10, 8]} />
         <meshBasicMaterial color={[2.2, 1.4, 0.4]} toneMapped={false} />
@@ -1096,11 +1222,61 @@ function SnufferBody({
   r,
   gait,
   belly,
+  model,
 }: {
   r: number;
   gait: Gait;
   belly: React.Ref<MeshStandardMaterial>;
+  model: ModelParts | null;
 }) {
+  const parts = creatureParts(model, SNUFFER_PARTS);
+  const feelers = [-1, 1].flatMap((side) =>
+    [0, 1, 2].map((i) => (
+      <mesh
+        key={`${side}:${i}`}
+        position={[side * r * (0.62 + i * 0.07), r * (0.18 + i * 0.16), -r * 0.12]}
+        rotation={[0, 0, -side * (1.1 - i * 0.3)]}
+      >
+        <coneGeometry args={[r * 0.07, r * 0.5, 6]} />
+        <meshStandardMaterial
+          color="#f09ab0"
+          emissive="#ff5a8a"
+          emissiveIntensity={0.5}
+          roughness={0.5}
+        />
+      </mesh>
+    )),
+  );
+  const bellyGlow = (
+    <mesh position={[0, r * 0.26, -r * 0.25]} scale={[0.72, 0.28, 1.35]}>
+      <sphereGeometry args={[r * 0.7, 16, 10]} />
+      <meshStandardMaterial ref={belly} color="#f6e4e2" emissive="#ff9a7a" emissiveIntensity={0} />
+    </mesh>
+  );
+  if (parts) {
+    // The modelled snuffer: one velvety body and head; its glowing feelers and belly stay.
+    return (
+      <>
+        {QUAD_LEGS.map(([side, along, offset]) => (
+          <Leg
+            key={`${side}:${along}`}
+            gait={gait}
+            x={side * r * 0.62}
+            z={along * r * 0.9}
+            length={r * 0.38}
+            radius={r * 0.14}
+            color="#cfc2cc"
+            offset={offset}
+            geometry={parts.leg}
+            roughness={0.8}
+          />
+        ))}
+        <Modelled geometry={parts.body} r={r} roughness={0.7} />
+        {bellyGlow}
+        <group position={[0, r * 0.58, r * 0.85]}>{feelers}</group>
+      </>
+    );
+  }
   return (
     <>
       {QUAD_LEGS.map(([side, along, offset]) => (
@@ -1179,7 +1355,26 @@ function SnufferBody({
 
 // ---- The eight beasts with rules of their own (see enemies/beasts.ts) ----
 
-function MothBody({ r, wings }: { r: number; wings: React.Ref<Group> }) {
+function MothBody({
+  r,
+  wings,
+  model,
+}: {
+  r: number;
+  wings: React.Ref<Group>;
+  model: ModelParts | null;
+}) {
+  const parts = creatureParts(model, MOTH_PARTS);
+  if (parts) {
+    return (
+      <>
+        <Modelled geometry={parts.body} r={r} roughness={0.9} />
+        <ModelledWings geometry={parts.wing} r={r} wings={wings} />
+        <Eye x={-r * 0.14} y={r * 0.12} z={r * 0.6} size={r * 0.12} glow="#ff7a3a" />
+        <Eye x={r * 0.14} y={r * 0.12} z={r * 0.6} size={r * 0.12} glow="#ff7a3a" />
+      </>
+    );
+  }
   return (
     <>
       <mesh position={[0, 0, 0]} scale={[0.5, 0.5, 1.3]} castShadow>
@@ -1205,7 +1400,9 @@ function MothBody({ r, wings }: { r: number; wings: React.Ref<Group> }) {
   );
 }
 
-function GrubBody({ r }: { r: number }) {
+function GrubBody({ r, model }: { r: number; model: ModelParts | null }) {
+  const parts = creatureParts(model, GRUB_PARTS);
+  if (parts) return <Modelled geometry={parts.body} r={r} roughness={0.65} />;
   return (
     <>
       {[0, 1, 2].map((i) => (
@@ -1222,7 +1419,34 @@ function GrubBody({ r }: { r: number }) {
   );
 }
 
-function ShellbackBody({ r, gait }: { r: number; gait: Gait }) {
+function ShellbackBody({ r, gait, model }: { r: number; gait: Gait; model: ModelParts | null }) {
+  const parts = creatureParts(model, SHELLBACK_PARTS);
+  if (parts) {
+    return (
+      <>
+        {[-0.5, 0, 0.5].flatMap((along, i) =>
+          [-1, 1].map((side) => (
+            <Leg
+              key={`${along}:${side}`}
+              gait={gait}
+              x={side * r * 0.7}
+              z={along * r}
+              length={r * 0.45}
+              radius={r * 0.08}
+              color="#1e2a20"
+              offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+              geometry={parts.leg}
+              splayed
+              roughness={0.4}
+            />
+          )),
+        )}
+        <Modelled geometry={parts.shell} r={r} roughness={0.25} metalness={0.4} />
+        <Eye x={-r * 0.22} y={r * 0.45} z={r * 1.0} size={r * 0.11} glow="#ffd04a" />
+        <Eye x={r * 0.22} y={r * 0.45} z={r * 1.0} size={r * 0.11} glow="#ffd04a" />
+      </>
+    );
+  }
   return (
     <>
       {[-0.5, 0, 0.5].flatMap((along, i) =>
@@ -1254,7 +1478,26 @@ function ShellbackBody({ r, gait }: { r: number; gait: Gait }) {
   );
 }
 
-function SlugBody({ r, jaw }: { r: number; jaw: React.Ref<Group> }) {
+function SlugBody({
+  r,
+  jaw,
+  model,
+}: {
+  r: number;
+  jaw: React.Ref<Group>;
+  model: ModelParts | null;
+}) {
+  const parts = creatureParts(model, SLUG_PARTS);
+  if (parts) {
+    return (
+      <>
+        <Modelled geometry={parts.body} r={r} roughness={0.3} />
+        <group ref={jaw} position={[0, r * 0.25, r * 1.1]}>
+          <Modelled geometry={parts.mouth} r={r} roughness={0.5} />
+        </group>
+      </>
+    );
+  }
   return (
     <>
       <mesh position={[0, r * 0.35, 0]} scale={[0.8, 0.45, 1.5]} castShadow>
@@ -1281,7 +1524,46 @@ function SlugBody({ r, jaw }: { r: number; jaw: React.Ref<Group> }) {
   );
 }
 
-function NewtBody({ r, gait, jaw }: { r: number; gait: Gait; jaw: React.Ref<Group> }) {
+function NewtBody({
+  r,
+  gait,
+  jaw,
+  model,
+}: {
+  r: number;
+  gait: Gait;
+  jaw: React.Ref<Group>;
+  model: ModelParts | null;
+}) {
+  const parts = creatureParts(model, NEWT_PARTS);
+  if (parts) {
+    return (
+      <>
+        {[-0.4, 0.4].flatMap((along, i) =>
+          [-1, 1].map((side) => (
+            <Leg
+              key={`${along}:${side}`}
+              gait={gait}
+              x={side * r * 0.55}
+              z={along * r}
+              length={r * 0.3}
+              radius={r * 0.08}
+              color="#2a5a52"
+              offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+              geometry={parts.leg}
+              roughness={0.35}
+            />
+          )),
+        )}
+        <Modelled geometry={parts.body} r={r} roughness={0.3} />
+        <group ref={jaw} position={[0, r * 0.32, r * 1.1]}>
+          <Modelled geometry={parts.head} r={r} roughness={0.3} />
+        </group>
+        <Eye x={-r * 0.2} y={r * 0.5} z={r * 0.95} size={r * 0.1} glow="#fff07a" />
+        <Eye x={r * 0.2} y={r * 0.5} z={r * 0.95} size={r * 0.1} glow="#fff07a" />
+      </>
+    );
+  }
   return (
     <>
       {[-0.4, 0.4].flatMap((along, i) =>
@@ -1322,7 +1604,8 @@ function NewtBody({ r, gait, jaw }: { r: number; gait: Gait; jaw: React.Ref<Grou
   );
 }
 
-function HedgehogBody({ r, gait }: { r: number; gait: Gait }) {
+function HedgehogBody({ r, gait, model }: { r: number; gait: Gait; model: ModelParts | null }) {
+  const parts = creatureParts(model, HEDGEHOG_PARTS);
   const spines = useMemo(
     () =>
       Array.from({ length: 22 }, (_, i) => {
@@ -1332,6 +1615,31 @@ function HedgehogBody({ r, gait }: { r: number; gait: Gait }) {
       }),
     [],
   );
+  if (parts) {
+    return (
+      <>
+        {[-0.4, 0.4].flatMap((along, i) =>
+          [-1, 1].map((side) => (
+            <Leg
+              key={`${along}:${side}`}
+              gait={gait}
+              x={side * r * 0.5}
+              z={along * r}
+              length={r * 0.3}
+              radius={r * 0.08}
+              color="#5a4030"
+              offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+              geometry={parts.leg}
+              roughness={0.8}
+            />
+          )),
+        )}
+        <Modelled geometry={parts.body} r={r} roughness={0.75} />
+        <Eye x={-r * 0.16} y={r * 0.6} z={r * 0.68} size={r * 0.08} glow="#2a1d14" />
+        <Eye x={r * 0.16} y={r * 0.6} z={r * 0.68} size={r * 0.08} glow="#2a1d14" />
+      </>
+    );
+  }
   return (
     <>
       {[-0.4, 0.4].flatMap((along, i) =>
@@ -1376,7 +1684,27 @@ function HedgehogBody({ r, gait }: { r: number; gait: Gait }) {
   );
 }
 
-function MimicBody({ r, jaw }: { r: number; jaw: React.Ref<Group> }) {
+function MimicBody({
+  r,
+  jaw,
+  model,
+}: {
+  r: number;
+  jaw: React.Ref<Group>;
+  model: ModelParts | null;
+}) {
+  const parts = creatureParts(model, MIMIC_PARTS);
+  if (parts) {
+    return (
+      <>
+        <Modelled geometry={parts.stalk} r={r} roughness={0.7} />
+        <group ref={jaw} position={[0, r * 0.8, 0]}>
+          {/* The tell: the cap glows a touch redder than a real Glowcap's. */}
+          <Modelled geometry={parts.cap} r={r} roughness={0.4} emissive="#c8a040" glow={0.5} />
+        </group>
+      </>
+    );
+  }
   return (
     <>
       <mesh position={[0, r * 0.4, 0]}>
@@ -1399,7 +1727,9 @@ function MimicBody({ r, jaw }: { r: number; jaw: React.Ref<Group> }) {
   );
 }
 
-function WaspNestBody({ r }: { r: number }) {
+function WaspNestBody({ r, model }: { r: number; model: ModelParts | null }) {
+  const parts = creatureParts(model, WASPNEST_PARTS);
+  if (parts) return <Modelled geometry={parts.body} r={r} roughness={1} />;
   return (
     <>
       {[0, 1, 2, 3].map((i) => (
@@ -1416,7 +1746,36 @@ function WaspNestBody({ r }: { r: number }) {
   );
 }
 
-function SparkWaspBody({ r, wings }: { r: number; wings: React.Ref<Group> }) {
+function SparkWaspBody({
+  r,
+  wings,
+  model,
+}: {
+  r: number;
+  wings: React.Ref<Group>;
+  model: ModelParts | null;
+}) {
+  const parts = creatureParts(model, SPARKWASP_PARTS);
+  if (parts) {
+    // The modelled wasp's striped body; its see-through wings stay as they are.
+    return (
+      <>
+        <Modelled geometry={parts.body} r={r} roughness={0.45} emissive="#ffb000" glow={0.15} />
+        <group ref={wings}>
+          {[-1, 1].map((side) => (
+            <mesh
+              key={side}
+              position={[side * r * 0.4, r * 0.2, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+            >
+              <circleGeometry args={[r * 0.38, 8]} />
+              <meshBasicMaterial color="#e8f4ff" transparent opacity={0.6} side={DoubleSide} />
+            </mesh>
+          ))}
+        </group>
+      </>
+    );
+  }
   return (
     <>
       <mesh scale={[0.6, 0.6, 1.4]} castShadow>
@@ -1440,7 +1799,26 @@ function SparkWaspBody({ r, wings }: { r: number; wings: React.Ref<Group> }) {
 }
 
 /** Boss: broad dusk-coloured wings with eye-spots, a furred body and a crest of feelers. */
-function GalewingBody({ r, wings }: { r: number; wings: React.Ref<Group> }) {
+function GalewingBody({
+  r,
+  wings,
+  model,
+}: {
+  r: number;
+  wings: React.Ref<Group>;
+  model: ModelParts | null;
+}) {
+  const parts = creatureParts(model, GALEWING_PARTS);
+  if (parts) {
+    return (
+      <>
+        <Modelled geometry={parts.body} r={r} roughness={0.9} />
+        <ModelledWings geometry={parts.wing} r={r} wings={wings} />
+        <Eye x={-r * 0.12} y={r * 0.1} z={r * 0.62} size={r * 0.09} glow="#ff6a3a" />
+        <Eye x={r * 0.12} y={r * 0.1} z={r * 0.62} size={r * 0.09} glow="#ff6a3a" />
+      </>
+    );
+  }
   return (
     <>
       <mesh scale={[0.55, 0.5, 1.4]} castShadow>
@@ -1478,10 +1856,29 @@ function GalewingBody({ r, wings }: { r: number; wings: React.Ref<Group> }) {
 }
 
 /** Boss: a huge pike-jawed newt with a gilded crest, wearing the pond's weed. */
-function MirelordBody({ r, gait, jaw }: { r: number; gait: Gait; jaw: React.Ref<Group> }) {
+function MirelordBody({
+  r,
+  gait,
+  jaw,
+  model,
+}: {
+  r: number;
+  gait: Gait;
+  jaw: React.Ref<Group>;
+  model: ModelParts | null;
+}) {
+  const parts = creatureParts(model, MIRELORD_PARTS);
+  if (parts) {
+    return (
+      <>
+        <NewtBody r={r} gait={gait} jaw={jaw} model={model} />
+        <Modelled geometry={parts.crest} r={r} roughness={0.35} metalness={0.4} />
+      </>
+    );
+  }
   return (
     <>
-      <NewtBody r={r} gait={gait} jaw={jaw} />
+      <NewtBody r={r} gait={gait} jaw={jaw} model={model} />
       {[-0.5, 0, 0.5].map((along, i) => (
         <mesh key={i} position={[0, r * 0.75, along * r]} rotation={[0, 0, 0]}>
           <coneGeometry args={[r * 0.12, r * 0.45, 6]} />
@@ -1505,12 +1902,15 @@ function HollowWardenBody({
   r,
   gait,
   belly,
+  model,
 }: {
   r: number;
   gait: Gait;
   belly: React.Ref<MeshStandardMaterial>;
+  model: ModelParts | null;
 }) {
   const hands = useRef<Group>(null);
+  const parts = creatureParts(model, HOLLOWWARDEN_PARTS);
   useFrame(({ clock }) => {
     if (hands.current) hands.current.rotation.z = -clock.elapsedTime * 3;
   });
@@ -1526,13 +1926,21 @@ function HollowWardenBody({
           radius={r * 0.14}
           color="#6a4a2a"
           offset={i * Math.PI}
+          geometry={parts?.leg}
+          roughness={0.35}
         />
       ))}
-      <mesh position={[0, r * 1.5, 0]} castShadow>
-        <cylinderGeometry args={[r * 0.5, r * 0.62, r * 1.3, 12]} />
-        <meshStandardMaterial color="#b8863a" metalness={0.7} roughness={0.3} />
-      </mesh>
-      <mesh position={[0, r * 1.55, r * 0.5]}>
+      {parts ? (
+        <Modelled geometry={parts.body} r={r} roughness={0.35} metalness={0.55} />
+      ) : (
+        <>
+          <mesh position={[0, r * 1.5, 0]} castShadow>
+            <cylinderGeometry args={[r * 0.5, r * 0.62, r * 1.3, 12]} />
+            <meshStandardMaterial color="#b8863a" metalness={0.7} roughness={0.3} />
+          </mesh>
+        </>
+      )}
+      <mesh position={[0, r * 1.55, r * (parts ? 0.56 : 0.5)]}>
         <sphereGeometry args={[r * 0.2, 14, 10]} />
         <meshStandardMaterial
           ref={belly}
@@ -1541,23 +1949,28 @@ function HollowWardenBody({
           emissiveIntensity={0}
         />
       </mesh>
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          position={[side * r * 0.75, r * 1.5, 0]}
-          rotation={[0, 0, side * 0.3]}
-          castShadow
-        >
-          <cylinderGeometry args={[r * 0.12, r * 0.1, r * 1.1, 8]} />
-          <meshStandardMaterial color="#8a6a3a" metalness={0.6} roughness={0.35} />
-        </mesh>
-      ))}
+      {!parts &&
+        [-1, 1].map((side) => (
+          <mesh
+            key={side}
+            position={[side * r * 0.75, r * 1.5, 0]}
+            rotation={[0, 0, side * 0.3]}
+            castShadow
+          >
+            <cylinderGeometry args={[r * 0.12, r * 0.1, r * 1.1, 8]} />
+            <meshStandardMaterial color="#8a6a3a" metalness={0.6} roughness={0.35} />
+          </mesh>
+        ))}
       <group position={[0, r * 2.45, 0]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <cylinderGeometry args={[r * 0.5, r * 0.5, r * 0.25, 24]} />
-          <meshStandardMaterial color="#efe4c8" roughness={0.5} />
-        </mesh>
-        <group ref={hands} position={[0, 0, r * 0.14]}>
+        {parts ? (
+          <Modelled geometry={parts.face} r={r} roughness={0.45} metalness={0.2} />
+        ) : (
+          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[r * 0.5, r * 0.5, r * 0.25, 24]} />
+            <meshStandardMaterial color="#efe4c8" roughness={0.5} />
+          </mesh>
+        )}
+        <group ref={hands} position={[0, 0, r * (parts ? 0.15 : 0.14)]}>
           <mesh position={[0, r * 0.18, 0]}>
             <boxGeometry args={[r * 0.04, r * 0.36, r * 0.02]} />
             <meshStandardMaterial color="#2a1d14" />
@@ -1842,25 +2255,31 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
         {enemy.kind === 'ramhorn' && <RamhornBody r={r} gait={gait} model={creatures} />}
         {enemy.kind === 'spitter' && <SpitterBody r={r} gait={gait} model={creatures} />}
         {enemy.kind === 'gravelmaw' && <GravelmawBody r={r} belly={belly} model={creatures} />}
-        {enemy.kind === 'lanternroot' && <LanternrootBody r={r} />}
-        {enemy.kind === 'rootknot' && <KnotBody r={r} />}
+        {enemy.kind === 'lanternroot' && <LanternrootBody r={r} model={creatures} />}
+        {enemy.kind === 'rootknot' && <KnotBody r={r} model={creatures} />}
         {enemy.kind === 'bellwether' && (
           <BellwetherBody r={r} bell={bell} gait={gait} model={creatures} />
         )}
         {enemy.kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
-        {enemy.kind === 'snuffer' && <SnufferBody r={r} gait={gait} belly={belly} />}
-        {enemy.kind === 'moth' && <MothBody r={r} wings={wings} />}
-        {enemy.kind === 'grub' && <GrubBody r={r} />}
-        {enemy.kind === 'shellback' && <ShellbackBody r={r} gait={gait} />}
-        {enemy.kind === 'slug' && <SlugBody r={r} jaw={jaw} />}
-        {enemy.kind === 'newt' && <NewtBody r={r} gait={gait} jaw={jaw} />}
-        {enemy.kind === 'hedgehog' && <HedgehogBody r={r} gait={gait} />}
-        {enemy.kind === 'mimic' && <MimicBody r={r} jaw={jaw} />}
-        {enemy.kind === 'waspnest' && <WaspNestBody r={r} />}
-        {enemy.kind === 'sparkwasp' && <SparkWaspBody r={r} wings={wings} />}
-        {enemy.kind === 'galewing' && <GalewingBody r={r} wings={wings} />}
-        {enemy.kind === 'mirelord' && <MirelordBody r={r} gait={gait} jaw={jaw} />}
-        {enemy.kind === 'hollowwarden' && <HollowWardenBody r={r} gait={gait} belly={belly} />}
+        {enemy.kind === 'snuffer' && (
+          <SnufferBody r={r} gait={gait} belly={belly} model={creatures} />
+        )}
+        {enemy.kind === 'moth' && <MothBody r={r} wings={wings} model={creatures} />}
+        {enemy.kind === 'grub' && <GrubBody r={r} model={creatures} />}
+        {enemy.kind === 'shellback' && <ShellbackBody r={r} gait={gait} model={creatures} />}
+        {enemy.kind === 'slug' && <SlugBody r={r} jaw={jaw} model={creatures} />}
+        {enemy.kind === 'newt' && <NewtBody r={r} gait={gait} jaw={jaw} model={creatures} />}
+        {enemy.kind === 'hedgehog' && <HedgehogBody r={r} gait={gait} model={creatures} />}
+        {enemy.kind === 'mimic' && <MimicBody r={r} jaw={jaw} model={creatures} />}
+        {enemy.kind === 'waspnest' && <WaspNestBody r={r} model={creatures} />}
+        {enemy.kind === 'sparkwasp' && <SparkWaspBody r={r} wings={wings} model={creatures} />}
+        {enemy.kind === 'galewing' && <GalewingBody r={r} wings={wings} model={creatures} />}
+        {enemy.kind === 'mirelord' && (
+          <MirelordBody r={r} gait={gait} jaw={jaw} model={creatures} />
+        )}
+        {enemy.kind === 'hollowwarden' && (
+          <HollowWardenBody r={r} gait={gait} belly={belly} model={creatures} />
+        )}
         {enemy.shape &&
           ((enemy.shape as GateSpawn).style === 'crystal' ? (
             <CrystalGateBody box={enemy.shape} />

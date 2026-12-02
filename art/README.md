@@ -102,6 +102,20 @@ shapes. Comparisons (built-in on the left, modelled on the right):
 `docs-design/art/models-skitter-in-game.jpg`, `docs-design/art/models-creatures-in-game.jpg`;
 Blender render of the shipped parts: `docs-design/art/models-creatures.jpg`.
 
+### The rest of the creatures, the bosses and the Warden
+
+`beasts.py` (built by `creatures.py` into the same file) models the snuffer, moth, grub,
+shellback, slug, newt, hedgehog, mimic, wasp nest, spark wasp, lanternroot and root knot, and the
+bosses: the Galewing, the Mirelord (the newt with a gilded crest and pond-weed garland) and the
+Hollow Warden. As before, what the game moves stays a separate part (wings beat about the body's
+long axis from the body, jaws gape, legs swing) and whatever glows (feelers, bellies, the knot's
+core, the clockwork heart) is still the game's.
+
+`warden_parts.py` writes `warden-parts.glb` for `CaptainMesh.tsx`: the coat, trim, pack, coat
+tails, sleeves, gloves, legs and boots, face and the wide-brimmed hat. The coat, trim and hat are
+painted in light greys that the outfit's colours tint, so every outfit still works; other hat
+styles keep their built-in shapes. Both are drawn from medium graphics up.
+
 ### Home base decor: `scripts/hub_decor.py`
 
 `hub_decor.py` writes `src/assets/models/hub-decor.glb` for `src/game/hub/Decor.tsx`: three kinds

@@ -2,11 +2,58 @@ import { useFrame } from '@react-three/fiber';
 import { useModel } from './models/modelLibrary';
 import { RiggedModel } from './models/RiggedModel';
 import { useRef } from 'react';
-import type { Group } from 'three';
+import type { BufferGeometry, Group } from 'three';
+import { useModelParts, type ModelParts } from './models/modelParts';
 import { useGameStore } from '../core/gameStore';
 import { wornOutfit, type HatStyle } from '../progression/outfits';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
+
+/** The Warden's modelled parts in warden-parts.glb (art/scripts/warden_parts.py). */
+export const WARDEN_PARTS = [
+  'warden-coat',
+  'warden-trim',
+  'warden-gear',
+  'warden-tail',
+  'warden-sleeve',
+  'warden-glove',
+  'warden-leg',
+  'warden-head',
+  'warden-hat',
+  'warden-hatband',
+] as const;
+
+type WardenParts = Record<(typeof WARDEN_PARTS)[number], BufferGeometry>;
+
+function wardenParts(model: ModelParts | null): WardenParts | null {
+  if (!model) return null;
+  for (const name of WARDEN_PARTS) if (!model[name]) return null;
+  return model as WardenParts;
+}
+
+/**
+ * One modelled part. `tint` is an outfit colour the part's light-grey paint is multiplied by
+ * (the coat, the trim, the hat); parts with their own colours leave it white.
+ */
+function Part({
+  geometry,
+  tint = '#ffffff',
+  roughness = 0.6,
+  metalness = 0,
+  position,
+}: {
+  geometry: BufferGeometry;
+  tint?: string;
+  roughness?: number;
+  metalness?: number;
+  position?: [number, number, number];
+}) {
+  return (
+    <mesh geometry={geometry} position={position} castShadow>
+      <meshStandardMaterial vertexColors color={tint} roughness={roughness} metalness={metalness} />
+    </mesh>
+  );
+}
 
 /** Radians of gait per unit walked. */
 const STRIDE = 2.6;
@@ -65,6 +112,9 @@ export function CaptainMesh({ sim }: { sim: WardenSource }) {
 
   // A Warden model in src/assets/models/warden.glb replaces the built-in one.
   const model = useModel('warden');
+  // The modelled parts, from medium graphics up: the game's own walk still drives them.
+  const modelled = useGameStore((store) => store.settings.graphics !== 'low');
+  const parts = wardenParts(useModelParts('warden-parts', modelled));
   const speedRef = useRef(0);
 
   useFrame(({ clock }, frameDelta) => {
@@ -140,57 +190,89 @@ export function CaptainMesh({ sim }: { sim: WardenSource }) {
         {/* Legs: trousers and boots, swinging from the hip. */}
         {[-1, 1].map((side, i) => (
           <group key={side} ref={legs[i]} position={[side * 0.15, 0, 0]}>
-            <mesh position={[0, -0.16, 0]} castShadow>
-              <capsuleGeometry args={[0.09, 0.18, 4, 10]} />
-              <meshStandardMaterial color="#3a3440" roughness={0.8} />
-            </mesh>
-            <mesh position={[0, -0.36, 0.05]} scale={[1, 0.7, 1.4]} castShadow>
-              <sphereGeometry args={[0.11, 12, 8]} />
-              <meshStandardMaterial color="#4a3020" roughness={0.6} />
-            </mesh>
+            {parts ? (
+              <Part geometry={parts['warden-leg']} roughness={0.7} />
+            ) : (
+              <>
+                <mesh position={[0, -0.16, 0]} castShadow>
+                  <capsuleGeometry args={[0.09, 0.18, 4, 10]} />
+                  <meshStandardMaterial color="#3a3440" roughness={0.8} />
+                </mesh>
+                <mesh position={[0, -0.36, 0.05]} scale={[1, 0.7, 1.4]} castShadow>
+                  <sphereGeometry args={[0.11, 12, 8]} />
+                  <meshStandardMaterial color="#4a3020" roughness={0.6} />
+                </mesh>
+              </>
+            )}
           </group>
         ))}
         <group ref={torso}>
-          {/* Coat, belt and buckle. */}
-          <mesh position={[0, 0.3, 0]} castShadow>
-            <capsuleGeometry args={[0.3, 0.32, 8, 18]} />
-            <meshStandardMaterial color={look.suit} roughness={0.55} />
-          </mesh>
-          <mesh position={[0, 0.12, 0]}>
-            <torusGeometry args={[0.31, 0.05, 8, 24]} />
-            <meshStandardMaterial color={look.trim} metalness={0.6} roughness={0.35} />
-          </mesh>
-          <mesh position={[0, 0.12, 0.31]}>
-            <boxGeometry args={[0.1, 0.08, 0.03]} />
-            <meshStandardMaterial color="#e8d07a" metalness={0.8} roughness={0.25} />
-          </mesh>
-          {/* Brass buttons down the front. */}
-          {[0.28, 0.42, 0.56].map((y) => (
-            <mesh key={y} position={[0, y, 0.3]}>
-              <sphereGeometry args={[0.025, 8, 6]} />
-              <meshStandardMaterial color={look.trim} metalness={0.7} roughness={0.3} />
-            </mesh>
-          ))}
+          {parts ? (
+            <>
+              <Part geometry={parts['warden-coat']} tint={look.suit} roughness={0.6} />
+              <Part
+                geometry={parts['warden-trim']}
+                tint={look.trim}
+                roughness={0.35}
+                metalness={0.5}
+              />
+              <Part geometry={parts['warden-gear']} roughness={0.7} />
+            </>
+          ) : (
+            <>
+              {/* Coat, belt and buckle. */}
+              <mesh position={[0, 0.3, 0]} castShadow>
+                <capsuleGeometry args={[0.3, 0.32, 8, 18]} />
+                <meshStandardMaterial color={look.suit} roughness={0.55} />
+              </mesh>
+              <mesh position={[0, 0.12, 0]}>
+                <torusGeometry args={[0.31, 0.05, 8, 24]} />
+                <meshStandardMaterial color={look.trim} metalness={0.6} roughness={0.35} />
+              </mesh>
+              <mesh position={[0, 0.12, 0.31]}>
+                <boxGeometry args={[0.1, 0.08, 0.03]} />
+                <meshStandardMaterial color="#e8d07a" metalness={0.8} roughness={0.25} />
+              </mesh>
+              {/* Brass buttons down the front. */}
+              {[0.28, 0.42, 0.56].map((y) => (
+                <mesh key={y} position={[0, y, 0.3]}>
+                  <sphereGeometry args={[0.025, 8, 6]} />
+                  <meshStandardMaterial color={look.trim} metalness={0.7} roughness={0.3} />
+                </mesh>
+              ))}
+            </>
+          )}
           {/* Coat tails flutter behind. */}
           <group ref={tails} position={[0, 0.12, -0.2]}>
-            {[-1, 1].map((side) => (
-              <mesh key={side} position={[side * 0.1, -0.16, -0.02]} castShadow>
-                <boxGeometry args={[0.16, 0.32, 0.03]} />
-                <meshStandardMaterial color={look.suit} roughness={0.6} />
-              </mesh>
-            ))}
+            {parts && <Part geometry={parts['warden-tail']} tint={look.suit} roughness={0.65} />}
+            {!parts &&
+              [-1, 1].map((side) => (
+                <mesh key={side} position={[side * 0.1, -0.16, -0.02]} castShadow>
+                  <boxGeometry args={[0.16, 0.32, 0.03]} />
+                  <meshStandardMaterial color={look.suit} roughness={0.6} />
+                </mesh>
+              ))}
           </group>
           {/* Arms: sleeves and gloves; the right hand holds the lantern. */}
           {[-1, 1].map((side, i) => (
             <group key={side} ref={arms[i]} position={[side * 0.36, 0.52, 0]}>
-              <mesh position={[0, -0.16, 0]} castShadow>
-                <capsuleGeometry args={[0.07, 0.2, 4, 8]} />
-                <meshStandardMaterial color={look.suit} roughness={0.55} />
-              </mesh>
-              <mesh position={[0, -0.34, 0.02]}>
-                <sphereGeometry args={[0.075, 10, 8]} />
-                <meshStandardMaterial color="#6a4a36" roughness={0.7} />
-              </mesh>
+              {parts ? (
+                <>
+                  <Part geometry={parts['warden-sleeve']} tint={look.suit} roughness={0.6} />
+                  <Part geometry={parts['warden-glove']} roughness={0.7} />
+                </>
+              ) : (
+                <>
+                  <mesh position={[0, -0.16, 0]} castShadow>
+                    <capsuleGeometry args={[0.07, 0.2, 4, 8]} />
+                    <meshStandardMaterial color={look.suit} roughness={0.55} />
+                  </mesh>
+                  <mesh position={[0, -0.34, 0.02]}>
+                    <sphereGeometry args={[0.075, 10, 8]} />
+                    <meshStandardMaterial color="#6a4a36" roughness={0.7} />
+                  </mesh>
+                </>
+              )}
               {i === 1 && (
                 <group position={[0, -0.46, 0.06]}>
                   <mesh>
@@ -213,14 +295,18 @@ export function CaptainMesh({ sim }: { sim: WardenSource }) {
             </mesh>
           )}
           {/* Pack with a lamp on a sprung pole. */}
-          <mesh position={[0, 0.38, -0.32]} castShadow>
-            <boxGeometry args={[0.42, 0.46, 0.22]} />
-            <meshStandardMaterial color="#6b4a2e" roughness={0.8} />
-          </mesh>
-          <mesh position={[0, 0.5, -0.44]}>
-            <boxGeometry args={[0.3, 0.16, 0.04]} />
-            <meshStandardMaterial color="#5a3a22" roughness={0.85} />
-          </mesh>
+          {!parts && (
+            <>
+              <mesh position={[0, 0.38, -0.32]} castShadow>
+                <boxGeometry args={[0.42, 0.46, 0.22]} />
+                <meshStandardMaterial color="#6b4a2e" roughness={0.8} />
+              </mesh>
+              <mesh position={[0, 0.5, -0.44]}>
+                <boxGeometry args={[0.3, 0.16, 0.04]} />
+                <meshStandardMaterial color="#5a3a22" roughness={0.85} />
+              </mesh>
+            </>
+          )}
           <group ref={lamp} position={[0.16, 0.6, -0.36]}>
             <mesh position={[0, 0.25, 0]}>
               <cylinderGeometry args={[0.015, 0.02, 0.5, 6]} />
@@ -233,20 +319,26 @@ export function CaptainMesh({ sim }: { sim: WardenSource }) {
           </group>
           {/* Head under a glass dome, with a wide-brimmed hat on a spring. */}
           <group ref={head} position={[0, 0.92, 0]}>
-            <mesh castShadow>
-              <sphereGeometry args={[0.25, 20, 16]} />
-              <meshStandardMaterial color="#f2d3b1" roughness={0.6} />
-            </mesh>
-            {[-1, 1].map((side) => (
-              <mesh key={side} position={[side * 0.085, 0.03, 0.22]}>
-                <sphereGeometry args={[0.035, 8, 6]} />
-                <meshBasicMaterial color="#1c1410" />
-              </mesh>
-            ))}
-            <mesh position={[0, -0.06, 0.24]} scale={[1, 0.5, 0.6]}>
-              <sphereGeometry args={[0.05, 8, 6]} />
-              <meshStandardMaterial color="#e2a888" roughness={0.6} />
-            </mesh>
+            {parts ? (
+              <Part geometry={parts['warden-head']} roughness={0.6} />
+            ) : (
+              <>
+                <mesh castShadow>
+                  <sphereGeometry args={[0.25, 20, 16]} />
+                  <meshStandardMaterial color="#f2d3b1" roughness={0.6} />
+                </mesh>
+                {[-1, 1].map((side) => (
+                  <mesh key={side} position={[side * 0.085, 0.03, 0.22]}>
+                    <sphereGeometry args={[0.035, 8, 6]} />
+                    <meshBasicMaterial color="#1c1410" />
+                  </mesh>
+                ))}
+                <mesh position={[0, -0.06, 0.24]} scale={[1, 0.5, 0.6]}>
+                  <sphereGeometry args={[0.05, 8, 6]} />
+                  <meshStandardMaterial color="#e2a888" roughness={0.6} />
+                </mesh>
+              </>
+            )}
             <mesh>
               <sphereGeometry args={[0.36, 28, 20]} />
               <meshPhysicalMaterial
@@ -260,7 +352,15 @@ export function CaptainMesh({ sim }: { sim: WardenSource }) {
               />
             </mesh>
             <group ref={hat} position={[0, 0.36, 0]}>
-              <Hat style={look.hatStyle ?? 'brim'} hat={look.hat} trim={look.trim} />
+              {parts && (look.hatStyle ?? 'brim') === 'brim' ? (
+                <>
+                  <Part geometry={parts['warden-hat']} tint={look.hat} roughness={0.7} />
+                  <Part geometry={parts['warden-hatband']} tint={look.trim} roughness={0.5} />
+                  <Sprig />
+                </>
+              ) : (
+                <Hat style={look.hatStyle ?? 'brim'} hat={look.hat} trim={look.trim} />
+              )}
             </group>
           </group>
         </group>
@@ -363,11 +463,17 @@ function Hat({ style, hat, trim }: { style: HatStyle; hat: string; trim: string 
           {material}
         </mesh>
       )}
-      {/* A sprig in the hatband: this is a botanical academy. */}
-      <mesh position={[0.26, 0.12, 0.12]} rotation={[0, 0, -0.6]} scale={[1, 0.25, 0.5]}>
-        <sphereGeometry args={[0.1, 8, 6]} />
-        <meshStandardMaterial color="#6ab04a" roughness={0.6} />
-      </mesh>
+      <Sprig />
     </>
+  );
+}
+
+/** A sprig in the hatband: this is a botanical academy. */
+function Sprig() {
+  return (
+    <mesh position={[0.26, 0.12, 0.12]} rotation={[0, 0, -0.6]} scale={[1, 0.25, 0.5]}>
+      <sphereGeometry args={[0.1, 8, 6]} />
+      <meshStandardMaterial color="#6ab04a" roughness={0.6} />
+    </mesh>
   );
 }

@@ -712,6 +712,9 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     game_parts.SHARED = game_parts.material("Vertex", rough=0.6, vcol=True)
     parts = skitter() + mossback() + spitter() + ramhorn() + mound() + gravelmaw() + bellwether()
+    import beasts
+
+    parts += beasts.all_parts()
     for o in parts:
         print(o.name, game_parts.triangles(o))
     game_parts.export_selected(parts, os.path.join(game_parts.OUT, "creature-parts.glb"))

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HUB_DECOR_PARTS } from '../../hub/Decor';
+import { WARDEN_PARTS } from '../CaptainMesh';
 import { CREATURE_PARTS } from '../EnemyMeshes';
 import { gardenPartNames } from '../KitMeshes';
 
@@ -40,5 +41,10 @@ describe('the shipped models', () => {
   it('has every home base decor part', () => {
     const names = nodeNames('src/assets/models/hub-decor.glb');
     for (const part of HUB_DECOR_PARTS) expect(names, part).toContain(part);
+  });
+
+  it('has every modelled Warden part', () => {
+    const names = nodeNames('src/assets/models/warden-parts.glb');
+    for (const part of WARDEN_PARTS) expect(names, part).toContain(part);
   });
 });
