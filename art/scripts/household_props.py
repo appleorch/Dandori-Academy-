@@ -25,7 +25,7 @@ import math
 import bmesh
 from mathutils import Vector
 
-from common import fbm, hex_rgb, join, lathe, mesh_object, mix, paint, tube, uv_sphere
+from common import fbm, hex_rgb, join, lathe, mesh_object, mix, outward, paint, tube, uv_sphere
 
 
 def G(x, y, z):
@@ -37,7 +37,7 @@ def game(p):
     return Vector((p.x, p.z, -p.y))
 
 
-PORCELAIN = hex_rgb("#e4ded2")
+PORCELAIN = hex_rgb("#d2ccc0")  # kept low: brighter glaze blooms in the game's light
 GOLD = hex_rgb("#d4a84a")
 GOLD_DARK = hex_rgb("#8a6a2a")
 INK = hex_rgb("#2a1d14")
@@ -106,7 +106,7 @@ def acorn_cap():
     prof = [(2.2 * math.sin(a), 1.8 * math.cos(a)) for a in [i / 14 * math.pi / 2 for i in range(15)]]
     prof = [(0.0, 1.8)] + prof[1:] + [(2.25, 0.0), (2.0, 0.1), (0.0, 0.25)]
     prof = [(r, z) for r, z in reversed(prof)]
-    cap = mesh_object("cap", lathe(prof, 40))
+    cap = outward(mesh_object("cap", lathe(prof, 40)))
     for v in cap.data.vertices:  # scales: a bump on each, in staggered rows
         r = math.hypot(v.co.x, v.co.y)
         if v.co.z < 0.12 or r < 1e-4:
@@ -455,6 +455,11 @@ def lily_pad():
         layer = [v in raised for v in f.verts]
         if all(layer) and f.normal.z < 0 or not any(layer) and f.normal.z > 0:
             f.normal_flip()
+        elif any(layer) and not all(layer):
+            past = f.calc_center_median() + f.normal * 0.05  # just past the wall: inside the pad?
+            a = math.atan2(past.y, past.x) % math.tau
+            if notch / 2 < a < math.tau - notch / 2 and math.hypot(past.x, past.y) < 3.49:
+                f.normal_flip()
     bm.normal_update()
     obj = mesh_object("lily-pad", bm)
     for v in obj.data.vertices:  # a gently rippled edge

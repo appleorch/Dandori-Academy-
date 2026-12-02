@@ -104,7 +104,9 @@ would show. Drag to orbit. It is dev-only and not part of the build.
 - Blender is Z-up and the model faces -Y with its feet at the origin; the exporter turns that
   into glTF's +Y up, facing +Z (what `src/assets/models/README.md` asks for).
 - Faces must point outward: the game draws one side of each face (Blender's renders draw both,
-  so a flipped face only shows up in the game). `lathe()` fixes closed solids itself.
+  so a flipped face only shows up in the game). `lathe()` fixes closed solids itself, `outward()`
+  fixes any closed mesh, and `scripts/check_faces.py` lists every inside-out piece in the game's
+  parts: run it after changing a model.
 - Colours are painted per vertex (`COLOR_0`) rather than textured, following
   `docs-design/ART_DIRECTION.md` ("materials read by colour, not by texture"). No pure black or
   white: ink is `#2a1d14`.
