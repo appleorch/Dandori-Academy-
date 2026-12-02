@@ -9,3 +9,7 @@ playwright-report
 release/
 .desktop-stage/
 .wrangler/
+
+# Blender (bpy) virtualenv for art/scripts
+.venv-art/
+__pycache__/

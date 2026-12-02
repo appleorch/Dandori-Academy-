@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Model Viewer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #9ec3d8;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      #info {
+        position: fixed;
+        left: 12px;
+        top: 10px;
+        color: #2a1d14;
+        background: #fff8ecd0;
+        padding: 6px 10px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="info">
+      Dev model viewer: art/export/*.glb in the game's shading. Drag to orbit. Views:
+      <a href="?view=game">game</a> · <a href="?view=close">close</a> ·
+      <a href="?view=pot">pot</a> · <a href="?view=poses">poses</a>
+    </div>
+    <script type="module" src="/src/dev/modelViewer.ts"></script>
+  </body>
+</html>
