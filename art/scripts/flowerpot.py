@@ -44,7 +44,27 @@ LIME = hex_rgb("#e9dcc4")
 MOSS = hex_rgb("#5f7f2e")
 
 
-def pot():
+def weather(p, n):
+    """Weathered terracotta at a point of the pot (prop units: 5.4 tall)."""
+    c = mix(CLAY, CLAY_LIGHT, 0.5 + 0.5 * fbm(p, 0.6))
+    if 4.2 < p.z < 5.42:  # the rim band is a touch paler, its top edge worn
+        c = mix(c, CLAY_LIGHT, 0.25 + 0.35 * max(0, n.z))
+    c = mix(c, CLAY_DARK, 0.12 + 0.12 * fbm(p, 3.5))
+    damp = max(0.0, 1 - p.z / 1.8) ** 1.2  # water wicking up from the ground
+    c = mix(c, DAMP, damp * (0.4 + 0.25 * fbm(p, 1.2)))
+    lime = max(0.0, fbm(p, 1.1) - 0.32) * 1.4  # mineral bloom
+    c = mix(c, LIME, min(0.28, lime) * (0.4 + 0.6 * min(1, p.z / 2.5)))
+    moss = max(0.0, fbm(p, 1.6) + 0.55 - p.z * 0.3) * 1.8  # moss creeping up the shady side
+    c = mix(c, MOSS, min(0.85, moss) * max(0.0, p.y / 3 + 0.6))
+    return c
+
+
+def weather_relative(p, n):
+    """The weathering as a shade of the clay, for pots the game tints with its own colour."""
+    return tuple(min(1.0, 0.86 * c / k) for c, k in zip(weather(p, n), CLAY))
+
+
+def pot(segments=72, relative=False):
     # Outer wall up, over the rolled rim, and down the inside to below the soil line.
     outer = [
         (0.0, 0.0),
@@ -68,7 +88,7 @@ def pot():
         (2.5, 4.0),
         (2.4, 3.5),
     ]
-    bm = lathe(outer + [(0.0, 3.5)], 72)
+    bm = lathe(outer + [(0.0, 3.5)], segments)
     obj = mesh_object("Pot", bm, material("Terracotta", rough=1.0, vcol=True))
     rng = random.Random(7)
     chips = [(rng.uniform(0, math.tau), rng.uniform(0.18, 0.35)) for _ in range(3)]
@@ -87,20 +107,7 @@ def pot():
         v.co.y *= k
     subdivide(obj, 1)
 
-    def weather(p, n):
-        c = mix(CLAY, CLAY_LIGHT, 0.5 + 0.5 * fbm(p, 0.6))
-        if 4.2 < p.z < 5.42:  # the rim band is a touch paler, its top edge worn
-            c = mix(c, CLAY_LIGHT, 0.25 + 0.35 * max(0, n.z))
-        c = mix(c, CLAY_DARK, 0.12 + 0.12 * fbm(p, 3.5))
-        damp = max(0.0, 1 - p.z / 1.8) ** 1.2  # water wicking up from the ground
-        c = mix(c, DAMP, damp * (0.4 + 0.25 * fbm(p, 1.2)))
-        lime = max(0.0, fbm(p, 1.1) - 0.32) * 1.4  # mineral bloom
-        c = mix(c, LIME, min(0.28, lime) * (0.4 + 0.6 * min(1, p.z / 2.5)))
-        moss = max(0.0, fbm(p, 1.6) + 0.55 - p.z * 0.3) * 1.8  # moss creeping up the shady side
-        c = mix(c, MOSS, min(0.85, moss) * max(0.0, p.y / 3 + 0.6))
-        return c
-
-    paint(obj, weather)
+    paint(obj, weather_relative if relative else weather)
     return obj
 
 
@@ -110,6 +117,10 @@ def soil():
         r = math.hypot(v.co.x, v.co.y)
         mound = 0.12 * (1 - (r / 2.66) ** 2)
         v.co.z = SOIL + mound + 0.06 * fbm(v.co, 2.5) * min(1, (2.7 - r) * 3)
+    bm.normal_update()
+    for face in bm.faces:  # an open disc: every face looks up, out of the pot
+        if face.normal.z < 0:
+            face.normal_flip()
     obj = mesh_object("Soil", bm, material("Soil", rough=1.0, vcol=True))
     subdivide(obj, 1)
     paint(

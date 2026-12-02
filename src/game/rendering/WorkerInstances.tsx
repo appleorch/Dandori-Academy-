@@ -20,6 +20,7 @@ import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
 import { butterflySpots } from './Butterflies';
 import { inDanger } from './danger';
+import { useModelParts } from './models/modelParts';
 import { PALETTE_SETS } from './palette';
 import { crownGeometries } from './sproutCrowns';
 import { gameTextures } from './textures';
@@ -92,7 +93,13 @@ const CROWN_SHAPE: Record<
   thorn: { on: 'stalk', y: 0.12, size: 1.3, spin: 0.6, glow: 1.4 },
 };
 /** Stonelings are a size bigger. */
-const BULK: Record<SproutKind, number> = { ember: 1, dew: 1, stone: 1.18, spark: 0.95, thorn: 0.95 };
+const BULK: Record<SproutKind, number> = {
+  ember: 1,
+  dew: 1,
+  stone: 1.18,
+  spark: 0.95,
+  thorn: 0.95,
+};
 const FIRE = new Color('#ff7a1a');
 const EYE_WHITE = new Color('#fff8ec');
 /** A grown Sproutling's head: a closed pink bud, then a flower in a shade of its kind. */
@@ -240,6 +247,11 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
   const lastHome = useRef(0);
   const anims = useRef(new Map<Entity, Anim>());
   const drops = useRef<Drop[]>([]);
+  // The modelled Sproutling (art/scripts/game_parts.py), part for part, from medium graphics up;
+  // on low graphics, or until it loads, the built-in shapes.
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const model = useModelParts('sproutling-parts', !lowGraphics);
+  const modelled = model !== null;
   const geometries = useMemo(
     () => ({
       body: new LatheGeometry(
@@ -582,6 +594,9 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
           // Gesturing while it talks.
           raise = -1.2 + Math.sin(time * 7 + entity) * 0.5;
         }
+        // A modelled arm hangs from the shoulder rather than turning about its middle: it
+        // stands a little further out so the hand clears the body.
+        if (modelled) spread += 0.15;
         place(mesh.arm, index * 2 + s, sign * 0.24, 0.36, 0.02, raise, 0, sign * spread);
         mesh.arm.setColorAt(index * 2 + s, color);
       }
@@ -600,11 +615,38 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       const sway = moving
         ? Math.sin(anim.phase * 2) * 0.05 * gait
         : Math.sin(time * 3 + entity) * 0.04;
-      const stalk = place(mesh.stalk, index, 0, 0.7, 0, anim.sx + sway, 0, anim.sz);
+      const stalk = place(
+        mesh.stalk,
+        index,
+        0,
+        modelled ? 0.73 : 0.7,
+        0,
+        anim.sx + sway,
+        0,
+        anim.sz,
+      );
       for (let s = 0; s < 2; s++) {
         const sign = s === 0 ? -1 : 1;
         // The leaves flap on their own, a beat behind the stalk.
         const flap = Math.sin(time * 6 + entity + s) * 0.15 - anim.sx * 0.6;
+        if (modelled) {
+          // A modelled leaf grows from its base along +X: the left one is turned round.
+          place(
+            mesh.leaf,
+            index * 2 + s,
+            sign * 0.012,
+            0.09,
+            0,
+            0,
+            s === 0 ? Math.PI - 0.4 : 0.4,
+            0.45 + flap,
+            1,
+            1,
+            1,
+            stalk,
+          );
+          continue;
+        }
         place(
           mesh.leaf,
           index * 2 + s,
@@ -848,34 +890,43 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     }
   });
 
+  // Keyed on the model, so every mesh is built afresh when it arrives (or graphics drop to low).
   return (
-    <>
+    <group key={modelled ? 'modelled' : 'built-in'}>
       <instancedMesh
         ref={refs.body}
-        args={[geometries.body, undefined, MAX]}
+        args={[model?.body ?? geometries.body, undefined, MAX]}
         frustumCulled={false}
         castShadow
       >
-        <meshStandardMaterial roughness={0.45} metalness={0.05} />
+        <meshStandardMaterial roughness={0.45} metalness={0.05} vertexColors={modelled} />
       </instancedMesh>
-      <instancedMesh ref={refs.stalk} args={[undefined, undefined, MAX]} frustumCulled={false}>
-        <cylinderGeometry args={[0.02, 0.035, 0.32, 5]} />
-        <meshStandardMaterial color="#5a3a2a" roughness={0.9} />
+      <instancedMesh ref={refs.stalk} args={[model?.stalk, undefined, MAX]} frustumCulled={false}>
+        {!modelled && <cylinderGeometry args={[0.02, 0.035, 0.32, 5]} />}
+        <meshStandardMaterial
+          color={modelled ? '#ffffff' : '#5a3a2a'}
+          roughness={modelled ? 0.6 : 0.9}
+          vertexColors={modelled}
+        />
       </instancedMesh>
       <instancedMesh ref={refs.flower} args={[undefined, undefined, MAX]} frustumCulled={false}>
         <sphereGeometry args={[0.09, 10, 6]} />
         <meshStandardMaterial roughness={0.5} />
       </instancedMesh>
-      <instancedMesh ref={refs.leaf} args={[undefined, undefined, MAX * 2]} frustumCulled={false}>
-        <sphereGeometry args={[0.1, 8, 4]} />
-        <meshStandardMaterial color="#6ab04a" roughness={0.6} />
+      <instancedMesh ref={refs.leaf} args={[model?.leaf, undefined, MAX * 2]} frustumCulled={false}>
+        {!modelled && <sphereGeometry args={[0.1, 8, 4]} />}
+        <meshStandardMaterial
+          color={modelled ? '#ffffff' : '#6ab04a'}
+          roughness={0.6}
+          vertexColors={modelled}
+        />
       </instancedMesh>
       <instancedMesh
         ref={refs.ember}
-        args={[crownShapes.ember, undefined, MAX]}
+        args={[model?.ember ?? crownShapes.ember, undefined, MAX]}
         frustumCulled={false}
       >
-        <meshBasicMaterial toneMapped={false} />
+        <meshBasicMaterial toneMapped={false} vertexColors={modelled} />
       </instancedMesh>
       <instancedMesh
         ref={refs.droplet}
@@ -913,25 +964,30 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         <coneGeometry args={[0.12, 0.4, 6]} />
         <meshBasicMaterial color={[3, 1.4, 0.3]} toneMapped={false} transparent opacity={0.9} />
       </instancedMesh>
-      <instancedMesh ref={refs.eye} args={[undefined, undefined, MAX * 2]} frustumCulled={false}>
-        <sphereGeometry args={[0.065, 10, 8]} />
+      <instancedMesh ref={refs.eye} args={[model?.eye, undefined, MAX * 2]} frustumCulled={false}>
+        {!modelled && <sphereGeometry args={[0.065, 10, 8]} />}
         <meshStandardMaterial color={EYE_WHITE} roughness={0.2} />
       </instancedMesh>
-      <instancedMesh ref={refs.pupil} args={[undefined, undefined, MAX * 2]} frustumCulled={false}>
-        <sphereGeometry args={[0.033, 8, 6]} />
-        <meshBasicMaterial color="#1c1410" />
+      <instancedMesh
+        ref={refs.pupil}
+        args={[model?.pupil, undefined, MAX * 2]}
+        frustumCulled={false}
+      >
+        {!modelled && <sphereGeometry args={[0.033, 8, 6]} />}
+        {/* A modelled pupil carries its own dark colour and white highlights. */}
+        <meshBasicMaterial color={modelled ? '#ffffff' : '#1c1410'} vertexColors={modelled} />
       </instancedMesh>
-      <instancedMesh ref={refs.leg} args={[undefined, undefined, MAX * 2]} frustumCulled={false}>
-        <capsuleGeometry args={[0.045, 0.1, 3, 6]} />
+      <instancedMesh ref={refs.leg} args={[model?.leg, undefined, MAX * 2]} frustumCulled={false}>
+        {!modelled && <capsuleGeometry args={[0.045, 0.1, 3, 6]} />}
         <meshStandardMaterial color="#6e1d12" roughness={0.7} />
       </instancedMesh>
-      <instancedMesh ref={refs.foot} args={[undefined, undefined, MAX * 2]} frustumCulled={false}>
-        <sphereGeometry args={[0.065, 8, 6]} />
+      <instancedMesh ref={refs.foot} args={[model?.foot, undefined, MAX * 2]} frustumCulled={false}>
+        {!modelled && <sphereGeometry args={[0.065, 8, 6]} />}
         <meshStandardMaterial color="#4a140c" roughness={0.8} />
       </instancedMesh>
-      <instancedMesh ref={refs.arm} args={[undefined, undefined, MAX * 2]} frustumCulled={false}>
-        <capsuleGeometry args={[0.04, 0.16, 3, 6]} />
-        <meshStandardMaterial roughness={0.5} />
+      <instancedMesh ref={refs.arm} args={[model?.arm, undefined, MAX * 2]} frustumCulled={false}>
+        {!modelled && <capsuleGeometry args={[0.04, 0.16, 3, 6]} />}
+        <meshStandardMaterial roughness={0.5} vertexColors={modelled} />
       </instancedMesh>
       <instancedMesh
         ref={refs.basket}
@@ -970,6 +1026,6 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         <circleGeometry args={[0.3, 16]} />
         <meshBasicMaterial color="#000000" transparent opacity={0.28} depthWrite={false} />
       </instancedMesh>
-    </>
+    </group>
   );
 }

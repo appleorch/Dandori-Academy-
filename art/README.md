@@ -9,10 +9,24 @@ hand-made `.blend` files; to change a model, change its script and run it again.
 | Emberling | `scripts/sproutling.py` | `export/emberling.glb` | ~11,800   | 109 KB         | Idle, Walk, Run, Carry, Thrown |
 | Flowerpot | `scripts/flowerpot.py`  | `export/flowerpot.glb` | ~24,100   | 113 KB         | (none)                         |
 
-This is a trial (see `GRAPHICS_PLAN.md`). The game does not load these files yet: Sproutlings
-are drawn as an instanced crowd (`src/game/rendering/WorkerInstances.tsx`) and the flowerpot
-prop by the kit (`src/game/rendering/kit.ts`). Wiring them in is chunks G2, G6 and G7 of the
-plan. `src/assets/models/` is where finished models for the game's model slots go.
+`export/` holds the whole, rigged Emberling and the flowerpot as standalone models (for the
+viewer, for reference, and as a starting point for an artist).
+
+### In the game: `scripts/game_parts.py`
+
+The game draws the Sproutling as an instanced crowd, a part at a time
+(`src/game/rendering/WorkerInstances.tsx`), and the kit's pots as instanced pieces
+(`src/game/rendering/KitMeshes.tsx`). `game_parts.py` builds the same designs as parts in those
+renderers' frames and writes them straight into the game:
+
+| File                                     | Triangles                    | Size (Meshopt) |
+| ---------------------------------------- | ---------------------------- | -------------- |
+| `src/assets/models/sproutling-parts.glb` | ~5,500 per Sproutling        | 35 KB          |
+| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter | 139 KB         |
+
+The game's own animation code drives the parts, so every state it already draws (carrying,
+flailing, wading, cowering, chatting, fright, blinking) works as before; the clips in
+`emberling.glb` are not used there. On low graphics the game keeps its built-in shapes.
 
 ## Running the scripts
 
@@ -22,8 +36,10 @@ Blender is installed as a Python module from PyPI (no Blender app needed, runs h
 uv venv -p 3.13 .venv-art && VIRTUAL_ENV=.venv-art uv pip install bpy pillow
 .venv-art/bin/python art/scripts/sproutling.py     # writes art/export/emberling.glb
 .venv-art/bin/python art/scripts/flowerpot.py      # writes art/export/flowerpot.glb
-# compress (the exporter writes uncompressed files)
-npx @gltf-transform/cli optimize art/export/emberling.glb art/export/emberling.glb --compress meshopt --texture-compress false
+.venv-art/bin/python art/scripts/game_parts.py     # writes the game's parts into src/assets/models/
+# compress (the exporter writes uncompressed files); keep the parts as they are
+npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress false \
+  --join false --flatten false --instance false --simplify false
 ```
 
 Preview renders (Cycles on the CPU, about 15 s a frame on 4 cores):
@@ -44,6 +60,8 @@ would show. Drag to orbit. It is dev-only and not part of the build.
 
 - Blender is Z-up and the model faces -Y with its feet at the origin; the exporter turns that
   into glTF's +Y up, facing +Z (what `src/assets/models/README.md` asks for).
+- Faces must point outward: the game draws one side of each face (Blender's renders draw both,
+  so a flipped face only shows up in the game). `lathe()` fixes closed solids itself.
 - Colours are painted per vertex (`COLOR_0`) rather than textured, following
   `docs-design/ART_DIRECTION.md` ("materials read by colour, not by texture"). No pure black or
   white: ink is `#2a1d14`.

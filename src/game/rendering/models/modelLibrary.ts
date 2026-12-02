@@ -35,6 +35,11 @@ const FILES: Record<string, string> = Object.fromEntries(
   ).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.glb'.length), url]),
 );
 
+/** The URL of a model file in `src/assets/models/` by its name (no `.glb`), if it is there. */
+export function modelUrl(name: string): string | undefined {
+  return FILES[name];
+}
+
 export function hasModel(slot: ModelSlot): boolean {
   return slot in FILES;
 }
@@ -48,7 +53,8 @@ export interface LoadedModel {
 let loader: GLTFLoader | null = null;
 const loading = new Map<string, Promise<{ scene: Object3D; animations: AnimationClip[] }>>();
 
-function load(url: string) {
+/** Loads a glTF file once, however many ask for it. */
+export function load(url: string) {
   if (!loader) {
     loader = new GLTFLoader();
     // Meshopt-compressed files (gltfpack, gltf-transform) are smaller and decode fast.

@@ -18,7 +18,8 @@ import {
   type InstancedMesh,
   type Material,
 } from 'three';
-import type { LevelDefinition } from '../world/levelTypes';
+import { useGameStore } from '../core/gameStore';
+import type { LevelDefinition, PropKind } from '../world/levelTypes';
 import { wallLook } from './Architecture';
 import {
   borderPieces,
@@ -31,6 +32,7 @@ import {
   type Shape,
 } from './kit';
 import { useFrame } from '@react-three/fiber';
+import { useModelParts, type ModelParts } from './models/modelParts';
 
 /** A pot's profile, base at 0 and rim at 1: tapered sides and a rolled rim. */
 function potGeometry(): BufferGeometry {
@@ -133,17 +135,31 @@ interface Batch {
   shape: Shape;
   finish: Finish;
   pieces: Piece[];
+  /** A part of the garden model drawn instead of the shape (see models/modelParts.ts). */
+  model?: string;
 }
+
+/** Kit shapes the garden model has a better version of, by the part that replaces them. */
+const MODELLED_SHAPES: Partial<Record<Shape, string>> = { pot: 'pot' };
+/** Props drawn whole by one part of the garden model, rather than piece by piece. */
+const MODELLED_PROPS: Partial<Record<PropKind, string>> = { flowerpot: 'flowerpot' };
 
 const dummy = new Object3D();
 dummy.rotation.order = 'YXZ';
 const tint = new Color();
 
 /** One shape in one finish: every piece of it in the field, as a single instanced mesh. */
-function KitBatch({ batch }: { batch: Batch }) {
+function KitBatch({ batch, model }: { batch: Batch; model: ModelParts | null }) {
   const mesh = useRef<InstancedMesh>(null);
-  const geometry = useMemo(() => GEOMETRIES[batch.shape](), [batch.shape]);
-  const surface = useMemo(() => material(batch.finish), [batch.finish]);
+  const part = model?.[batch.model ?? MODELLED_SHAPES[batch.shape] ?? ''];
+  const built = useMemo(() => (part ? null : GEOMETRIES[batch.shape]()), [part, batch.shape]);
+  const geometry = part ?? built ?? GEOMETRIES[batch.shape]();
+  const surface = useMemo(() => {
+    const made = material(batch.finish);
+    // A modelled part carries its shading (or, for a whole prop, its colours) per vertex.
+    if (part && made instanceof MeshStandardMaterial) made.vertexColors = true;
+    return made;
+  }, [batch.finish, part]);
   useLayoutEffect(() => {
     const node = mesh.current;
     if (!node) return;
@@ -162,10 +178,11 @@ function KitBatch({ batch }: { batch: Batch }) {
   }, [batch]);
   useLayoutEffect(
     () => () => {
-      geometry.dispose();
+      // A model's parts are shared by every field; only shapes made here are freed.
+      built?.dispose();
       surface.dispose();
     },
-    [geometry, surface],
+    [built, surface],
   );
   const solid = batch.finish !== 'glass' && batch.finish !== 'glow';
   // The giant border stands outside the field; its shadows would fall across play as dark wedges.
@@ -180,14 +197,40 @@ function KitBatch({ batch }: { batch: Batch }) {
   );
 }
 
-/** Every piece of a field's kit walls and props, grouped by shape and finish. */
-export function kitBatches(level: LevelDefinition, density = 1): Batch[] {
+/**
+ * Every piece of a field's kit walls and props, grouped by shape and finish. With the garden
+ * model loaded, props it has whole (a potted plant) are one piece each, drawn by that part.
+ */
+export function kitBatches(
+  level: LevelDefinition,
+  density = 1,
+  model: ModelParts | null = null,
+): Batch[] {
   const pieces: Piece[] = [...borderPieces(level, density), ...waterPieces(level, density)];
+  const whole = new Map<string, Piece[]>();
   for (const wall of level.obstacles) {
     const look = wallLook(level, wall);
     if (KIT_LOOKS.includes(look)) pieces.push(...wallPieces(wall, look));
   }
-  for (const prop of level.props ?? []) pieces.push(...propPieces(prop));
+  for (const prop of level.props ?? []) {
+    const part = MODELLED_PROPS[prop.kind];
+    if (part && model?.[part]) {
+      const scale = prop.scale ?? 1;
+      const list = whole.get(part) ?? [];
+      list.push({
+        shape: 'pot',
+        color: '#ffffff',
+        x: prop.x,
+        y: 0,
+        z: prop.z,
+        sx: scale,
+        sy: scale,
+        sz: scale,
+        ry: prop.turn ?? 0,
+      });
+      whole.set(part, list);
+    } else pieces.push(...propPieces(prop));
+  }
   // Glass floors over drops: the dark below, then a pane with a brass frame.
   for (const pane of level.glassFloors ?? []) {
     pieces.push(
@@ -225,7 +268,13 @@ export function kitBatches(level: LevelDefinition, density = 1): Batch[] {
     }
     batch.pieces.push(piece);
   }
-  return [...batches.values()];
+  const modelled = [...whole].map(([part, list]): Batch => ({
+    shape: 'pot',
+    finish: 'matte',
+    pieces: list,
+    model: part,
+  }));
+  return [...batches.values(), ...modelled];
 }
 
 /**
@@ -233,14 +282,21 @@ export function kitBatches(level: LevelDefinition, density = 1): Batch[] {
  * dress the field (see kit.ts and docs-design/ART_DIRECTION.md).
  */
 export function KitMeshes({ level, density = 1 }: { level: LevelDefinition; density?: number }) {
-  const batches = useMemo(() => kitBatches(level, density), [level, density]);
+  // The modelled pots (art/scripts/game_parts.py) from medium graphics up.
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const model = useModelParts('garden-props', !lowGraphics);
+  const batches = useMemo(() => kitBatches(level, density, model), [level, density, model]);
   useFrame(({ clock }) => {
     windTime.value = clock.elapsedTime;
   });
   return (
     <group>
       {batches.map((batch) => (
-        <KitBatch key={`${batch.shape}|${batch.finish}`} batch={batch} />
+        <KitBatch
+          key={`${batch.shape}|${batch.finish}|${batch.model ?? ''}|${model ? 'm' : 'b'}`}
+          batch={batch}
+          model={model}
+        />
       ))}
     </group>
   );

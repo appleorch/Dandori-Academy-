@@ -3,6 +3,7 @@ import { playPrint } from '../leaderboard/runCode';
 import { CHALLENGE_LEVELS, defineLevel, LEVELS } from '../world/level';
 import type { PropKind, Wall } from '../world/levelTypes';
 import { KIT_LOOKS, propPieces, wallPieces } from './kit';
+import { BufferGeometry } from 'three';
 import { kitBatches } from './KitMeshes';
 
 /** How far a piece may stand out of its wall's box: leaves and bricks bulge a little. */
@@ -59,6 +60,19 @@ describe('the kit', () => {
     expect(moved).toHaveLength(plain.length);
     expect(moved[0].sx).toBeCloseTo(plain[0].sx * 2);
     for (const piece of moved) expect(Math.hypot(piece.x - 10, piece.z + 5)).toBeLessThan(40);
+  });
+
+  it('draws a flowerpot whole from the garden model once it has loaded', () => {
+    const level = LEVELS.find((one) => one.props?.some((prop) => prop.kind === 'flowerpot'));
+    expect(level).toBeDefined();
+    if (!level) return;
+    const pots = level.props?.filter((prop) => prop.kind === 'flowerpot').length ?? 0;
+    const model = { flowerpot: new BufferGeometry(), pot: new BufferGeometry() };
+    const whole = kitBatches(level, 1, model).filter((batch) => batch.model === 'flowerpot');
+    expect(whole).toHaveLength(1);
+    expect(whole[0].pieces).toHaveLength(pots);
+    // Without the model, the same field draws its pots from the kit's own pieces.
+    expect(kitBatches(level).some((batch) => batch.model)).toBe(false);
   });
 
   it('draws any field in a handful of instanced meshes', () => {

@@ -8,6 +8,21 @@ procedural model. Remove the file to go back. The build finds files by itself
 | ---------- | ------------ | ------ | --------------------- |
 | The Warden | `warden.glb` | 1.7 m  | `Idle`, `Walk`, `Run` |
 
+### Parts (made by `art/scripts/game_parts.py`)
+
+Two files are not whole characters but sets of named parts, swapped into the instanced renderers
+in place of their built-in shapes (`src/game/rendering/models/modelParts.ts`), from medium
+graphics up. Remove a file to go back to the built-in shapes.
+
+| File                   | Parts                                                                  | Used by               |
+| ---------------------- | ---------------------------------------------------------------------- | --------------------- |
+| `sproutling-parts.glb` | `body`, `eye`, `pupil`, `arm`, `leg`, `foot`, `stalk`, `leaf`, `ember` | `WorkerInstances.tsx` |
+| `garden-props.glb`     | `pot` (the kit's unit pot), `flowerpot` (the whole potted-plant prop)  | `KitMeshes.tsx`       |
+
+Each part is built in the frame its renderer places it in, and coloured per vertex with shading
+only where the game tints it (a Sproutling's body by kind and state, a pot by its clay). Do not
+rename the parts or move their origins without changing the renderer to match.
+
 More slots (Emberlings, beasts, relics) are added in `MODEL_SLOTS` as models arrive.
 
 ## Making a model

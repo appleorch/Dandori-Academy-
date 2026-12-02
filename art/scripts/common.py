@@ -95,6 +95,9 @@ def lathe(profile, segments=32, close_top=True, close_bottom=True):
             for i in range(segments):
                 j = (i + 1) % segments
                 bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    if profile[0][0] < 1e-6 and profile[-1][0] < 1e-6:
+        # A closed solid: face every side outward (the game draws one side of each face).
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.normal_update()
     return bm
 
