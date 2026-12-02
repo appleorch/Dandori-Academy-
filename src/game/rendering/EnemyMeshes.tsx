@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
+  type BufferGeometry,
   DoubleSide,
   RingGeometry,
   type Color,
@@ -25,6 +26,7 @@ import type { Enemy } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
 import type { GateSpawn } from '../world/levelTypes';
 import { heightAt } from '../world/heightMap';
+import { useModelParts, type ModelParts } from './models/modelParts';
 
 const BAR_WIDTH = 2.2;
 /** Seconds a hit makes an enemy glow. */
@@ -63,20 +65,37 @@ interface LegProps {
   color: string;
   /** Phase offset, so legs move in a believable order. */
   offset: number;
+  /**
+   * A modelled leg (art/scripts/creatures.py) for a hip length of 1, hip at its origin, foot
+   * at y = -1 and bending out to +X, in place of the plain capsule: scaled to `length` and
+   * turned round on the left side (x < 0). Coloured by its vertices.
+   */
+  geometry?: BufferGeometry;
 }
 
 /** A leg that swings from the hip as the creature walks. */
-function Leg({ gait, x, z, length, radius, color, offset }: LegProps) {
+function Leg({ gait, x, z, length, radius, color, offset, geometry }: LegProps) {
   const hip = useRef<Group>(null);
   useFrame(() => {
     if (hip.current) hip.current.rotation.x = Math.sin(gait.phase + offset) * 0.55 * gait.stride;
   });
   return (
     <group ref={hip} position={[x, length, z]}>
-      <mesh position={[0, -length / 2, 0]} castShadow>
-        <capsuleGeometry args={[radius, length - radius * 2, 4, 8]} />
-        <meshStandardMaterial color={color} roughness={0.9} />
-      </mesh>
+      {geometry ? (
+        <mesh
+          geometry={geometry}
+          scale={length}
+          rotation={[0, x < 0 ? Math.PI : 0, 0]}
+          castShadow
+        >
+          <meshStandardMaterial vertexColors roughness={0.6} metalness={0.2} />
+        </mesh>
+      ) : (
+        <mesh position={[0, -length / 2, 0]} castShadow>
+          <capsuleGeometry args={[radius, length - radius * 2, 4, 8]} />
+          <meshStandardMaterial color={color} roughness={0.9} />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -704,8 +723,79 @@ function CrystalGateBody({ box }: { box: Box }) {
   );
 }
 
+/** The parts of a modelled creature, when `model` has every one of `names`; otherwise null. */
+function creatureParts<K extends string>(
+  model: ModelParts | null,
+  names: Record<K, string>,
+): Record<K, BufferGeometry> | null {
+  if (!model) return null;
+  const parts = {} as Record<K, BufferGeometry>;
+  for (const key of Object.keys(names) as K[]) {
+    const part = model[names[key]];
+    if (!part) return null;
+    parts[key] = part;
+  }
+  return parts;
+}
+
+export const SKITTER_PARTS = {
+  shell: 'skitter-shell',
+  head: 'skitter-head',
+  jaws: 'skitter-jaws',
+  leg: 'skitter-leg',
+} as const;
+
 /** Cave vermin: a low, glossy carapace on six quick legs, with eyes that shine in the dark. */
-function SkitterBody({ r, gait, jaw }: { r: number; gait: Gait; jaw: React.Ref<Group> }) {
+function SkitterBody({
+  r,
+  gait,
+  jaw,
+  model,
+}: {
+  r: number;
+  gait: Gait;
+  jaw: React.Ref<Group>;
+  model: ModelParts | null;
+}) {
+  // The modelled skitter (art/scripts/creatures.py): plated shell, feelers and hooked jaws, built
+  // at a radius of 1 in the same frames as the shapes below, which it replaces part for part.
+  const parts = creatureParts(model, SKITTER_PARTS);
+  if (parts) {
+    return (
+      <>
+        {[-0.6, 0, 0.6].flatMap((along, i) =>
+          [-1, 1].map((side) => (
+            <Leg
+              key={`${along}:${side}`}
+              gait={gait}
+              x={side * r * 0.75}
+              z={along * r}
+              length={r * 0.55}
+              radius={r * 0.09}
+              color="#2a2030"
+              offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+              geometry={parts.leg}
+            />
+          )),
+        )}
+        <mesh geometry={parts.shell} scale={r} castShadow>
+          <meshStandardMaterial vertexColors roughness={0.32} metalness={0.3} />
+        </mesh>
+        <group position={[0, r * 0.55, r * 0.95]}>
+          <mesh geometry={parts.head} scale={r} castShadow>
+            <meshStandardMaterial vertexColors roughness={0.4} metalness={0.2} />
+          </mesh>
+          <Eye x={-r * 0.2} y={r * 0.16} z={r * 0.28} size={r * 0.13} glow="#c8ff5a" />
+          <Eye x={r * 0.2} y={r * 0.16} z={r * 0.28} size={r * 0.13} glow="#c8ff5a" />
+          <group ref={jaw} position={[0, -r * 0.1, r * 0.3]}>
+            <mesh geometry={parts.jaws} scale={r}>
+              <meshStandardMaterial vertexColors roughness={0.4} />
+            </mesh>
+          </group>
+        </group>
+      </>
+    );
+  }
   return (
     <>
       {[-0.6, 0, 0.6].flatMap((along, i) =>
@@ -1242,6 +1332,8 @@ interface EnemyMeshProps {
   sim: Simulation;
   entity: Entity;
   enemy: Enemy;
+  /** The modelled creatures' parts (creature-parts.glb), or null for the built-in shapes. */
+  model: ModelParts | null;
 }
 
 const BAR_HEIGHT: Record<EnemyKind, number> = {
@@ -1276,7 +1368,7 @@ const BAR_HEIGHT: Record<EnemyKind, number> = {
  * ring, and all of them shudder just before shaking attackers off. Bosses glow
  * where it hurts while they are open to full damage.
  */
-function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
+function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
   const group = useRef<Group>(null);
   const body = useRef<Group>(null);
   const bar = useRef<Sprite>(null);
@@ -1307,8 +1399,10 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
   );
   useOverlayLayer(barGroup);
 
-  // Remember every body material's own glow, so a hit flash can be undone exactly.
+  // Remember every body material's own glow, so a hit flash can be undone exactly. Again when
+  // the modelled parts arrive (or go), since they bring their own materials.
   useLayoutEffect(() => {
+    tinted.current = [];
     body.current?.traverse((object) => {
       const material = (object as Mesh).material as MeshStandardMaterial | undefined;
       if (material?.isMeshStandardMaterial) {
@@ -1319,7 +1413,7 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
         });
       }
     });
-  }, []);
+  }, [creatures]);
 
   useFrame(({ clock }, delta) => {
     const node = group.current;
@@ -1505,7 +1599,7 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
         {enemy.kind === 'lanternroot' && <LanternrootBody r={r} />}
         {enemy.kind === 'rootknot' && <KnotBody r={r} />}
         {enemy.kind === 'bellwether' && <BellwetherBody r={r} bell={bell} gait={gait} />}
-        {enemy.kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} />}
+        {enemy.kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
         {enemy.kind === 'snuffer' && <SnufferBody r={r} gait={gait} belly={belly} />}
         {enemy.kind === 'moth' && <MothBody r={r} wings={wings} />}
         {enemy.kind === 'grub' && <GrubBody r={r} />}
@@ -1653,10 +1747,14 @@ function EnemyMesh({ sim, entity, enemy }: EnemyMeshProps) {
 
 export function EnemyMeshes({ sim }: { sim: Simulation }) {
   useGameStore((state) => state.entityVersion);
+  // The modelled creatures (art/scripts/creatures.py) from medium graphics up: a field holds a
+  // handful of enemies, not a hundred, so they cost far less than the Sproutlings.
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const model = useModelParts('creature-parts', !lowGraphics);
   return (
     <>
       {[...sim.enemies.entries()].map(([entity, enemy]) => (
-        <EnemyMesh key={entity} sim={sim} entity={entity} enemy={enemy} />
+        <EnemyMesh key={entity} sim={sim} entity={entity} enemy={enemy} model={model} />
       ))}
     </>
   );

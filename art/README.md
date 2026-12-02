@@ -79,6 +79,18 @@ Sproutlings, and low keeps the built-in shapes throughout. Triangles per frame o
 | Medium   | 79k             | 94k             |
 | High     | 83k             | 129k            |
 
+### Creatures: `scripts/creatures.py`
+
+`creatures.py` writes `src/assets/models/creature-parts.glb` (about 21 KB) for
+`src/game/rendering/EnemyMeshes.tsx`. The first is the skitter, the most common enemy: a plated,
+glossy shell, a head with feelers, hooked jaws and one jointed leg (drawn six times, scaled by the
+leg's length and turned round on the left), about 3,800 triangles in all. Each part is built at a
+radius of 1 in the frame of the built-in shape it replaces, so the game's own animation (legs
+swinging from the hip, the jaw gaping before a bite), its glowing eyes and the hit flash work as
+before. A field holds a handful of enemies, not a hundred, so creatures are drawn from medium
+graphics up; low keeps the built-in shapes. Comparison: `docs-design/art/models-skitter-in-game.jpg`
+(built-in on the left, modelled on the right).
+
 The game's own animation code drives the parts, so every state it already draws (carrying,
 flailing, wading, cowering, chatting, fright, blinking) works as before; the clips in
 `emberling.glb` are not used there.
