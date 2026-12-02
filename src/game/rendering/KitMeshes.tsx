@@ -280,10 +280,12 @@ export function kitBatches(
   const batches = new Map<string, Batch>();
   for (const piece of pieces) {
     const finish = piece.finish ?? 'matte';
-    const key = `${piece.shape}|${finish}`;
+    // A piece with a modelled part is drawn by it once the model is in; until then, by its shape.
+    const part = piece.part && model?.[piece.part] ? piece.part : undefined;
+    const key = `${piece.shape}|${finish}|${part ?? ''}`;
     let batch = batches.get(key);
     if (!batch) {
-      batch = { shape: piece.shape, finish, pieces: [] };
+      batch = { shape: piece.shape, finish, pieces: [], model: part };
       batches.set(key, batch);
     }
     batch.pieces.push(piece);

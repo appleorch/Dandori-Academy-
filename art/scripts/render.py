@@ -4,6 +4,7 @@
     python art/scripts/render.py flowerpot <out_dir>
     python art/scripts/render.py meadow <out_dir>
     python art/scripts/render.py crowns <out_dir>
+    python art/scripts/render.py walls <out_dir>
 """
 
 import math
@@ -142,6 +143,78 @@ def meadow(out):
     shot(os.path.join(out, "meadow-close-glove.png"))
 
 
+def tinted(name, color):
+    """A material showing vertex shading times a tint, as the game draws a kit piece."""
+    from common import material
+
+    mat = material(name, rough=0.8, vcol=True)
+    nodes = mat.node_tree.nodes
+    tint = nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "MULTIPLY"
+    tint.inputs[0].default_value = 1.0
+    mat.node_tree.links.new(nodes["Color Attribute"].outputs["Color"], tint.inputs[6])
+    tint.inputs[7].default_value = (*hex_rgb(color), 1)
+    mat.node_tree.links.new(tint.outputs[2], nodes["Principled BSDF"].inputs["Base Color"])
+    return mat
+
+
+def walls(out):
+    """A short run of each modelled wall look, built from the unit parts the way kit.ts does."""
+    import random
+
+    from common import reset
+    import wall_parts
+
+    reset()
+    units = {o.name: o for o in wall_parts.all_parts()}
+    for o in units.values():
+        o.hide_render = True
+    rng = random.Random(3)
+    mats = {}
+
+    def put(part, color, loc, scale, rot=(0, 0, 0)):
+        o = units[part].copy()
+        o.hide_render = False
+        bpy.context.scene.collection.objects.link(o)
+        if color not in mats:
+            mats[color] = tinted(color, color)
+        o.data = units[part].data.copy()
+        o.data.materials.clear()
+        o.data.materials.append(mats[color])
+        o.location, o.scale, o.rotation_euler = loc, scale, rot
+
+    # brick: running bond, 6 long (game x -> Blender x, game y -> Blender z)
+    reds = ["#a8553a", "#b8643f", "#94482f", "#b05a3c"]
+    for r in range(7):
+        x = -3 + (0.46 if r % 2 else 0)
+        while x < 3:
+            end = min(3, x + 0.86)
+            put("brick", rng.choice(reds), (-9 + (x + end) / 2, 0, 0.16 + r * 0.32), (end - x, 0.6, 0.27))
+            x += 0.92
+    # fence: pickets
+    for i in range(14):
+        h = 2.6 * rng.uniform(0.92, 1)
+        put("plank", "#ece6d4", (-1.6 + i * 0.42, 0, h / 2), (0.32, 0.1, h))
+    for z in (0.78, 1.95):
+        put("plank", "#d8cfb8", (1.1, 0.12, z), (5.9, 0.12, 0.18))
+    # hedge: clumps over a dark core
+    greens = ["#4f8a34", "#5d9a3c", "#3f7a2c", "#6aa646"]
+    for i in range(7):
+        x = 5.4 + i * 0.9
+        for y, z, s in ((0, 2.55, 1.1), (-0.6, 1.6, 0.8), (-0.6, 0.7, 0.75)):
+            k = s * rng.uniform(0.85, 1.25)
+            put("clump", rng.choice(greens), (x + rng.uniform(-0.2, 0.2), y, z), (k, k, k * 0.85), (0, 0, rng.uniform(0, 3)))
+    # root: capsules lying along x
+    for i in range(7):
+        s = 1.1 * rng.uniform(0.95, 1.25)
+        put("bark", rng.choice(["#6a4a30", "#5a3e28", "#7a5838"]), (13 + i * 0.8, 0, s * 0.4), (s, s, 1.3 * 0.5), (0, math.pi / 2 + rng.uniform(-0.25, 0.25), 0))
+    stage(size=1400)
+    bpy.context.scene.render.resolution_y = 600
+    camera((2.5, -26, 12), (2.5, 0, 1.2), 40)
+    shot(os.path.join(out, "walls.png"))
+
+
 def crowns(out):
     from common import material, reset
     import game_parts as gp
@@ -172,4 +245,4 @@ def crowns(out):
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    {"emberling": emberling, "flowerpot": flowerpot, "meadow": meadow, "crowns": crowns}[which](out)
+    {"emberling": emberling, "flowerpot": flowerpot, "meadow": meadow, "crowns": crowns, "walls": walls}[which](out)

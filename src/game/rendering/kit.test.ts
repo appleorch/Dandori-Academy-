@@ -94,6 +94,24 @@ describe('the kit', () => {
     expect(half.some((batch) => batch.model)).toBe(false);
   });
 
+  it('draws modelled wall parts in place of their unit shapes once the model has loaded', () => {
+    const level = {
+      ...LEVELS[0],
+      obstacles: [{ x: 0, z: 0, w: 8, d: 1.2, look: 'brick' as const }],
+      props: [],
+    };
+    const plain = kitBatches(level);
+    expect(plain.some((batch) => batch.model)).toBe(false);
+    const modelled = kitBatches(level, 1, { brick: new BufferGeometry() });
+    const bricks = modelled.find((batch) => batch.model === 'brick');
+    expect(bricks?.shape).toBe('box');
+    // Every brick moves to the part; the mortar core stays a plain box.
+    const count = (batches: typeof plain) =>
+      batches.filter((batch) => batch.shape === 'box').reduce((n, b) => n + b.pieces.length, 0);
+    expect(count(modelled)).toBe(count(plain));
+    expect(bricks?.pieces.length).toBe(count(plain) - 1);
+  });
+
   it('draws any field in a handful of instanced meshes', () => {
     for (const level of [...LEVELS, ...CHALLENGE_LEVELS]) {
       expect(kitBatches(level).length, level.id).toBeLessThanOrEqual(24);

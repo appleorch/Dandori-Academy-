@@ -30,6 +30,11 @@ export interface Piece {
   rx?: number;
   ry?: number;
   rz?: number;
+  /**
+   * A unit part of the garden model (art/scripts/wall_parts.py) drawn in place of the shape once
+   * it has loaded: the same size and centre, with modelled detail. The shape stays the fallback.
+   */
+  part?: 'brick' | 'plank' | 'clump' | 'bark';
 }
 
 /** The looks the kit draws; the rest (rock, ruin, cliff, parapet) are drawn elsewhere. */
@@ -138,6 +143,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
         const s = size * rng.range(0.85, 1.25);
         pieces.push({
           shape: 'ico',
+          part: 'clump',
           color: pick(rng, greens),
           x: x + rng.range(-0.2, 0.2),
           y: y + rng.range(-0.1, 0.12),
@@ -179,6 +185,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
         if (end - start < 0.15) continue;
         pieces.push({
           shape: 'box',
+          part: 'brick',
           color: reds[Math.abs(r * 7 + Math.round((x + length) * 3)) % reds.length],
           x: (start + end) / 2,
           y: row * r + row / 2,
@@ -193,6 +200,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
     for (const x of along(length, 0.48)) {
       pieces.push({
         shape: 'box',
+        part: 'brick',
         color: reds[Math.abs(Math.round((x + length) * 5)) % reds.length],
         x,
         y: rows * row + 0.11,
@@ -255,6 +263,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
     for (const x of along(length, 2.4)) {
       pieces.push({
         shape: 'box',
+        part: 'plank',
         color: '#d8cfb8',
         x: x - 1.2 + 0.001,
         y: height / 2,
@@ -267,6 +276,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
     for (const y of [height * 0.3, height * 0.75]) {
       pieces.push({
         shape: 'box',
+        part: 'plank',
         color: '#d8cfb8',
         x: 0,
         y,
@@ -278,7 +288,17 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
     }
     for (const x of along(length, 0.42)) {
       const h = height * rng.range(0.92, 1);
-      pieces.push({ shape: 'box', color: paint, x, y: h / 2, z: 0, sx: 0.32, sy: h, sz: 0.1 });
+      pieces.push({
+        shape: 'box',
+        part: 'plank',
+        color: paint,
+        x,
+        y: h / 2,
+        z: 0,
+        sx: 0.32,
+        sy: h,
+        sz: 0.1,
+      });
       pieces.push({
         shape: 'cone',
         color: paint,
@@ -384,6 +404,7 @@ const BUILDERS: Partial<Record<WallLook, Builder>> = {
       const size = thick * rng.range(0.95, 1.25);
       pieces.push({
         shape: 'capsule',
+        part: 'bark',
         color: pick(rng, barks),
         x,
         y: size * 0.4 + rng.range(0, 0.3),

@@ -23,7 +23,8 @@ The kit's `pot` shape is a unit pot (base at 0, rim at 1, rim radius 0.5), also 
 tinted by each piece's clay colour; `flowerpot` is the whole potted plant prop at scale 1 in full
 colour (6 across), with soil, pebbles and a seedling. The meadow props (art/scripts/meadow_props.py)
 are in full colour at scale 1 in kit.ts's prop frames: watering-can, trowel-blade, trowel-handle
-(two parts, so each can take its own finish), glove, croquet-hoop, button.
+(two parts, so each can take its own finish), glove, croquet-hoop, button. The walls' unit parts
+(brick, plank, clump, bark) are in art/scripts/wall_parts.py.
 """
 
 import math
@@ -38,6 +39,7 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import flowerpot as fp  # noqa: E402
 import meadow_props  # noqa: E402
+import wall_parts  # noqa: E402
 from common import (  # noqa: E402
     ROOT,
     fbm,
@@ -350,7 +352,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     sprout = [body(), eye(), pupil(), arm(), leg(), foot(), stalk(), leaf_part(), ember(), dew(), stone(), spark(), thorn()]
     export_selected(sprout, os.path.join(OUT, "sproutling-parts.glb"))
-    garden = [unit_pot(), potted_plant(), *meadow_props.all_props()]
+    garden = [unit_pot(), potted_plant(), *meadow_props.all_props(), *wall_parts.all_parts()]
     export_selected(garden, os.path.join(OUT, "garden-props.glb"))
 
 

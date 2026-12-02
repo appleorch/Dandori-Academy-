@@ -22,7 +22,7 @@ renderers' frames and writes them straight into the game:
 | File                                     | Triangles                                              | Size (Meshopt) |
 | ---------------------------------------- | ------------------------------------------------------ | -------------- |
 | `src/assets/models/sproutling-parts.glb` | ~5,500 per Sproutling, plus its crown (all five kinds) | 52 KB          |
-| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter; meadow props below       | 240 KB         |
+| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter; meadow props, wall parts | 251 KB         |
 
 All five crowns are modelled (flame, droplet, square cap with tassel, crossed bolt, burr of
 thorns), each with the outline and size of the built-in shape in
@@ -30,6 +30,14 @@ thorns), each with the outline and size of the built-in shape in
 ones are shaded darker than they look in Blender (`0.4` up to `1.0`): the game multiplies them by
 a glow of up to 1.9, and lighter shading burns out to white. Preview:
 `render.py crowns /some/folder`.
+
+The walls get unit parts from `scripts/wall_parts.py`: `brick`, `plank` (fence posts, rails,
+pickets), `clump` (hedge leaves) and `bark` (root). Each has the size and centre of the kit's unit
+shape it replaces (box, ico, capsule), so the wall builders in `kit.ts` place, scale and tint them
+as before; a piece names its part with `part`, and keeps its shape until the model loads. Bricks
+are the most numerous piece in the game and stay at 44 triangles. In game the bricks are the clear
+gain (separate, rounded bricks with mortar showing); the hedge's lobes are a smaller one, and the
+bark ridges and plank grain barely show at play distance. Preview: `render.py walls /some/folder`.
 
 The meadow props come from `scripts/meadow_props.py` and are built at their kit footprint
 (`src/game/rendering/kit.ts`), so a level's `scale` and `turn` place them as before. Each is
@@ -71,6 +79,7 @@ Preview renders (Cycles on the CPU, about 15 s a frame on 4 cores):
 .venv-art/bin/python art/scripts/render.py flowerpot /some/folder
 .venv-art/bin/python art/scripts/render.py meadow /some/folder
 .venv-art/bin/python art/scripts/render.py crowns /some/folder
+.venv-art/bin/python art/scripts/render.py walls /some/folder
 ```
 
 ## Seeing them in the game's shading
