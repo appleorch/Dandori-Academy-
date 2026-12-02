@@ -16,7 +16,7 @@ graphics up. Remove a file to go back to the built-in shapes.
 
 | File                   | Parts                                                                                                                                     | Used by               |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `sproutling-parts.glb` | `body`, `eye`, `pupil`, `arm`, `leg`, `foot`, `stalk`, `leaf`, `ember`                                                                    | `WorkerInstances.tsx` |
+| `sproutling-parts.glb` | `body`, `eye`, `pupil`, `arm`, `leg`, `foot`, `stalk`, `leaf`; crowns `ember`, `dew`, `stone`, `spark`, `thorn`                           | `WorkerInstances.tsx` |
 | `garden-props.glb`     | `pot` (the kit's unit pot), whole props: `flowerpot`, `watering-can`, `trowel-blade` + `trowel-handle`, `glove`, `croquet-hoop`, `button` | `KitMeshes.tsx`       |
 
 Each part is built in the frame its renderer places it in, and coloured per vertex with shading

@@ -3,6 +3,7 @@
     python art/scripts/render.py emberling <out_dir>
     python art/scripts/render.py flowerpot <out_dir>
     python art/scripts/render.py meadow <out_dir>
+    python art/scripts/render.py crowns <out_dir>
 """
 
 import math
@@ -141,7 +142,34 @@ def meadow(out):
     shot(os.path.join(out, "meadow-close-glove.png"))
 
 
+def crowns(out):
+    from common import material, reset
+    import game_parts as gp
+
+    reset()
+    tints = {"ember": "#ff8a3a", "dew": "#7fc8ff", "stone": "#b8a890", "spark": "#ffe04a", "thorn": "#b07ad8"}
+    for i, name in enumerate(tints):
+        obj = getattr(gp, name)()
+        obj.data.materials.clear()
+        mat = material(name, rough=0.6, vcol=True)
+        tint = mat.node_tree.nodes.new("ShaderNodeMix")  # vertex shading times the game's tint
+        tint.data_type = "RGBA"
+        tint.blend_type = "MULTIPLY"
+        tint.inputs[0].default_value = 1.0
+        nodes = mat.node_tree.nodes
+        mat.node_tree.links.new(nodes["Color Attribute"].outputs["Color"], tint.inputs[6])
+        tint.inputs[7].default_value = (*hex_rgb(tints[name]), 1)
+        mat.node_tree.links.new(tint.outputs[2], nodes["Principled BSDF"].inputs["Base Color"])
+        obj.data.materials.append(mat)
+        obj.scale = (6, 6, 6)
+        obj.location = ((i - 2) * 2.6, 0, 0)
+    stage(size=1400)
+    bpy.context.scene.render.resolution_y = 560
+    camera((0, -15, 6.5), (0, 0, 0.9), 50)
+    shot(os.path.join(out, "crowns.png"))
+
+
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    {"emberling": emberling, "flowerpot": flowerpot, "meadow": meadow}[which](out)
+    {"emberling": emberling, "flowerpot": flowerpot, "meadow": meadow, "crowns": crowns}[which](out)

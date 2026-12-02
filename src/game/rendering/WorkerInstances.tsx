@@ -930,31 +930,31 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       </instancedMesh>
       <instancedMesh
         ref={refs.droplet}
-        args={[crownShapes.dew, undefined, MAX]}
+        args={[model?.dew ?? crownShapes.dew, undefined, MAX]}
         frustumCulled={false}
       >
-        <meshBasicMaterial toneMapped={false} transparent opacity={0.9} />
+        <meshBasicMaterial toneMapped={false} transparent opacity={0.9} vertexColors={modelled} />
       </instancedMesh>
       <instancedMesh
         ref={refs.pebble}
-        args={[crownShapes.stone, undefined, MAX]}
+        args={[model?.stone ?? crownShapes.stone, undefined, MAX]}
         frustumCulled={false}
       >
-        <meshStandardMaterial roughness={0.9} flatShading />
+        <meshStandardMaterial roughness={0.9} flatShading={!modelled} vertexColors={modelled} />
       </instancedMesh>
       <instancedMesh
         ref={refs.spark}
-        args={[crownShapes.spark, undefined, MAX]}
+        args={[model?.spark ?? crownShapes.spark, undefined, MAX]}
         frustumCulled={false}
       >
-        <meshBasicMaterial toneMapped={false} />
+        <meshBasicMaterial toneMapped={false} vertexColors={modelled} />
       </instancedMesh>
       <instancedMesh
         ref={refs.burr}
-        args={[crownShapes.thorn, undefined, MAX]}
+        args={[model?.thorn ?? crownShapes.thorn, undefined, MAX]}
         frustumCulled={false}
       >
-        <meshBasicMaterial toneMapped={false} />
+        <meshBasicMaterial toneMapped={false} vertexColors={modelled} />
       </instancedMesh>
       <instancedMesh ref={refs.scarf} args={[undefined, undefined, MAX]} frustumCulled={false}>
         <torusGeometry args={[0.235, 0.055, 6, 18]} />

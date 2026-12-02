@@ -19,10 +19,17 @@ The game draws the Sproutling as an instanced crowd, a part at a time
 (`src/game/rendering/KitMeshes.tsx`). `game_parts.py` builds the same designs as parts in those
 renderers' frames and writes them straight into the game:
 
-| File                                     | Triangles                                        | Size (Meshopt) |
-| ---------------------------------------- | ------------------------------------------------ | -------------- |
-| `src/assets/models/sproutling-parts.glb` | ~5,500 per Sproutling                            | 35 KB          |
-| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter; meadow props below | 240 KB         |
+| File                                     | Triangles                                              | Size (Meshopt) |
+| ---------------------------------------- | ------------------------------------------------------ | -------------- |
+| `src/assets/models/sproutling-parts.glb` | ~5,500 per Sproutling, plus its crown (all five kinds) | 52 KB          |
+| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter; meadow props below       | 240 KB         |
+
+All five crowns are modelled (flame, droplet, square cap with tassel, crossed bolt, burr of
+thorns), each with the outline and size of the built-in shape in
+`src/game/rendering/sproutCrowns.ts`, so the kinds still read by silhouette alone. The glowing
+ones are shaded darker than they look in Blender (`0.4` up to `1.0`): the game multiplies them by
+a glow of up to 1.9, and lighter shading burns out to white. Preview:
+`render.py crowns /some/folder`.
 
 The meadow props come from `scripts/meadow_props.py` and are built at their kit footprint
 (`src/game/rendering/kit.ts`), so a level's `scale` and `turn` place them as before. Each is
@@ -63,6 +70,7 @@ Preview renders (Cycles on the CPU, about 15 s a frame on 4 cores):
 .venv-art/bin/python art/scripts/render.py emberling /some/folder
 .venv-art/bin/python art/scripts/render.py flowerpot /some/folder
 .venv-art/bin/python art/scripts/render.py meadow /some/folder
+.venv-art/bin/python art/scripts/render.py crowns /some/folder
 ```
 
 ## Seeing them in the game's shading
