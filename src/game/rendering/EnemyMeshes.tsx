@@ -180,8 +180,27 @@ export const RAMHORN_PARTS = {
   leg: 'ramhorn-leg',
 } as const;
 
+export const MOUND_PARTS = { heap: 'mound-heap' } as const;
+
+export const GRAVELMAW_PARTS = { body: 'gravelmaw-body', head: 'gravelmaw-head' } as const;
+
+export const BELLWETHER_PARTS = {
+  body: 'bellwether-body',
+  head: 'bellwether-head',
+  bell: 'bellwether-bell',
+  leg: 'bellwether-leg',
+} as const;
+
 /** Every modelled creature's parts, for the test that checks the shipped file has them. */
-export const CREATURE_PARTS = [SKITTER_PARTS, MOSSBACK_PARTS, SPITTER_PARTS, RAMHORN_PARTS];
+export const CREATURE_PARTS = [
+  SKITTER_PARTS,
+  MOSSBACK_PARTS,
+  SPITTER_PARTS,
+  RAMHORN_PARTS,
+  MOUND_PARTS,
+  GRAVELMAW_PARTS,
+  BELLWETHER_PARTS,
+];
 
 const QUAD_LEGS: readonly (readonly [number, number, number])[] = [
   [-1, 0.55, 0],
@@ -487,15 +506,37 @@ function SpitterBody({ r, gait, model }: { r: number; gait: Gait; model: ModelPa
 }
 
 /** Plated burrowing grub. Its pale belly shows when it rears and while it lies winded. */
-function GravelmawBody({ r, belly }: { r: number; belly: React.Ref<MeshStandardMaterial> }) {
+function GravelmawBody({
+  r,
+  belly,
+  model,
+}: {
+  r: number;
+  belly: React.Ref<MeshStandardMaterial>;
+  model: ModelParts | null;
+}) {
+  // The modelled gravelmaw: faceted boulder segments with lichen, a heavy-browed head and curved
+  // tusks. Its belly (which glows while it is open) and eyes stay as they are.
+  const parts = creatureParts(model, GRAVELMAW_PARTS);
   return (
     <>
-      {[-0.9, -0.3, 0.3, 0.9].map((along, i) => (
-        <mesh key={along} position={[0, r * 0.62 - i * 0.04, along * r * 0.75]} castShadow>
-          <sphereGeometry args={[r * (0.68 - Math.abs(along) * 0.12), 18, 12]} />
-          <meshStandardMaterial color="#6c625a" roughness={0.8} flatShading />
-        </mesh>
-      ))}
+      {parts && (
+        <>
+          <mesh geometry={parts.body} scale={r} castShadow>
+            <meshStandardMaterial vertexColors roughness={0.85} />
+          </mesh>
+          <mesh geometry={parts.head} scale={r} castShadow>
+            <meshStandardMaterial vertexColors roughness={0.75} />
+          </mesh>
+        </>
+      )}
+      {!parts &&
+        [-0.9, -0.3, 0.3, 0.9].map((along, i) => (
+          <mesh key={along} position={[0, r * 0.62 - i * 0.04, along * r * 0.75]} castShadow>
+            <sphereGeometry args={[r * (0.68 - Math.abs(along) * 0.12), 18, 12]} />
+            <meshStandardMaterial color="#6c625a" roughness={0.8} flatShading />
+          </mesh>
+        ))}
       <mesh position={[0, r * 0.28, r * 0.15]} scale={[0.85, 0.35, 1.25]}>
         <sphereGeometry args={[r * 0.7, 16, 10]} />
         <meshStandardMaterial
@@ -505,20 +546,24 @@ function GravelmawBody({ r, belly }: { r: number; belly: React.Ref<MeshStandardM
           emissiveIntensity={0}
         />
       </mesh>
-      <mesh position={[0, r * 0.62, r * 1.05]} castShadow>
-        <sphereGeometry args={[r * 0.5, 16, 12]} />
-        <meshStandardMaterial color="#544a42" roughness={0.75} flatShading />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          position={[side * r * 0.25, r * 0.4, r * 1.48]}
-          rotation={[1.2, 0, side * 0.4]}
-        >
-          <coneGeometry args={[r * 0.1, r * 0.45, 8]} />
-          <meshStandardMaterial color="#f3ead6" roughness={0.4} />
-        </mesh>
-      ))}
+      {!parts && (
+        <>
+          <mesh position={[0, r * 0.62, r * 1.05]} castShadow>
+            <sphereGeometry args={[r * 0.5, 16, 12]} />
+            <meshStandardMaterial color="#544a42" roughness={0.75} flatShading />
+          </mesh>
+          {[-1, 1].map((side) => (
+            <mesh
+              key={side}
+              position={[side * r * 0.25, r * 0.4, r * 1.48]}
+              rotation={[1.2, 0, side * 0.4]}
+            >
+              <coneGeometry args={[r * 0.1, r * 0.45, 8]} />
+              <meshStandardMaterial color="#f3ead6" roughness={0.4} />
+            </mesh>
+          ))}
+        </>
+      )}
       {[-1, 1].map((side) => (
         <mesh key={side} position={[side * r * 0.24, r * 0.8, r * 1.38]}>
           <sphereGeometry args={[r * 0.07, 8, 6]} />
@@ -572,7 +617,57 @@ function KnotBody({ r }: { r: number }) {
 }
 
 /** A towering, shaggy elder charger with a bronze bell hung between its horns. */
-function BellwetherBody({ r, bell, gait }: { r: number; bell: React.Ref<Group>; gait: Gait }) {
+function BellwetherBody({
+  r,
+  bell,
+  gait,
+  model,
+}: {
+  r: number;
+  bell: React.Ref<Group>;
+  gait: Gait;
+  model: ModelParts | null;
+}) {
+  // The modelled bellwether: curly wool and a collar, a long face with curled horns, a brass
+  // bell with its clapper, and hooves. The bell still swings on its group; the eyes stay.
+  const parts = creatureParts(model, BELLWETHER_PARTS);
+  if (parts) {
+    return (
+      <>
+        <mesh geometry={parts.body} scale={r} castShadow>
+          <meshStandardMaterial vertexColors roughness={1} />
+        </mesh>
+        <mesh geometry={parts.head} scale={r} castShadow>
+          <meshStandardMaterial vertexColors roughness={0.8} />
+        </mesh>
+        <group ref={bell} position={[0, r * 0.55, r * 1.35]}>
+          <mesh geometry={parts.bell} scale={r} castShadow>
+            <meshStandardMaterial vertexColors metalness={0.8} roughness={0.35} />
+          </mesh>
+        </group>
+        {QUAD_LEGS.map(([side, along, offset]) => (
+          <Leg
+            key={`${side}:${along}`}
+            gait={gait}
+            x={side * r * 0.55}
+            z={along * r * 0.95}
+            length={r * 0.6}
+            radius={r * 0.17}
+            color="#3a2a22"
+            offset={offset}
+            geometry={parts.leg}
+            roughness={0.8}
+          />
+        ))}
+        {[-1, 1].map((side) => (
+          <mesh key={side} position={[side * r * 0.24, r * 1.05, r * 1.4]}>
+            <sphereGeometry args={[r * 0.07, 8, 6]} />
+            <meshStandardMaterial color="#ffe08a" emissive="#ff4a1a" emissiveIntensity={1.6} />
+          </mesh>
+        ))}
+      </>
+    );
+  }
   return (
     <>
       <mesh position={[0, r * 0.9, -r * 0.15]} rotation={[Math.PI / 2, 0, 0]} castShadow>
@@ -634,8 +729,23 @@ function BellwetherBody({ r, bell, gait }: { r: number; bell: React.Ref<Group>; 
 }
 
 /** A heap of soil with a glint of whatever is buried inside. It shrinks as it is dug. */
-function MoundBody({ r, glint }: { r: number; glint: string }) {
+function MoundBody({ r, glint, model }: { r: number; glint: string; model: ModelParts | null }) {
   const { soil } = gameTextures();
+  // The modelled mound: crumbly clodded earth, pebbles at its foot, roots poking out.
+  const parts = creatureParts(model, MOUND_PARTS);
+  if (parts) {
+    return (
+      <>
+        <mesh geometry={parts.heap} scale={r} castShadow receiveShadow>
+          <meshStandardMaterial vertexColors roughness={1} />
+        </mesh>
+        <mesh position={[r * 0.25, r * 0.55, r * 0.2]}>
+          <octahedronGeometry args={[r * 0.16]} />
+          <meshBasicMaterial color={glint} toneMapped={false} />
+        </mesh>
+      </>
+    );
+  }
   return (
     <>
       <mesh position={[0, 0, 0]} scale={[1, 0.6, 1]} castShadow receiveShadow>
@@ -1731,10 +1841,12 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
         )}
         {enemy.kind === 'ramhorn' && <RamhornBody r={r} gait={gait} model={creatures} />}
         {enemy.kind === 'spitter' && <SpitterBody r={r} gait={gait} model={creatures} />}
-        {enemy.kind === 'gravelmaw' && <GravelmawBody r={r} belly={belly} />}
+        {enemy.kind === 'gravelmaw' && <GravelmawBody r={r} belly={belly} model={creatures} />}
         {enemy.kind === 'lanternroot' && <LanternrootBody r={r} />}
         {enemy.kind === 'rootknot' && <KnotBody r={r} />}
-        {enemy.kind === 'bellwether' && <BellwetherBody r={r} bell={bell} gait={gait} />}
+        {enemy.kind === 'bellwether' && (
+          <BellwetherBody r={r} bell={bell} gait={gait} model={creatures} />
+        )}
         {enemy.kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
         {enemy.kind === 'snuffer' && <SnufferBody r={r} gait={gait} belly={belly} />}
         {enemy.kind === 'moth' && <MothBody r={r} wings={wings} />}
@@ -1764,6 +1876,7 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
         {enemy.kind === 'mound' && (
           <MoundBody
             r={r}
+            model={creatures}
             glint={
               enemy.reveals === 'sap' ? '#ffb02e' : enemy.reveals === 'pod' ? '#ff6a2a' : '#ffe08a'
             }

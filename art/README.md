@@ -82,14 +82,17 @@ Sproutlings, and low keeps the built-in shapes throughout. Triangles per frame o
 ### Creatures: `scripts/creatures.py`
 
 `creatures.py` writes `src/assets/models/creature-parts.glb` for
-`src/game/rendering/EnemyMeshes.tsx`: the four most common enemies so far.
+`src/game/rendering/EnemyMeshes.tsx`: the most common enemies so far.
 
-| Creature | Parts                                                                  | Triangles |
-| -------- | ---------------------------------------------------------------------- | --------- |
-| Skitter  | plated shell, head with feelers, hooked jaws, leg (x6)                 | ~3,800    |
-| Mossback | body under lumpy moss with tufts and toadstools, head, jaw, leg (x4)   | ~3,600    |
-| Spitter  | spotted, ribbed bulb with a thick-lipped spout, foot (x6)              | ~2,600    |
-| Ramhorn  | shaggy body with mane and tail, head with ridged horn, hoofed leg (x4) | ~3,400    |
+| Creature   | Parts                                                                                 | Triangles |
+| ---------- | ------------------------------------------------------------------------------------- | --------- |
+| Skitter    | plated shell, head with feelers, hooked jaws, leg (x6)                                | ~3,800    |
+| Mossback   | body under lumpy moss with tufts and toadstools, head, jaw, leg (x4)                  | ~3,600    |
+| Spitter    | spotted, ribbed bulb with a thick-lipped spout, foot (x6)                             | ~2,600    |
+| Ramhorn    | shaggy body with mane and tail, head with ridged horn, hoofed leg (x4)                | ~3,400    |
+| Mound      | crumbly heap with pebbles, clods and roots (the glint stays built-in)                 | ~760      |
+| Gravelmaw  | faceted boulder segments with lichen, head with brow and tusks (belly stays built-in) | ~2,000    |
+| Bellwether | curly wool and collar, long face with curled horns, brass bell, hoofed leg (x4)       | ~3,500    |
 
 Each part is built at a radius of 1 in the frame of the built-in shapes it replaces, so the
 game's own animation (legs swinging from the hip, a jaw gaping before a bite, a spitter's

@@ -30,6 +30,18 @@ tinted.
     ramhorn-head    centred on its group at (0, 0.9, 1.0): muzzle, ears, the long ridged horn
     ramhorn-leg     a long leg with a dark hoof, for a hip length of 1
 
+    mound-heap      the dig-site heap: crumbly earth with a floor, pebbles round its foot, clods
+                    and roots (the game's glint stays)
+
+    gravelmaw-body  four faceted boulder segments with lichen
+    gravelmaw-head  the head boulder with a heavy brow and two curved tusks (the glowing belly
+                    and the eyes stay built-in)
+
+    bellwether-body the woolly body and its collar
+    bellwether-head the long face with curled ram's horns
+    bellwether-bell the brass bell, clapper and loop, in the bell group's frame (it swings)
+    bellwether-leg  a hoofed leg for a hip length of 1
+
 Pieces of one part that want different colours are painted before they are joined: a join
 keeps each piece's colours, and painting after it would have to guess which piece is which.
 """
@@ -516,6 +528,180 @@ def ramhorn():
 
 
 
+# --- mound --------------------------------------------------------------------------------
+
+SOIL = hex_rgb("#6a4a30")
+SOIL_DARK = hex_rgb("#3e2a1c")
+SOIL_LIGHT = hex_rgb("#8a6a4a")
+PEBBLE = hex_rgb("#8a7a66")
+ROOT = hex_rgb("#5a3e28")
+
+
+def mound():
+    """A heap of dug earth (the built-in half dome, 1.15 across, 0.6 as tall), crumbly and
+    clodded, with pebbles at its foot and a root or two poking out. The game's glint stays."""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=1)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.02], context="VERTS")
+
+    def heap(p):
+        d = p.normalized() if p.length > 1e-6 else p
+        k = 1.15 * (1 + 0.07 * fbm(d * 3, 1.0, 2) + 0.04 * abs(fbm(d * 9, 1.0, 1)))
+        y = max(0.0, d.y) * 0.55 * k  # a touch lower than the built-in, so the glint shows
+        if d.y < 0.05:  # the rim spreads a little onto the ground
+            k *= 1.04
+        return Vector((d.x * k, y, d.z * k))
+
+    reshape(bm, heap)
+    bmesh.ops.holes_fill(bm, edges=bm.edges[:], sides=0)  # a floor: closed, so it prints as a solid
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    soil = mesh_object("md-soil", bm)
+    paint(soil, lambda q, n: mix(mix(SOIL_DARK, SOIL, min(1.0, 0.4 + game(q).y * 1.4)), SOIL_LIGHT, max(0.0, fbm(q, 6)) * 0.8))
+    parts = [soil]
+    for i in range(5):  # pebbles round its foot (the built-in ones were buried in the dome)
+        c = Vector((math.sin(i * 1.3) * 1.22, 0.07, math.cos(i * 1.3) * 1.22))
+        peb = bmesh.new()
+        bmesh.ops.create_icosphere(peb, subdivisions=1, radius=1)
+        reshape(peb, lambda p, c=c, i=i: c + Vector((p.x * 0.16, p.y * 0.11, p.z * 0.14)) * (1 + 0.2 * fbm(p * 2 + Vector((i, 0, 0)), 1.0, 1)))
+        peb = mesh_object("pebble", peb, smooth=False)
+        paint(peb, lambda q, n: mix(PEBBLE, SOIL_DARK, 0.25 * max(0.0, -game(n).y)))
+        parts.append(peb)
+    for a, x, z in ((0.5, -0.45, 0.3), (2.6, 0.3, -0.55)):  # clods on the slope
+        y = 0.55 * math.sqrt(max(0.0, 1.15**2 - x * x - z * z)) - 0.04
+        clod = mesh_object("clod", ellipsoid((x, y, z), (0.18, 0.11, 0.15), 8, 5), smooth=False)
+        paint(clod, lambda q, n: mix(SOIL, SOIL_DARK, 0.3))
+        parts.append(clod)
+    for pts in ((G(-0.6, 0.35, -0.3), G(-0.8, 0.5, -0.45), G(-0.95, 0.45, -0.7)), (G(0.55, 0.3, 0.5), G(0.7, 0.42, 0.75), G(0.62, 0.5, 0.95))):
+        root = mesh_object("root", tube(list(pts), 0.04, lambda t: 1 - 0.7 * t, sides=5, steps=3))
+        paint(root, lambda q, n: ROOT)
+        parts.append(root)
+    return [join(parts, "mound-heap")]
+
+
+# --- gravelmaw ----------------------------------------------------------------------------
+
+ROCK = hex_rgb("#6c625a")
+ROCK_DARK = hex_rgb("#3e3630")
+ROCK_LIGHT = hex_rgb("#8a8078")
+LICHEN = hex_rgb("#7a8a4a")
+ROCK_HEAD = hex_rgb("#544a42")
+
+
+def rock(center, radius, seed, subdivisions=3):
+    """A faceted boulder: an icosphere knocked about by noise, flat shaded."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=1)
+    c = Vector(center)
+    reshape(bm, lambda p: c + p * radius * (1 + 0.14 * fbm(p * 1.6 + Vector((seed, 0, 0)), 1.0, 2)))
+    return bm
+
+
+def gravelmaw_body():
+    """Four boulder segments, lichen on their backs, cracks between their faces."""
+    parts = []
+    for i, along in enumerate((-0.9, -0.3, 0.3, 0.9)):
+        seg = mesh_object("seg", rock((0, 0.62 - i * 0.04, along * 0.75), 0.68 - abs(along) * 0.12, i * 3.1), smooth=False)
+        paint(seg, lambda q, n: mix(mix(ROCK_DARK, ROCK, min(1.0, 0.4 + game(n).y)), LICHEN if fbm(q * 2, 1.0, 2) > 0.3 and game(n).y > 0.4 else ROCK_LIGHT, 0.45 * max(0.0, fbm(q, 5) + 0.2)))
+        parts.append(seg)
+    return join(parts, "gravelmaw-body")
+
+
+def gravelmaw_head():
+    """The head boulder with a heavy brow over the eyes, and two curved tusks below."""
+    head = rock((0, 0.62, 1.05), 0.5, 9.0)
+    reshape(head, lambda p: p + Vector((0, 0.06, 0.04)) * math.exp(-(((p.y - 0.85) / 0.12) ** 2)) * (p.z > 1.2))
+    head = mesh_object("gm-head", head, smooth=False)
+    paint(head, lambda q, n: mix(mix(ROCK_DARK, ROCK_HEAD, min(1.0, 0.45 + game(n).y)), ROCK_LIGHT, 0.3 * max(0.0, fbm(q, 6))))
+    parts = [head]
+    for side in (-1, 1):  # tusks: from the jaw, forward and up, curving in
+        pts = [G(side * 0.22, 0.42, 1.3), G(side * 0.3, 0.35, 1.55), G(side * 0.28, 0.45, 1.75), G(side * 0.18, 0.62, 1.82)]
+        tusk = mesh_object("tusk", tube(pts, 0.1, lambda t: 1 - 0.9 * t, sides=8, steps=4))
+        paint(tusk, lambda q, n: mix(TOOTH, hex_rgb("#a89878"), max(0.0, min(1.0, (1.75 - game(q).z) * 2)) * 0.4))
+        parts.append(tusk)
+    return join(parts, "gravelmaw-head")
+
+
+def gravelmaw():
+    return [gravelmaw_body(), gravelmaw_head()]
+
+
+# --- bellwether ---------------------------------------------------------------------------
+
+WOOL = hex_rgb("#5a4a3e")
+WOOL_LIGHT = hex_rgb("#7a6858")
+WOOL_DARK = hex_rgb("#33281f")
+BW_FACE = hex_rgb("#4a3a30")
+BW_HORN = hex_rgb("#d8ccb0")
+BRASS = hex_rgb("#b0782e")
+BRASS_DARK = hex_rgb("#6a4418")
+STRAP = hex_rgb("#5a2a1a")
+
+
+def bellwether_body():
+    """A great woolly body in curls, and the leather collar the bell hangs from."""
+    bm = ellipsoid_along_z((0, 0.9, -0.15), (0.75, 0.75, 1.35), around=24, along=26)
+    centre = Vector((0, 0.9, -0.15))
+
+    def curls(p):
+        d = p - centre
+        k = 1 + 0.07 * abs(fbm(p * 4.5, 1.0, 2)) + 0.03 * fbm(p * 11, 1.0, 1)
+        return centre + d * k
+
+    reshape(bm, curls)
+    body = mesh_object("bw-body", bm)
+    paint(body, lambda q, n: mix(mix(WOOL_DARK, WOOL, min(1.0, 0.35 + game(n).y * 0.8)), WOOL_LIGHT, max(0.0, fbm(q * 4.5, 1.0, 2)) * 1.3))
+    ring = [G(0.42 * math.cos(a), 0.86 + 0.42 * math.sin(a) * 0.95, 1.0 + 0.12 * math.sin(a)) for a in (i / 20 * math.tau for i in range(21))]
+    collar = mesh_object("collar", tube(ring, 0.05, None, sides=6, steps=1))
+    paint(collar, lambda q, n: STRAP)
+    return join([body, collar], "bellwether-body")
+
+
+def bellwether_head():
+    """The long-faced head, centred on (0, 0.95, 0.95) like the built-in one, with curled horns."""
+    head = ellipsoid((0, 0.95, 0.95), (0.5, 0.52, 0.55), 16, 12)
+    reshape(head, lambda p: Vector((p.x * (1 - 0.25 * max(0.0, p.z - 1.2)), p.y - 0.08 * max(0.0, p.z - 1.1), p.z + 0.12 * max(0.0, p.z - 1.0))))
+    head = mesh_object("bw-head", head)
+    paint(head, lambda q, n: mix(BW_FACE, WOOL_DARK, 0.3 * max(0.0, -game(n).y) + (0.4 if game(q).z > 1.5 and game(q).y < 0.92 else 0.0)))
+    parts = [head]
+    for side in (-1, 1):  # ram's horns: up, back and round in a curl beside the face
+        pts = []
+        for k in range(10):
+            t = k / 9
+            a = t * math.pi * 1.4
+            rr = 0.36 * (1 - 0.35 * t)
+            pts.append(G(side * (0.42 + 0.1 * t), 1.2 + rr * math.sin(a), 0.85 - rr * (1 - math.cos(a)) * 0.9 + 0.1 * t))
+        horn = mesh_object("horn", tube(pts, 0.11, lambda t: 1 - 0.6 * t, sides=8, steps=2))
+        paint(horn, lambda q, n: mix(BW_HORN, hex_rgb("#a89878"), 0.35 * max(0.0, math.sin(game(q).length * 45))))
+        parts.append(horn)
+    return join(parts, "bellwether-head")
+
+
+def bellwether_bell():
+    """The bell in its group's frame (the built-in open cylinder, 0.32 tall, 0.24 across the
+    mouth), as a thick-walled bell with a clapper inside and a loop on top."""
+    bell = lathe([(0.0, 0.17), (0.11, 0.17), (0.13, 0.12), (0.15, 0.0), (0.21, -0.12), (0.25, -0.16), (0.22, -0.16), (0.18, -0.11), (0.12, 0.0), (0.0, 0.1)], 16)
+    for v in bell.verts:
+        v.co = G(v.co.x, v.co.z, -v.co.y)  # the lathe spins round Blender Z, the game's Y
+    bell = mesh_object("bell", bell)
+    clapper = mesh_object("clapper", ellipsoid((0, -0.12, 0), (0.055, 0.055, 0.055), 8, 6))
+    loop = mesh_object("loop", tube([G(-0.05, 0.16, 0), G(0, 0.24, 0), G(0.05, 0.16, 0)], 0.025, None, sides=5, steps=3))
+    paint(bell, lambda q, n: mix(BRASS, BRASS_DARK, 0.6 if math.hypot(game(q).x, game(q).z) < 0.2 and game(q).y < 0.05 and game(n).y > -0.2 else 0.15 * max(0.0, fbm(q, 12))))
+    paint(clapper, lambda q, n: BRASS_DARK)
+    paint(loop, lambda q, n: BRASS)
+    return join([bell, clapper, loop], "bellwether-bell")
+
+
+def bellwether_leg():
+    obj = stout_leg("bellwether-leg", 0.28, hoof=True, knee=0.05)
+    paint(obj, lambda q, n: mix(hex_rgb("#3a2a22"), hex_rgb("#1a120e"), 1.0 if game(q).y < -0.8 else 0.0))
+    return obj
+
+
+def bellwether():
+    return [bellwether_body(), bellwether_head(), bellwether_bell(), bellwether_leg()]
+
+
+
 def skitter():
     return [shell(), head(), jaws(), leg()]
 
@@ -525,7 +711,7 @@ def main():
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     game_parts.SHARED = game_parts.material("Vertex", rough=0.6, vcol=True)
-    parts = skitter() + mossback() + spitter() + ramhorn()
+    parts = skitter() + mossback() + spitter() + ramhorn() + mound() + gravelmaw() + bellwether()
     for o in parts:
         print(o.name, game_parts.triangles(o))
     game_parts.export_selected(parts, os.path.join(game_parts.OUT, "creature-parts.glb"))

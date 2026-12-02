@@ -154,6 +154,34 @@ def ramhorn():
     return parts
 
 
+def mound():
+    (heap,) = cr.mound()
+    gem = sphere(0.16, 4, 2)  # the glint, an octahedron as the game's
+    parts = [put(heap, M()), put(gem, M((0.25, 0.55, 0.2)))]
+    discard(heap, gem)
+    return parts
+
+
+def gravelmaw():
+    body, head = cr.gravelmaw()
+    belly = sphere(0.7)
+    parts = [put(body, M()), put(head, M()), put(belly, M((0, 0.28, 0.15), scale=(0.85, 0.35, 1.25)))]
+    for side in (-1, 1):
+        parts.append(put(sphere(0.07), M((side * 0.24, 0.8, 1.38))))
+    discard(body, head, belly)
+    return parts
+
+
+def bellwether():
+    body, head, bell, leg = cr.bellwether()
+    parts = [put(body, M()), put(head, M()), put(bell, M((0, 0.55, 1.35)))]
+    parts += [put(leg, M((side * 0.55, 0.6, along * 0.95), scale=0.6)) for side, along in QUAD]
+    for side in (-1, 1):
+        parts.append(put(sphere(0.07), M((side * 0.24, 1.05, 1.4))))
+    discard(body, head, bell, leg)
+    return parts
+
+
 # --- Sproutlings, posed as WorkerInstances.tsx places them ---------------------------------
 
 CROWNS = {  # kind: (crown builder, on the stalk or the head, height, scale)
@@ -216,6 +244,9 @@ MODELS = {
     "mossback": ("creatures", mossback, 60),
     "spitter": ("creatures", spitter, 50),
     "ramhorn": ("creatures", ramhorn, 65),
+    "mound": ("creatures", mound, 50),
+    "gravelmaw": ("creatures", gravelmaw, 75),
+    "bellwether": ("creatures", bellwether, 60),
     "emberling-hero": ("sproutlings", emberling_hero, 45),
     **{kind: ("sproutlings", lambda kind=kind: sproutling_kind(kind), 45) for kind in CROWNS},
     "flowerpot": ("props", gp.potted_plant, 45),
