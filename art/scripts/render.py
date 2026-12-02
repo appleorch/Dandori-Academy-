@@ -2,6 +2,7 @@
 
     python art/scripts/render.py emberling <out_dir>
     python art/scripts/render.py flowerpot <out_dir>
+    python art/scripts/render.py meadow <out_dir>
 """
 
 import math
@@ -113,7 +114,34 @@ def flowerpot(out):
     shot(os.path.join(out, "flowerpot-close.png"))
 
 
+def meadow(out):
+    from common import reset
+    import meadow_props
+
+    reset()
+    from common import material
+
+    props = meadow_props.all_props()
+    vcol = material("Vertex", rough=0.6, vcol=True)
+    for obj in props:  # the game supplies the material; here, one that shows vertex colours
+        obj.data.materials.clear()
+        obj.data.materials.append(vcol)
+    # Laid out in a row for one picture: can, trowel (two parts), glove, hoop, button.
+    spots = {"watering-can": (-15, 2), "trowel-blade": (-3, 3), "trowel-handle": (-3, 3), "glove": (8, 3), "croquet-hoop": (15, 2), "button": (2, -5)}
+    for obj in props:
+        x, y = spots[obj.name]
+        obj.location = (x, y, 0)
+    stage(size=1400)
+    bpy.context.scene.render.resolution_y = 800
+    camera((0, -36, 24), (0, 0, 1.5), 40)
+    shot(os.path.join(out, "meadow-props.png"))
+    camera((-10, -10, 9), (-12, 2, 3), 45)
+    shot(os.path.join(out, "meadow-close-can.png"))
+    camera((8, -6, 8), (8, 3, 0.4), 45)
+    shot(os.path.join(out, "meadow-close-glove.png"))
+
+
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    {"emberling": emberling, "flowerpot": flowerpot}[which](out)
+    {"emberling": emberling, "flowerpot": flowerpot, "meadow": meadow}[which](out)

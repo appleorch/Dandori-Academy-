@@ -75,6 +75,25 @@ describe('the kit', () => {
     expect(kitBatches(level).some((batch) => batch.model)).toBe(false);
   });
 
+  it('draws a trowel from two model parts, its blade metal and its handle matte', () => {
+    const level = {
+      ...LEVELS[0],
+      props: [{ kind: 'trowel' as const, x: 3, z: -4, turn: 0.5, scale: 2 }],
+    };
+    const model = { 'trowel-blade': new BufferGeometry(), 'trowel-handle': new BufferGeometry() };
+    const whole = kitBatches(level, 1, model).filter((batch) => batch.model);
+    expect(whole.map((batch) => `${batch.model}|${batch.finish}`).sort()).toEqual([
+      'trowel-blade|metal',
+      'trowel-handle|matte',
+    ]);
+    for (const batch of whole) {
+      expect(batch.pieces).toEqual([expect.objectContaining({ x: 3, z: -4, ry: 0.5, sx: 2 })]);
+    }
+    // A model missing one of a prop's parts leaves the whole prop to the kit's own pieces.
+    const half = kitBatches(level, 1, { 'trowel-blade': new BufferGeometry() });
+    expect(half.some((batch) => batch.model)).toBe(false);
+  });
+
   it('draws any field in a handful of instanced meshes', () => {
     for (const level of [...LEVELS, ...CHALLENGE_LEVELS]) {
       expect(kitBatches(level).length, level.id).toBeLessThanOrEqual(24);

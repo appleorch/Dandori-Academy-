@@ -52,8 +52,8 @@ def weather(p, n):
     c = mix(c, CLAY_DARK, 0.12 + 0.12 * fbm(p, 3.5))
     damp = max(0.0, 1 - p.z / 1.8) ** 1.2  # water wicking up from the ground
     c = mix(c, DAMP, damp * (0.4 + 0.25 * fbm(p, 1.2)))
-    lime = max(0.0, fbm(p, 1.1) - 0.32) * 1.4  # mineral bloom
-    c = mix(c, LIME, min(0.28, lime) * (0.4 + 0.6 * min(1, p.z / 2.5)))
+    lime = max(0.0, fbm(p, 0.8) - 0.3) * 1.1  # mineral bloom: a soft haze, not spots
+    c = mix(c, LIME, min(0.16, lime) * (0.4 + 0.6 * min(1, p.z / 2.5)))
     moss = max(0.0, fbm(p, 1.6) + 0.55 - p.z * 0.3) * 1.8  # moss creeping up the shady side
     c = mix(c, MOSS, min(0.85, moss) * max(0.0, p.y / 3 + 0.6))
     return c

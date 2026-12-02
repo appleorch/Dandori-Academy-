@@ -19,10 +19,25 @@ The game draws the Sproutling as an instanced crowd, a part at a time
 (`src/game/rendering/KitMeshes.tsx`). `game_parts.py` builds the same designs as parts in those
 renderers' frames and writes them straight into the game:
 
-| File                                     | Triangles                    | Size (Meshopt) |
-| ---------------------------------------- | ---------------------------- | -------------- |
-| `src/assets/models/sproutling-parts.glb` | ~5,500 per Sproutling        | 35 KB          |
-| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter | 139 KB         |
+| File                                     | Triangles                                        | Size (Meshopt) |
+| ---------------------------------------- | ------------------------------------------------ | -------------- |
+| `src/assets/models/sproutling-parts.glb` | ~5,500 per Sproutling                            | 35 KB          |
+| `src/assets/models/garden-props.glb`     | 6,200 a pot, 8,700 a planter; meadow props below | 240 KB         |
+
+The meadow props come from `scripts/meadow_props.py` and are built at their kit footprint
+(`src/game/rendering/kit.ts`), so a level's `scale` and `turn` place them as before. Each is
+drawn whole, one instanced mesh per part, in the finish its material wants:
+
+| Prop         | Parts (finish)                          | Triangles |
+| ------------ | --------------------------------------- | --------- |
+| Watering can | `watering-can` (metal)                  | ~3,300    |
+| Trowel       | `trowel-blade` (metal), `trowel-handle` | ~900      |
+| Glove        | `glove`                                 | ~3,700    |
+| Croquet hoop | `croquet-hoop`                          | ~600      |
+| Button       | `button`                                | ~400      |
+
+Keep painted colours below about `#e0d8c4`: brighter near-whites trip the game's bloom on
+sunlit faces.
 
 The game's own animation code drives the parts, so every state it already draws (carrying,
 flailing, wading, cowering, chatting, fright, blinking) works as before; the clips in
@@ -47,6 +62,7 @@ Preview renders (Cycles on the CPU, about 15 s a frame on 4 cores):
 ```sh
 .venv-art/bin/python art/scripts/render.py emberling /some/folder
 .venv-art/bin/python art/scripts/render.py flowerpot /some/folder
+.venv-art/bin/python art/scripts/render.py meadow /some/folder
 ```
 
 ## Seeing them in the game's shading

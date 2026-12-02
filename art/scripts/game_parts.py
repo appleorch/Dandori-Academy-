@@ -20,7 +20,9 @@ frame that file places it in (in game terms: +Y up, facing +Z), and coloured wit
 
 The kit's `pot` shape is a unit pot (base at 0, rim at 1, rim radius 0.5), also shading only,
 tinted by each piece's clay colour; `flowerpot` is the whole potted plant prop at scale 1 in full
-colour (6 across), with soil, pebbles and a seedling.
+colour (6 across), with soil, pebbles and a seedling. The meadow props (art/scripts/meadow_props.py)
+are in full colour at scale 1 in kit.ts's prop frames: watering-can, trowel-blade, trowel-handle
+(two parts, so each can take its own finish), glove, croquet-hoop, button.
 """
 
 import math
@@ -34,6 +36,7 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import flowerpot as fp  # noqa: E402
+import meadow_props  # noqa: E402
 from common import (  # noqa: E402
     ROOT,
     fbm,
@@ -198,7 +201,7 @@ def ember():
             v.co = Vector((x, y, z + 1.0)) * size + G(*offset)
         parts.append(mesh_object("ember", bm))
     for o in parts:
-        paint(o, lambda p, n: mix((0.9, 0.32, 0.14), (1.0, 1.0, 0.72), min(1, max(0, (p.z - 0.02) / 0.26)) ** 0.9))
+        paint(o, lambda p, n: mix((0.9, 0.3, 0.1), (1.0, 0.85, 0.5), min(1, max(0, (p.z - 0.02) / 0.26)) ** 1.2))  # orange, warming to gold
     return join(parts, "ember")
 
 
@@ -249,7 +252,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     sprout = [body(), eye(), pupil(), arm(), leg(), foot(), stalk(), leaf_part(), ember()]
     export_selected(sprout, os.path.join(OUT, "sproutling-parts.glb"))
-    garden = [unit_pot(), potted_plant()]
+    garden = [unit_pot(), potted_plant(), *meadow_props.all_props()]
     export_selected(garden, os.path.join(OUT, "garden-props.glb"))
 
 

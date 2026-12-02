@@ -141,8 +141,21 @@ interface Batch {
 
 /** Kit shapes the garden model has a better version of, by the part that replaces them. */
 const MODELLED_SHAPES: Partial<Record<Shape, string>> = { pot: 'pot' };
-/** Props drawn whole by one part of the garden model, rather than piece by piece. */
-const MODELLED_PROPS: Partial<Record<PropKind, string>> = { flowerpot: 'flowerpot' };
+/**
+ * Props drawn whole by parts of the garden model, rather than piece by piece: each part in the
+ * finish its material wants (a trowel's steel blade shines, its wooden handle does not).
+ */
+const MODELLED_PROPS: Partial<Record<PropKind, readonly { part: string; finish: Finish }[]>> = {
+  flowerpot: [{ part: 'flowerpot', finish: 'matte' }],
+  'watering-can': [{ part: 'watering-can', finish: 'metal' }],
+  trowel: [
+    { part: 'trowel-blade', finish: 'metal' },
+    { part: 'trowel-handle', finish: 'matte' },
+  ],
+  glove: [{ part: 'glove', finish: 'matte' }],
+  'croquet-hoop': [{ part: 'croquet-hoop', finish: 'matte' }],
+  button: [{ part: 'button', finish: 'matte' }],
+};
 
 const dummy = new Object3D();
 dummy.rotation.order = 'YXZ';
@@ -199,7 +212,8 @@ function KitBatch({ batch, model }: { batch: Batch; model: ModelParts | null }) 
 
 /**
  * Every piece of a field's kit walls and props, grouped by shape and finish. With the garden
- * model loaded, props it has whole (a potted plant) are one piece each, drawn by that part.
+ * model loaded, props it has whole (a potted plant, a watering can, a trowel...) are one piece
+ * each per part, drawn by those parts.
  */
 export function kitBatches(
   level: LevelDefinition,
@@ -207,28 +221,34 @@ export function kitBatches(
   model: ModelParts | null = null,
 ): Batch[] {
   const pieces: Piece[] = [...borderPieces(level, density), ...waterPieces(level, density)];
-  const whole = new Map<string, Piece[]>();
+  const whole = new Map<string, Batch>();
   for (const wall of level.obstacles) {
     const look = wallLook(level, wall);
     if (KIT_LOOKS.includes(look)) pieces.push(...wallPieces(wall, look));
   }
   for (const prop of level.props ?? []) {
-    const part = MODELLED_PROPS[prop.kind];
-    if (part && model?.[part]) {
+    const parts = MODELLED_PROPS[prop.kind];
+    if (parts && model && parts.every(({ part }) => model[part])) {
       const scale = prop.scale ?? 1;
-      const list = whole.get(part) ?? [];
-      list.push({
-        shape: 'pot',
-        color: '#ffffff',
-        x: prop.x,
-        y: 0,
-        z: prop.z,
-        sx: scale,
-        sy: scale,
-        sz: scale,
-        ry: prop.turn ?? 0,
-      });
-      whole.set(part, list);
+      for (const { part, finish } of parts) {
+        const key = `${part}|${finish}`;
+        let batch = whole.get(key);
+        if (!batch) {
+          batch = { shape: 'pot', finish, pieces: [], model: part };
+          whole.set(key, batch);
+        }
+        batch.pieces.push({
+          shape: 'pot',
+          color: '#ffffff',
+          x: prop.x,
+          y: 0,
+          z: prop.z,
+          sx: scale,
+          sy: scale,
+          sz: scale,
+          ry: prop.turn ?? 0,
+        });
+      }
     } else pieces.push(...propPieces(prop));
   }
   // Glass floors over drops: the dark below, then a pane with a brass frame.
@@ -268,13 +288,7 @@ export function kitBatches(
     }
     batch.pieces.push(piece);
   }
-  const modelled = [...whole].map(([part, list]): Batch => ({
-    shape: 'pot',
-    finish: 'matte',
-    pieces: list,
-    model: part,
-  }));
-  return [...batches.values(), ...modelled];
+  return [...batches.values(), ...whole.values()];
 }
 
 /**
