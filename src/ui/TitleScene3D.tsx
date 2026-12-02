@@ -1,5 +1,5 @@
-import { Canvas, useFrame } from '@react-three/fiber';
-import { useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Group, Mesh, MeshStandardMaterial } from 'three';
 
 /**
@@ -157,17 +157,35 @@ function Fireflies({ still }: { still: boolean }) {
   );
 }
 
-function Drift({ still }: { still: boolean }) {
-  useFrame(({ camera, clock }) => {
+type Focus = 'title' | 'menu';
+
+/**
+ * The camera drifting round the courtyard. On the title it looks above the tower, so the tower
+ * stands low in the frame under the logo; on the menus it eases aside, leaving the tower to the
+ * right of the menu list.
+ */
+function Drift({ still, focus }: { still: boolean; focus: Focus }) {
+  const aside = useRef(focus === 'menu' ? 1 : 0);
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => invalidate(), [focus, still, invalidate]);
+  useFrame(({ camera, clock }, delta) => {
+    const goal = focus === 'menu' ? 1 : 0;
+    aside.current = still
+      ? goal
+      : aside.current + (goal - aside.current) * Math.min(1, delta * 2.5);
+    const a = aside.current;
     const t = still ? 0 : clock.elapsedTime * 0.06;
-    camera.position.set(Math.sin(t) * 5, 4 + Math.sin(t * 0.7) * 0.4, 30 + Math.cos(t) * 1.5);
-    // Looking above the tower, so it stands low in the frame, under the logo.
-    camera.lookAt(0, 10.5, -4);
+    camera.position.set(
+      Math.sin(t) * 5 - a * 5,
+      4 + Math.sin(t * 0.7) * 0.4 - a * 0.6,
+      30 + Math.cos(t) * 1.5 - a * 4,
+    );
+    camera.lookAt(-a * 12, 10.5 - a * 2.5, -4);
   });
   return null;
 }
 
-function Courtyard({ still }: { still: boolean }) {
+function Courtyard({ still, focus }: { still: boolean; focus: Focus }) {
   return (
     <>
       <color attach="background" args={['#4a3a52']} />
@@ -232,13 +250,19 @@ function Courtyard({ still }: { still: boolean }) {
         <Sproutling key={i} miller={miller} still={still} />
       ))}
       <Fireflies still={still} />
-      <Drift still={still} />
+      <Drift still={still} focus={focus} />
     </>
   );
 }
 
 /** The 3D courtyard, fading in over the drawn one once its first frame is ready. */
-export default function TitleScene3D({ still }: { still: boolean }) {
+export default function TitleScene3D({
+  still,
+  focus = 'title',
+}: {
+  still: boolean;
+  focus?: Focus;
+}) {
   const [ready, setReady] = useState(false);
   return (
     <div className={ready ? 'title-3d ready' : 'title-3d'} aria-hidden="true">
@@ -248,7 +272,7 @@ export default function TitleScene3D({ still }: { still: boolean }) {
         frameloop={still ? 'demand' : 'always'}
         onCreated={() => requestAnimationFrame(() => setReady(true))}
       >
-        <Courtyard still={still} />
+        <Courtyard still={still} focus={focus} />
       </Canvas>
     </div>
   );

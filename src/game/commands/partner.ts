@@ -13,11 +13,22 @@ export class PartnerPad {
   private readonly reader = new PadReader();
   private aim = { x: 0, z: 3 };
 
-  /** The pads the first player's controls should read, and the second player's own pad. */
-  static share(pads: readonly PadSnapshot[]): {
+  /**
+   * The pads the first player's controls should read, and the second player's own pad: the one
+   * they joined with on the Players screen, or else the last one plugged in. A joined pad that
+   * has been unplugged leaves the second player standing until it comes back.
+   */
+  static share(
+    pads: readonly PadSnapshot[],
+    partnerIndex: number | null = null,
+  ): {
     first: PadSnapshot[];
     partner: PadSnapshot | null;
   } {
+    if (partnerIndex !== null) {
+      const partner = pads.find((pad) => pad.index === partnerIndex) ?? null;
+      return { first: pads.filter((pad) => pad !== partner), partner };
+    }
     if (pads.length === 0) return { first: [], partner: null };
     return { first: pads.slice(0, -1), partner: pads[pads.length - 1] };
   }

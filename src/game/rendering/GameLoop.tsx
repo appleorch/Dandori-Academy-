@@ -317,9 +317,12 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     const live = store.phase === 'playing' && !store.paused && !store.briefing && !surface.ended;
     if (!live) input.clearPresses();
     input.live = live;
-    // Co-op: the last pad plugged in is the second player's; the first keeps the rest.
+    // Co-op: the pad the second player joined with (or the last one plugged in) is theirs; the
+    // first player keeps the rest.
     const pads = connectedPads();
-    const shared = surface.coop ? PartnerPad.share(pads) : { first: pads, partner: null };
+    const shared = surface.coop
+      ? PartnerPad.share(pads, store.partnerPad)
+      : { first: pads, partner: null };
     input.pollPads(shared.first, delta);
     input.update(delta);
     probe.set(input.pointerX, input.pointerY, 0.5).unproject(camera).sub(camera.position);

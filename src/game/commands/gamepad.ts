@@ -10,6 +10,8 @@ import { ACTIONS, type Action, type Bindings } from './bindings';
 export interface PadSnapshot {
   buttons: readonly number[];
   axes: readonly number[];
+  /** The browser's index for the pad, which stays the same while it is plugged in. */
+  index?: number;
 }
 
 /** Stick travel ignored around the centre, so a resting thumb or a worn stick does nothing. */
@@ -38,7 +40,11 @@ export function snapshotPads(pads: readonly (Gamepad | null)[]): PadSnapshot[] {
   const out: PadSnapshot[] = [];
   for (const pad of pads) {
     if (!pad || !pad.connected) continue;
-    out.push({ buttons: pad.buttons.map((button) => button.value), axes: [...pad.axes] });
+    out.push({
+      buttons: pad.buttons.map((button) => button.value),
+      axes: [...pad.axes],
+      index: pad.index,
+    });
   }
   return out;
 }

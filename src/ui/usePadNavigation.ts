@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { audio } from '../game/audio/audioManager';
 import { PAD, RESERVED_KEY } from '../game/commands/bindings';
 import { noteDevice, useInputDevice } from '../game/commands/device';
 import { connectedPads, PadReader, readStick } from '../game/commands/gamepad';
@@ -117,7 +118,10 @@ function move(direction: Direction): void {
     .map((element, index) => ({ element, rect: element.getBoundingClientRect(), index }))
     .filter(({ element }) => element !== current);
   const index = nearestInDirection(from, others, direction);
-  if (index !== null) focus(candidates[index]);
+  if (index !== null) {
+    focus(candidates[index]);
+    audio.play('uiHover');
+  }
 }
 
 /** Steps a range input as the arrow keys would, telling React about the change. */
@@ -152,8 +156,44 @@ export const hubPad: { walking: boolean; back: (() => boolean) | null } = {
   back: null,
 };
 
+/**
+ * A screen's own say in "back": the main menu closes its Extras list or returns to the title,
+ * the Players screen returns to where it was opened from. True when it handled it.
+ */
+export const screenPad: { back: (() => boolean) | null } = { back: null };
+
+/** LB and RB on a pad, or Q and E on the keyboard: the screens with tabs move along them. */
+export const MENU_TAB_EVENT = 'menu-tab';
+function tab(step: -1 | 1): void {
+  window.dispatchEvent(new CustomEvent<number>(MENU_TAB_EVENT, { detail: step }));
+}
+
+/** The screens that are only menus: arrow keys move between their buttons as a pad does. */
+const MENU_ONLY = new Set([
+  'menu',
+  'players',
+  'ledger',
+  'secrets',
+  'challenges',
+  'battles',
+  'achievements',
+  'settings',
+  'wardrobe',
+  'journal',
+  'guide',
+  'leaderboard',
+  'credits',
+]);
+const ARROWS: Record<string, Direction> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
+
 function back(): void {
   if (hubPad.back?.()) return;
+  if (screenPad.back?.()) return;
   const store = useGameStore.getState();
   if (store.pokerOpen) return;
   if (store.phase === 'playing') {
@@ -164,6 +204,23 @@ function back(): void {
   store.showScreen('menu');
 }
 
+/** Arrow keys and Q / E on the menu-only screens, unless a text box, list or slider has focus. */
+function menuKey(event: KeyboardEvent): void {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  const store = useGameStore.getState();
+  if (!MENU_ONLY.has(store.phase) || store.pokerOpen || store.hollowOpen || store.squareOpen) return;
+  if (store.phase === 'menu' && !store.titleDone) return;
+  if (document.querySelector('[role="alertdialog"]') || padCapture.active) return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest('input:not([type="checkbox"]):not([type="radio"]), textarea, select')) return;
+  const direction = ARROWS[event.key];
+  if (direction) {
+    event.preventDefault();
+    move(direction);
+  } else if (event.key === 'q' || event.key === 'Q') tab(-1);
+  else if (event.key === 'e' || event.key === 'E') tab(1);
+}
+
 export function usePadNavigation(): void {
   useEffect(() => {
     const reader = new PadReader();
@@ -171,6 +228,7 @@ export function usePadNavigation(): void {
     let held: Direction | null = null;
     let nextRepeat = 0;
     let wasLive = false;
+    let wasTitle = true;
 
     const tick = (now: number): void => {
       raf = requestAnimationFrame(tick);
@@ -179,8 +237,16 @@ export function usePadNavigation(): void {
       if (pads.length === 0) return;
       const store = useGameStore.getState();
       const frame = reader.read(pads, store.settings.bindings);
-      if (frame.active) noteDevice('pad');
-      if (padCapture.active) {
+      if (frame.active) {
+        noteDevice('pad');
+        const touched = pads.find((p) => p.buttons.some((value) => value > 0.5));
+        if (touched?.index !== undefined) useInputDevice.getState().setLastPad(touched.index);
+      }
+      // The title reads the pads itself; the press that leaves it must not also choose on the menu.
+      // The title is left in the same frame or the one before, so that frame is skipped too.
+      const title = store.phase === 'menu' && !store.titleDone;
+      if (padCapture.active || title || wasTitle) {
+        wasTitle = title;
         held = null;
         return;
       }
@@ -216,6 +282,8 @@ export function usePadNavigation(): void {
       }
       if (pressed.has(PAD.a)) press();
       if (pressed.has(PAD.b)) back();
+      if (pressed.has(PAD.lb)) tab(-1);
+      if (pressed.has(PAD.rb)) tab(1);
 
       // Direction: the D-pad, or the left stick pushed most of the way.
       const stick = readStick(frame.move.x, frame.move.z, 0.5);
@@ -248,7 +316,11 @@ export function usePadNavigation(): void {
 
     // Escape backs out of menu screens, as B does on a pad.
     const onKey = (event: KeyboardEvent): void => {
-      if (event.code !== RESERVED_KEY || event.defaultPrevented) return;
+      if (event.code !== RESERVED_KEY) {
+        menuKey(event);
+        return;
+      }
+      if (event.defaultPrevented) return;
       if (document.querySelector('[role="alertdialog"]')) return;
       const store = useGameStore.getState();
       if (store.phase === 'playing' || store.pokerOpen) return;

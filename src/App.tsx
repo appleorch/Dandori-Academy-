@@ -18,6 +18,8 @@ import { BattleSelect } from './ui/BattleSelect';
 import { ChallengeSelect } from './ui/ChallengeSelect';
 import { MainMenu } from './ui/MainMenu';
 import { TitleScreen } from './ui/TitleScreen';
+import { MenuBackdrop } from './ui/front/MenuBackdrop';
+import { PlayersScreen } from './ui/front/PlayersScreen';
 import { PhotoPanel } from './ui/PhotoPanel';
 import { tipFor } from './ui/manual';
 import { StoryMap } from './ui/StoryMap';
@@ -29,7 +31,7 @@ import { StoryScreen } from './ui/StoryScreen';
 import { TouchControls } from './ui/TouchControls';
 import { useTouchDevice } from './ui/useTouchDevice';
 import { usePadNavigation } from './ui/usePadNavigation';
-import { useInputDevice } from './game/commands/device';
+import { noteDevice, useInputDevice } from './game/commands/device';
 import { applyPalette } from './game/rendering/palette';
 
 // Screens and scenes that are not needed to reach the main menu load when first opened. The 3D
@@ -70,6 +72,23 @@ function ScreenLoading() {
     </div>
   );
 }
+
+/** The screens drawn over the menu backdrop. */
+const FRONT_PHASES = new Set<string>([
+  'menu',
+  'players',
+  'ledger',
+  'secrets',
+  'challenges',
+  'battles',
+  'achievements',
+  'settings',
+  'wardrobe',
+  'journal',
+  'guide',
+  'leaderboard',
+  'credits',
+]);
 
 /** Typing this anywhere outside a day opens the back room. */
 const PASSWORD = 'allin';
@@ -113,6 +132,10 @@ export function App() {
   const touch = useTouchDevice();
   const [input] = useState(() => InputController.forScreen(window.innerWidth, window.innerHeight));
   const inGame = phase === 'playing' || phase === 'results';
+  // The courtyard stands behind the title and every screen that is only a menu; the hub, the
+  // map and the day have scenes of their own, and the secret rooms cover it.
+  const backdrop =
+    FRONT_PHASES.has(phase) && !pokerOpen && !hollowOpen && !squareOpen && !inGame;
   const { theme } = level;
 
   useEffect(() => audio.setVolumes(sfxVolume, musicVolume), [sfxVolume, musicVolume]);
@@ -129,6 +152,9 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('pad-nav', device === 'pad');
   }, [device]);
+  useEffect(() => {
+    document.documentElement.classList.toggle('backdrop-on', backdrop);
+  }, [backdrop]);
   usePadNavigation();
   // New personal bests go to the Academy board by themselves.
   useBoardPoster();
@@ -171,7 +197,13 @@ export function App() {
         audio.play('uiHover');
       hovered = button;
     };
+    // The menus follow what was last touched too: a tap means touch, a key the keyboard.
+    const onDown = (event: PointerEvent): void => {
+      noteDevice(event.pointerType === 'touch' ? 'touch' : 'keyboard');
+    };
+    document.addEventListener('pointerdown', onDown);
     const onType = (event: KeyboardEvent): void => {
+      if (event.key !== 'Unidentified') noteDevice('keyboard');
       const field = event.target;
       if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
         if (event.key.length === 1 || event.key === 'Backspace') audio.play('uiType');
@@ -193,6 +225,7 @@ export function App() {
     return () => {
       document.removeEventListener('click', onClick);
       document.removeEventListener('pointerover', onOver);
+      document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onType);
       window.removeEventListener('keydown', onKey);
     };
@@ -201,8 +234,15 @@ export function App() {
   return (
     <Fragment key={locale}>
       <SaveRecoveryNotice />
+      {backdrop && (
+        <MenuBackdrop
+          focus={phase === 'menu' && !titleDone ? 'title' : 'menu'}
+          moving={phase === 'menu' || phase === 'players'}
+        />
+      )}
       {phase === 'menu' && !titleDone && <TitleScreen />}
       {phase === 'menu' && titleDone && <MainMenu />}
+      {phase === 'players' && <PlayersScreen />}
       {(phase === 'camp' || phase === 'homeBase') && <HubScreen />}
       {phase === 'ledger' && <CampScreen />}
       {phase === 'secrets' && <SecretsMenu />}

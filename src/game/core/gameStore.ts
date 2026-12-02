@@ -101,7 +101,8 @@ export type MenuScreen =
   | 'journal'
   | 'guide'
   | 'leaderboard'
-  | 'credits';
+  | 'credits'
+  | 'players';
 
 /** The screen a day of a mode is chosen from, and returned to. */
 export function screenFor(mode: ModeId): MenuScreen {
@@ -327,6 +328,13 @@ interface GameStore {
   /** Local co-op: a second player on a gamepad, in the story and challenges. */
   coop: boolean;
   setCoop: (coop: boolean) => void;
+  /**
+   * The gamepad (its browser index) the second player joined with on the Players screen, or null
+   * for the old rule: the last pad plugged in. Player 1 keeps the keyboard, mouse and other pads.
+   */
+  partnerPad: number | null;
+  /** Joins (an index) or drops (null) the second player, turning co-op on or off with them. */
+  setPartnerPad: (index: number | null) => void;
   /** The replay being watched, and the screen to go back to after. */
   replay: { log: DayLog; title: string; back: GamePhase } | null;
   watchReplay: (log: DayLog, title: string) => void;
@@ -337,6 +345,8 @@ interface GameStore {
   /** Whether the title screen has been passed this session (it shows once per launch). */
   titleDone: boolean;
   leaveTitle: () => void;
+  /** Back from the main menu to the title. */
+  showTitle: () => void;
   /** Which pages the story screen is showing. */
   storyKind: 'prologue' | 'epilogue';
   hud: HudSnapshot | null;
@@ -614,6 +624,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     titleDone: false,
     replay: null,
     coop: false,
+    partnerPad: null,
     practice: null,
     startPractice: async (log, shard, step) => {
       const run = await ReplayRun.open(log);
@@ -642,7 +653,8 @@ export const useGameStore = create<GameStore>((set, get) => {
       const online = get().online;
       if (online && online.status !== status) set({ online: { ...online, status } });
     },
-    setCoop: (coop) => set({ coop }),
+    setCoop: (coop) => set(coop ? { coop } : { coop, partnerPad: null }),
+    setPartnerPad: (index) => set({ partnerPad: index, coop: index !== null }),
     watchReplay: (log, title) =>
       set((state) => ({
         replay: {
@@ -666,6 +678,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       get().startDay(race.level, mode);
     },
     leaveTitle: () => set({ titleDone: true }),
+    showTitle: () => set({ titleDone: false, phase: 'menu' }),
     hud: null,
     race: null,
     entityVersion: 0,

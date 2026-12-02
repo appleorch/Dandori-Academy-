@@ -1,9 +1,12 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { audio } from '../game/audio/audioManager';
 import { useGameStore, type MenuScreen } from '../game/core/gameStore';
 import { ACHIEVEMENTS } from '../game/progression/achievements';
 import { t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/en';
+import { MENU_TAB_EVENT } from './usePadNavigation';
+import { PromptBar } from './front/PromptBar';
 
 /** The four ways to play: the main menu's big choices, and the tabs between them. */
 export const MODE_SCREENS: readonly (readonly [MenuScreen, MessageKey])[] = [
@@ -68,6 +71,18 @@ export function MenuNav() {
   const extras = EXTRA_SCREENS.some(([screen]) => screen === phase);
   const tabs = extras ? EXTRA_SCREENS : MODE_SCREENS;
 
+  // LB / RB on a pad, Q / E on the keyboard: along the tabs, round from the last to the first.
+  useEffect(() => {
+    const onTab = (event: Event): void => {
+      const step = (event as CustomEvent<number>).detail;
+      const here = tabs.findIndex(([screen]) => screen === phase);
+      const next = tabs[(Math.max(0, here) + step + tabs.length) % tabs.length];
+      if (next && next[0] !== phase) showScreen(next[0]);
+    };
+    window.addEventListener(MENU_TAB_EVENT, onTab);
+    return () => window.removeEventListener(MENU_TAB_EVENT, onTab);
+  }, [tabs, phase, showScreen]);
+
   return (
     <div className="menu-head">
       <p className="eyebrow crest-line">
@@ -101,6 +116,15 @@ export function MenuNav() {
           </button>
         )}
       </nav>
+      {phase !== 'camp' &&
+        phase !== 'homeBase' &&
+        phase !== 'map' &&
+        createPortal(
+          <div className="screen-prompts">
+            <PromptBar tabs />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
