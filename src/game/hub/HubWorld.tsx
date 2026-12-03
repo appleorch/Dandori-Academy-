@@ -31,6 +31,7 @@ import {
   HUB_LEVEL,
   LANDMARKS,
   PLOTS,
+  plotFor,
   plotLook,
   RESIDENTS,
   type AreaId,
@@ -471,10 +472,10 @@ function Sprouts({ state }: { state: CampaignState }) {
       const count = Math.min(10, Math.ceil(state.stock[kind] / 4));
       for (let i = 0; i < count; i++) {
         const built = HAUNTS[kind].filter(
-          (id) => (state.buildings[id] ?? 0) > 0 && areaOpen(state, PLOTS[id].area),
+          (id) => (state.buildings[id] ?? 0) > 0 && areaOpen(state, plotFor(state, id).area),
         );
         const id = built[i % Math.max(1, built.length)];
-        const plot = id ? PLOTS[id] : null;
+        const plot = id ? plotFor(state, id) : null;
         const home = plot
           ? { x: plot.x + ((i % 3) - 1) * 2.5, z: plot.z + plot.d / 2 + 2.5 }
           : { x: ((n * 7) % 16) - 8, z: 10 + ((n * 3) % 8) };
@@ -787,7 +788,7 @@ export function HubWorld(props: HubWorldProps) {
         >
           <BuildingMesh
             id={id}
-            plot={PLOTS[id]}
+            plot={plotFor(state, id)}
             look={plotLook(state, id)}
             roof={roof?.colour ?? '#a0583a'}
             roofTrim={roof?.trim ?? '#f2d6a8'}

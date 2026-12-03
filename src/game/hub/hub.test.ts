@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newCampaign, type CampaignState } from '../campaign/campaign';
+import { newCampaign, parseCampaign, swapPlots, type CampaignState } from '../campaign/campaign';
 import { BUILDING_ORDER } from '../campaign/homeBase';
 import type { Box } from '../navigation/NavGrid';
 import {
@@ -11,7 +11,9 @@ import {
   hubSolids,
   hubTargets,
   LANDMARKS,
+  movableWith,
   PLOTS,
+  plotFor,
   plotLook,
   targetNear,
 } from './layout';
@@ -78,7 +80,11 @@ describe('the home base grounds', () => {
         const z = walker.z;
         walker.step(1 / 60, { x: 0, z: 0 });
         walked += Math.hypot(walker.x - x, walker.z - z);
-        if (Math.abs(Math.atan2(Math.sin(walker.facing - facing), Math.cos(walker.facing - facing))) > 0.6) turns++;
+        if (
+          Math.abs(Math.atan2(Math.sin(walker.facing - facing), Math.cos(walker.facing - facing))) >
+          0.6
+        )
+          turns++;
         facing = walker.facing;
       }
       expect(walker.goal, target.name).toBeNull();
@@ -129,5 +135,45 @@ describe('the home base grounds', () => {
     expect(kiln && targetNear(targets, kiln.at.x, kiln.at.z)?.spot.kind).toBe('kiln');
     expect(targetNear(targets, 60, 50)).toBeNull();
     expect(bannerStates(newCampaign())[0]).toBe('furled');
+  });
+});
+
+describe('moving buildings', () => {
+  it('trades two plots and moves the doors with them, and trades back to the start', () => {
+    const state = newCampaign();
+    const moved = swapPlots(state, 'nursery', 'drillYard');
+    expect(plotFor(moved, 'nursery')).toBe(PLOTS.drillYard);
+    expect(plotFor(moved, 'drillYard')).toBe(PLOTS.nursery);
+    const door = hubTargets(moved).find(
+      (tg) => tg.spot.kind === 'building' && tg.spot.id === 'nursery',
+    );
+    expect(door?.at.x).toBe(PLOTS.drillYard.x);
+    const back = swapPlots(moved, 'drillYard', 'nursery');
+    expect(back.layout).toBeUndefined();
+  });
+
+  it('keeps every building on a plot of its own through a chain of moves', () => {
+    let state = newCampaign();
+    state = swapPlots(state, 'nursery', 'drillYard');
+    state = swapPlots(state, 'nursery', 'bunkhouse');
+    state = swapPlots(state, 'restWard', 'drillYard');
+    const plots = BUILDING_ORDER.map((id) => plotFor(state, id));
+    expect(new Set(plots).size).toBe(BUILDING_ORDER.length);
+  });
+
+  it('will not move a building behind a district still closed', () => {
+    const state = newCampaign();
+    expect(movableWith(state, 'emberHall')).toEqual([]);
+    expect(movableWith(state, 'nursery')).not.toContain('emberHall');
+    expect(movableWith(withParts(state, 4), 'nursery')).toContain('emberHall');
+  });
+});
+
+describe('a stored layout', () => {
+  it('survives saving, and a broken one is dropped', () => {
+    const moved = swapPlots(newCampaign(), 'nursery', 'carryYard');
+    expect(parseCampaign(JSON.parse(JSON.stringify(moved)))?.layout).toEqual(moved.layout);
+    const broken = { ...moved, layout: { nursery: 'carryYard', restWard: 'carryYard' } };
+    expect(parseCampaign(JSON.parse(JSON.stringify(broken)))?.layout).toBeUndefined();
   });
 });

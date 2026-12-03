@@ -4,6 +4,7 @@ import type { LevelDefinition, LevelSpec, PropSpawn, Wall } from '../world/level
 import {
   allPartsHome,
   plannedBuildings,
+  plotKeyOf,
   sectionCompletion,
   sectionOpen,
   type CampaignState,
@@ -68,6 +69,19 @@ export const PLOTS: Record<BuildingId, Plot> = {
   thornHall: { x: -26, z: 42, w: 9, d: 7, area: 'terrace' },
   thornKiln: { x: 44, z: 38, w: 8, d: 8, area: 'glen' },
 };
+
+/** Where a building stands today: its own plot, or the one the Warden moved it to. */
+export function plotFor(state: Pick<CampaignState, 'layout'>, id: BuildingId): Plot {
+  return PLOTS[plotKeyOf(state, id)];
+}
+
+/** Buildings that can trade places with this one: both on open ground. */
+export function movableWith(state: CampaignState, id: BuildingId): BuildingId[] {
+  if (!areaOpen(state, plotFor(state, id).area)) return [];
+  return (Object.keys(PLOTS) as BuildingId[]).filter(
+    (other) => other !== id && areaOpen(state, plotFor(state, other).area),
+  );
+}
 
 /** The fixed places on the grounds. */
 export const LANDMARKS = {
@@ -321,10 +335,10 @@ const door = (box: Box): Point => ({ x: box.x, z: box.z + box.d / 2 + 1.4 });
 /** Everything that can be used today, with where to stand. */
 export function hubTargets(state: CampaignState): HubTarget[] {
   const buildings = (Object.keys(PLOTS) as BuildingId[])
-    .filter((id) => areaOpen(state, PLOTS[id].area))
+    .filter((id) => areaOpen(state, plotFor(state, id).area))
     .map((id) => ({
       spot: { kind: 'building', id } as const,
-      at: door(PLOTS[id]),
+      at: door(plotFor(state, id)),
       name: BUILDINGS[id].name,
     }));
   const { clock, vault, cottage, kiln, board } = LANDMARKS;

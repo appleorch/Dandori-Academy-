@@ -3,7 +3,18 @@ import { createContext, useContext, useMemo, useRef, type ReactNode } from 'reac
 import { Shape, type BufferGeometry, type Group } from 'three';
 import { useGameStore } from '../core/gameStore';
 import { useModelParts, type ModelParts } from '../rendering/models/modelParts';
-import type { BuildingId } from '../campaign/homeBase';
+import { BUILDINGS, rankName, type BuildingId } from '../campaign/homeBase';
+import {
+  BoatShed,
+  BrambleDome,
+  Forge,
+  Glasshouse,
+  Keep,
+  MossHouse,
+  Pagoda,
+  Signboard,
+  SparkTower,
+} from './Silhouettes';
 import type { Plot, PlotLook } from './layout';
 
 /**
@@ -190,25 +201,60 @@ interface Style {
   wall: string;
   trim: string;
   /** Long and low (bunks, sheds), tall (halls), or an open yard with a small hut. */
-  shape: 'cottage' | 'long' | 'hall' | 'yard' | 'stall' | 'kiln' | 'shed';
+  shape:
+    | 'cottage'
+    | 'long'
+    | 'hall'
+    | 'yard'
+    | 'stall'
+    | 'kiln'
+    | 'shed'
+    | 'glasshouse'
+    | 'mound'
+    | 'forge'
+    | 'pagoda'
+    | 'keep'
+    | 'tower'
+    | 'bramble'
+    | 'boat';
 }
+
+interface SilhouetteProps {
+  w: number;
+  d: number;
+  level: number;
+  wall: string;
+  trim: string;
+  roof: string;
+}
+/** The buildings drawn as their own shapes rather than houses (see Silhouettes.tsx). */
+const SILHOUETTES: Partial<Record<Style['shape'], (props: SilhouetteProps) => ReactNode>> = {
+  glasshouse: Glasshouse,
+  mound: MossHouse,
+  forge: Forge,
+  pagoda: Pagoda,
+  keep: Keep,
+  tower: SparkTower,
+  bramble: BrambleDome,
+  boat: BoatShed,
+};
 
 const STYLES: Record<BuildingId, Style> = {
   bunkhouse: { wall: '#e8d4b0', trim: '#7a5232', shape: 'long' },
-  nursery: { wall: '#f0e2c4', trim: '#6a8a3a', shape: 'cottage' },
+  nursery: { wall: '#f0e2c4', trim: '#6a8a3a', shape: 'glasshouse' },
   nectarGarden: { wall: '#f4e0d0', trim: '#c86a8a', shape: 'yard' },
-  restWard: { wall: '#e0e8d8', trim: '#5a8a6a', shape: 'cottage' },
+  restWard: { wall: '#e0e8d8', trim: '#3f6a3a', shape: 'mound' },
   drillYard: { wall: '#d8c8a8', trim: '#8a5a3a', shape: 'yard' },
   sparringRing: { wall: '#d8c0a0', trim: '#a04a2a', shape: 'yard' },
   carryYard: { wall: '#dccab0', trim: '#6a5a4a', shape: 'yard' },
-  emberHall: { wall: '#c8584a', trim: '#ffb070', shape: 'hall' },
-  dewHall: { wall: '#4a78b8', trim: '#a8d8ff', shape: 'hall' },
-  stoneHall: { wall: '#8a8a92', trim: '#e0e0e8', shape: 'hall' },
-  sparkHall: { wall: '#d8c040', trim: '#fff4a0', shape: 'hall' },
-  thornHall: { wall: '#5a3a7a', trim: '#9ad36a', shape: 'hall' },
+  emberHall: { wall: '#c8584a', trim: '#ffb070', shape: 'forge' },
+  dewHall: { wall: '#e8eef4', trim: '#3a7ae0', shape: 'pagoda' },
+  stoneHall: { wall: '#8a8a92', trim: '#c9a040', shape: 'keep' },
+  sparkHall: { wall: '#e8d8a0', trim: '#c87a3a', shape: 'tower' },
+  thornHall: { wall: '#5a3a7a', trim: '#9ad36a', shape: 'bramble' },
   thornKiln: { wall: '#5f8a4a', trim: '#c8ff7a', shape: 'kiln' },
   tradingPost: { wall: '#f0e0c0', trim: '#c8432f', shape: 'stall' },
-  shipHold: { wall: '#a07a52', trim: '#4a3426', shape: 'shed' },
+  shipHold: { wall: '#a07a52', trim: '#4a3426', shape: 'boat' },
 };
 
 /** Kind colours for the halls' banners and the Sproutling shapes. */
@@ -637,7 +683,7 @@ function YardThings({
       break;
     default:
       // A kind's hall flies its kind's banner either side of the door.
-      if (style.shape === 'hall') {
+      if (id.endsWith('Hall')) {
         const kind = id.replace('Hall', '');
         for (const sx of [-1, 1]) {
           out.push(
@@ -916,6 +962,44 @@ function Scaffold({ w, d, height }: { w: number; d: number; height: number }) {
   return <group>{poles}</group>;
 }
 
+const BED_COLOURS = ['#ff7aa8', '#ffd040', '#b07aff', '#ff9a3a', '#ffffff', '#7ab0ff'];
+/** A gravel apron before the door and a flower bed either side: a building someone keeps. */
+function FrontGarden({ w, d, seed }: { w: number; d: number; seed: number }) {
+  const flowers: ReactNode[] = [];
+  for (const side of [-1, 1]) {
+    const cx = side * (w / 2 - 1.4);
+    flowers.push(
+      <Block
+        key={`bed${side}`}
+        at={[cx, 0.08, d / 2 + 0.7]}
+        size={[2.2, 0.16, 0.9]}
+        colour="#5a3e2a"
+      />,
+    );
+    for (let i = 0; i < 5; i++) {
+      const x = cx - 0.85 + i * 0.42;
+      const z = d / 2 + 0.6 + (i % 2) * 0.25;
+      const h = 0.3 + ((i + seed) % 3) * 0.1;
+      flowers.push(
+        <Post key={`s${side}${i}`} at={[x, 0.16, z]} radius={0.03} height={h} colour="#4a8a3a" />,
+        <mesh key={`f${side}${i}`} position={[x, 0.18 + h, z]} scale={[1, 0.7, 1]}>
+          <sphereGeometry args={[0.13, 7, 5]} />
+          <meshStandardMaterial
+            color={BED_COLOURS[(i + seed * 2 + (side > 0 ? 3 : 0)) % BED_COLOURS.length]}
+            roughness={0.7}
+          />
+        </mesh>,
+      );
+    }
+  }
+  return (
+    <group>
+      <Block at={[0, 0.02, d / 2 + 1]} size={[2.2, 0.04, 2]} colour="#c8b896" />
+      {flowers}
+    </group>
+  );
+}
+
 /** One plot, drawn as it stands. */
 export function BuildingMesh({
   id,
@@ -958,6 +1042,13 @@ export function BuildingMesh({
         <Yard w={w} d={d} level={shown} style={style} roof={roof} roofTrim={roofTrim} />
       ) : style.shape === 'kiln' ? (
         <ThornKilnShape />
+      ) : SILHOUETTES[style.shape] ? (
+        (() => {
+          const Shape = SILHOUETTES[style.shape] as (props: SilhouetteProps) => ReactNode;
+          return (
+            <Shape w={w} d={d} level={shown} wall={style.wall} trim={style.trim} roof={roof} />
+          );
+        })()
       ) : (
         <group>
           <House
@@ -975,6 +1066,15 @@ export function BuildingMesh({
       <group>
         {inner}
         <YardThings id={id} w={w} d={d} level={shown} style={style} />
+        {look.stage === 'built' && <FrontGarden w={w} d={d} seed={seed} />}
+        {look.stage === 'built' && (
+          <Signboard
+            at={[-w / 2 - 0.9, 0, d / 2 + 0.3]}
+            name={BUILDINGS[id].name}
+            rank={rankName(id, look.level)}
+            trim={style.trim}
+          />
+        )}
         {look.stage === 'site' && (
           <Scaffold w={w} d={d} height={2.6 * Math.min(2, shown + 1) + 1.5} />
         )}

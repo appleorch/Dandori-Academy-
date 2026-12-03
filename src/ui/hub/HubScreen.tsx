@@ -12,7 +12,7 @@ import {
   hubSolids,
   hubTargets,
   LANDMARKS,
-  PLOTS,
+  plotFor,
   RESIDENTS,
   targetNear,
   type AreaId,
@@ -135,6 +135,8 @@ export function HubScreen() {
   const [overview, setOverview] = useState(false);
   const [notes, setNotes] = useState(false);
   const [picked, setPicked] = useState(-1);
+  const layoutRef = useRef(state.layout);
+  layoutRef.current = state.layout;
   const found = useMemo(() => foundRelics(state), [state]);
   const pick = useCallback((index: number) => {
     setPicked(index);
@@ -174,6 +176,9 @@ export function HubScreen() {
       );
       if (target) enter(target);
     };
+    (window as unknown as { __hubFocus?: (f: Focus | null) => void }).__hubFocus = (f) => {
+      focus.current = f;
+    };
   }, [targets, enter]);
   const close = useCallback(() => {
     setPanel(null);
@@ -192,7 +197,7 @@ export function HubScreen() {
       return;
     }
     if (tour.length > 0) {
-      const plot = PLOTS[tour[0].id];
+      const plot = plotFor({ layout: layoutRef.current }, tour[0].id);
       focus.current = { x: plot.x, y: 2, z: plot.z, back: 14, up: 8 };
       audio.play('logPlaced');
       const timer = window.setTimeout(() => setTour((list) => list.slice(1)), 2600);

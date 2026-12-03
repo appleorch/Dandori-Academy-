@@ -148,6 +148,11 @@ export interface CampaignState {
    * each will be. They are finished when the next day is settled (see finishBuilding).
    */
   sites: Buildings;
+  /**
+   * Buildings the Warden has moved: for each, the plot it stands on now, named by the building
+   * that plot was laid out for. Missing means its own plot.
+   */
+  layout?: Partial<Record<BuildingId, BuildingId>>;
   /** Supplies bought at the Trading Post and not yet used, by id. */
   supplies: Partial<Record<SupplyId, number>>;
   /** Supplies packed for the day being played, used up when it is settled. */
@@ -781,6 +786,7 @@ export function settleDay(
     buildings: state.buildings,
     owned: state.owned,
     looks: state.looks,
+    ...(state.layout ? { layout: state.layout } : {}),
     homecoming: {
       day,
       parts: newParts,
@@ -1274,7 +1280,16 @@ function parseBase(
   record: (r: unknown) => Record<string, number>,
 ): Pick<
   CampaignState,
-  'money' | 'earned' | 'buildings' | 'owned' | 'looks' | 'homecoming' | 'sites' | 'supplies' | 'packed'
+  | 'money'
+  | 'earned'
+  | 'buildings'
+  | 'owned'
+  | 'looks'
+  | 'homecoming'
+  | 'sites'
+  | 'supplies'
+  | 'packed'
+  | 'layout'
 > {
   const strings = (list: unknown) =>
     Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
@@ -1334,7 +1349,41 @@ function parseBase(
     packed: (Array.isArray(raw.packed) ? raw.packed : []).filter(
       (id): id is SupplyId => typeof id === 'string' && (SUPPLY_IDS as readonly string[]).includes(id),
     ),
+    ...parseLayout(raw.layout),
   };
+}
+
+/** A stored layout, kept only if every building has a plot of its own. */
+function parseLayout(value: unknown): Pick<CampaignState, 'layout'> {
+  if (typeof value !== 'object' || value === null) return {};
+  const layout: Partial<Record<BuildingId, BuildingId>> = {};
+  for (const [id, plot] of Object.entries(value as Record<string, unknown>)) {
+    if (id in BUILDINGS && typeof plot === 'string' && plot in BUILDINGS && plot !== id)
+      layout[id as BuildingId] = plot as BuildingId;
+  }
+  const plots = (Object.keys(BUILDINGS) as BuildingId[]).map((id) => layout[id] ?? id);
+  return new Set(plots).size === plots.length && Object.keys(layout).length > 0 ? { layout } : {};
+}
+
+/** The plot a building stands on: its own, or the one it was moved to. */
+export function plotKeyOf(state: Pick<CampaignState, 'layout'>, id: BuildingId): BuildingId {
+  return state.layout?.[id] ?? id;
+}
+
+/** Two buildings trade plots. Free: the builders like the exercise. */
+export function swapPlots(state: CampaignState, a: BuildingId, b: BuildingId): CampaignState {
+  if (a === b) return state;
+  const moved: Partial<Record<BuildingId, BuildingId>> = {
+    ...state.layout,
+    [a]: plotKeyOf(state, b),
+    [b]: plotKeyOf(state, a),
+  };
+  const layout = Object.fromEntries(
+    Object.entries(moved).filter(([id, plot]) => id !== plot),
+  ) as Partial<Record<BuildingId, BuildingId>>;
+  const { layout: _old, ...rest } = state;
+  void _old;
+  return Object.keys(layout).length === 0 ? rest : { ...rest, layout };
 }
 
 /** Reads a stored homecoming, or null. */
