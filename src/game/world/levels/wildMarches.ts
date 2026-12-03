@@ -218,7 +218,7 @@ const RUSH_HOUR: LevelSpec = {
   width: 90,
   depth: 50,
   dayLength: 520,
-  platinumTime: 305,
+  platinumTime: 313,
   seed: 15,
   startingWorkers: 18,
   squad: { ember: 9, dew: 3, stone: 3, spark: 3 },
@@ -234,7 +234,7 @@ const RUSH_HOUR: LevelSpec = {
   ],
   gates: [{ x: 20, z: 5, w: 2, d: 10, hp: 200 }],
   drips: [
-    { x: -20, z: 10, period: 4, offset: 0 },
+    { x: -26, z: 20, period: 4, offset: 0 },
     { x: 0, z: -10, period: 4, offset: 2 },
     { x: 30, z: -12, period: 3, offset: 0 },
   ],

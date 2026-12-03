@@ -419,11 +419,12 @@ describe('the board', () => {
 });
 
 describe('runs from 0.17.0', () => {
+  // One run on Rush Hour was dropped in 0.58, when its drip moved onto the way home.
   // The board as it stood when Glowcaps stopped counting towards the rank: real runs, kept.
   const OLD_BOARD = parseBoardFile(JSON.stringify(oldBoard));
 
   it('are all still accepted, with the ranks they were given', async () => {
-    expect(OLD_BOARD.length).toBe(13);
+    expect(OLD_BOARD.length).toBe(12);
     const entries = await checkPosts(OLD_BOARD);
     expect(entries).toHaveLength(OLD_BOARD.length);
     for (const entry of entries) {

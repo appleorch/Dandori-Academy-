@@ -22,30 +22,15 @@ const PENDING_REBUILD: Readonly<Record<string, number>> = {
   'campaign-wilds-crypt': 1,
 };
 
-/**
- * Time Attack lessons whose leaderboards hold runs that are checked by replaying the lesson as
- * it was: moving their hazards would turn those runs away. Each still has a drip that is walked
- * round, waiting on the owner's call (ROADMAP C8).
- */
-const CLOSED_BOARDS: Readonly<Record<string, number>> = {
-  'rush-hour': 1,
-  'glass-river': 3,
-  'graduation-day': 1,
-};
-
 const purposeless = (level: LevelDefinition): string[] =>
   checkHazards(level)
     .filter((check) => check.purposes.length === 0)
     .map((check) => `${level.id} ${check.kind}#${check.index} at (${check.at.x}, ${check.at.z})`);
 
 describe('every hazard guards a find, lies on a way home, or closes a passage', () => {
-  it('in every lesson, challenge field and battle arena (closed boards aside)', () => {
+  it('in every lesson, challenge field and battle arena', () => {
     const all = [...LEVELS, ...CHALLENGE_LEVELS, ...BATTLE_LEVELS];
-    const bad = all.filter((level) => !(level.id in CLOSED_BOARDS)).flatMap(purposeless);
-    expect(bad).toEqual([]);
-    for (const level of all.filter((l) => l.id in CLOSED_BOARDS)) {
-      expect(purposeless(level).length).toBeLessThanOrEqual(CLOSED_BOARDS[level.id]);
-    }
+    expect(all.flatMap(purposeless)).toEqual([]);
   });
 
   it('in the story, no worse than before each section is rebuilt', () => {

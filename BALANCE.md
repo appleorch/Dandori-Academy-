@@ -19,7 +19,7 @@ On Normal it must clear each lesson by the Platinum time (which is set from its 
 | 12 | Drip Line | 300s | 138s | 163s | 163.0s | 1.00 | 6 | Platinum | 270s | 8/8 | 10 | Gold | 1 |
 | 13 | Gravelmaw's Pit | 300s | 100s | 118s | 132.8s | 1.13 | 7 | Gold | 270s | 6/6 | 12 | Gold | 1 |
 | 14 | Three Roots | 320s | 115s | 136s | 184.2s | 1.35 | 4 | Gold | 288s | 7/7 | 13 | Silver | 2 |
-| 15 | Rush Hour | 520s | 259s | 305s | 304.1s | 1.00 | 4 | Platinum | 468s | 10/10 | 17 | Gold | 1 |
+| 15 | Rush Hour | 520s | 259s | 313s | 312.9s | 1.00 | 4 | Platinum | 468s | 10/10 | 17 | Gold | 1 |
 | 16 | The Bellwether | 420s | 162s | 191s | 190.4s | 1.00 | 9 | Gold | 378s | 7/7 | 11 | Gold | 1 |
 | 17 | Crossroads | 300s | 153s | 180s | 179.3s | 1.00 | 4 | Platinum | 270s | 10/10 | 4 | Gold | 1 |
 | 18 | The Span | 760s | 430s | 507s | 506.9s | 1.00 | 10 | Gold | 684s | 10/10 | 14 | Gold | 2 |
