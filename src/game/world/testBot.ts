@@ -17,19 +17,27 @@ import { FlowField } from '../pathfinding/flowField';
  * squad's own field reaches only so far). Kept per day, and worked out again when the Warden
  * moves to another cell or the ground changes.
  */
-const wardenFields = new WeakMap<Simulation, { field: FlowField; version: number }>();
+const wardenFields = new WeakMap<Simulation, { field: FlowField; version: number; at: number }>();
+
+/** On a field this big (in cells), the map is refreshed only every few steps: it is slow. */
+const BIG_FIELD = 20000;
+const BIG_FIELD_EVERY = 15;
 
 function wardenField(sim: Simulation): FlowField {
   let kept = wardenFields.get(sim);
   if (!kept) {
-    kept = { field: new FlowField(sim.nav), version: sim.navVersion };
+    kept = { field: new FlowField(sim.nav), version: sim.navVersion, at: -Infinity };
     wardenFields.set(sim, kept);
   }
-  if (kept.version !== sim.navVersion) {
+  const changed = kept.version !== sim.navVersion;
+  if (changed) {
     kept.field.invalidate();
     kept.version = sim.navVersion;
   }
-  kept.field.compute(sim.nav.cellIndexAt(sim.anchor.x, sim.anchor.z));
+  if (changed || sim.nav.size < BIG_FIELD || sim.tick - kept.at >= BIG_FIELD_EVERY) {
+    kept.field.compute(sim.nav.cellIndexAt(sim.anchor.x, sim.anchor.z));
+    kept.at = sim.tick;
+  }
   return kept.field;
 }
 
