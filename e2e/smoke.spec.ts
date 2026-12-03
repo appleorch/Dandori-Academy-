@@ -40,15 +40,15 @@ async function inDay(page: Page): Promise<void> {
 
 test('the main menu offers the four ways to play', async ({ page }) => {
   const errors = await freshPlayer(page);
-  for (const name of ['Story', 'Time Attack', 'Challenges', 'Battles']) {
-    await expect(page.locator('.mode-card', { hasText: name }).first()).toBeVisible();
+  for (const name of ['Begin the story', 'Time Attack', 'Challenges', 'Battles']) {
+    await expect(page.locator('.front-item', { hasText: name }).first()).toBeVisible();
   }
   expect(errors).toEqual([]);
 });
 
 test('a story day is set off from the ship, played, called, and comes home', async ({ page }) => {
   const errors = await freshPlayer(page);
-  await page.getByRole('button', { name: /Begin the story/ }).click();
+  await page.getByRole('menuitem', { name: /Begin the story/ }).click();
   // The home base, walked round in 3D; the ship's globe is a button away.
   await expect(page.getByRole('heading', { name: 'The Home Base' })).toBeVisible();
   await page.getByRole('button', { name: 'To the ship' }).click();
@@ -74,7 +74,7 @@ test('a story day is set off from the ship, played, called, and comes home', asy
 
 test('a challenge can be played and ended for a result', async ({ page }) => {
   const errors = await freshPlayer(page);
-  await page.locator('.mode-card', { hasText: 'Challenges' }).click();
+  await page.locator('.front-item', { hasText: 'Challenges' }).click();
   await page.getByRole('button', { name: 'Treasure Hunt' }).click();
   // The first field of the challenge: always open.
   await page.locator('button.lesson:not(.locked)').first().click();
@@ -87,7 +87,7 @@ test('a challenge can be played and ended for a result', async ({ page }) => {
 
 test('a challenge day can be watched again as a replay', async ({ page }) => {
   const errors = await freshPlayer(page);
-  await page.locator('.mode-card', { hasText: 'Challenges' }).click();
+  await page.locator('.front-item', { hasText: 'Challenges' }).click();
   await page.getByRole('button', { name: 'Treasure Hunt' }).click();
   // The first field of the challenge: always open.
   await page.locator('button.lesson:not(.locked)').first().click();
@@ -106,7 +106,7 @@ test('a challenge day can be watched again as a replay', async ({ page }) => {
 
 test('a Time Attack lesson starts from the lesson map', async ({ page }) => {
   const errors = await freshPlayer(page);
-  await page.locator('.mode-card', { hasText: 'Time Attack' }).click();
+  await page.locator('.front-item', { hasText: 'Time Attack' }).click();
   await expect(page.getByRole('heading', { name: 'Time Attack' })).toBeVisible();
   await page.getByRole('button', { name: /Play this day|Continue/ }).click();
   await inDay(page);
@@ -115,7 +115,7 @@ test('a Time Attack lesson starts from the lesson map', async ({ page }) => {
 
 test('a battle can be started and conceded', async ({ page }) => {
   const errors = await freshPlayer(page);
-  await page.locator('.mode-card', { hasText: 'Battles' }).click();
+  await page.locator('.front-item', { hasText: 'Battles' }).click();
   await page.locator('button.lesson').first().click();
   await inDay(page);
   await page.keyboard.press('Escape');
@@ -135,7 +135,7 @@ test('once opened, the game loads and starts a day offline', async ({ page, cont
   await context.setOffline(true);
   await page.reload();
   await passTitle(page);
-  await page.locator('.mode-card', { hasText: 'Challenges' }).click();
+  await page.locator('.front-item', { hasText: 'Challenges' }).click();
   await page.getByRole('button', { name: 'Treasure Hunt' }).click();
   // The first field of the challenge: always open.
   await page.locator('button.lesson:not(.locked)').first().click();
@@ -178,7 +178,7 @@ test('two browsers can play a battle online, in step', async ({ browser }) => {
     });
     await page.goto('./');
     await passTitle(page);
-    await page.locator('.mode-card', { hasText: 'Battles' }).click();
+    await page.locator('.front-item', { hasText: 'Battles' }).click();
   }
   await host.getByRole('button', { name: 'Host a room' }).click();
   const code = (await host.locator('.room-code-shown').textContent({ timeout: 20_000 })) ?? '';
@@ -234,13 +234,13 @@ test('in the pseudo-locale, the converted screens show no untranslated text', as
   await expect(page.locator('.title-logo')).toContainText('⟦');
   expect(await untranslated(page)).toEqual([]);
   await passTitle(page);
-  await expect(page.locator('.hero-title')).toContainText('⟦');
+  await expect(page.locator('.front-logo')).toContainText('⟦');
   expect(await untranslated(page)).toEqual([]);
-  await page.locator('.mode-card').first().click();
+  await page.locator('.front-item').first().click();
   await expect(page.locator('.camp-day').first()).toContainText('⟦');
   expect(await untranslated(page)).toEqual([]);
   await page.locator('.hub-hud button').first().click();
-  await page.locator('.mode-card').nth(2).click();
+  await page.locator('.front-item').nth(2).click();
   await expect(page.locator('h1')).toContainText('⟦');
   expect(await untranslated(page)).toEqual([]);
 });
