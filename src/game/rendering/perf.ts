@@ -160,3 +160,34 @@ export function AdaptiveResolution({ min, max }: { min: number; max: number }): 
   });
   return null;
 }
+
+/** Seconds after the field appears during which its shaders are warmed, and how often. */
+const WARM_FOR_S = 12;
+const WARM_EVERY_S = 2;
+
+/**
+ * Compiles the field's shaders ahead of time. A material is otherwise compiled the first frame
+ * it is drawn, which on a phone can take long enough to show as a hitch: the Kiln coming into
+ * view, a model arriving and replacing its stand-in shape. For the first seconds of a day (the
+ * camera's swoop and the briefing) every visible material is compiled in the background, where
+ * the browser can, so play starts with them ready.
+ */
+export function ShaderWarmup(): null {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  const clock = useRef({ time: 0, next: 0, busy: false });
+  useFrame((_, delta) => {
+    const c = clock.current;
+    c.time += delta;
+    if (c.time > WARM_FOR_S || c.busy || c.time < c.next) return;
+    c.next = c.time + WARM_EVERY_S;
+    c.busy = true;
+    gl.compileAsync(scene, camera)
+      .catch(() => undefined)
+      .finally(() => {
+        c.busy = false;
+      });
+  });
+  return null;
+}

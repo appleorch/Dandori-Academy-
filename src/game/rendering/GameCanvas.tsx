@@ -48,7 +48,7 @@ import { KindKilns } from './KindKilns';
 import { GhostWarden } from './GhostWarden';
 import { OtherWarden } from './OtherWarden';
 import { WorkerInstances } from './WorkerInstances';
-import { AdaptiveResolution, PerfProbe, ShadowBudget } from './perf';
+import { AdaptiveResolution, PerfProbe, ShaderWarmup, ShadowBudget } from './perf';
 import { QualityTuner } from './QualityTuner';
 import { t } from '../../i18n/i18n';
 import { campaignAbilities, caveField, type CampaignState } from '../campaign/campaign';
@@ -301,6 +301,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
       >
         <PerfProbe />
         <AdaptiveResolution min={dprRange[0]} max={dprRange[1]} />
+        <ShaderWarmup />
         <QualityTuner />
         {quality.shadows && <ShadowBudget />}
         {/* Co-op draws its own (possibly split) frame, without the post-processing pass. */}
