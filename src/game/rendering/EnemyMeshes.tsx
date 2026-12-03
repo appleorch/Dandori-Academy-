@@ -50,7 +50,7 @@ function gaugeGeometry(radius: number, fraction: number): RingGeometry {
 const SHAKE_WARNING = 0.9;
 
 /** Walking state shared by an enemy's legs: phase advances with distance travelled. */
-interface Gait {
+export interface Gait {
   phase: number;
   /** 0 when standing still, 1 at a walk or faster. */
   stride: number;
@@ -2433,14 +2433,24 @@ export function EnemyMeshes({ sim }: { sim: Simulation }) {
  * A beast standing still, for the vault's hall of beasts: its body as in the field, at rest,
  * sized so the biggest boss and the smallest grub both sit well on a pedestal.
  */
-export function CreatureStatue({ kind, height = 1.4 }: { kind: EnemyKind; height?: number }) {
+export function CreatureStatue({
+  kind,
+  height = 1.4,
+  walk,
+}: {
+  kind: EnemyKind;
+  height?: number;
+  /** A gait to move the legs by (a beast walking its habitat); still when absent. */
+  walk?: Gait;
+}) {
   const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
   const creatures = useModelParts('creature-parts', !lowGraphics);
   const belly = useRef<MeshStandardMaterial>(null);
   const bell = useRef<Group>(null);
   const jaw = useRef<Group>(null);
   const wings = useRef<Group>(null);
-  const gait = useMemo<Gait>(() => ({ phase: 0, stride: 0 }), []);
+  const still = useMemo<Gait>(() => ({ phase: 0, stride: 0 }), []);
+  const gait = walk ?? still;
   const r = ENEMY_SPECS[kind].radius || 1;
   const scale = height / (r * 2);
   return (

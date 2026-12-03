@@ -10,6 +10,7 @@ import type { HubSpot } from './layout';
 import { galleries, specimens } from './museum';
 import { DOOR_WIDTH, type Prop, type Room, type RoomSprout, type Station } from './rooms';
 import { useSproutFigures } from './sproutFigure';
+import { Habitat, PenMesh } from './Habitat';
 
 /** Where the rooms are built: well away from the grounds, out of sight. */
 export const INTERIOR_AT = { x: 0, z: 400 } as const;
@@ -533,6 +534,8 @@ function PropMesh({ prop }: { prop: Prop }): ReactNode {
             <Post at={[0, 1.05, 0]} radius={0.24} top={0.1} height={0.45} colour="#c9a040" />
           </>
         );
+      case 'pen':
+        return <PenMesh w={len} d={dep} home={prop.home ?? 'quad'} />;
       case 'pedestal':
         return (
           <>
@@ -719,6 +722,31 @@ function Exhibits({
             </group>
           );
         }
+        if (prop.kind === 'pen' && prop.creature) {
+          const beast = beasts.get(prop.creature);
+          const beaten = beast?.beaten ?? 0;
+          const at = { x: prop.x, z: prop.z };
+          return (
+            <group key={i} position={[prop.x, 0, prop.z]}>
+              {beaten > 0 ? (
+                <Habitat
+                  kind={prop.creature}
+                  w={prop.w}
+                  d={prop.d}
+                  count={beaten}
+                  boss={beast?.boss ?? false}
+                  watch={() => ({ x: local.current.x - at.x, z: local.current.z - at.z })}
+                />
+              ) : (
+                // Not met yet: an empty pen with a covered sign.
+                <mesh position={[0, 0.5, 0]} castShadow>
+                  <coneGeometry args={[0.5, 0.9, 8]} />
+                  <meshStandardMaterial color="#5a5470" roughness={1} />
+                </mesh>
+              )}
+            </group>
+          );
+        }
         if (prop.kind === 'pedestal' && prop.creature) {
           const beast = beasts.get(prop.creature);
           const shown = (beast?.beaten ?? 0) > 0;
@@ -781,7 +809,7 @@ export function Interior({
   const figures = useSproutFigures();
   const { w, d, look } = room;
   const side = (w - DOOR_WIDTH) / 2;
-  const museum = room.props.some((p) => p.kind === 'plinth' || p.creature);
+  const museum = room.props.some((p) => p.kind === 'plinth' || p.kind === 'pen');
   // A new bake whenever the furniture changes (a building raised while the Warden is inside).
   const bakeKey = useMemo(() => JSON.stringify([room.w, room.d, room.look, room.props]), [room]);
   const lights: V3[] = useMemo(() => {

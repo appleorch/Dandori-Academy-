@@ -53,7 +53,9 @@ export type PropKind =
   | 'signpost'
   | 'flowers'
   | 'bookcase'
-  | 'bell';
+  | 'bell'
+  /** A beast's habitat in the vault: a fenced pen dressed after its home section. */
+  | 'pen';
 
 export interface Prop {
   kind: PropKind;
@@ -70,6 +72,8 @@ export interface Prop {
   gallery?: number;
   index?: number;
   creature?: EnemyKind;
+  /** For a pen: the beast's home section, which its floor and dressing follow. */
+  home?: string;
 }
 
 export type StationAct =
@@ -169,6 +173,7 @@ const FOOT: Record<PropKind, [number, number, boolean]> = {
   flowers: [1.2, 1.2, true],
   bookcase: [3, 0.8, true],
   bell: [0.8, 0.8, true],
+  pen: [9, 5, true],
 };
 
 const LOOKS: Partial<Record<BuildingId | 'cottage' | 'vault', RoomLook>> = {
@@ -569,32 +574,63 @@ function cottage(f: Fitter): void {
   );
 }
 
-/** The vault, as a museum: a long gallery of plinths for each section, and a hall of beasts. */
-export const MUSEUM = { w: 50, d: 32 } as const;
+/**
+ * The vault, as a museum: a long gallery of plinths for each section on the west side, and the
+ * beasts' habitats on the east: a fenced pen for each kind, dressed after its home section,
+ * where the beasts beaten in the story walk about. Bosses have the big pens along the back.
+ */
+export const MUSEUM = { w: 70, d: 40 } as const;
 /** The plinths' spacing along a row, and the rows' places. */
 const PLINTH_STEP = 1.2;
-const ROW_START = -21.8;
+const ROW_START = -31.8;
+const ROW_Z = -17.1;
 const PER_ROW = 24;
-/** The wall between the relic wing and the hall of beasts. */
-const WING_END = 9;
+/** The wall between the relic wing and the habitats. */
+const WING_END = -1.2;
+/** The habitats: the hall's west edge, the lanes between pens, and the two sizes of pen. */
+const HALL_X = WING_END + 0.6;
+const LANE = 2;
+const PEN = { w: 9, d: 5 } as const;
+const BOSS_PEN = { w: 4.6, d: 6.2 } as const;
 
 /** Where a relic's plinth stands: its gallery's double row, and its place along it. */
 export function plinthAt(gallery: number, index: number): Point {
   const face = Math.floor(index / PER_ROW);
   return {
     x: ROW_START + (index % PER_ROW) * PLINTH_STEP,
-    z: -13.1 + gallery * 4.6 + face * 1.1,
+    z: ROW_Z + gallery * 4.6 + face * 1.1,
+  };
+}
+
+/** Where a habitat lies and how big it is: bosses along the back, the rest in rows before. */
+export function penAt(boss: boolean, index: number): Box {
+  if (boss) {
+    return {
+      x: HALL_X + LANE + BOSS_PEN.w / 2 + index * (BOSS_PEN.w + LANE),
+      z: -MUSEUM.d / 2 + 0.6 + BOSS_PEN.d / 2,
+      w: BOSS_PEN.w,
+      d: BOSS_PEN.d,
+    };
+  }
+  const col = index % 3;
+  const row = Math.floor(index / 3);
+  return {
+    x: HALL_X + LANE + PEN.w / 2 + col * (PEN.w + LANE),
+    z: -MUSEUM.d / 2 + 0.6 + BOSS_PEN.d + LANE + PEN.d / 2 + row * (PEN.d + LANE),
+    w: PEN.w,
+    d: PEN.d,
   };
 }
 
 function museum(f: Fitter, state: CampaignState): void {
   const halls = galleries(state);
   halls.forEach((gallery, g) => {
+    const rowZ = ROW_Z + g * 4.6;
     gallery.exhibits.forEach((exhibit, i) => {
       const at = plinthAt(g, i);
       f.put('plinth', at.x, at.z, { gallery: g, index: i });
       // Placards read from the lane the plinth faces.
-      const face = at.z > -13.1 + g * 4.6 + 0.5 ? 1 : -1;
+      const face = at.z > rowZ + 0.5 ? 1 : -1;
       f.station(
         at.x,
         at.z + face * 1.2,
@@ -604,10 +640,10 @@ function museum(f: Fitter, state: CampaignState): void {
       );
     });
     const found = gallery.exhibits.filter((e) => e.found).length;
-    f.put('banner', -MUSEUM.w / 2 + 0.25, -12.55 + g * 4.6, { turned: true, colour: '#c9a040' });
+    f.put('banner', -MUSEUM.w / 2 + 0.25, rowZ + 0.55, { turned: true, colour: '#c9a040' });
     f.look(
-      -23.5,
-      -12.55 + g * 4.6,
+      -MUSEUM.w / 2 + 1.5,
+      rowZ + 0.55,
       gallery.section.name,
       `${gallery.section.name}: ${found} of ${gallery.exhibits.length} on show.`,
       found === gallery.exhibits.length
@@ -615,23 +651,35 @@ function museum(f: Fitter, state: CampaignState): void {
         : 'The empty plinths are waiting for what is still out there.',
     );
   });
-  // The wall between the relics and the beasts, with a way through at each end.
-  for (let z = -15.5; z < 7; z += 1) {
-    if (z > -3 && z < 0) continue;
+  // The wall between the relics and the habitats, with a way through in the middle and an open
+  // front by the door.
+  for (let z = -MUSEUM.d / 2; z < MUSEUM.d / 2 - 7; z += 1) {
+    if (z > -3 && z < 1) continue;
     f.put('partition', WING_END, z + 0.5, { turned: true });
   }
-  specimens(state).forEach((specimen, i) => {
-    const x = 12 + (i % 3) * 5;
-    const z = -13.4 + Math.floor(i / 3) * 3.4;
-    f.put('pedestal', x, z, {
+  const beasts = specimens(state);
+  let bosses = 0;
+  let others = 0;
+  for (const specimen of beasts) {
+    const pen = penAt(specimen.boss, specimen.boss ? bosses++ : others++);
+    f.put('pen', pen.x, pen.z, {
+      w: pen.w,
+      d: pen.d,
       creature: specimen.kind,
-      colour: specimen.boss ? '#c9a040' : '#b8bcc6',
+      home: specimen.home,
     });
-    f.station(x, z + 1.6, specimen.name, { kind: 'creature', creature: specimen.kind }, true);
-  });
-  f.put('desk', -6, 11);
-  f.look(-6, 12.4, 'The visitors’ book', ...museumSummary(state));
-  f.put('rug', 0, 12.5, { colour: '#7a2a3a' });
+    // The placard on the lane in front of the pen.
+    f.station(
+      pen.x,
+      pen.z + pen.d / 2 + 0.7,
+      specimen.name,
+      { kind: 'creature', creature: specimen.kind },
+      true,
+    );
+  }
+  f.put('desk', -6, 15);
+  f.look(-6, 16.4, 'The visitors’ book', ...museumSummary(state));
+  f.put('rug', 0, 16.5, { colour: '#7a2a3a' });
 }
 
 /** What the visitors' book says: the collection in a few lines. */
@@ -643,7 +691,7 @@ export function museumSummary(state: CampaignState): string[] {
   const met = beasts.filter((b) => b.beaten > 0).length;
   return [
     `${found} relics of ${total} are on their plinths. Each is the only one of its kind.`,
-    `${met} kinds of beast of ${beasts.length} have been beaten and are on show in the east hall.`,
+    `${met} kinds of beast of ${beasts.length} have been beaten and live in their habitats in the east hall.`,
     found === 0
       ? 'Only one name so far in the visitors’ book: Tindle’s, under “Curator (acting)”.'
       : 'The last visitor wrote: “Marvellous. Mind the plinths.” It is in the Headmaster’s hand.',

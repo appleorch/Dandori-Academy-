@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.59.0',
+    date: '2026-12-03',
+    changes: [
+      'The vault’s Hall of Beasts is a menagerie now: every kind of beast has its own fenced habitat, dressed after the place it comes from (a lawn, a marsh with a pool, the foundry floor, frost, autumn leaves), and the beasts you have beaten live in it, wandering, pausing and turning to watch you go by. Bosses have the big pens along the back.',
+      'The leaderboard runs without a server of its own, and the game is hosted on GitHub Pages only.',
+    ],
+  },
+  {
     version: '0.58.0',
     date: '2026-12-03',
     changes: [

@@ -31,6 +31,28 @@ export interface Specimen {
   /** The sections it was met in, by name. */
   places: string[];
   boss: boolean;
+  /** The section it lives in first: its habitat is built in that section's style. */
+  home: string;
+}
+
+/** How a habitat is dressed, after the beast's home section. */
+export interface HabitatLook {
+  floor: string;
+  accent: string;
+  /** A pool in the pen: the wetland sections. */
+  water: boolean;
+}
+
+const HABITAT_LOOKS: Readonly<Record<string, HabitatLook>> = {
+  quad: { floor: '#6f9a4a', accent: '#4a7a32', water: false },
+  orchard: { floor: '#4f6a48', accent: '#3a5a3a', water: true },
+  foundry: { floor: '#7a5a42', accent: '#4a4a52', water: false },
+  observatory: { floor: '#c8d8e8', accent: '#8aa8c8', water: false },
+  wilds: { floor: '#b0703a', accent: '#d9a040', water: false },
+};
+
+export function habitatLook(home: string): HabitatLook {
+  return HABITAT_LOOKS[home] ?? HABITAT_LOOKS.quad;
 }
 
 /** The fixtures that are not beasts: gates, mounds, knots of root. */
@@ -72,6 +94,7 @@ export function specimens(state: CampaignState): Specimen[] {
         total: 0,
         places: [],
         boss: spec.boss,
+        home: section.id,
       };
       entry.total++;
       if (done.has(`enemy:${index}`)) {
