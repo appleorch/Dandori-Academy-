@@ -369,7 +369,8 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
   (`rendering/Baked.tsx`). Every relic has a model (`relicShapes.ts`, `art/scripts/relics.py`).
 - **The Grounds Collection** (`story/groundsRelics.ts`): 96 story-only relics, dealt out first, so
   no relic name repeats anywhere in the story.
-- **Requests** from the recent rounds of feedback are tracked in `docs-design/REQUESTS.md`.
+- **The plan** for what comes next is `ROADMAP.md`. Earlier plans and the request tracker up to
+  0.56 are kept for reference in `docs-design/archive/`.
 - **Money and the home base.** What comes home is money (coins on the HUD and the results).
   Between days, with no clock running, the home base (`campaign/homeBase.ts`, `ui/HomeBase.tsx`)
   spends it on buildings: the Bunkhouse (the field holds 40 at first, up to 100), a Nursery, Rest
