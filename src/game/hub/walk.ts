@@ -60,6 +60,25 @@ export class HubWalker {
     this.corners = this.plan(spot);
   }
 
+  /**
+   * Routes into one place from many starts, for whoever else walks the grounds: one field toward
+   * `goal`, and from each start the corners to turn on the way (the goal last), or null for a
+   * start cut off from it. The walker itself does not move.
+   */
+  routesInto(goal: Point, starts: readonly Point[]): (Point[] | null)[] {
+    const spot = this.nav.isWalkable(goal.x, goal.z)
+      ? goal
+      : this.nav.nearestWalkable(goal.x, goal.z);
+    this.field.compute(this.nav.cellIndexAt(spot.x, spot.z));
+    return starts.map((start) => {
+      const from = this.nav.isWalkable(start.x, start.z)
+        ? start
+        : this.nav.nearestWalkable(start.x, start.z);
+      if (this.field.dist[this.nav.cellIndexAt(from.x, from.z)] === Infinity) return null;
+      return [from, ...this.plan(spot, from)];
+    });
+  }
+
   /** The centre of the cell closest to a point that a walk from here can get to, if any. */
   private nearestReachable(target: Point): Point | null {
     // Fields run toward their goal, so a field toward here marks the cells joined to here; with no
@@ -83,10 +102,10 @@ export class HubWalker {
    * The corners of the walk to the goal: the field's cell-by-cell path pulled tight, so the walk
    * runs straight from corner to corner instead of zigzagging along the grid.
    */
-  private plan(goal: Point): Point[] {
+  private plan(goal: Point, start: Point = { x: this.x, z: this.z }): Point[] {
     const { nav, field } = this;
     const cells: number[] = [];
-    let cell = nav.cellIndexAt(this.x, this.z);
+    let cell = nav.cellIndexAt(start.x, start.z);
     for (let i = 0; i < nav.size && field.dist[cell] > 0; i++) {
       const dx = Math.round(field.dirX[cell] * Math.SQRT2);
       const dz = Math.round(field.dirZ[cell] * Math.SQRT2);
@@ -95,7 +114,7 @@ export class HubWalker {
       cells.push(cell);
     }
     const corners: Point[] = [];
-    let from: Point = { x: this.x, z: this.z };
+    let from: Point = start;
     for (let i = 0; i + 1 < cells.length; i++) {
       const next = cells[i + 1];
       if (nav.lineOfSight(from.x, from.z, nav.centerX(next), nav.centerZ(next))) continue;

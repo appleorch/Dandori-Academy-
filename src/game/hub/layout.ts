@@ -94,6 +94,52 @@ export const LANDMARKS = {
   pier: { x: 0, z: -45.5, w: 6, d: 9 },
 } as const satisfies Record<string, Box>;
 
+/** The plaza round the Kiln: paved, with benches and planters, where everyone crosses. */
+export const PLAZA = { x: 0, z: -2, r: 10 } as const;
+
+/** The rest of the town, that nobody goes into: the townsfolk's houses, stalls, a well. */
+export type TownKind = 'house' | 'stall' | 'well' | 'bench' | 'planter' | 'garden' | 'laundry';
+export interface TownPiece extends Box {
+  kind: TownKind;
+  /** Turned to face along x instead of south. */
+  turn?: number;
+  colour?: string;
+  solid: boolean;
+}
+const piece = (
+  kind: TownKind,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  extra: Partial<TownPiece> = {},
+): TownPiece => ({ kind, x, z, w, d, solid: kind !== 'garden' && kind !== 'laundry', ...extra });
+const ROUND = [0.25, 0.75, 1.25, 1.75].map((f) => f * Math.PI);
+export const TOWN: readonly TownPiece[] = [
+  ...ROUND.map((a) =>
+    piece('bench', PLAZA.x + Math.sin(a) * 8.3, PLAZA.z + Math.cos(a) * 8.3, 1.8, 0.7, {
+      turn: a,
+    }),
+  ),
+  ...ROUND.map((a) =>
+    piece('planter', PLAZA.x + Math.sin(a) * 6, PLAZA.z + Math.cos(a) * 6, 1.2, 1.2),
+  ),
+  piece('stall', -12, -9, 3.2, 2.2, { colour: '#3f8a46' }),
+  piece('stall', 12, -9, 3.2, 2.2, { colour: '#c86a3a' }),
+  piece('well', -16, 7, 1.8, 1.8),
+  piece('house', -12, -33, 4.6, 4, { colour: '#e8d0b0' }),
+  piece('house', 10, -32, 4.6, 4, { colour: '#d8e0c8' }),
+  piece('house', 24, 18.5, 4.6, 4, { colour: '#f0d8c8' }),
+  piece('house', -26, 17.6, 4.6, 4, { colour: '#dcd4e8' }),
+  piece('house', -8, 26, 4.6, 4, { colour: '#f0e0b8' }),
+  piece('house', 8, 26, 4.6, 4, { colour: '#e0e8f0' }),
+  piece('garden', -8, 21.2, 4, 2),
+  piece('garden', 8, 21.2, 4, 2),
+  piece('garden', 24, 22.2, 3.4, 1.6),
+  piece('laundry', -12, -28.6, 4, 0.4),
+  piece('laundry', -26, 21.8, 4, 0.4),
+];
+
 /** Where the Warden appears: by the Kiln on a new visit, on the pier coming home from a day. */
 export const HUB_START: Point = { x: 0, z: 8 };
 export const HUB_ARRIVAL: Point = { x: 0, z: -38 };
@@ -227,6 +273,7 @@ export function staticSolids(): Box[] {
     board,
     ...Object.values(PLOTS),
     ...BANNERS.map((b) => ({ x: b.x, z: b.z, w: 0.8, d: 0.8 })),
+    ...TOWN.filter((p) => p.solid),
     ...Object.values(RESIDENTS).map((r) => ({ x: r.x, z: r.z, w: 1, d: 1 })),
   ];
 }

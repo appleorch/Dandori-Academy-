@@ -10,10 +10,12 @@ import { useGameStore } from '../core/gameStore';
 import { useModelParts } from '../rendering/models/modelParts';
 import { KitMeshes } from '../rendering/KitMeshes';
 import { Terrain } from '../rendering/Terrain';
-import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
+import type { SproutKind } from '../workers/sprouts';
 import { Block, BuildingMesh, KIND_TINT, Post } from './BuildingMesh';
 import { Decor } from './Decor';
+import { Town } from './Town';
 import { useSproutFigures } from './sproutFigure';
+import { townRounds, whereabouts } from './townLife';
 import {
   AREA_GATES,
   areaOpen,
@@ -375,55 +377,29 @@ function AreaBarrier({ area }: { area: AreaId }) {
 }
 
 /** Where each kind tends to wander: near the buildings that look after them, else the green. */
-const HAUNTS: Record<SproutKind, BuildingId[]> = {
-  ember: ['bunkhouse', 'emberHall', 'drillYard'],
-  dew: ['nectarGarden', 'dewHall', 'restWard'],
-  stone: ['carryYard', 'stoneHall', 'sparringRing'],
-  spark: ['nursery', 'sparkHall', 'tradingPost'],
-  thorn: ['thornKiln', 'thornHall', 'nectarGarden'],
-};
-
-/** Sproutlings about the grounds: a few of every kind in the Kiln, ambling between their haunts. */
-
+/**
+ * Sproutlings about the grounds: a few of every kind in the Kiln, each on its own round of
+ * errands (townLife.ts): in and out of the doors of its haunts, and stopping to stand about at
+ * the Kiln, the board, the green and the pond.
+ */
 function Sprouts({ state }: { state: CampaignState }) {
   // The field's modelled Sproutlings, on high graphics as in the field; plain shapes otherwise.
   const figures = useSproutFigures();
   const group = useRef<Group>(null);
-  const crowd = useMemo(() => {
-    const out: {
-      kind: SproutKind;
-      home: { x: number; z: number };
-      phase: number;
-      radius: number;
-    }[] = [];
-    let n = 0;
-    for (const kind of SPROUT_KINDS) {
-      const count = Math.min(10, Math.ceil(state.stock[kind] / 4));
-      for (let i = 0; i < count; i++) {
-        const built = HAUNTS[kind].filter(
-          (id) => (state.buildings[id] ?? 0) > 0 && areaOpen(state, plotFor(state, id).area),
-        );
-        const id = built[i % Math.max(1, built.length)];
-        const plot = id ? plotFor(state, id) : null;
-        const home = plot
-          ? { x: plot.x + ((i % 3) - 1) * 2.5, z: plot.z + plot.d / 2 + 2.5 }
-          : { x: ((n * 7) % 16) - 8, z: 10 + ((n * 3) % 8) };
-        out.push({ kind, home, phase: n * 1.7, radius: 1.2 + (n % 4) * 0.5 });
-        n++;
-      }
-    }
-    return out;
-  }, [state]);
+  const crowd = useMemo(() => townRounds(state), [state]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     group.current?.children.forEach((child, i) => {
-      const s = crowd[i];
-      if (!s) return;
-      const a = t * 0.35 + s.phase;
-      const x = s.home.x + Math.cos(a) * s.radius;
-      const z = s.home.z + Math.sin(a * 1.3) * s.radius * 0.6;
-      child.position.set(x, Math.abs(Math.sin(t * 7 + s.phase)) * 0.12, z);
-      child.rotation.y = Math.atan2(-Math.sin(a) * s.radius, Math.cos(a * 1.3) * s.radius * 0.78);
+      const round = crowd[i];
+      if (!round) return;
+      const at = whereabouts(round, t);
+      child.visible = at.shown > 0.02;
+      if (!child.visible) return;
+      const hop = at.walking ? Math.abs(Math.sin(t * 9 + i)) * 0.12 : 0;
+      child.position.set(at.x, hop, at.z);
+      child.scale.setScalar(0.4 + at.shown * 0.6);
+      // Standing about, they look round a little, as if talking.
+      child.rotation.y = at.facing + (at.walking ? 0 : Math.sin(t * 0.7 + i) * 0.6);
     });
   });
   const scarf = cosmeticById(state.looks.sprout);
@@ -658,6 +634,7 @@ export function HubWorld(props: HubWorldProps) {
       <KitMeshes level={HUB_LEVEL} density={0.8} />
       <Water />
       <Decor />
+      <Town />
       {/* Clicks on the ground walk the Warden there. */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}

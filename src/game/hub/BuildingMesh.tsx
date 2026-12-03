@@ -711,19 +711,19 @@ function YardThings({
 
 /** An open yard: a low fence round the plot and a small hut at the back. */
 function Yard({
+  kind,
   w,
   d,
   level,
   style,
   roof,
-  roofTrim,
 }: {
+  kind: BuildingId;
   w: number;
   d: number;
   level: number;
   style: Style;
   roof: string;
-  roofTrim: string;
 }) {
   const out: ReactNode[] = [];
   const posts = Math.round((w + d) / 1.2);
@@ -753,20 +753,114 @@ function Yard({
   out.push(<Block key="railn" at={[0, 0.7, -d / 2]} size={[w, 0.1, 0.1]} colour={style.trim} />);
   out.push(
     <group key="hut" position={[w / 2 - 2, 0, -d / 2 + 1.6]}>
-      <House
-        w={3}
-        d={2.4}
-        level={Math.min(level, 3)}
-        style={{ ...style, shape: 'cottage' }}
-        roof={roof}
-        roofTrim={roofTrim}
-      />
+      {kind === 'sparringRing' ? (
+        <RingTent level={level} trim={style.trim} />
+      ) : kind === 'carryYard' ? (
+        <HaulShed level={level} trim={style.trim} roof={roof} />
+      ) : (
+        <LapTower level={level} wall={style.wall} trim={style.trim} roof={roof} />
+      )}
     </group>,
   );
   out.push(
     <Block key="earth" at={[0, 0.02, 0]} size={[w - 0.2, 0.04, d - 0.2]} colour="#b89a6a" />,
   );
   return <group>{out}</group>;
+}
+
+/** The Drill Yard's lap tower: tall and narrow, a stopwatch face, a flag that rises with rank. */
+function LapTower({
+  level,
+  wall,
+  trim,
+  roof,
+}: {
+  level: number;
+  wall: string;
+  trim: string;
+  roof: string;
+}) {
+  const high = 3.2 + Math.min(level, 3) * 0.5;
+  return (
+    <group>
+      <Block at={[0, high / 2, 0]} size={[1.8, high, 1.8]} colour={wall} />
+      <Block at={[0, 0.9, 0.91]} size={[0.7, 1.6, 0.04]} colour="#5a3a22" />
+      {[0.25, high - 0.2].map((y) => (
+        <Block key={y} at={[0, y, 0]} size={[1.95, 0.15, 1.95]} colour={trim} />
+      ))}
+      {/* The stopwatch: a white face and its hand, on the front near the top. */}
+      <mesh position={[0, high - 0.8, 0.92]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.5, 0.5, 0.06, 20]} />
+        <meshStandardMaterial color="#f4ecd8" />
+      </mesh>
+      <Block at={[0.1, high - 0.65, 0.96]} size={[0.06, 0.35, 0.02]} colour="#2a1a10" />
+      <Post at={[0, high - 0.1 + 0.42, 0.92]} radius={0.1} height={0.2} colour={trim} />
+      <Post at={[0, high, 0]} radius={1.35} top={0.05} height={1.3} colour={roof} sides={4} />
+      <Post at={[0, high + 1.2, 0]} radius={0.04} height={1.4} colour="#3a2c1e" />
+      <Block
+        at={[0.35, high + 2.3 - (3 - Math.min(level, 3)) * 0.25, 0]}
+        size={[0.7, 0.4, 0.03]}
+        colour="#d8402a"
+      />
+    </group>
+  );
+}
+
+/** The Sparring Ring's pavilion: a round striped tent with a pennant. */
+function RingTent({ level, trim }: { level: number; trim: string }) {
+  const stripes = 8;
+  const r = 1.5 + Math.min(level, 3) * 0.1;
+  return (
+    <group>
+      {Array.from({ length: stripes }, (_, i) => (
+        <mesh key={i} position={[0, 0.9, 0]} rotation={[0, (i / stripes) * Math.PI * 2, 0]}>
+          <cylinderGeometry args={[r, r, 1.8, 3, 1, true, 0, (Math.PI * 2) / stripes]} />
+          <meshStandardMaterial color={i % 2 ? '#f4ecd8' : trim} side={2} />
+        </mesh>
+      ))}
+      <Post at={[0, 1.8, 0]} radius={r + 0.15} top={0.05} height={1.6} colour={trim} sides={16} />
+      <Block at={[0, 0.8, r - 0.02]} size={[0.8, 1.6, 0.05]} colour="#3a2214" />
+      <Post at={[0, 3.3, 0]} radius={0.04} height={1} colour="#3a2c1e" />
+      <mesh position={[0.3, 4.05, 0]} rotation={[0, 0, -Math.PI / 2]}>
+        <coneGeometry args={[0.18, 0.6, 3]} />
+        <meshStandardMaterial color="#f0c040" />
+      </mesh>
+    </group>
+  );
+}
+
+/** The Carry Yard's haul shed: open-fronted, crates inside, a hoist arm with a sack on its rope. */
+function HaulShed({ level, trim, roof }: { level: number; trim: string; roof: string }) {
+  return (
+    <group>
+      {[-1.4, 1.4].flatMap((x) =>
+        [-0.9, 0.9].map((z) => (
+          <Post key={`${x}${z}`} at={[x, 0, z]} radius={0.1} height={2.4} colour={trim} />
+        )),
+      )}
+      <Block at={[0, 1.2, -1]} size={[3, 2.4, 0.15]} colour="#a08060" />
+      <mesh position={[0, 2.55, 0]} rotation={[0.18, 0, 0]} castShadow>
+        <boxGeometry args={[3.4, 0.15, 2.6]} />
+        <meshStandardMaterial color={roof} />
+      </mesh>
+      {Array.from({ length: 2 + Math.min(level, 3) }, (_, i) => (
+        <Block
+          key={i}
+          at={[-0.9 + (i % 3) * 0.75, 0.3 + Math.floor(i / 3) * 0.6, -0.4]}
+          size={[0.6, 0.6, 0.6]}
+          colour={i % 2 ? '#b8905a' : '#a07848'}
+        />
+      ))}
+      {/* The hoist: a post, an arm out over the yard, a rope and a sack. */}
+      <Post at={[-1.9, 0, 1.2]} radius={0.1} height={3.4} colour="#5a3a22" />
+      <Block at={[-1.2, 3.3, 1.2]} size={[1.6, 0.14, 0.14]} colour="#5a3a22" />
+      <Post at={[-0.5, 2.1, 1.2]} radius={0.02} height={1.2} colour="#c8b080" />
+      <mesh position={[-0.5, 1.85, 1.2]} scale={[1, 1.2, 1]}>
+        <sphereGeometry args={[0.28, 8, 6]} />
+        <meshStandardMaterial color="#c8b080" roughness={1} />
+      </mesh>
+    </group>
+  );
 }
 
 /** The Thornling Kiln: a green clay mound with a glowing mouth. */
@@ -1039,7 +1133,7 @@ export function BuildingMesh({
     }
     const inner =
       style.shape === 'yard' ? (
-        <Yard w={w} d={d} level={shown} style={style} roof={roof} roofTrim={roofTrim} />
+        <Yard kind={id} w={w} d={d} level={shown} style={style} roof={roof} />
       ) : style.shape === 'kiln' ? (
         <ThornKilnShape />
       ) : SILHOUETTES[style.shape] ? (
