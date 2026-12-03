@@ -48,6 +48,24 @@ describe('the shipped models', () => {
       expect(names, part).toContain(`haul-${part}`);
   });
 
+  it('has the home base: the Great Clock, its parts, the ship and the building pieces', () => {
+    const names = nodeNames('src/assets/models/home-parts.glb');
+    const clock = ['clock-case', 'clock-trim', 'clock-roof', 'clock-detail', 'clock-dais'];
+    const shapes = ['gear', 'wheel', 'disc', 'ring', 'hand', 'bar', 'cone', 'spring', 'fan'];
+    const more = ['star', 'key', 'cam', 'arch'].map((shape) => `clockpart-${shape}`);
+    const ship = ['hull', 'deck', 'cabin', 'roof', 'mast', 'sail', 'flag', 'stand', 'detail'];
+    const pieces = ['window-frame', 'window-glass', 'door', 'door-frame', 'door-iron', 'step'];
+    const tops = ['roof', 'turret-cap', 'chimney', 'lantern', 'lantern-glass'];
+    for (const part of [
+      ...clock,
+      ...shapes.map((shape) => `clockpart-${shape}`),
+      ...more,
+      ...ship.map((name) => `ship-${name}`),
+      ...[...pieces, ...tops].map((name) => `bld-${name}`),
+    ])
+      expect(names, part).toContain(part);
+  });
+
   it('has every Sproutling part, crowns included', () => {
     const names = nodeNames('src/assets/models/sproutling-parts.glb');
     const parts = ['body', 'eye', 'pupil', 'arm', 'leg', 'foot', 'stalk', 'leaf'];

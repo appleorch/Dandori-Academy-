@@ -1,7 +1,37 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { createContext, useContext, useMemo, useRef } from 'react';
 import { DoubleSide, type Group, type Mesh, type MeshStandardMaterial } from 'three';
-import { CLOCK_SLOTS, PART_FLIGHT, slotColour, storyPartIds, type ClockSlot } from '../campaign/greatClock';
+import {
+  CLOCK_SLOTS,
+  PART_FLIGHT,
+  slotColour,
+  storyPartIds,
+  type ClockSlot,
+} from '../campaign/greatClock';
+import { useGameStore } from '../core/gameStore';
+import { useModelParts, type ModelParts } from './models/modelParts';
+
+/**
+ * The modelled Clock (art/scripts/home_parts.py), or null for the built-in shapes. Each kind of
+ * part is modelled at size 1: flat ones are scaled across by the part's size and keep their
+ * thickness, bars only along their length, the rest all over.
+ */
+const ClockParts = createContext<ModelParts | null>(null);
+const PART_SCALE: Partial<Record<ClockSlot['shape'], 'flat' | 'long' | 'all'>> = {
+  gear: 'flat',
+  wheel: 'flat',
+  disc: 'flat',
+  ring: 'flat',
+  hand: 'flat',
+  spring: 'flat',
+  fan: 'flat',
+  star: 'flat',
+  key: 'flat',
+  cam: 'flat',
+  bar: 'long',
+  cone: 'all',
+  arch: 'all',
+};
 
 /** The glint once a part is in. */
 const GLINT = 0.8;
@@ -10,7 +40,11 @@ const SCALE = 1.15;
 
 /** A part not yet home: one faint outline where it will go, round or long by its shape. */
 function GhostShape({ slot }: { slot: ClockSlot }) {
-  const long = slot.shape === 'hand' || slot.shape === 'bar' || slot.shape === 'key' || slot.shape === 'weights';
+  const long =
+    slot.shape === 'hand' ||
+    slot.shape === 'bar' ||
+    slot.shape === 'key' ||
+    slot.shape === 'weights';
   const r = slot.size;
   return (
     <mesh position={long && slot.shape === 'hand' ? [0, r / 2, 0] : [0, 0, 0]}>
@@ -19,15 +53,42 @@ function GhostShape({ slot }: { slot: ClockSlot }) {
       ) : (
         <ringGeometry args={[r * 0.82, r, 28]} />
       )}
-      <meshBasicMaterial color="#d8e8ff" transparent opacity={0.16} depthWrite={false} side={DoubleSide} />
+      <meshBasicMaterial
+        color="#d8e8ff"
+        transparent
+        opacity={0.16}
+        depthWrite={false}
+        side={DoubleSide}
+      />
     </mesh>
   );
 }
 
 /** One part's shape, in brass or as a faint outline. */
 function PartShape({ slot, ghost }: { slot: ClockSlot; ghost: boolean }) {
+  const parts = useContext(ClockParts);
   if (ghost) return <GhostShape slot={slot} />;
   const colour = slotColour(slot);
+  const fit = PART_SCALE[slot.shape];
+  const model = fit && parts?.[`clockpart-${slot.shape}`];
+  if (fit && model) {
+    const r = slot.size;
+    const scale: [number, number, number] =
+      fit === 'flat' ? [r, r, 1] : fit === 'long' ? [r, 1, 1] : [r, r, r];
+    return (
+      <mesh geometry={model} scale={scale}>
+        <meshStandardMaterial
+          vertexColors
+          color={colour}
+          emissive={colour}
+          emissiveIntensity={0.25}
+          metalness={0.6}
+          roughness={0.35}
+          side={DoubleSide}
+        />
+      </mesh>
+    );
+  }
   const material = (
     <meshStandardMaterial
       color={ghost ? '#9fb8d0' : colour}
@@ -256,6 +317,11 @@ export function ClockModel({
   onLanded?: (id: string) => void;
 }) {
   const ids = useMemo(() => storyPartIds().filter((id) => CLOCK_SLOTS[id]), []);
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const model = useModelParts('home-parts', !lowGraphics);
+  const caseParts =
+    model && (['case', 'trim', 'roof', 'detail'] as const).map((p) => model[`clock-${p}`]);
+  const modelledCase = caseParts?.every(Boolean) ? caseParts : null;
   const pendulum = useRef<Group>(null);
   const flyer = useRef<Group>(null);
   const glint = useRef<Mesh>(null);
@@ -306,80 +372,102 @@ export function ClockModel({
 
   const fitted = (id: string) => installed.has(id) && id !== flying;
   return (
-    <group>
-      <group scale={SCALE}>
-        {/* The case: plinth, body, the face's frame and window, the belfry's posts and roof. */}
-        <mesh position={[0, 0.7, 0]} castShadow receiveShadow>
-          <boxGeometry args={[3.8, 1.4, 2.8]} />
-          <meshStandardMaterial color="#5e4230" roughness={0.85} />
-        </mesh>
-        <mesh position={[0, 4.3, 0]} castShadow receiveShadow>
-          <boxGeometry args={[3.4, 5.8, 2.2]} />
-          <meshStandardMaterial color="#7b573b" roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 2.95, 1.105]}>
-          <planeGeometry args={[2.9, 2.75]} />
-          <meshStandardMaterial color="#2a1f17" roughness={1} />
-        </mesh>
-        {[-1.55, 1.55].map((x) => (
-          <mesh key={x} position={[x, 7.85, 0]} castShadow>
-            <boxGeometry args={[0.22, 1.3, 0.22]} />
-            <meshStandardMaterial color="#5e4230" />
-          </mesh>
-        ))}
-        <mesh position={[0, 8.75, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[2.5, 1.0, 4]} />
-          <meshStandardMaterial color="#4a3426" roughness={0.9} />
-        </mesh>
-        {ids.map((id) => {
-          const slot = CLOCK_SLOTS[id];
-          if (id === 'part-pendulum' || id === 'part-pendulum-rod' || id === 'part-regulator') return null;
-          if (id === flying)
-            return (
-              <group key={id}>
-                <group ref={landed} visible={false}>
-                  <FittedPart id={id} slot={slot} ghost={false} />
-                </group>
-                <group ref={waiting}>
-                  <FittedPart id={id} slot={slot} ghost />
-                </group>
-              </group>
-            );
-          return <FittedPart key={id} id={id} slot={slot} ghost={!fitted(id)} />;
-        })}
-        {/* The pendulum, rod and regulator swing together from the cock bridge. */}
-        <group position={[0, 4.0, 0]}>
-          <group ref={pendulum}>
-            {(['part-pendulum-rod', 'part-regulator', 'part-pendulum'] as const).map((id) => {
-              const slot = CLOCK_SLOTS[id];
+    <ClockParts.Provider value={model}>
+      <group>
+        <group scale={SCALE}>
+          {modelledCase ? (
+            <>
+              <mesh geometry={modelledCase[0]} castShadow receiveShadow>
+                <meshStandardMaterial vertexColors color="#7b573b" roughness={0.8} />
+              </mesh>
+              <mesh geometry={modelledCase[1]} castShadow receiveShadow>
+                <meshStandardMaterial vertexColors color="#5e4230" roughness={0.8} />
+              </mesh>
+              <mesh geometry={modelledCase[2]} castShadow>
+                <meshStandardMaterial vertexColors color="#4a3426" roughness={0.9} />
+              </mesh>
+              <mesh geometry={modelledCase[3]}>
+                <meshStandardMaterial vertexColors roughness={1} />
+              </mesh>
+            </>
+          ) : (
+            <>
+              {/* The case: plinth, body, the face's frame and window, the belfry's posts and roof. */}
+              <mesh position={[0, 0.7, 0]} castShadow receiveShadow>
+                <boxGeometry args={[3.8, 1.4, 2.8]} />
+                <meshStandardMaterial color="#5e4230" roughness={0.85} />
+              </mesh>
+              <mesh position={[0, 4.3, 0]} castShadow receiveShadow>
+                <boxGeometry args={[3.4, 5.8, 2.2]} />
+                <meshStandardMaterial color="#7b573b" roughness={0.8} />
+              </mesh>
+              <mesh position={[0, 2.95, 1.105]}>
+                <planeGeometry args={[2.9, 2.75]} />
+                <meshStandardMaterial color="#2a1f17" roughness={1} />
+              </mesh>
+              {[-1.55, 1.55].map((x) => (
+                <mesh key={x} position={[x, 7.85, 0]} castShadow>
+                  <boxGeometry args={[0.22, 1.3, 0.22]} />
+                  <meshStandardMaterial color="#5e4230" />
+                </mesh>
+              ))}
+              <mesh position={[0, 8.75, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+                <coneGeometry args={[2.5, 1.0, 4]} />
+                <meshStandardMaterial color="#4a3426" roughness={0.9} />
+              </mesh>
+            </>
+          )}
+          {ids.map((id) => {
+            const slot = CLOCK_SLOTS[id];
+            if (id === 'part-pendulum' || id === 'part-pendulum-rod' || id === 'part-regulator')
+              return null;
+            if (id === flying)
               return (
-                <group key={id} position={[slot.x, slot.y - 4.0, slot.z]}>
-                  <group rotation={[0, 0, slot.angle ?? 0]}>
-                    <PartShape slot={slot} ghost={!fitted(id) && !(id === flying)} />
+                <group key={id}>
+                  <group ref={landed} visible={false}>
+                    <FittedPart id={id} slot={slot} ghost={false} />
+                  </group>
+                  <group ref={waiting}>
+                    <FittedPart id={id} slot={slot} ghost />
                   </group>
                 </group>
               );
-            })}
+            return <FittedPart key={id} id={id} slot={slot} ghost={!fitted(id)} />;
+          })}
+          {/* The pendulum, rod and regulator swing together from the cock bridge. */}
+          <group position={[0, 4.0, 0]}>
+            <group ref={pendulum}>
+              {(['part-pendulum-rod', 'part-regulator', 'part-pendulum'] as const).map((id) => {
+                const slot = CLOCK_SLOTS[id];
+                return (
+                  <group key={id} position={[slot.x, slot.y - 4.0, slot.z]}>
+                    <group rotation={[0, 0, slot.angle ?? 0]}>
+                      <PartShape slot={slot} ghost={!fitted(id) && !(id === flying)} />
+                    </group>
+                  </group>
+                );
+              })}
+            </group>
           </group>
         </group>
+        <group ref={flyer} visible={false}>
+          {flying && CLOCK_SLOTS[flying] && (
+            <group rotation={[0, 0, CLOCK_SLOTS[flying].angle ?? 0]}>
+              <PartShape slot={{ ...CLOCK_SLOTS[flying], x: 0, y: 0, z: 0 }} ghost={false} />
+            </group>
+          )}
+        </group>
+        <mesh ref={glint} visible={false}>
+          <ringGeometry args={[0.5, 0.7, 32]} />
+          <meshStandardMaterial
+            color="#fff2b0"
+            emissive="#ffd257"
+            emissiveIntensity={2}
+            transparent
+            depthWrite={false}
+          />
+        </mesh>
       </group>
-      <group ref={flyer} visible={false}>
-        {flying && CLOCK_SLOTS[flying] && (
-          <group rotation={[0, 0, CLOCK_SLOTS[flying].angle ?? 0]}>
-            <PartShape slot={{ ...CLOCK_SLOTS[flying], x: 0, y: 0, z: 0 }} ghost={false} />
-          </group>
-        )}
-      </group>
-      <mesh ref={glint} visible={false}>
-        <ringGeometry args={[0.5, 0.7, 32]} />
-        <meshStandardMaterial
-          color="#fff2b0"
-          emissive="#ffd257"
-          emissiveIntensity={2}
-          transparent
-          depthWrite={false}
-        />
-      </mesh>
-    </group>
+    </ClockParts.Provider>
   );
 }

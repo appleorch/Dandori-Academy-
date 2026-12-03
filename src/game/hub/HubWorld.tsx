@@ -6,6 +6,8 @@ import { cosmeticById, type BuildingId } from '../campaign/homeBase';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import { CaptainMesh, type WardenSource } from '../rendering/CaptainMesh';
 import { ClockModel } from '../rendering/GreatClock';
+import { useModelParts } from '../rendering/models/modelParts';
+import { useGameStore } from '../core/gameStore';
 import { KitMeshes } from '../rendering/KitMeshes';
 import { Terrain } from '../rendering/Terrain';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
@@ -74,6 +76,22 @@ function Dock({ onPick }: { onPick: (e: ThreeEvent<MouseEvent>) => void }) {
     if (globe.current) globe.current.rotation.y = t * 0.4;
   });
   const { pier, ship: hull } = LANDMARKS;
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  // The modelled ship (art/scripts/home_parts.py): planked hull, rail, cabin, mast and sail.
+  const model = useModelParts('home-parts', !lowGraphics);
+  const SHIP = [
+    ['hull', '#7a4a2a'],
+    ['deck', '#c8a070'],
+    ['cabin', '#e8d4b0'],
+    ['roof', '#a0583a'],
+    ['mast', '#5a3a22'],
+    ['sail', '#f4ecd8'],
+    ['flag', '#c8432f'],
+    ['stand', '#d9aa4c'],
+    ['detail', '#ffffff'],
+  ] as const;
+  const shipParts = SHIP.map(([name, colour]) => [model?.[`ship-${name}`], colour] as const);
+  const modelledShip = shipParts.every(([geometry]) => geometry);
   return (
     <group>
       <group position={[pier.x, 0, pier.z]}>
@@ -98,28 +116,52 @@ function Dock({ onPick }: { onPick: (e: ThreeEvent<MouseEvent>) => void }) {
         )}
       </group>
       <group ref={ship} position={[hull.x, 0, hull.z]} onClick={onPick}>
-        {/* The hull, broad and round-bowed, with a rail and a cabin aft. */}
-        <Block at={[0, 0.5, 0]} size={[hull.w, 1.6, hull.d - 2]} colour="#7a4a2a" />
-        <mesh
-          position={[0, 0.5, -hull.d / 2 + 1]}
-          rotation={[0, 0, 0]}
-          scale={[hull.w / 2, 0.8, 1.6]}
-          castShadow
-        >
-          <sphereGeometry args={[1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color="#7a4a2a" />
-        </mesh>
-        <Block at={[0, 1.35, 0]} size={[hull.w - 0.6, 0.1, hull.d - 2.4]} colour="#c8a070" />
-        <Block at={[0, 1.6, hull.d / 2 - 2.6]} size={[hull.w - 1.4, 1.4, 2.4]} colour="#e8d4b0" />
-        <Block at={[0, 2.4, hull.d / 2 - 2.6]} size={[hull.w - 1.2, 0.2, 2.6]} colour="#a0583a" />
-        <Post at={[0, 1.3, -1]} radius={0.15} height={8} colour="#5a3a22" />
-        <mesh position={[0, 6, -1]} castShadow>
-          <boxGeometry args={[0.05, 4.2, 4.6]} />
-          <meshStandardMaterial color="#f4ecd8" />
-        </mesh>
-        <Block at={[0, 9.6, -1]} size={[0.05, 0.7, 1.2]} colour="#c8432f" />
+        {modelledShip ? (
+          shipParts.map(([geometry, colour], i) => (
+            <mesh key={i} geometry={geometry} castShadow={i !== 8}>
+              <meshStandardMaterial
+                vertexColors
+                color={colour}
+                roughness={i === 7 ? 0.3 : 0.85}
+                metalness={i === 7 ? 0.6 : 0}
+                side={i === 5 || i === 6 ? 2 : 0}
+              />
+            </mesh>
+          ))
+        ) : (
+          <>
+            {/* The hull, broad and round-bowed, with a rail and a cabin aft. */}
+            <Block at={[0, 0.5, 0]} size={[hull.w, 1.6, hull.d - 2]} colour="#7a4a2a" />
+            <mesh
+              position={[0, 0.5, -hull.d / 2 + 1]}
+              rotation={[0, 0, 0]}
+              scale={[hull.w / 2, 0.8, 1.6]}
+              castShadow
+            >
+              <sphereGeometry args={[1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color="#7a4a2a" />
+            </mesh>
+            <Block at={[0, 1.35, 0]} size={[hull.w - 0.6, 0.1, hull.d - 2.4]} colour="#c8a070" />
+            <Block
+              at={[0, 1.6, hull.d / 2 - 2.6]}
+              size={[hull.w - 1.4, 1.4, 2.4]}
+              colour="#e8d4b0"
+            />
+            <Block
+              at={[0, 2.4, hull.d / 2 - 2.6]}
+              size={[hull.w - 1.2, 0.2, 2.6]}
+              colour="#a0583a"
+            />
+            <Post at={[0, 1.3, -1]} radius={0.15} height={8} colour="#5a3a22" />
+            <mesh position={[0, 6, -1]} castShadow>
+              <boxGeometry args={[0.05, 4.2, 4.6]} />
+              <meshStandardMaterial color="#f4ecd8" />
+            </mesh>
+            <Block at={[0, 9.6, -1]} size={[0.05, 0.7, 1.2]} colour="#c8432f" />
+          </>
+        )}
         {/* The globe on its stand amidships: where a day's journey is chosen. */}
-        <Post at={[0, 1.4, 2]} radius={0.25} height={0.9} colour="#d9aa4c" />
+        {!modelledShip && <Post at={[0, 1.4, 2]} radius={0.25} height={0.9} colour="#d9aa4c" />}
         <mesh ref={globe} position={[0, 2.9, 2]} castShadow>
           <sphereGeometry args={[0.7, 20, 14]} />
           <meshStandardMaterial color="#4a8ac8" emissive="#204a70" emissiveIntensity={0.4} />
@@ -144,10 +186,20 @@ function ClockTower({
   onLanded?: (id: string) => void;
 }) {
   const { clock } = LANDMARKS;
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const dais = useModelParts('home-parts', !lowGraphics)?.['clock-dais'];
   return (
     <group position={[clock.x, 0, clock.z]}>
-      <Block at={[0, 0.4, 0]} size={[clock.w, 0.8, clock.d]} colour="#9a9088" />
-      <Block at={[0, 0.9, 0]} size={[clock.w - 1, 0.2, clock.d - 1]} colour="#b8b0a4" />
+      {dais ? (
+        <mesh geometry={dais} castShadow receiveShadow>
+          <meshStandardMaterial vertexColors color="#b0a89c" roughness={0.9} />
+        </mesh>
+      ) : (
+        <>
+          <Block at={[0, 0.4, 0]} size={[clock.w, 0.8, clock.d]} colour="#9a9088" />
+          <Block at={[0, 0.9, 0]} size={[clock.w - 1, 0.2, clock.d - 1]} colour="#b8b0a4" />
+        </>
+      )}
       <group position={[0, 1, 0]} scale={0.75}>
         <ClockModel installed={installed} flying={flying} onLanded={onLanded} from={[0, -1, 24]} />
       </group>

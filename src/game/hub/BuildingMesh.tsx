@@ -1,6 +1,8 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef, type ReactNode } from 'react';
-import { Shape, type Group } from 'three';
+import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
+import { Shape, type BufferGeometry, type Group } from 'three';
+import { useGameStore } from '../core/gameStore';
+import { useModelParts, type ModelParts } from '../rendering/models/modelParts';
 import type { BuildingId } from '../campaign/homeBase';
 import type { Plot, PlotLook } from './layout';
 
@@ -13,6 +15,20 @@ import type { Plot, PlotLook } from './layout';
 
 type V3 = readonly [number, number, number];
 
+/**
+ * The modelled pieces (art/scripts/home_parts.py: windows, doors, roofs, chimneys, lanterns) and
+ * the ruins' masonry (garden-props), from medium graphics up; empty for the plain shapes.
+ */
+interface Pieces {
+  home: ModelParts | null;
+  garden: ModelParts | null;
+}
+const PiecesContext = createContext<Pieces>({ home: null, garden: null });
+
+function usePiece(name: string, from: keyof Pieces = 'home'): BufferGeometry | undefined {
+  return useContext(PiecesContext)[from]?.[name];
+}
+
 /** A plain box. */
 export function Block({
   at,
@@ -20,14 +36,39 @@ export function Block({
   colour,
   turn = 0,
   emissive,
+  model,
+  modelScale,
 }: {
   at: V3;
   size: V3;
   colour: string;
   turn?: number;
   emissive?: string;
+  /** A modelled piece to draw in place of the box: unit-sized, or sized by `modelScale`. */
+  model?: BufferGeometry;
+  modelScale?: V3;
 }) {
-  return (
+  const material = (
+    <meshStandardMaterial
+      vertexColors={model !== undefined}
+      color={colour}
+      roughness={0.85}
+      emissive={emissive ?? '#000000'}
+      emissiveIntensity={emissive ? 0.9 : 0}
+    />
+  );
+  return model ? (
+    <mesh
+      geometry={model}
+      position={at as [number, number, number]}
+      rotation={[0, turn, 0]}
+      scale={(modelScale ?? size) as [number, number, number]}
+      castShadow
+      receiveShadow
+    >
+      {material}
+    </mesh>
+  ) : (
     <mesh
       position={at as [number, number, number]}
       rotation={[0, turn, 0]}
@@ -35,12 +76,7 @@ export function Block({
       receiveShadow
     >
       <boxGeometry args={size as [number, number, number]} />
-      <meshStandardMaterial
-        color={colour}
-        roughness={0.85}
-        emissive={emissive ?? '#000000'}
-        emissiveIntensity={emissive ? 0.9 : 0}
-      />
+      {material}
     </mesh>
   );
 }
@@ -89,20 +125,36 @@ function Gable({
   const half = d / 2;
   const length = Math.hypot(half, rise) + 0.25;
   const angle = Math.atan2(rise, half);
+  // The modelled panel is tiled with its eave at +z: the far side's is mirrored to match.
+  const tiles = usePiece('bld-roof');
   return (
     <group position={at as [number, number, number]}>
-      {[1, -1].map((side) => (
-        <mesh
-          key={side}
-          position={[0, rise / 2, (side * half) / 2]}
-          rotation={[side * angle, 0, 0]}
-          castShadow
-          receiveShadow
-        >
-          <boxGeometry args={[w, 0.18, length]} />
-          <meshStandardMaterial color={colour} roughness={0.8} />
-        </mesh>
-      ))}
+      {[1, -1].map((side) =>
+        tiles ? (
+          <mesh
+            key={side}
+            geometry={tiles}
+            position={[0, rise / 2, (side * half) / 2]}
+            rotation={[side * angle, 0, 0]}
+            scale={[w, 1, side * length]}
+            castShadow
+            receiveShadow
+          >
+            <meshStandardMaterial vertexColors color={colour} roughness={0.8} />
+          </mesh>
+        ) : (
+          <mesh
+            key={side}
+            position={[0, rise / 2, (side * half) / 2]}
+            rotation={[side * angle, 0, 0]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[w, 0.18, length]} />
+            <meshStandardMaterial color={colour} roughness={0.8} />
+          </mesh>
+        ),
+      )}
       {/* The gable ends: triangles of wall under the roof. */}
       {[1, -1].map((side) => (
         <mesh
@@ -185,6 +237,17 @@ function House({
   roofTrim: string;
 }) {
   const storey = style.shape === 'hall' ? 3.2 : 2.4;
+  const one: V3 = [1, 1, 1];
+  const frame = usePiece('bld-window-frame');
+  const glass = usePiece('bld-window-glass');
+  const door = usePiece('bld-door');
+  const doorFrame = usePiece('bld-door-frame');
+  const doorIron = usePiece('bld-door-iron');
+  const step = usePiece('bld-step');
+  const pot = usePiece('bld-chimney');
+  const cap = usePiece('bld-turret-cap');
+  const lantern = usePiece('bld-lantern');
+  const lanternGlass = usePiece('bld-lantern-glass');
   const storeys = style.shape === 'long' ? 1 : Math.min(2, level);
   const height = storey * storeys;
   const parts: ReactNode[] = [];
@@ -216,10 +279,42 @@ function House({
   }
   // The door, on the south face, and windows either side on every storey.
   parts.push(
-    <Block key="door" at={[0, 0.9, d / 2 + 0.06]} size={[1.1, 1.8, 0.1]} colour="#6a4426" />,
+    <Block
+      key="door"
+      at={[0, 0.9, d / 2 + 0.06]}
+      size={[1.1, 1.8, 0.1]}
+      colour="#6a4426"
+      model={door}
+      modelScale={one}
+    />,
   );
+  if (door && doorFrame && doorIron) {
+    parts.push(
+      <Block
+        key="doorf"
+        at={[0, 0.9, d / 2 + 0.06]}
+        size={one}
+        colour={style.trim}
+        model={doorFrame}
+      />,
+      <Block
+        key="doori"
+        at={[0, 0.9, d / 2 + 0.06]}
+        size={one}
+        colour="#3a3430"
+        model={doorIron}
+      />,
+    );
+  }
   parts.push(
-    <Block key="step" at={[0, 0.08, d / 2 + 0.5]} size={[1.8, 0.16, 0.8]} colour="#9a9088" />,
+    <Block
+      key="step"
+      at={[0, 0.08, d / 2 + 0.5]}
+      size={[1.8, 0.16, 0.8]}
+      colour="#9a9088"
+      model={step}
+      modelScale={one}
+    />,
   );
   for (let s = 0; s < storeys; s++) {
     const y = s * storey + storey * 0.58;
@@ -232,8 +327,20 @@ function House({
           size={[0.9, 0.8, 0.08]}
           colour="#ffe2a0"
           emissive="#ffb84a"
+          model={frame && glass}
+          modelScale={one}
         />,
       );
+      if (frame && glass)
+        parts.push(
+          <Block
+            key={`winf${s}${sx}`}
+            at={[x, y, d / 2 + 0.06]}
+            size={one}
+            colour={style.trim}
+            model={frame}
+          />,
+        );
     }
   }
   // The long bunkhouse grows a wing for every level.
@@ -272,14 +379,24 @@ function House({
   // Level 2: a chimney (a flowerpot, upside down).
   if (level >= 2) {
     parts.push(
-      <Post
-        key="chimney"
-        at={[w * 0.3, height + 0.6, -d * 0.15]}
-        radius={0.55}
-        top={0.4}
-        height={1.9}
-        colour="#b8643a"
-      />,
+      pot ? (
+        <Block
+          key="chimney"
+          at={[w * 0.3, height + 0.6, -d * 0.15]}
+          size={[1, 1.9, 1]}
+          colour="#b8643a"
+          model={pot}
+        />
+      ) : (
+        <Post
+          key="chimney"
+          at={[w * 0.3, height + 0.6, -d * 0.15]}
+          radius={0.55}
+          top={0.4}
+          height={1.9}
+          colour="#b8643a"
+        />
+      ),
     );
   }
   // Level 3: a turret with a flag.
@@ -287,7 +404,11 @@ function House({
     parts.push(
       <group key="turret" position={[-w / 2 + 0.6, 0, d / 2 - 0.6]}>
         <Post at={[0, 0, 0]} radius={0.9} height={height + 2.2} colour={style.wall} />
-        <Post at={[0, height + 2.2, 0]} radius={1.1} top={0.05} height={1.8} colour={roof} />
+        {cap ? (
+          <Block at={[0, height + 2.2, 0]} size={[1.1, 1.8, 1.1]} colour={roof} model={cap} />
+        ) : (
+          <Post at={[0, height + 2.2, 0]} radius={1.1} top={0.05} height={1.8} colour={roof} />
+        )}
         <Post at={[0, height + 4, 0]} radius={0.05} height={1.6} colour="#4a3426" />
         <Block at={[0.45, height + 5.2, 0]} size={[0.9, 0.5, 0.05]} colour={style.trim} />
       </group>,
@@ -318,8 +439,20 @@ function House({
           size={[0.3, 0.35, 0.3]}
           colour="#fff0b0"
           emissive="#ffb84a"
+          model={lantern && lanternGlass}
+          modelScale={one}
         />,
       );
+      if (lantern && lanternGlass)
+        parts.push(
+          <Block
+            key={`lampf${sx}`}
+            at={[sx * 1.2, 1.5, d / 2 + 0.9]}
+            size={one}
+            colour="#3a2c1e"
+            model={lantern}
+          />,
+        );
     }
   }
   return <group>{parts}</group>;
@@ -626,14 +759,15 @@ function StallFront({ w, d, trim }: { w: number; d: number; trim: string }) {
 
 /** A run-down plot: tumbled walls, a fallen beam, and weeds through it all. */
 function Ruin({ w, d, seed }: { w: number; d: number; seed: number }) {
-  const rand = useMemo(() => {
+  const masonry = usePiece('masonry', 'garden');
+  const rubble = usePiece('rubble', 'garden');
+  const pieces = useMemo(() => {
+    // A fresh generator each time, so the same ruin comes out when the models arrive.
     let s = seed * 9301 + 49297;
-    return () => {
+    const rand = (): number => {
       s = (s * 9301 + 49297) % 233280;
       return s / 233280;
     };
-  }, [seed]);
-  const pieces = useMemo(() => {
     const out: ReactNode[] = [];
     const runs: [number, number, number, number][] = [
       [-w / 2, -d / 2, w / 2, -d / 2],
@@ -652,6 +786,7 @@ function Ruin({ w, d, seed }: { w: number; d: number; seed: number }) {
             at={[x0 + (x1 - x0) * t, h / 2, z0 + (z1 - z0) * t]}
             size={[x0 === x1 ? 0.5 : (x1 - x0) / n - 0.1, h, z0 === z1 ? 0.5 : (z1 - z0) / n - 0.1]}
             colour={rand() < 0.5 ? '#9a9088' : '#8a7e72'}
+            model={masonry}
           />,
         );
       }
@@ -682,11 +817,12 @@ function Ruin({ w, d, seed }: { w: number; d: number; seed: number }) {
           size={[0.6, 0.3, 0.5]}
           colour="#8a8078"
           turn={rand() * 3}
+          model={rubble}
         />,
       );
     }
     return out;
-  }, [w, d, rand]);
+  }, [w, d, seed, masonry, rubble]);
   return <group>{pieces}</group>;
 }
 
@@ -798,6 +934,10 @@ export function BuildingMesh({
 }) {
   const style = STYLES[id];
   const { w, d } = plot;
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const home = useModelParts('home-parts', !lowGraphics);
+  const garden = useModelParts('garden-props', !lowGraphics);
+  const pieces = useMemo(() => ({ home, garden }), [home, garden]);
   const shown = look.stage === 'built' || look.stage === 'site' ? look.level : 0;
   const body = (() => {
     if (look.stage === 'ruin') return <Ruin w={w} d={d} seed={seed} />;
@@ -841,5 +981,9 @@ export function BuildingMesh({
       </group>
     );
   })();
-  return <group position={[plot.x, 0, plot.z]}>{body}</group>;
+  return (
+    <PiecesContext.Provider value={pieces}>
+      <group position={[plot.x, 0, plot.z]}>{body}</group>
+    </PiecesContext.Provider>
+  );
 }

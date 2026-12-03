@@ -9,6 +9,7 @@ file, in millimetres, standing on the build plate (lowest point at z = 0) and ce
 | `bosses/`      | galewing, mirelord, hollowwarden                                                                                                                                                            |
 | `sproutlings/` | warden (the player, hat and all), emberling-hero (the first full Emberling, with its basket), emberling, dewling, stoneling, sparkling, thornling                                           |
 | `scenery/`     | tree-round, tree-pine, tree-fruit, bush-berry, mushrooms, lamp, log, rock, ruin-wall                                                                                                        |
+| `home/`        | great-clock (the case with its face and pendulum), ship (thin sail: print at 100 mm or more)                                                                                                |
 | `field/`       | kiln, beacon, telescope, spark-coil, glowcap, emberpod, sapdrop, span-log                                                                                                                   |
 | `relics/`      | relic-watch, relic-acorn, relic-teacup, relic-gear, relic-bell, relic-key, relic-musicbox, relic-orrery, relic-lantern, relic-crystal, relic-compass, relic-thimble (the Relics of Harmony) |
 | `props/`       | flowerpot, watering-can, trowel, glove, croquet-hoop, button, teacup, acorn-cap, conker, spool, pocket-watch, thimble, coin, candle, book-stack, plant-label, lily-pad, gear                |
@@ -21,6 +22,7 @@ file, in millimetres, standing on the build plate (lowest point at z = 0) and ce
 ![Scenery](preview-scenery.jpg)
 ![Relics](preview-relics.jpg)
 ![Field](preview-field.jpg)
+![The home base](preview-home.jpg)
 
 ## Printing
 

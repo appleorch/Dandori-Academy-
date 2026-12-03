@@ -35,6 +35,7 @@ import hub_decor  # noqa: E402
 import meadow_props  # noqa: E402
 import relics  # noqa: E402
 import field_parts  # noqa: E402
+import home_parts  # noqa: E402
 import sproutling  # noqa: E402
 import wall_parts  # noqa: E402
 from common import ROOT, join  # noqa: E402
@@ -460,6 +461,32 @@ def kiln():
     return field(field_parts.kiln) + band.objects()
 
 
+def great_clock():
+    """The Great Clock's case with its face put in: dial plate, dial, bezel, two hands, and the
+    pendulum hanging in its window (parts placed as greatClock.ts places them)."""
+    case = home_parts.clock_case().objects()
+    parts = {o.name.removeprefix("clockpart-"): o for o in home_parts.clock_parts().objects()}
+    m = relics.mat
+    placed = [
+        ("disc", m((0, 5.6, 1.12), scale=(1.5, 1.5, 1))),
+        ("disc", m((0, 5.6, 1.15), scale=(1.25, 1.25, 1))),
+        ("ring", m((0, 5.6, 1.2), scale=(1.6, 1.6, 1))),
+        ("hand", m((0, 5.6, 1.19), (0, 0, 2.1), scale=(0.75, 0.75, 1))),
+        ("hand", m((0, 5.6, 1.21), (0, 0, -0.4), scale=(1.1, 1.1, 1))),
+        ("bar", m((0, 2.9, 1.12), (0, 0, math.pi / 2), scale=(1.9, 1, 1))),
+        ("disc", m((0, 1.95, 1.14), scale=(0.32, 0.32, 1))),
+    ]
+    out = list(case)
+    for shape, placement in placed:
+        out.append(put(parts[shape], placement))
+    discard(*parts.values())
+    return out
+
+
+def ship():
+    return home_parts.ship().objects()
+
+
 # name: (group, builder, longest side in millimetres)
 def mushrooms():
     """The toadstool ring stands on a thin round of turf, so it prints as one piece."""
@@ -526,6 +553,8 @@ MODELS = {
     "emberpod": ("field", lambda: haul("pod-seed", "pod-sepal"), 40),
     "sapdrop": ("field", lambda: haul("sap"), 35),
     "span-log": ("field", lambda: haul("log-bark", "log-end"), 60),
+    "great-clock": ("home", great_clock, 100),
+    "ship": ("home", ship, 100),
     "ruin-wall": ("scenery", ruin_wall, 90),
     "tree-round": ("scenery", hub_decor.tree_round, 75),
     "tree-pine": ("scenery", hub_decor.tree_pine, 75),
