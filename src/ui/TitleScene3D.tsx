@@ -267,7 +267,8 @@ export default function TitleScene3D({
   return (
     <div className={ready ? 'title-3d ready' : 'title-3d'} aria-hidden="true">
       <Canvas
-        dpr={[1, 1.5]}
+        // Phones draw the menu's courtyard at one pixel per CSS pixel: it sits behind the menus.
+        dpr={window.matchMedia?.('(pointer: coarse)').matches ? 1 : [1, 1.5]}
         camera={{ position: [0, 4, 30], fov: 42 }}
         frameloop={still ? 'demand' : 'always'}
         onCreated={() => requestAnimationFrame(() => setReady(true))}

@@ -28,6 +28,31 @@ import { OVERLAY_LAYER } from './overlay';
 const TILT_BLUR = 2.2;
 /** Height of the in-focus band, as a fraction of the screen (0.5 is the middle). */
 const FOCUS = 0.5;
+/** The bloom's working resolution, as a share of the screen's. */
+const BLOOM_SCALE = 0.5;
+/** The ambient occlusion's working resolution, as a share of the screen's. */
+const AO_SCALE = 0.5;
+const VIGNETTE_OFFSET = 0.95;
+const VIGNETTE_DARKNESS = 1.05;
+
+/** three.js's vertical tilt-shift blur with its vignette applied in the same pass. */
+const VignettedTiltShader = {
+  name: 'VignettedTiltShader',
+  uniforms: {
+    ...VerticalTiltShiftShader.uniforms,
+    offset: { value: VIGNETTE_OFFSET },
+    darkness: { value: VIGNETTE_DARKNESS },
+  },
+  vertexShader: VerticalTiltShiftShader.vertexShader,
+  fragmentShader: VerticalTiltShiftShader.fragmentShader
+    .replace('uniform float r;', 'uniform float r;\nuniform float offset;\nuniform float darkness;')
+    .replace(
+      /gl_FragColor = sum;\s*}\s*$/,
+      `vec2 corner = ( vUv - vec2( 0.5 ) ) * vec2( offset );
+      gl_FragColor = vec4( mix( sum.rgb, vec3( 1.0 - darkness ), dot( corner, corner ) ), sum.a );
+    }`,
+    ),
+};
 
 /**
  * Draws the scene into its own target, with a depth texture, and copies the picture on for the
@@ -49,8 +74,15 @@ class ScenePass extends Pass {
   constructor(
     private readonly scene: Scene,
     private readonly camera: Camera,
+    /**
+     * Whether the picture is copied on into the composer's buffers. Without it the next pass
+     * must read `target` itself (the ink pass does, when there is no ambient occlusion): one
+     * full-screen copy fewer each frame.
+     */
+    private readonly copyOn = true,
   ) {
     super();
+    this.needsSwap = copyOn;
   }
 
   override setSize(width: number, height: number): void {
@@ -61,6 +93,7 @@ class ScenePass extends Pass {
     renderer.setRenderTarget(this.target);
     renderer.clear();
     renderer.render(this.scene, this.camera);
+    if (!this.copyOn) return;
     (this.copy.material as ShaderMaterial).uniforms.tDiffuse.value = this.target.texture;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.copy.render(renderer);
@@ -168,7 +201,7 @@ export function PostFx({
     // ink outlines and the ambient occlusion can both read the depth it wrote (instead of drawing
     // the whole scene again) without a pass ever reading the buffer it is writing.
     const composer = new EffectComposer(gl);
-    const scenePass = new ScenePass(scene, camera);
+    const scenePass = new ScenePass(scene, camera, ambientOcclusion);
     const sceneDepth = { texture: scenePass.target.depthTexture };
     composer.addPass(scenePass);
     if (ambientOcclusion) {
@@ -177,6 +210,14 @@ export function PostFx({
       });
       gtao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.6, thickness: 1.2, scale: 1.1 });
       gtao.blendIntensity = 0.85;
+      // Soft shading in creases needs no more than half the resolution: a quarter of the cost,
+      // which matters most for the scene's normals that the pass draws again.
+      const sizeGtao = gtao.setSize.bind(gtao);
+      gtao.setSize = (width: number, height: number) =>
+        sizeGtao(
+          Math.max(1, Math.round(width * AO_SCALE)),
+          Math.max(1, Math.round(height * AO_SCALE)),
+        );
       // Labels, particles and other see-through overlays must not cast ambient
       // occlusion: hide them while the pass works.
       const render = gtao.render.bind(gtao);
@@ -189,6 +230,11 @@ export function PostFx({
     }
     // Ink outlines where the depth jumps: the edges of walls, props, creatures and Sproutlings.
     const ink = new ShaderPass(InkShader);
+    if (!ambientOcclusion) {
+      // Reads the scene's own target, which the scene pass did not copy on.
+      ink.textureID = 'tScene';
+      ink.uniforms.tDiffuse.value = scenePass.target.texture;
+    }
     const drawInk = ink.render.bind(ink);
     ink.render = (...args: Parameters<ShaderPass['render']>) => {
       ink.uniforms.tDepth.value = sceneDepth.texture;
@@ -199,19 +245,28 @@ export function PostFx({
     };
     composer.addPass(ink);
     const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.42, 0.55, 0.82);
+    // The glow is soft: worked out at half the resolution it looks the same and costs a quarter.
+    const sizeBloom = bloom.setSize.bind(bloom);
+    bloom.setSize = (width: number, height: number) =>
+      sizeBloom(
+        Math.max(1, Math.round(width * BLOOM_SCALE)),
+        Math.max(1, Math.round(height * BLOOM_SCALE)),
+      );
     composer.addPass(bloom);
     const tiltX = new ShaderPass(HorizontalTiltShiftShader);
-    const tiltY = new ShaderPass(VerticalTiltShiftShader);
+    // The second half of the blur darkens the corners too, rather than a pass of its own.
+    const tiltY = new ShaderPass(VignettedTiltShader);
     tiltX.uniforms.r.value = FOCUS;
     tiltY.uniforms.r.value = FOCUS;
     if (tiltShift) {
       composer.addPass(tiltX);
       composer.addPass(tiltY);
+    } else {
+      const vignette = new ShaderPass(VignetteShader);
+      vignette.uniforms.offset.value = VIGNETTE_OFFSET;
+      vignette.uniforms.darkness.value = VIGNETTE_DARKNESS;
+      composer.addPass(vignette);
     }
-    const vignette = new ShaderPass(VignetteShader);
-    vignette.uniforms.offset.value = 0.95;
-    vignette.uniforms.darkness.value = 1.05;
-    composer.addPass(vignette);
     composer.addPass(new OutputPass());
     return { composer, tiltX, tiltY, bloom, ink };
   }, [gl, scene, camera, ambientOcclusion, tiltShift]);

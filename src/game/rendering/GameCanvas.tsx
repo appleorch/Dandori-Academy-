@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { ACESFilmicToneMapping } from 'three';
 import { audio } from '../audio/audioManager';
 import { coopDay, useGameStore } from '../core/gameStore';
@@ -48,7 +48,7 @@ import { KindKilns } from './KindKilns';
 import { GhostWarden } from './GhostWarden';
 import { OtherWarden } from './OtherWarden';
 import { WorkerInstances } from './WorkerInstances';
-import { PerfProbe, ShadowBudget } from './perf';
+import { AdaptiveResolution, PerfProbe, ShadowBudget } from './perf';
 import { QualityTuner } from './QualityTuner';
 import { t } from '../../i18n/i18n';
 import { campaignAbilities, caveField, type CampaignState } from '../campaign/campaign';
@@ -92,6 +92,23 @@ const QUALITY: Record<GraphicsLevel, Quality> = {
   high: { shadows: true, shadowMapSize: 2048, postFx: true, ambientOcclusion: true, dpr: [1, 2] },
 };
 
+/**
+ * Phones and tablets: their screens are small and dense, so fewer pixels per CSS pixel look the
+ * same while costing far less to fill; and the softest shadow filter is left for desktops.
+ */
+const TOUCH_DPR: Record<GraphicsLevel, [number, number]> = {
+  low: [0.85, 1],
+  medium: [0.85, 1.25],
+  high: [0.85, 1.5],
+};
+const touchScreen = (): boolean => {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches;
+  } catch {
+    return false;
+  }
+};
+
 /** Share of the grass, flowers and giant border drawn at each graphics level. */
 const FOLIAGE_DENSITY: Record<GraphicsLevel, number> = { low: 0.45, medium: 0.75, high: 1 };
 
@@ -122,6 +139,11 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
 
   const graphics = useGameStore((state) => state.settings.graphics);
   const quality = QUALITY[graphics];
+  const touch = useMemo(touchScreen, []);
+  // The resolution range the picture may move in as frames run fast or slow.
+  const dprRange: [number, number] = touch
+    ? TOUCH_DPR[graphics]
+    : [Math.min(1, quality.dpr[1]), quality.dpr[1]];
   const zoomSpeed = useGameStore((state) => state.settings.zoomSpeed);
   const pauseOnBlur = useGameStore((state) => state.settings.pauseOnBlur);
   const tiltShift = useGameStore((state) => state.settings.tiltShift);
@@ -262,8 +284,8 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
       )}
       <Canvas
         key={graphics}
-        shadows={quality.shadows ? 'soft' : false}
-        dpr={quality.dpr}
+        shadows={quality.shadows ? (touch ? 'percentage' : 'soft') : false}
+        dpr={dprRange[1]}
         gl={{
           antialias: !quality.postFx,
           toneMapping: ACESFilmicToneMapping,
@@ -278,6 +300,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
         }}
       >
         <PerfProbe />
+        <AdaptiveResolution min={dprRange[0]} max={dprRange[1]} />
         <QualityTuner />
         {quality.shadows && <ShadowBudget />}
         {/* Co-op draws its own (possibly split) frame, without the post-processing pass. */}

@@ -5496,6 +5496,9 @@ html.backdrop-on .screen:not(.overlay) {
 .front-body {
   display: grid;
   grid-template-columns: minmax(280px, 420px) minmax(240px, 380px);
+  /* One row the height of the window's middle, whatever the card holds: a taller card must
+   * never move the list (that would move a choice out from under a finger mid-tap). */
+  grid-template-rows: minmax(0, 1fr);
   gap: clamp(20px, 4vw, 56px);
   align-items: center;
   min-height: 0;
@@ -5604,18 +5607,17 @@ button.front-item:focus-visible {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-height: 0;
+  /* The line's room is always kept, so choosing an item never moves the list under a finger. */
   opacity: 0;
-  transition:
-    max-height 0.2s ease,
-    opacity 0.2s ease;
+  transition: opacity 0.2s ease;
 }
 .front-item.current .front-item-text small {
-  max-height: 1.4em;
   opacity: 1;
 }
 .front-detail {
   align-self: center;
+  max-height: 100%;
+  overflow-y: auto;
   padding: var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--panel);
@@ -5960,7 +5962,6 @@ html.reduced-motion .front {
     display: none;
   }
   .front-item-text small {
-    max-height: 1.4em;
     opacity: 1;
   }
   button.front-item.current,
@@ -5986,14 +5987,21 @@ html.reduced-motion .front {
     padding-top: var(--space-2);
     padding-bottom: var(--space-2);
   }
+  .front-head {
+    min-height: 0;
+  }
   .front-logo {
-    font-size: 1.6rem;
+    font-size: 1.4rem;
   }
   .front-subtitle {
-    margin-bottom: var(--space-2);
+    display: none;
+  }
+  .front-list {
+    margin-top: var(--space-2);
+    gap: 0;
   }
   button.front-item {
-    padding: 5px 12px;
+    padding: 4px 12px;
   }
   .front-item .menu-icon {
     width: 22px;
@@ -6001,6 +6009,10 @@ html.reduced-motion .front {
   }
   .front-item-text strong {
     font-size: var(--text-md);
+  }
+  /* No room for each choice's second line: the card beside the list says it. */
+  .front-item-text small {
+    display: none;
   }
   .front-detail {
     padding: var(--space-4);

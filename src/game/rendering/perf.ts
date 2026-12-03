@@ -88,3 +88,75 @@ export function ShadowBudget(): null {
   });
   return null;
 }
+
+/** Frame time over which the picture's resolution steps down (about 45 fps), and under which
+ * it may step back up (about 57 fps). */
+const SLOW_FRAME_MS = 22;
+const FAST_FRAME_MS = 17.5;
+/** Seconds of frames averaged before each decision. */
+const WINDOW_S = 1;
+/** Fast windows in a row needed before stepping back up, so it does not flicker. */
+const FAST_WINDOWS = 4;
+const STEP_DOWN = 0.15;
+const STEP_UP = 0.1;
+
+/**
+ * The next resolution (device pixel ratio) for an average frame time: down a step when slow, up
+ * a step after several fast windows, within [min, max]. Pure, for the tests.
+ */
+export function nextDpr(
+  dpr: number,
+  averageMs: number,
+  fastStreak: number,
+  min: number,
+  max: number,
+): { dpr: number; fastStreak: number } {
+  if (averageMs > SLOW_FRAME_MS && dpr > min) {
+    return { dpr: Math.max(min, Math.round((dpr - STEP_DOWN) * 100) / 100), fastStreak: 0 };
+  }
+  if (averageMs < FAST_FRAME_MS) {
+    const streak = fastStreak + 1;
+    if (streak >= FAST_WINDOWS && dpr < max) {
+      return { dpr: Math.min(max, Math.round((dpr + STEP_UP) * 100) / 100), fastStreak: 0 };
+    }
+    return { dpr, fastStreak: streak };
+  }
+  return { dpr, fastStreak: 0 };
+}
+
+/**
+ * Dynamic resolution: while a day runs, the picture is drawn at fewer pixels when frames come
+ * slowly and at more when there is time to spare, between `min` and `max` times the CSS pixel
+ * size. Most of a frame's cost on a phone is filling pixels, so this is what keeps a day smooth
+ * on a slow device without dropping a graphics level's look.
+ */
+export function AdaptiveResolution({ min, max }: { min: number; max: number }): null {
+  const setDpr = useThree((state) => state.setDpr);
+  const state = useRef({ dpr: max, fastStreak: 0, time: 0, frames: 0, skip: 30 });
+  useEffect(() => {
+    state.current.dpr = Math.min(max, Math.max(min, window.devicePixelRatio || 1));
+    setDpr(state.current.dpr);
+  }, [min, max, setDpr]);
+  useFrame((_, delta) => {
+    const s = state.current;
+    // Leave out the first frames after a change, and long hitches (a tab switch, a load).
+    if (s.skip > 0) {
+      s.skip--;
+      return;
+    }
+    if (delta > 0.25) return;
+    s.time += delta;
+    s.frames++;
+    if (s.time < WINDOW_S) return;
+    const next = nextDpr(s.dpr, (s.time / s.frames) * 1000, s.fastStreak, min, max);
+    s.time = 0;
+    s.frames = 0;
+    s.fastStreak = next.fastStreak;
+    if (next.dpr !== s.dpr) {
+      s.dpr = next.dpr;
+      s.skip = 20;
+      setDpr(next.dpr);
+    }
+  });
+  return null;
+}
