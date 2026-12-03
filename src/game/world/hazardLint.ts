@@ -206,6 +206,14 @@ function isChokepoint(nav: NavGrid, members: readonly Shape[]): boolean {
         const nz = z + dz;
         if (nx < 0 || nz < 0 || nx >= size || nz >= size) continue;
         const n = nz * size + nx;
+        // On terrain, ground joins only where it can be walked both ways (a cliff splits it).
+        const gx = cx0 - r + x;
+        const gz = cz0 - r + z;
+        if (
+          nav.terrain &&
+          !(nav.canStep(gx, gz, dx, dz) && nav.canStep(gx + dx, gz + dz, -dx, -dz))
+        )
+          continue;
         if (open[n] && piece[n] < 0) {
           piece[n] = pieces;
           queue.push(n);

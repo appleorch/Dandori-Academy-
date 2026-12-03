@@ -161,9 +161,12 @@ export interface GateSpawn extends Box {
   hp: number;
   /** Bramble by default; crystal gates are the Academy's own, grown over the old doorways. */
   /** `hidden`: a weak wall that looks like any other, but for a crack: a secret way in. */
-  style?: 'bramble' | 'crystal' | 'hidden' | 'fence' | 'pillar';
+  /** `sluice`: wooden boards holding a lake back; broken open, the lake drains (see `drains`). */
+  style?: 'bramble' | 'crystal' | 'hidden' | 'fence' | 'pillar' | 'sluice';
   /** Health it has left, when worn down on an earlier day of the story; `hp` otherwise. */
   left?: number;
+  /** Broken open, it lowers a lake (an index into `lakes`) to this surface level, for good. */
+  drains?: { lake: number; to: number };
 }
 
 /** A spot where a dewdrop falls every `period` seconds, starting `offset` seconds in. */

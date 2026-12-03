@@ -8,6 +8,17 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.57.0',
+    date: '2026-12-03',
+    changes: [
+      'The ground has depth now, and it is part of the rules: hills, valleys, cliffs and slopes. Cliffs cannot be climbed, low ones can be jumped down (a long drop costs the Warden a heart), uphill is slower, throws fall short of ledges too high for the kind (Sparklings reach highest) and stop against ridges, and beasts see farther from high ground and not at all over a ridge.',
+      'Water has depth: shallows anyone can wade, slowly, and deeps that are a Dewling’s alone. Lakes can be lowered: break a sluice and the water drains away.',
+      'The Wild Quad rebuilt on the new ground: a real river valley with deep pools and a ford, a lily pond held back by a sluice (break it, and the Pendulum in the middle can be lifted by anyone), a sunken hedge garden and lane, the high terrace a sheer cliff climbed by a stair along its face, and a boating lake with beaches round its island.',
+      'Every hazard has a source and a reason: braziers, a garden incinerator by the Winding Key, a snapped lamp-wire across the garden wall’s gap, a willow dripping over the ford, sprinkler pipes across the glasshouse aisles. Each guards something or closes a way you have to cross.',
+      'Drips and the Mire Lord’s spit hurt the Warden too.',
+    ],
+  },
+  {
     version: '0.56.0',
     date: '2026-12-03',
     changes: [

@@ -2285,7 +2285,8 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
             <CrystalGateBody box={enemy.shape} />
           ) : (enemy.shape as GateSpawn).style === 'pillar' ? (
             <PillarBody box={enemy.shape} cracked={enemy.hp < enemy.maxHp} />
-          ) : (enemy.shape as GateSpawn).style === 'fence' ? (
+          ) : (enemy.shape as GateSpawn).style === 'fence' ||
+            (enemy.shape as GateSpawn).style === 'sluice' ? (
             <FenceBody box={enemy.shape} />
           ) : (enemy.shape as GateSpawn).style === 'hidden' ? (
             <HiddenWallBody box={enemy.shape} />

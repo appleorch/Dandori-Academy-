@@ -130,6 +130,8 @@ export function groundMaterial(options: {
   color: string;
   bumpScale: number;
   repeat: readonly [number, number];
+  /** Bare rock, painted on where a terrain mesh marks it (its `rock` attribute). */
+  rock?: Texture;
 }): MeshStandardMaterial {
   const material = new MeshStandardMaterial({
     map: options.turf,
@@ -142,20 +144,29 @@ export function groundMaterial(options: {
   const soil = options.soil.clone();
   soil.wrapS = soil.wrapT = RepeatWrapping;
   soil.needsUpdate = true;
+  const rock = options.rock?.clone() ?? null;
+  if (rock) {
+    rock.wrapS = rock.wrapT = RepeatWrapping;
+    rock.needsUpdate = true;
+  }
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSplat = { value: options.splat };
     shader.uniforms.uSoil = { value: soil };
+    shader.uniforms.uRock = { value: rock ?? soil };
     shader.uniforms.uRepeat = { value: options.repeat };
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
-varying vec2 vFieldUv;`,
+attribute float rock;
+varying vec2 vFieldUv;
+varying float vRock;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-vFieldUv = uv;`,
+vFieldUv = uv;
+vRock = rock;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -163,8 +174,10 @@ vFieldUv = uv;`,
         `#include <common>
         uniform sampler2D uSplat;
         uniform sampler2D uSoil;
+        uniform sampler2D uRock;
         uniform vec2 uRepeat;
-        varying vec2 vFieldUv;`,
+        varying vec2 vFieldUv;
+        varying float vRock;`,
       )
       .replace(
         '#include <map_fragment>',
@@ -177,6 +190,9 @@ vFieldUv = uv;`,
           vec3 mossColour = diffuseColor.rgb * vec3( 0.55, 0.78, 0.5 );
           diffuseColor.rgb = mix( diffuseColor.rgb, mossColour, smoothstep( 0.05, 0.6, cover.g ) );
           diffuseColor.rgb = mix( diffuseColor.rgb, soilColour * vec3( 1.05, 0.95, 0.85 ), smoothstep( 0.08, 0.55, cover.r ) * 0.9 );
+          // Cliff faces: bare rock, at a larger scale so the strata read.
+          vec3 rockColour = texture2D( uRock, tiled * 0.6 ).rgb * vec3( 0.95, 0.9, 0.85 );
+          diffuseColor.rgb = mix( diffuseColor.rgb, rockColour, smoothstep( 0.15, 0.8, vRock ) );
         }`,
       );
   };

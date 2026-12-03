@@ -193,6 +193,13 @@ function LakeSheet({
   );
 }
 
+/** Whether a box lies over one of the level's lakes (whose sheet then draws its water). */
+function overLake(sim: Simulation, box: Box): boolean {
+  return (sim.level.lakes ?? []).some(
+    (lake) => Math.abs(box.x - lake.x) <= lake.w / 2 && Math.abs(box.z - lake.z) <= lake.d / 2,
+  );
+}
+
 /** Rivers, bridge sites with their log drop-off marker, and decks once built. */
 export function WaterAndBridges({ sim }: { sim: Simulation }) {
   const look = themeOf(sim.level.theme);
@@ -247,7 +254,8 @@ export function WaterAndBridges({ sim }: { sim: Simulation }) {
       )}
       {sim.bridges.map((site, index) => (
         <group key={index}>
-          {materials.get(site.box) && (
+          {/* Over a lake, the lake's own sheet is the water under the bridge. */}
+          {materials.get(site.box) && !overLake(sim, site.box) && (
             <WaterPlane box={site.box} material={materials.get(site.box) as MeshStandardMaterial} />
           )}
           <BridgeDeck box={site.box} built={() => site.built} />

@@ -153,6 +153,7 @@ function terrainGeometry(field: HeightField, width: number, depth: number): Plan
   // The plane lies in x/y and is turned flat; its y runs against the world's z.
   const position = geometry.attributes.position;
   const colours = new Float32Array(position.count * 3);
+  const rocks = new Float32Array(position.count);
   const stride = field.cols + 1;
   const corner = (vx: number, vz: number): number =>
     field.corners[
@@ -180,14 +181,16 @@ function terrainGeometry(field: HeightField, width: number, depth: number): Plan
     r *= shade;
     g *= shade;
     b *= shade;
-    r += (0.86 - r) * rock + (0.9 - r) * silt * 0.8;
-    g += (0.78 - g) * rock + (0.78 - g) * silt * 0.8;
-    b += (0.72 - b) * rock + (0.58 - b) * silt * 0.8;
+    r += (1 - r) * rock + (0.9 - r) * silt * 0.8;
+    g += (1 - g) * rock + (0.78 - g) * silt * 0.8;
+    b += (1 - b) * rock + (0.58 - b) * silt * 0.8;
+    rocks[i] = rock;
     colours[i * 3] = r;
     colours[i * 3 + 1] = g;
     colours[i * 3 + 2] = b;
   }
   geometry.setAttribute('color', new BufferAttribute(colours, 3));
+  geometry.setAttribute('rock', new BufferAttribute(rocks, 1));
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -263,8 +266,9 @@ export function Terrain({ level }: { level: LevelDefinition }) {
       color: look.ground,
       bumpScale: look.stoneFloor ? 2.5 : 1.5,
       repeat: [level.width / GRASS_TILE, level.depth / GRASS_TILE],
+      rock: stone.color,
     });
-  }, [level, look, fieldMap, fieldBump, soil]);
+  }, [level, look, fieldMap, fieldBump, soil, stone]);
   useEffect(() => () => fieldMaterial.dispose(), [fieldMaterial]);
 
   // Terrain with depth: the field's ground is shaped by its height field.

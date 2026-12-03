@@ -10,7 +10,6 @@ import type { LevelDefinition } from './levelTypes';
  * without a purpose; the number only ever goes down, and a rebuilt section leaves the list.
  */
 const PENDING_REBUILD: Readonly<Record<string, number>> = {
-  'campaign-quad': 13,
   'campaign-quad-icehouse': 2,
   'campaign-orchard': 7,
   'campaign-orchard-roots': 1,

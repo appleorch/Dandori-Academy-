@@ -60,7 +60,11 @@ describe('buried relics', () => {
     for (const section of CAMPAIGN_SECTIONS) {
       const treasures = section.level.treasures;
       expect(treasures.filter((t) => t.buried).length, section.id).toBe(3);
-      expect(section.level.plateaus?.length ?? 0).toBeGreaterThan(0);
+      // Raised ground: old plateaus, or terrain with depth (the rebuilt sections).
+      const raised =
+        (section.level.plateaus?.length ?? 0) > 0 ||
+        (section.level.terrain ?? []).some((f) => f.type === 'mesa');
+      expect(raised, section.id).toBe(true);
     }
   });
 });

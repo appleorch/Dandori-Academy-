@@ -1,5 +1,5 @@
-import { cornerLedge, terrace, terraces } from '../world/course';
 import type { LevelSpec } from '../world/levelTypes';
+import type { TerrainFeature } from '../world/terrain';
 import { shiftBy } from './grow';
 
 /**
@@ -34,24 +34,132 @@ const shifted = shiftBy(QUAD_SHIFT.x, QUAD_SHIFT.z);
 /** A point of the old Quad, where it is now. */
 const at = (x: number, z: number) => ({ x: x + QUAD_SHIFT.x, z: z + QUAD_SHIFT.z });
 
-const OLD_TERRACES = terraces(
-  // The high terrace: a long ramp up its west face, a one-way ledge off its south edge.
-  terrace([56, -62, 96, -24], 5, [
-    { side: 'w', from: -50, to: -44, kind: 'ramp', length: 6 },
-    { side: 's', from: 84, to: 90, kind: 'ledge' },
-  ]),
-  // The rose terrace: a ramp up from the north.
-  terrace([60, 22, 96, 62], 3.5, [{ side: 'n', from: 66, to: 72, kind: 'ramp' }]),
-);
+/**
+ * The corner ledge at the foot of the Sunken Lane: two stone tiers, 3 and 6 high, in the
+ * south-west corner. The Chime Hammer sits on the top tier: a Sparkling's throw from the
+ * ground, and carried down a tier at a time.
+ */
+const LEDGE = { top: { x: -166, z: 116 } } as const;
 
-/** The high corner ledge, now at the new south-west corner, at the foot of the Sunken Lane. */
-const LEDGE = cornerLedge(QUAD_WIDTH, QUAD_DEPTH, 'SW');
+/**
+ * The Quad's ground (0.57): the land itself, which the rules read. Absolute coordinates.
+ *
+ * - The Kiln's lawn, with a knoll beside it to look east from.
+ * - The river: a real valley down the old Quad, deep in its pools, a shallow ford at its south
+ *   end, and dry strips under its two bridge sites (water until the bridges are built).
+ * - The lily pond: a basin, deep in the middle where the Pendulum lies, held back on its east
+ *   side by a sluice. Break the sluice and the pond drains to its shallows.
+ * - The hedge garden: sunk a step below the lawn.
+ * - The old terraces: the high terrace a sheer cliff six high, climbed by a long stair cut along
+ *   its west face, with a step down off its south edge (a shortcut back to the vault); the rose
+ *   terrace a lower cliff with a ramp up from the north.
+ * - The Sunken Lane: a broad cutting between its banks, its ditch a deep slot in the floor, and
+ *   the corner ledge's two tiers in the far south-west.
+ * - The Bowling Green: rolling lawn, a knoll in the east, and the boating lake, a ring of deep
+ *   water round its island with beaches on the far shore.
+ */
+const QUAD_TERRAIN: TerrainFeature[] = [
+  // The Kiln's knoll.
+  { type: 'hill', x: -146, z: -78, radius: 10, height: 2.4 },
+  // A soft rise in the middle field, east of the river.
+  { type: 'hill', x: -32, z: -44, radius: 11, height: 1.6 },
+  // The river's valley, north to south, and its ford.
+  {
+    type: 'valley',
+    path: [
+      { x: -58, z: -124 },
+      { x: -55, z: -92 },
+      { x: -57, z: -62 },
+      { x: -55, z: -30 },
+      { x: -56, z: 4 },
+      { x: -60, z: 18 },
+    ],
+    width: 10,
+    depth: 2.2,
+    edge: 3.5,
+  },
+  { type: 'flat', x: -56, z: 13, w: 12, d: 10, height: -0.55, edge: 3 },
+  // Under the river's bridge sites: level with the water, so a built bridge stands on dry ground.
+  { type: 'flat', x: -56, z: -68, w: 10, d: 8, height: -0.26 },
+  { type: 'flat', x: -56, z: -28, w: 10, d: 8, height: -0.26 },
+  // The lily pond, and the channel from its sluice down to the river.
+  { type: 'basin', x: -96, z: -14, radius: 13, depth: 2, edge: 7 },
+  {
+    type: 'valley',
+    path: [
+      { x: -82, z: -12 },
+      { x: -60, z: -12 },
+    ],
+    width: 5,
+    depth: 1.1,
+    edge: 2,
+  },
+  // The hedge garden, sunk a step.
+  { type: 'flat', x: -91, z: -90, w: 52, d: 18, height: -1, edge: 3 },
+  // The high terrace: a sheer cliff, its stair along the west face, a step off its south edge.
+  { type: 'mesa', x: 6, z: -93, w: 40, d: 38, height: 6 },
+  { type: 'slope', x: -16.5, z: -94, w: 5, d: 32, from: 0, to: 6, dx: 0, dz: -1 },
+  { type: 'mesa', x: 17, z: -71, w: 10, d: 6, height: 3 },
+  // The rose terrace and its north ramp.
+  { type: 'mesa', x: 8, z: -8, w: 36, d: 40, height: 3.5 },
+  { type: 'slope', x: -1, z: -31, w: 6, d: 6, from: 0, to: 3.5, dx: 0, dz: 1 },
+  // The Sunken Lane's cutting, its ditch, and the corner ledge's tiers.
+  {
+    type: 'valley',
+    path: [
+      { x: -131, z: 26 },
+      { x: -131, z: 108 },
+    ],
+    width: 30,
+    depth: 1.6,
+    edge: 10,
+  },
+  {
+    type: 'valley',
+    path: [
+      { x: -132, z: 61 },
+      { x: -132, z: 83 },
+    ],
+    width: 6,
+    depth: 3,
+    edge: 2,
+  },
+  { type: 'mesa', x: -160, z: 110, w: 20, d: 20, height: 3 },
+  { type: 'mesa', x: -166, z: 116, w: 8, d: 8, height: 6 },
+  // The Bowling Green: a knoll in the east, a rise by the sundial.
+  { type: 'hill', x: 146, z: 18, radius: 16, height: 2.6 },
+  { type: 'hill', x: -2, z: 96, radius: 14, height: 1.4 },
+  // The boating lake: a ring of deep water round its island, beaches on the outer shore.
+  {
+    type: 'valley',
+    path: [
+      { x: 66, z: 50 },
+      { x: 126, z: 50 },
+      { x: 126, z: 104 },
+      { x: 66, z: 104 },
+      { x: 66, z: 50 },
+    ],
+    width: 12,
+    depth: 2.2,
+    edge: 5,
+  },
+  { type: 'hill', x: 96, z: 77, radius: 18, height: 1.2 },
+  { type: 'flat', x: 66, z: 77, w: 14, d: 6, height: -0.26 },
+];
+
+/** The Quad's water: the river, the lily pond and the boating lake. */
+const QUAD_LAKES = [
+  { x: -56, z: -52, w: 22, d: 146, surface: -0.2 },
+  { x: -96, z: -14, w: 30, d: 30, surface: -0.15 },
+  { x: 96, z: 77, w: 84, d: 78, surface: -0.2 },
+  // The lane's ditch.
+  { x: -132, z: 72, w: 10, d: 30, surface: -1.8 },
+];
 
 /** The old Quad's walls, moved (its corner ledge was rebuilt in the new corner). */
 const OLD_WALLS = shifted([
   // The secret glade's wall.
   { x: -92, z: -66, w: 2, d: 8 },
-  ...OLD_TERRACES.walls,
   // The hedge garden: walled on every side, its way in a bramble gate on the south.
   { x: -41, z: -30, w: 18, d: 2 },
   { x: -8, z: -30, w: 32, d: 2 },
@@ -139,10 +247,9 @@ export const WILD_QUAD: LevelSpec = {
   kiln: at(-82, 0),
   // The boathouse's trapdoor, down to the old Ice House.
   descent: { x: 28, z: 104, to: 'campaign-quad-icehouse' },
-  obstacles: [...LEDGE.walls, ...OLD_WALLS, ...NEW_WALLS],
-  plateaus: [...shifted(OLD_TERRACES.plateaus), ...LEDGE.plateaus],
-  ramps: [...shifted(OLD_TERRACES.ramps), ...LEDGE.ramps],
-  ledges: [...shifted(OLD_TERRACES.ledges), ...LEDGE.ledges],
+  obstacles: [...OLD_WALLS, ...NEW_WALLS],
+  terrain: QUAD_TERRAIN,
+  lakes: QUAD_LAKES,
   gates: [
     ...shifted([
       { x: -28, z: -30, w: 8, d: 2, hp: 200 },
@@ -156,33 +263,17 @@ export const WILD_QUAD: LevelSpec = {
     { x: 32, z: -88, w: 2, d: 16, hp: 240, style: 'crystal' },
     // The glasshouse's west pane.
     { x: 50, z: -72, w: 2, d: 14, hp: 200, style: 'crystal' },
-  ],
-  water: [
-    ...shifted([
-      // The river, with two bridge sites and the ford in the far south.
-      { x: 14, z: -46, w: 6, d: 48 },
-      { x: 14, z: 2, w: 6, d: 32 },
-      { x: 14, z: 41, w: 6, d: 30 },
-      // The lily pond.
-      { x: -26, z: 36, w: 30, d: 24 },
-    ]),
-    // The boating lake: a ring of water round the island, its bridge site on the west.
-    { x: 96, z: 50, w: 72, d: 14 },
-    { x: 96, z: 104, w: 72, d: 14 },
-    // The west arm, split round the island's bridge site (the site is water until built).
-    { x: 66, z: 65.5, w: 12, d: 17 },
-    { x: 66, z: 88.5, w: 12, d: 17 },
-    { x: 126, z: 77, w: 12, d: 40 },
-    // The lane's ditch.
-    { x: -132, z: 72, w: 6, d: 24 },
+    // New (0.57): the lily pond's sluice. Broken open, the pond drains to its shallows, and the
+    // Pendulum in its middle can be lifted by anyone.
+    { x: -81, z: -12, w: 2, d: 7, hp: 160, style: 'sluice', drains: { lake: 1, to: -1.75 } },
   ],
   bridges: [
     ...shifted([
-      { x: 14, z: -18, w: 6, d: 8, bank: { x: 8.5, z: -18 }, needs: 2 },
-      { x: 14, z: 22, w: 6, d: 8, bank: { x: 8.5, z: 22 }, needs: 3 },
+      { x: 14, z: -18, w: 10, d: 8, bank: { x: 6.5, z: -18 }, needs: 2 },
+      { x: 14, z: 22, w: 10, d: 8, bank: { x: 6.5, z: 22 }, needs: 3 },
     ]),
     // The island's bridge, over the lake's west arm.
-    { x: 66, z: 77, w: 12, d: 6, bank: { x: 58, z: 77 }, needs: 4 },
+    { x: 66, z: 77, w: 14, d: 6, bank: { x: 57, z: 77 }, needs: 4 },
   ],
   logs: [
     ...shifted([
@@ -210,37 +301,52 @@ export const WILD_QUAD: LevelSpec = {
     { x: -70, z: 100 },
     { x: 162, z: -78 },
   ],
+  // Every hazard has a source and a purpose (ROADMAP pillar 3).
   vents: [
     ...shifted([
-      { x: -74, z: -60, period: 5, offset: 1 },
-      { x: -62, z: -56, period: 4, offset: 3 },
+      // The glade's two old braziers, either side of the Crown Wheel.
+      { x: -74, z: -60, period: 5, offset: 1, source: 'brazier' as const },
+      { x: -62, z: -56, period: 4, offset: 3, source: 'brazier' as const },
+      // A grate at the foot of the high terrace's stair.
       { x: 46, z: -32, period: 4, offset: 0 },
     ]),
-    // The garden incinerator in the lane.
-    { x: -96, z: 84, period: 4, offset: 2 },
-    { x: -90, z: 90, period: 5, offset: 0 },
+    // The garden incinerator, burning beside the Winding Key in the lane's clearing.
+    { x: -84, z: 99, period: 4, offset: 2, source: 'incinerator' },
+    { x: -72, z: 98, period: 5, offset: 0, source: 'incinerator' },
   ],
   coils: [
-    ...shifted([
-      { a: { x: -88, z: 44 }, b: { x: -80, z: 44 }, period: 4, offset: 2 },
-      { a: { x: -70, z: 62 }, b: { x: -64, z: 62 }, period: 5, offset: 0 },
-    ]),
-    // The glasshouse's broken lamp-wire.
-    { a: { x: 70, z: -104 }, b: { x: 80, z: -104 }, period: 4, offset: 1 },
-    { a: { x: 124, z: -72 }, b: { x: 134, z: -72 }, period: 5, offset: 3 },
+    // The lamp-wire snapped across the narrow gap in the garden wall.
+    { a: { x: -69, z: 24 }, b: { x: -56, z: 24 }, period: 4, offset: 2, source: 'lampWire' },
+    // An old wire fence strung across the high terrace's stair, near its top.
+    { a: { x: -20, z: -104 }, b: { x: -13, z: -104 }, period: 5, offset: 0, source: 'fence' },
+    // The glasshouse's broken lamp-wire, across its west and east corridors.
+    { a: { x: 51, z: -100 }, b: { x: 71, z: -100 }, period: 4, offset: 1, source: 'lampWire' },
+    { a: { x: 129, z: -58 }, b: { x: 149, z: -58 }, period: 5, offset: 3, source: 'lampWire' },
   ],
   drips: [
-    ...shifted([
-      { x: -30, z: 54, period: 4, offset: 0 },
-      { x: -22, z: 56, period: 4, offset: 2 },
-      { x: -14, z: 54, period: 3, offset: 1 },
-      { x: 40, z: 22, period: 4, offset: 1 },
-      { x: 46, z: 26, period: 4, offset: 3 },
-    ]),
-    // The glasshouse's sprinklers, down the aisles.
-    { x: 80, z: -88, period: 4, offset: 0 },
-    { x: 116, z: -72, period: 4, offset: 2 },
-    { x: 84, z: -56, period: 3, offset: 1 },
+    // A willow over the river's ford: its drips fall across the crossing.
+    { x: -56, z: 6, period: 4, offset: 0 },
+    { x: -56, z: 9.5, period: 4, offset: 2 },
+    { x: -56, z: 13, period: 3, offset: 1 },
+    // The rose terrace's broken gutter, over its ramp.
+    { x: -4, z: -32, period: 4, offset: 1, source: 'gutter' },
+    { x: 2, z: -32, period: 4, offset: 3, source: 'gutter' },
+    // The glasshouse's sprinklers, a line across the middle of each aisle.
+    { x: 100, z: -93.2, period: 4, offset: 0, source: 'pipe' },
+    { x: 100, z: -76.6, period: 4, offset: 2, source: 'pipe' },
+    { x: 100, z: -60.6, period: 3, offset: 1, source: 'pipe' },
+    // New (0.57): the rest of the ford's willow, and of each sprinkler line.
+    { x: -56, z: 16.5, period: 4, offset: 3 },
+    { x: -56, z: 20, period: 3, offset: 2 },
+    { x: 100, z: -90, period: 4, offset: 1, source: 'pipe' },
+    { x: 100, z: -86.8, period: 4, offset: 2, source: 'pipe' },
+    { x: 100, z: -83.6, period: 4, offset: 3, source: 'pipe' },
+    { x: 100, z: -73.4, period: 4, offset: 3, source: 'pipe' },
+    { x: 100, z: -70.2, period: 4, offset: 0, source: 'pipe' },
+    { x: 100, z: -67, period: 4, offset: 1, source: 'pipe' },
+    { x: 100, z: -57.4, period: 3, offset: 2, source: 'pipe' },
+    { x: 100, z: -54.2, period: 3, offset: 0, source: 'pipe' },
+    { x: 100, z: -51, period: 3, offset: 1.5, source: 'pipe' },
   ],
   blooms: [
     ...shifted([

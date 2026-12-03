@@ -500,6 +500,14 @@ export function dayField(state: CampaignState): DayField {
         ? { ...bridge, built: true }
         : { ...bridge, laid: state.wear[`bridge:${index}`] ?? 0 },
     ),
+    // A sluice broken open on an earlier day keeps its lake down.
+    lakes: base.lakes?.map((lake, index) => {
+      const sluice = (base.gates ?? []).findIndex(
+        (gate, i) => gate.drains?.lake === index && done.has(`gate:${i}`),
+      );
+      const to = sluice >= 0 ? base.gates?.[sluice].drains?.to : undefined;
+      return to === undefined ? lake : { ...lake, surface: to };
+    }),
     // Once the telescope has been looked through, what it showed is simply there.
     telescope: done.has('telescope') ? undefined : base.telescope,
     beacons: (base.beacons ?? []).map((beacon, index) => ({

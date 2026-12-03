@@ -5,6 +5,7 @@ import type { Entity } from '../core/ecs';
 import { moveAgent, steerTo } from '../navigation/steering';
 import type { Enemy, Transform } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
+import type { GateSpawn } from '../world/levelTypes';
 import { killWorker, setIdle } from '../workers/squad';
 import {
   spawnCarcass,
@@ -275,6 +276,9 @@ function breakGate(sim: Simulation, enemy: Enemy): void {
   if (!box) return;
   sim.removeWall(box);
   sim.emit('gateBroken', box.x, box.z);
+  // A sluice broken open lets its lake down.
+  const drains = (box as GateSpawn).drains;
+  if (drains) sim.setLakeLevel(drains.lake, drains.to);
 }
 
 /** A root-knot withers instead of dying, and grows back after a while. */
