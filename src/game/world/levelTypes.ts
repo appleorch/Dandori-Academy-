@@ -26,6 +26,11 @@ export interface PodSpawn extends Point {
 export interface VentSpawn extends Point {
   period: number;
   offset: number;
+  /**
+   * What the fire comes from, drawn as that thing: an iron grate over a pit (the default), a
+   * furnace flue, a brazier, or a garden incinerator.
+   */
+  source?: 'grate' | 'flue' | 'brazier' | 'incinerator';
 }
 
 /** Two pylons that arc between `a` and `b` every `period` seconds, starting `offset` seconds in. */
@@ -34,6 +39,8 @@ export interface CoilSpawn {
   b: Point;
   period: number;
   offset: number;
+  /** What arcs: two coil pylons (the default), a snapped lamp-wire between lamp posts, or a fence wire. */
+  source?: 'pylon' | 'lampWire' | 'fence';
 }
 
 /** The look and sound of a lesson's setting. It changes nothing about the rules. */
@@ -163,6 +170,8 @@ export interface GateSpawn extends Box {
 export interface DripSpawn extends Point {
   period: number;
   offset: number;
+  /** Where the water falls from: a leaf overhead (the default), a leaking pipe, or a gutter. */
+  source?: 'leaf' | 'pipe' | 'gutter';
 }
 
 /** A Glowcap that appears `at` seconds into the day and wilts `lifetime` seconds later. */
