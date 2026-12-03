@@ -161,6 +161,38 @@ function BridgeDeck({ box, built }: { box: Box; built: () => boolean }) {
   );
 }
 
+/**
+ * A lake over terrain: one sheet at its surface level over its box. The ground above the
+ * surface hides the rest, so the shore is the terrain's own contour; the sheet follows the
+ * level when a lake is raised or lowered.
+ */
+function LakeSheet({
+  sim,
+  index,
+  material,
+}: {
+  sim: Simulation;
+  index: number;
+  material: MeshStandardMaterial;
+}) {
+  const lake = (sim.level.lakes ?? [])[index];
+  const sheet = useRef<Group>(null);
+  useEffect(() => () => material.dispose(), [material]);
+  useFrame((_, delta) => {
+    if (!sheet.current) return;
+    const target = sim.lakeLevels[index] ?? lake.surface;
+    const y = sheet.current.position.y;
+    sheet.current.position.y = y + (target - y) * Math.min(1, delta * 1.5);
+  });
+  return (
+    <group ref={sheet} position={[lake.x, sim.lakeLevels[index] ?? lake.surface, lake.z]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} material={material} receiveShadow>
+        <planeGeometry args={[lake.w, lake.d]} />
+      </mesh>
+    </group>
+  );
+}
+
 /** Rivers, bridge sites with their log drop-off marker, and decks once built. */
 export function WaterAndBridges({ sim }: { sim: Simulation }) {
   const look = themeOf(sim.level.theme);
@@ -176,6 +208,15 @@ export function WaterAndBridges({ sim }: { sim: Simulation }) {
     const all = [...water, ...sim.bridges.map((site) => site.box)];
     return new Map(all.map((box) => [box, waterMaterial(look, box, openSides(box, all), shared)]));
   }, [water, sim, look, shared]);
+  const lakeMaterials = useMemo(
+    () =>
+      (sim.level.lakes ?? []).map((lake) => {
+        const box = { x: lake.x, z: lake.z, w: lake.w, d: lake.d };
+        // Every side open: the terrain makes the shore.
+        return waterMaterial(look, box, new Vector4(1, 1, 1, 1), shared);
+      }),
+    [sim, look, shared],
+  );
   useFrame(({ clock }) => {
     shared.time.value = clock.elapsedTime;
     // The Sproutlings standing in water, nearest the Warden first, make the rings.
@@ -184,13 +225,16 @@ export function WaterAndBridges({ sim }: { sim: Simulation }) {
     for (const [entity] of sim.workers.entries()) {
       if (used >= WADERS) break;
       const at = sim.transforms.require(entity);
-      if (!sim.inWater(at.x, at.z)) continue;
+      if (!sim.inWater(at.x, at.z) && sim.surfaceAt(at.x, at.z) === null) continue;
       slots[used++].set(at.x, at.z, 1, 0);
     }
     for (let i = used; i < WADERS; i++) slots[i].z = 0;
   });
   return (
     <>
+      {lakeMaterials.map((material, index) => (
+        <LakeSheet key={`lake${index}`} sim={sim} index={index} material={material} />
+      ))}
       {water.map(
         (box) =>
           materials.get(box) && (

@@ -8,7 +8,9 @@ const SQRT2 = Math.SQRT2;
  * Returns cell indices from start to goal inclusive, or null when unreachable.
  */
 export function findPath(nav: NavGrid, start: number, goal: number): number[] | null {
-  if (nav.blocked[start] === 1 || nav.blocked[goal] === 1) return null;
+  const solid = (cell: number): boolean =>
+    nav.isBlockedCell(cell % nav.cols, Math.floor(cell / nav.cols));
+  if (solid(start) || solid(goal)) return null;
   if (start === goal) return [start];
 
   const { cols } = nav;

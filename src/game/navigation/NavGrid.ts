@@ -1,4 +1,12 @@
-import { groundAllows, slopeFactor, type HeightField } from '../world/terrain';
+import {
+  DEEP,
+  SHALLOW,
+  SWIM_FACTOR,
+  WADE_FACTOR,
+  groundAllows,
+  slopeFactor,
+  type HeightField,
+} from '../world/terrain';
 
 /** Axis-aligned obstacle footprint: centre plus full width (x) and depth (z). */
 export interface Box {
@@ -151,6 +159,23 @@ export class NavGrid {
     this.terrain = field;
   }
 
+  /**
+   * Water over terrain, per cell: 0 dry, 1 shallow, 2 deep (see `waterCells`). On a grid made
+   * for those who cannot swim, deep cells are as solid as walls; shallows slow everyone.
+   */
+  water: Uint8Array | null = null;
+  private deepIsSolid = false;
+
+  setWater(depth: Uint8Array | null, deepIsSolid: boolean): void {
+    this.water = depth;
+    this.deepIsSolid = deepIsSolid;
+  }
+
+  /** How deep the water is in a cell: 0 dry, 1 shallow, 2 deep. */
+  waterAt(x: number, z: number): number {
+    return this.water ? this.water[this.cellIndexAt(x, z)] : 0;
+  }
+
   /** True when stepping into cell (cx, cz) in direction (dx, dz) would climb a ledge. */
   private climbs(cx: number, cz: number, dx: number, dz: number): boolean {
     if (cx < 0 || cz < 0 || cx >= this.cols || cz >= this.rows) return false;
@@ -207,7 +232,12 @@ export class NavGrid {
   slope(x: number, z: number, dx: number, dz: number): number {
     if (!this.terrain) return 1;
     const rise = this.terrain.at(x + dx, z + dz) - this.terrain.at(x, z);
-    return slopeFactor(rise, Math.hypot(dx, dz));
+    let factor = slopeFactor(rise, Math.hypot(dx, dz));
+    // Wading is slow going, swimming a little less so.
+    const water = this.water ? this.water[this.cellIndexAt(x, z)] : 0;
+    if (water === SHALLOW) factor *= WADE_FACTOR;
+    else if (water === DEEP) factor *= SWIM_FACTOR;
+    return factor;
   }
 
   /** Whether a straight move between two nearby points is allowed: open ground, and no ledge climbed. */
@@ -239,7 +269,9 @@ export class NavGrid {
 
   isBlockedCell(cx: number, cz: number): boolean {
     if (cx < 0 || cz < 0 || cx >= this.cols || cz >= this.rows) return true;
-    return this.blocked[cz * this.cols + cx] === 1;
+    const index = cz * this.cols + cx;
+    if (this.blocked[index] === 1) return true;
+    return this.deepIsSolid && this.water !== null && this.water[index] === DEEP;
   }
 
   /** A diagonal step is only legal when both adjacent orthogonal cells are free. */

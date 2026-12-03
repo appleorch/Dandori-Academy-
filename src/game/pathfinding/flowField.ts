@@ -42,7 +42,7 @@ export class FlowField {
     dist.fill(Infinity);
     dirX.fill(0);
     dirZ.fill(0);
-    if (nav.blocked[goal] === 1) return;
+    if (nav.isBlockedCell(goal % nav.cols, Math.floor(goal / nav.cols))) return;
 
     const open = new MinHeap();
     const settled = new Uint8Array(nav.size);

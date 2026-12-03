@@ -326,3 +326,58 @@ export function throwLanding(
   }
   return { x: endX, z: endZ };
 }
+
+/**
+ * A lake over terrain: within its box, every cell whose ground lies below the surface is
+ * water, as deep as the surface is above the ground. Its surface can be raised or lowered
+ * during the story (a sluice opened, a cistern drained).
+ */
+export interface Lake {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  surface: number;
+}
+
+/** Water shallower than this is waded by anyone, slowly; deeper is a Dewling's alone. */
+export const SHALLOW_DEPTH = 0.7;
+/** Walking speed in shallow water, and a Dewling's in deep water. */
+export const WADE_FACTOR = 0.65;
+export const SWIM_FACTOR = 0.8;
+
+/** Per cell: 0 dry, 1 shallow, 2 deep. */
+export const DRY = 0;
+export const SHALLOW = 1;
+export const DEEP = 2;
+
+/**
+ * Which cells are water, and how deep, for these lakes at these surface levels. Cells of
+ * ground at or above the surface stay dry, so a lake's shore is the terrain's own contour.
+ */
+export function waterCells(
+  field: HeightField,
+  lakes: readonly Lake[],
+  surfaces: readonly number[],
+): { depth: Uint8Array; surface: Float32Array } {
+  const depth = new Uint8Array(field.cols * field.rows);
+  const surface = new Float32Array(field.cols * field.rows).fill(Number.NaN);
+  lakes.forEach((lake, i) => {
+    const level = surfaces[i] ?? lake.surface;
+    const x0 = Math.max(0, Math.floor(lake.x - lake.w / 2 - field.minX));
+    const x1 = Math.min(field.cols - 1, Math.ceil(lake.x + lake.w / 2 - field.minX) - 1);
+    const z0 = Math.max(0, Math.floor(lake.z - lake.d / 2 - field.minZ));
+    const z1 = Math.min(field.rows - 1, Math.ceil(lake.z + lake.d / 2 - field.minZ) - 1);
+    for (let cz = z0; cz <= z1; cz++) {
+      for (let cx = x0; cx <= x1; cx++) {
+        const index = cz * field.cols + cx;
+        const under = level - field.cells[index];
+        if (under <= 0.05) continue;
+        const band = under < SHALLOW_DEPTH ? SHALLOW : DEEP;
+        if (band > depth[index]) depth[index] = band;
+        if (!(surface[index] >= level)) surface[index] = level;
+      }
+    }
+  });
+  return { depth, surface };
+}

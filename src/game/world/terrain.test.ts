@@ -3,10 +3,13 @@ import { NO_INPUT, type InputState } from '../commands/input';
 import { CAPTAIN } from '../core/config';
 import { NavGrid } from '../navigation/NavGrid';
 import { initPhysics } from '../simulation/physics';
-import { Simulation } from '../simulation/Simulation';
+import { Simulation, type SimOptions } from '../simulation/Simulation';
 import { heightAt } from './heightMap';
 import { LEVELS, type LevelDefinition } from './level';
 import {
+  DEEP,
+  SHALLOW,
+  waterCells,
   HeightField,
   MAX_DROP,
   THROW_LIFT,
@@ -55,8 +58,12 @@ const FIELD: LevelDefinition = {
   enemies: [],
 };
 
-function field(terrain: TerrainFeature[], extra: Partial<LevelDefinition> = {}): Simulation {
-  return new Simulation({ ...FIELD, terrain, ...extra });
+function field(
+  terrain: TerrainFeature[],
+  extra: Partial<LevelDefinition> = {},
+  options: SimOptions = {},
+): Simulation {
+  return new Simulation({ ...FIELD, terrain, ...extra }, options);
 }
 
 /** Walks the Warden in one direction for some seconds. */
@@ -246,5 +253,62 @@ describe('beasts on terrain', () => {
     for (let i = 0; i < 120; i++) sim.step({ ...NO_INPUT, cursorX: -6, cursorZ: 0 });
     const [[, enemy]] = [...sim.enemies.entries()];
     expect(enemy.alert).toBe(false);
+  });
+});
+
+describe('water with depth', () => {
+  /** A basin 2 deep east of the Warden, with gentle banks, filled to the brim. */
+  const POND: TerrainFeature[] = [{ type: 'basin', x: 12, z: 0, radius: 10, depth: 2, edge: 6 }];
+  const LAKE = [{ x: 12, z: 0, w: 22, d: 22, surface: 0 }];
+
+  it('a lake is shallow at its banks and deep in the middle; dry ground stays dry', () => {
+    const grid = new HeightField(W, D, POND);
+    const { depth, surface } = waterCells(grid, LAKE, [0]);
+    const cell = (x: number, z: number) =>
+      Math.floor(z - grid.minZ) * grid.cols + Math.floor(x - grid.minX);
+    expect(depth[cell(12, 0)]).toBe(DEEP);
+    expect(depth[cell(-10, 0)]).toBe(0);
+    const bank = [...Array(12).keys()]
+      .map((i) => depth[cell(12 + 4 + i * 0.5, 0)])
+      .filter((band) => band === SHALLOW);
+    expect(bank.length).toBeGreaterThan(0);
+    expect(surface[cell(12, 0)]).toBe(0);
+  });
+
+  it('the Warden wades the shallows but cannot enter the deep without the Diving Bell', () => {
+    const plain = field(POND, { lakes: LAKE, captain: { x: -2, z: 0 } });
+    walk(plain, 1, 0, 5);
+    expect(plain.inWater(plain.captainTransform.x, plain.captainTransform.z)).toBe(false);
+    expect(plain.captainTransform.x).toBeLessThan(12);
+    const bell = field(
+      POND,
+      { lakes: LAKE, captain: { x: -2, z: 0 } },
+      { story: true, gear: new Set(['divingBell']) },
+    );
+    walk(bell, 1, 0, 5);
+    expect(bell.captainTransform.x).toBeGreaterThan(plain.captainTransform.x + 1);
+  });
+
+  it('a lowered lake turns its deeps to shallows and the Warden can cross', () => {
+    const sim = field(POND, { lakes: LAKE, captain: { x: -2, z: 0 } });
+    expect(sim.inWater(12, 0)).toBe(true);
+    sim.setLakeLevel(0, -1.6);
+    expect(sim.inWater(12, 0)).toBe(false);
+    expect(sim.surfaceAt(12, 0)).toBeCloseTo(-1.6);
+    walk(sim, 1, 0, 6);
+    expect(sim.captainTransform.x).toBeGreaterThan(12);
+  });
+
+  it('shallows slow the walk', () => {
+    const FLAT_POOL = [{ x: 10, z: 0, w: 20, d: 40, surface: 0.4 }];
+    const dry = field([], { captain: { x: 0, z: 0 } });
+    walk(dry, 1, 0, 1);
+    // The terrain needs a feature to exist: a flat at height 0.
+    const wet = field([{ type: 'flat', x: 0, z: 0, w: 60, d: 40, height: 0 }], {
+      lakes: FLAT_POOL,
+      captain: { x: 0, z: 0 },
+    });
+    walk(wet, 1, 0, 1);
+    expect(wet.captainTransform.x).toBeLessThan(dry.captainTransform.x - 1);
   });
 });

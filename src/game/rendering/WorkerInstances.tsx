@@ -449,7 +449,12 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       anim.leap = Math.max(0, anim.leap - dt);
 
       // ---- Body pose ----
-      const ground = state === 'thrown' ? flightLift(sim, worker) : heightAt(sim.level, at.x, at.z);
+      let ground = state === 'thrown' ? flightLift(sim, worker) : heightAt(sim.level, at.x, at.z);
+      // Out of its depth in a lake, a Sproutling flounders at the surface (Dewlings walk the bed).
+      if (worker.peril === 'water') {
+        const surface = sim.surfaceAt(at.x, at.z);
+        if (surface !== null) ground = Math.max(ground, surface - 0.25);
+      }
       const moving = anim.speed > 0.4 && state !== 'thrown';
       const gait = Math.min(1, anim.speed / 6);
       let lift = 0;

@@ -1,4 +1,4 @@
-import type { TerrainFeature } from './terrain';
+import type { Lake, TerrainFeature } from './terrain';
 import type { EnemyKind } from '../enemies/enemyKinds';
 import type { Box, Ledge, Point } from '../navigation/NavGrid';
 import type { ShardVariant } from '../simulation/components';
@@ -230,6 +230,8 @@ export interface LevelDefinition {
    * rules, not only the picture. Applied on top of any plateaus and ramps.
    */
   terrain?: readonly TerrainFeature[];
+  /** Water with depth over the terrain: lakes, ponds and rivers with a surface level. */
+  lakes?: readonly Lake[];
   ramps?: Ramp[];
   ledges?: Ledge[];
   treasures: TreasureSpawn[];

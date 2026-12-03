@@ -1,7 +1,7 @@
 import type { InputState } from '../commands/input';
 import { CAPTAIN } from '../core/config';
 import { SPROUTS } from '../workers/sprouts';
-import { WARDEN_SAFE_DROP } from '../world/terrain';
+import { DEEP, WARDEN_SAFE_DROP } from '../world/terrain';
 import type { Simulation } from '../simulation/Simulation';
 
 /** Moves the captain, clamps the cursor to command range and refreshes the squad's path field. */
@@ -19,24 +19,26 @@ export function updateCaptain(sim: Simulation, input: InputState, dt: number): v
     let stepX = dirX * CAPTAIN.speed * dt;
     let stepZ = dirZ * CAPTAIN.speed * dt;
     // Uphill is slower, downhill a little quicker (on a level with terrain).
-    const factor = sim.nav.slope(fromX, fromZ, stepX, stepZ);
+    const factor = sim.wadeNav.slope(fromX, fromZ, stepX, stepZ);
     stepX *= factor;
     stepZ *= factor;
     sim.physics.moveCaptain(stepX, stepZ, transform);
-    // The physics world has no ledges or slopes; the nav grid does, and it has the last word.
+    // The physics world has no ledges, slopes or deep water; the nav grid does, and it has
+    // the last word. With the Diving Bell the Warden walks the lake bed like a Dewling.
+    const swims = sim.gear.has('divingBell');
+    const nav = swims ? sim.wadeNav : sim.nav;
+    const refused = (x: number, z: number): boolean =>
+      nav.climbsBetween(fromX, fromZ, x, z) || (!swims && nav.waterAt(x, z) === DEEP);
     // Where the full move is refused, slide along the edge on one axis, as the Sproutlings do.
-    if (sim.nav.climbsBetween(fromX, fromZ, transform.x, transform.z)) {
+    if (refused(transform.x, transform.z)) {
       const movedX = transform.x - fromX;
       const movedZ = transform.z - fromZ;
       transform.x = fromX;
       transform.z = fromZ;
-      if (sim.nav.terrain) {
-        if (Math.abs(movedX) > 1e-6 && !sim.nav.climbsBetween(fromX, fromZ, fromX + movedX, fromZ))
+      if (nav.terrain) {
+        if (Math.abs(movedX) > 1e-6 && !refused(fromX + movedX, fromZ))
           transform.x = fromX + movedX;
-        else if (
-          Math.abs(movedZ) > 1e-6 &&
-          !sim.nav.climbsBetween(fromX, fromZ, fromX, fromZ + movedZ)
-        )
+        else if (Math.abs(movedZ) > 1e-6 && !refused(fromX, fromZ + movedZ))
           transform.z = fromZ + movedZ;
       }
       sim.physics.placeCaptain(transform);

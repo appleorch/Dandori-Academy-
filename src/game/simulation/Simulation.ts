@@ -1,6 +1,6 @@
 import { updateCaptain } from '../captain/captainSystem';
 import type { Gear } from '../captain/gear';
-import { heightFieldOf, type HeightField } from '../world/terrain';
+import { DEEP, heightFieldOf, waterCells, type HeightField } from '../world/terrain';
 import { updateCarrying } from '../carry/carrySystem';
 import { NO_INPUT, type InputState } from '../commands/input';
 import { CAPTAIN, KILN, SIM_DT, WORKER } from '../core/config';
@@ -109,6 +109,8 @@ export interface SimOptions {
   abilities?: ReadonlySet<Ability>;
   /** The Warden's gear (story only): what it turns aside from the Warden. */
   gear?: ReadonlySet<Gear>;
+  /** Each lake's surface level as the story left it; absent: the level's own. */
+  lakeLevels?: readonly number[];
   /** Story only: what the Warden had already seen of this section; marked further as they go. */
   explored?: Uint8Array;
   /** Story only: sprays brought along. */
@@ -245,6 +247,10 @@ export class Simulation {
   readonly wadeNav: NavGrid;
   /** The level's terrain with depth, if it has one (see `terrain.ts`). */
   readonly terrain: HeightField | null;
+  /** Each lake's surface level now (see `setLakeLevel`). */
+  readonly lakeLevels: number[];
+  /** Per cell: the water's depth band (0 dry, 1 shallow, 2 deep) and its surface, or null. */
+  water: { depth: Uint8Array; surface: Float32Array } | null = null;
   /** Shortest wading paths to the Kiln, for a crew of Dewlings. */
   readonly wadeKilnField: FlowField;
   /** The kind of Sproutling the Warden throws next. */
@@ -389,6 +395,9 @@ export class Simulation {
     this.terrain = heightFieldOf(level);
     this.nav.setTerrain(this.terrain);
     this.wadeNav.setTerrain(this.terrain);
+    // Water with depth: lakes over the terrain, at the levels the story left them (or their own).
+    this.lakeLevels = (level.lakes ?? []).map((lake, i) => options.lakeLevels?.[i] ?? lake.surface);
+    this.refreshWater();
     this.nav.setBelts(level.conveyors ?? []);
     this.wadeNav.setBelts(level.conveyors ?? []);
     this.wadeKilnField = new FlowField(this.wadeNav, true);
@@ -882,8 +891,42 @@ export class Simulation {
     if (!this.ended) this.ended = 'endedEarly';
   }
 
-  /** True on open water: a river, or a bridge site not yet built. */
+  /**
+   * Raises or lowers a lake (a sluice opened, a cistern drained): what is shallow and what is
+   * deep changes, and everything reroutes round the new shore.
+   */
+  setLakeLevel(index: number, surface: number): void {
+    if (index < 0 || index >= this.lakeLevels.length || this.lakeLevels[index] === surface) return;
+    this.lakeLevels[index] = surface;
+    this.refreshWater();
+    this.kilnField.invalidate();
+    this.kilnField.compute(this.nav.cellIndexAt(this.level.kiln.x, this.level.kiln.z));
+    this.wadeKilnField.invalidate();
+    this.wadeKilnField.compute(this.wadeNav.cellIndexAt(this.level.kiln.x, this.level.kiln.z));
+    this.squadField.invalidate();
+    for (const site of this.bridges) site.refresh();
+    for (const beacon of this.beacons) beacon.refresh();
+  }
+
+  /** Works out the water over the terrain from the lakes' levels, for both grids. */
+  private refreshWater(): void {
+    const lakes = this.level.lakes ?? [];
+    this.water =
+      this.terrain && lakes.length > 0 ? waterCells(this.terrain, lakes, this.lakeLevels) : null;
+    this.nav.setWater(this.water?.depth ?? null, true);
+    this.wadeNav.setWater(this.water?.depth ?? null, false);
+  }
+
+  /** The water's surface at a point over a lake, or null where there is none. */
+  surfaceAt(x: number, z: number): number | null {
+    if (!this.water) return null;
+    const level = this.water.surface[this.nav.cellIndexAt(x, z)];
+    return Number.isNaN(level) ? null : level;
+  }
+
+  /** True on open water: a river, a deep lake, or a bridge site not yet built. */
   inWater(x: number, z: number): boolean {
+    if (this.water && this.water.depth[this.nav.cellIndexAt(x, z)] === DEEP) return true;
     const inside = (box: Box): boolean =>
       Math.abs(x - box.x) <= box.w / 2 && Math.abs(z - box.z) <= box.d / 2;
     if ((this.level.water ?? []).some(inside)) return true;
