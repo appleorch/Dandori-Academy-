@@ -30,15 +30,15 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
   if (who === 'tindle') {
     lines.push(
       home === 0
-        ? 'The Clock’s tower is up, and not much else! Bring me parts, Warden, and I’ll fit every one.'
+        ? 'A tower, a face and no insides. It’s like keeping a cuckoo with no cuckoo. Bring me parts, Warden.'
         : home >= total
-          ? 'Every part is in. Listen to it tick! I could listen all day. I might.'
-          : `${home} parts of ${total} in the Clock. Every one makes the old thing a little more itself.`,
+          ? 'Every part is in. Hear that? Not a single wrong tick. I’m going to sit here a while.'
+          : `${home} of ${total}. Each one I fit, it ticks a little more like it remembers how.`,
     );
     const gift = nextUpgrade(home);
     if (gift)
       lines.push(
-        'The Clock gives something back now and then, when enough of it is whole. More parts, more gifts.',
+        'It pays you back, you know. Fill enough of it and it gives you a little something. Clocks are fair like that.',
       );
     const closed = (
       Object.entries(AREA_GATES) as [keyof typeof AREA_GATES, { parts: number }][]
@@ -47,12 +47,12 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
       const [area, gate] = closed;
       lines.push(
         area === 'terrace'
-          ? `The old wall up to the Hall Terrace fell in years ago. With ${gate.parts} parts home we’ll have the hands to clear it.`
-          : `Thorn Glen is all bramble. Once ${gate.parts} parts are home, the Thornlings’ old kiln can be dug out.`,
+          ? `The Terrace wall came down before my time. Get ${gate.parts} parts home and I’ll find the hands to shift it.`
+          : `There’s a kiln under the brambles in Thorn Glen. Green clay. Bring ${gate.parts} parts home and we’ll dig it out.`,
       );
     }
     lines.push(
-      'The vault’s by the Clock: everything you have found is kept on show in there. Go and look!',
+      'Have you been in the vault lately? Everything you’ve carried home is on a plinth, polished. Somebody should look at it.',
     );
   }
   if (who === 'ashwick') {
@@ -63,20 +63,22 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
       .sort((a, b) => b.left - a.left)[0];
     lines.push(
       state.day === 0
-        ? 'The ship is ready at the pier, Warden. The globe on deck shows where we can go. Choose, and we sail.'
-        : `We last put in at ${here.name}. The globe on deck shows how much of each place is still out there.`,
+        ? 'She’s rigged and waiting, Warden. Put your finger on the globe, and we cast off.'
+        : `We last tied up at ${here.name}. The globe will tell you what each shore is still keeping from us.`,
     );
     if (left && left.left > 0.01) {
       lines.push(
-        `Most is still to find in ${left.s.name}: about ${Math.round(left.left * 100)} parts in a hundred.`,
+        `${left.s.name} is hiding the most. I’d guess ${Math.round(left.left * 100)} parts in a hundred still out.`,
       );
     }
     lines.push(
-      `The ship’s hold takes ${holdSlots(state.buildings)} ${holdSlots(state.buildings) === 1 ? 'supply' : 'supplies'} a day. The Trading Post sells them; pack them at the globe.`,
+      `The hold takes ${holdSlots(state.buildings)} ${holdSlots(state.buildings) === 1 ? 'supply' : 'supplies'} a day, no more, or she rides low. Buy at the Trading Post and pack at the globe.`,
     );
     const locked = CAMPAIGN_SECTIONS.find((s) => !sectionOpen(state, s));
     if (locked)
-      lines.push(`${locked.name} is out of reach until ${locked.opensAt ?? 0} parts are home.`);
+      lines.push(
+        `No chart for ${locked.name} yet. Get ${locked.opensAt ?? 0} parts home and I’ll find the way.`,
+      );
   }
   if (who === 'sprocket') {
     const standing = baseStanding(state);
@@ -84,10 +86,10 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
     const sites = Object.keys(state.sites);
     lines.push(
       sites.length > 0
-        ? `The builders are at work on ${sites.length === 1 ? 'one site' : `${sites.length} sites`}. It will all be up by the time you are home tomorrow.`
+        ? `Hammers on ${sites.length === 1 ? 'one site' : `${sites.length} sites`}! Off you go. It will all be standing when you’re back, I promise. Mostly promise.`
         : state.money > 0
-          ? `${state.money} coins in the strongbox. Money does nothing in a box, Warden. Build!`
-          : 'Coins come from what you bring home. Every find has its worth.',
+          ? `${state.money} coins, sitting in a box, doing nothing! Coins want to be bricks, Warden. Let them!`
+          : 'Empty strongbox. Not to worry! Everything you carry home is worth something to somebody.',
     );
     if (affordable.length > 0) {
       const cheapest = [...affordable].sort(
@@ -96,15 +98,17 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
           BUILDINGS[b].levels[levelOf(state.buildings, b)].cost,
       )[0];
       lines.push(
-        `You could put up the ${BUILDINGS[cheapest].name} today, for ${BUILDINGS[cheapest].levels[levelOf(state.buildings, cheapest)].cost} coins. Walk up to its plot.`,
+        `The ${BUILDINGS[cheapest].name}! ${BUILDINGS[cheapest].levels[levelOf(state.buildings, cheapest)].cost} coins. You can afford it today. I’ve already drawn it. Twice.`,
       );
     }
     if (levelOf(state.buildings, 'tradingPost') === 0) {
       lines.push(
-        'A Trading Post would sell sprays and supplies for the day. It is cheap, as buildings go.',
+        'We have no shop! No shop, Warden! A Trading Post is cheap as buildings go, and I would very much like a hat.',
       );
     }
-    lines.push('Sprawl is no plan, Warden. Every building here earns its keep out in the field.');
+    lines.push(
+      'Don’t build for the look of it. Well, a little for the look of it. But mostly for the field.',
+    );
   }
   return lines;
 }

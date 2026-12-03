@@ -140,7 +140,8 @@ export const EN = {
   'pause.back': 'Back',
 
   // The story's base camp.
-  'camp.kilnAll': 'Everyone waits in the Kiln: call out whoever the day needs, of any kind, as you go.',
+  'camp.kilnAll':
+    'They all wait in the Kiln. Call out whoever the day needs, as you need them.',
   'camp.title': 'Story',
   'camp.day': 'Day {day}',
   'camp.partsHome': '{count} of {total} Clock parts home',
@@ -152,7 +153,8 @@ export const EN = {
     'Every part of this section is home, the last on day {day}. It still holds relics and beasts for anyone who wants to finish the job.',
   'camp.kiln': 'In the Kiln',
   'camp.kilnLabel': 'The Kiln’s stock',
-  'camp.kilnEmpty': 'The Kiln is empty. It will coax out a single Emberling to start again with.',
+  'camp.kilnEmpty':
+    'The Kiln is cold and empty. Give it the night, and it will coax out one Emberling to begin again.',
   'camp.overflow': '{going} go out (the field holds no more); {waiting} wait in the Kiln.',
   'camp.begin': 'Begin the expedition',
   'challenges.daily.eyebrow': 'Daily challenge · {date}',
@@ -242,18 +244,19 @@ export const EN = {
   'camp.diffShown': 'Difficulty: {name}',
   'camp.skipGuide': 'Skip the guided morning (for returning players)',
   'camp.guideNote':
-    'Your first morning is guided: a fenced lawn round the Kiln, and the gate opens once the first Clock part is home.',
+    'Your first morning is a gentle one: a fenced lawn round the Kiln, and the gate swings open once the first Clock part is home.',
   'camp.advice.title': 'Sharpen your dandori',
   'camp.advice.idle':
-    'Your Sproutlings stood idle a lot lately. Time Attack’s first lesson, Many Hands, is all about keeping every pair of hands busy.',
+    'Too many hands sat idle lately. Many Hands, the first Time Attack lesson, is a whole morning spent never letting one rest.',
   'camp.advice.losses':
-    'You have been losing Sproutlings. The challenges teach how to fight and come home without losses.',
+    'Too many have not come home. The challenges teach you to win a fight and still bring everyone back.',
   'camp.advice.slow':
-    'Hauls have been coming home slowly. A Treasure Hunt challenge will sharpen your carrying.',
+    'The hauls are crawling home. A Treasure Hunt will teach your crews to hurry.',
   'camp.advice.none': 'Your dandori is sound. Time Attack’s lessons will make it sharper still.',
   'camp.advice.go': 'Go there',
   'camp.startDay': 'Start day {day}',
-  'camp.sunsetNote': 'Bring your Sproutlings back to the Kiln or a lit beacon before the sun sets.',
+  'camp.sunsetNote':
+    'Have them home by sunset, at the Kiln or a lit beacon. Nothing left out in the dark comes back on its own.',
   'camp.clock': 'The Great Clock',
   'camp.missingPart': 'A missing part',
   'camp.stillOut': 'Still out in {section}.',
@@ -261,9 +264,11 @@ export const EN = {
   'camp.homeBase': 'Back to the home base · 🪙 {coins} coins to spend',
   'camp.legend': '◆ still out · ✓ home · ● a beast still standing · ■ the way down. The fog hides what has not been seen.',
   'camp.stillOutList': 'Still out',
-  'camp.allFound': 'Everything here is found: every relic home and every beast beaten.',
+  'camp.allFound':
+    'Nothing left to find here. Every relic is home and every beast is down.',
   'camp.inCave': '{count} below, in {cave}',
-  'camp.unseen': '{count} more not yet seen: look in the fog',
+  'camp.unseen':
+    '{count} more somewhere in the fog',
   'camp.beastsLeft': '{count} beasts still standing',
   'camp.below': '{count} below',
   'base.title': 'The Home Base',
@@ -281,7 +286,8 @@ export const EN = {
   'home.vaultMany': '{count} relics for the vault',
   'home.sproutsOne': 'A new Sproutling settling in',
   'home.sproutsMany': '{count} new Sproutlings settling in',
-  'home.sproutsText': 'Off to their bunks, the gardens and the yards.',
+  'home.sproutsText':
+    'Already arguing over bunks.',
   'base.vault': 'Vault · {count} relics',
   'secrets.title': 'Secrets',
   'secrets.intro': 'The academy keeps a few things to itself. Each one found can be visited again from here.',
@@ -299,16 +305,18 @@ export const EN = {
   'base.clock': 'The Great Clock · {got} of {of}',
   'base.status': 'Field holds {field} · {parts} of {of} parts home',
   'base.intro':
-    'No clock runs here. Spend the coins the days bring home on buildings that grow the expedition, and on sprays and things to wear. Your Sproutlings start out weaker than they will be: training brings them up to strength.',
+    'No clock runs here. Spend what the days bring home on buildings, and the buildings grow the expedition. Your Sproutlings begin soft and slow; the yards will toughen them.',
   'base.now': '{effect}.',
   'base.next': 'Next, {rank}: {effect}.',
   'base.maxed': 'Nothing left to add. It is everything it can be.',
-  'base.shopClosed': 'Build the Trading Post first: it sells everything here.',
+  'base.shopClosed':
+    'The Trading Post isn’t open yet. Build it, and the shelves fill by morning.',
   'base.sprays': 'Sprays',
   'base.inHand': 'In hand: {ember} Emberbrew, {still} Stillwater.',
   'base.outfits': 'Warden outfits',
   'base.plain': 'Plain',
-  'base.noneOwned': 'Nothing bought for this yet.',
+  'base.noneOwned':
+    'Nothing bought for this yet. The Trading Post has a few ideas.',
   'base.warden': 'The Warden',
   'base.inKiln': 'In the Kiln',
   'base.back': 'Back to base camp',
@@ -339,9 +347,12 @@ export const EN = {
   'camp.sectionGo': 'Explore from tomorrow',
   'camp.sectionLocked': 'Opens with {count} Clock parts home',
   'camp.gifts': 'The Clock’s gifts',
-  'camp.giftNext': 'The next part home brings: {name}',
-  'camp.needsGift': 'Out of reach for now: you will need {gift}.',
-  'camp.noRadar': 'Parts still out will show on the map once the Clock can chime for them.',
+  'camp.giftNext':
+    'With the next part home, the Clock gives: {name}',
+  'camp.needsGift':
+    'Out of reach until the Clock gives you {gift}.',
+  'camp.noRadar':
+    'Once the Clock can chime for its missing parts, they will show on the map.',
   'gift.radar.name': 'The Chime of Finding',
   'gift.radar.text': 'Parts still out show on the base camp map, wherever you have explored.',
   'gift.whistle.name': 'The Long Whistle',
@@ -849,12 +860,14 @@ export const EN = {
   'hub.leave': 'Step outside',
   'hub.ledger': 'Ledger',
   'hub.map': 'Map (M)',
-  'hub.homeAgain': 'Home from day {day}',
+  'hub.homeAgain':
+    'Home again, after day {day}',
   'hub.mapClose': 'Close the map',
   'hub.setOffButton': 'To the ship',
   'hub.parts': 'Clock {parts}/{of}',
   'hub.kilnChip': 'Kiln {count}',
-  'hub.firstHint': 'Walk with the arrow keys, WASD or a stick, or tap the ground. The ship waits at the pier to the north.',
+  'hub.firstHint':
+    'Walk with the arrow keys, WASD or a stick, or tap the ground. The ship is at the pier, north, whenever you are ready.',
   'hub.verb.enter': 'Go into the {name}',
   'hub.verb.board': 'Board the ship',
   'hub.verb.talk': 'Talk to {name}',
@@ -870,7 +883,8 @@ export const EN = {
   'hub.builtTitle': '{name}, now {rank}',
   'hub.builtText': '{effect}.',
   'hub.supplies': 'Supplies for a day',
-  'hub.suppliesNote': 'Used up on the day they are packed, one of each a day, and only as many as the ship’s hold takes. Pack them at the globe.',
+  'hub.suppliesNote':
+    'Each lasts a single day and goes in the ship’s hold. One of each, and only as many as the hold takes. Pack them at the globe.',
   'hub.have': '{have} of {max}',
   'hub.slot.kiln': 'Paint for the Kiln',
   'hub.slot.home': 'Roofs',
@@ -881,22 +895,30 @@ export const EN = {
   'hub.vault.of': '{n} of {of}',
   'hub.vault.prev': 'The relic before',
   'hub.vault.next': 'The next relic',
-  'hub.kiln.total': '{count} Sproutlings in the Kiln for tomorrow',
-  'hub.kiln.supplies': 'Supplies in store: {list}.',
+  'hub.kiln.total':
+    '{count} Sproutlings asleep in the Kiln, ready for tomorrow',
+  'hub.kiln.supplies':
+    'On the shelf: {list}.',
   'hub.board.log': 'The Warden’s log',
-  'hub.board.noLog': 'Nothing written yet: the log fills in after each day.',
+  'hub.board.noLog':
+    'A clean page. The log writes itself after each day.',
   'hub.board.journal': 'The whole journal',
-  'hub.talk.more': 'And?',
-  'hub.talk.again': 'Start again',
+  'hub.talk.more':
+    'Go on…',
+  'hub.talk.again':
+    'From the top',
   'hub.globe.title': 'The ship’s globe',
   'hub.globe.places': 'Places to sail for',
   'hub.globe.place': 'On the globe',
   'hub.globe.lastHere': 'Where the ship last put in',
   'hub.globe.locked': 'Opens once {count} parts are home',
   'hub.globe.hold': 'Pack the hold ({slots} at most)',
-  'hub.globe.noSupplies': 'No supplies in store. The Trading Post sells them.',
-  'hub.globe.setOff': 'Set off for {place}: day {day}',
-  'hub.globe.hint': 'Tap a place once to look, and again to set off.',
+  'hub.globe.noSupplies':
+    'The stores are bare. The Trading Post sells supplies.',
+  'hub.globe.setOff':
+    'Sail for {place} · day {day}',
+  'hub.globe.hint':
+    'Tap a place once to look closer, and again to set sail.',
   'hub.notes': 'Field notes',
   'hub.move.title': 'Move this building',
   'hub.move.note': 'It stands in {area}. Pick a building to trade plots with, and the builders will swap them before your tea goes cold.',

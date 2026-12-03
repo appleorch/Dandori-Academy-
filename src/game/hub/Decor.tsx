@@ -3,7 +3,7 @@ import { Color, Object3D, type BufferGeometry, type InstancedMesh } from 'three'
 import { useGameStore } from '../core/gameStore';
 import { NavGrid, type Point } from '../navigation/NavGrid';
 import { useModelParts } from '../rendering/models/modelParts';
-import { HUB_DEPTH, HUB_WIDTH, PATHS, staticSolids } from './layout';
+import { HUB_DEPTH, HUB_WIDTH, PATHS, PLOTS, staticSolids } from './layout';
 
 /** Distance from a point to a path run. */
 function toRun(p: Point, a: Point, b: Point): number {
@@ -37,6 +37,16 @@ export function decorSpots(
     if (!nav.isWalkable(p.x, p.z)) continue;
     if (PATHS.some(([a, b]) => toRun(p, a, b) < pathGap)) continue;
     if (Math.hypot(p.x, p.z - 4) < 9) continue;
+    // Keep each building's front clear: its garden, its signboard and the way to its door.
+    if (
+      Object.values(PLOTS).some(
+        (b) =>
+          Math.abs(p.x - b.x) < b.w / 2 + 2.6 &&
+          p.z > b.z + b.d / 2 - 0.5 &&
+          p.z < b.z + b.d / 2 + 4,
+      )
+    )
+      continue;
     if (out.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < clearance * 1.6)) continue;
     out.push({ ...p, s: 0.7 + rand() * 0.6 });
   }
