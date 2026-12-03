@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { LatheGeometry, Vector2 } from 'three';
+import { useGameStore } from '../../core/gameStore';
 import type { Relic, RelicMaterial } from '../../story/relics';
+import { useModelParts, type ModelParts } from './modelParts';
 
 /**
  * Models of the Relics of Harmony. Each is built from several parts around a small glowing
@@ -484,6 +486,9 @@ function Thimble({ r, f }: { r: number; f: Finish }) {
   );
 }
 
+/** Every relic shape, for the shipped-models test. */
+export const RELIC_SHAPES = (): string[] => Object.keys(SHAPES);
+
 const SHAPES = {
   watch: Watch,
   acorn: Acorn,
@@ -499,6 +504,79 @@ const SHAPES = {
   thimble: Thimble,
 } as const;
 
+/**
+ * A relic from `relic-parts.glb` (made by `art/scripts/relics.py`): built at r = 1 in the frame
+ * the built-in shape is drawn in, so one scale places it. Body and trim carry shading only and
+ * take the finish's colours; detail parts (a dial, a compass rose) carry their own.
+ */
+function Modelled({
+  parts,
+  shape,
+  r,
+  f,
+}: {
+  parts: ModelParts;
+  shape: string;
+  r: number;
+  f: Finish;
+}) {
+  const part = (role: string) => parts[`relic-${shape}-${role}`];
+  const body = part('body');
+  const trim = part('trim');
+  const detail = part('detail');
+  const glass = part('glass');
+  const core = part('core');
+  return (
+    <group scale={r}>
+      {body && (
+        <mesh geometry={body} castShadow>
+          <Body finish={f} />
+        </mesh>
+      )}
+      {trim && (
+        <mesh geometry={trim} castShadow>
+          <Body finish={f} trim />
+        </mesh>
+      )}
+      {detail && (
+        <mesh geometry={detail}>
+          <meshStandardMaterial vertexColors roughness={0.5} metalness={0.1} />
+        </mesh>
+      )}
+      {glass && (
+        <mesh geometry={glass} castShadow={shape === 'crystal'}>
+          {shape === 'crystal' ? (
+            <meshPhysicalMaterial
+              color={f.color}
+              emissive={f.trim}
+              emissiveIntensity={0.6}
+              transparent
+              opacity={0.85}
+              roughness={0.05}
+              clearcoat={1}
+              flatShading
+            />
+          ) : (
+            <meshPhysicalMaterial
+              color="#fff2c8"
+              transparent
+              opacity={0.35}
+              roughness={0.05}
+              clearcoat={1}
+              depthWrite={false}
+            />
+          )}
+        </mesh>
+      )}
+      {core && (
+        <mesh geometry={core}>
+          <meshBasicMaterial color={[3, 1.9, 0.6]} toneMapped={false} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
 /** One relic, centred on its middle, about `2r` across. A cracked one loses its gloss. */
 export function RelicModel({
   relic,
@@ -509,10 +587,16 @@ export function RelicModel({
   r: number;
   cracked?: boolean;
 }) {
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const parts = useModelParts('relic-parts', !lowGraphics);
   const Shape = SHAPES[relic.shape];
   const finish = FINISH[relic.material];
   const worn = cracked
     ? { ...finish, color: '#9fb0b8', roughness: 0.6, transparent: false }
     : finish;
-  return <Shape r={r} f={worn} />;
+  return parts?.[`relic-${relic.shape}-core`] ? (
+    <Modelled parts={parts} shape={relic.shape} r={r} f={worn} />
+  ) : (
+    <Shape r={r} f={worn} />
+  );
 }

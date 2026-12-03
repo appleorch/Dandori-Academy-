@@ -64,8 +64,9 @@ def mesh_object(name, bm, mat=None, smooth=True):
     bpy.context.scene.collection.objects.link(obj)
     if mat:
         me.materials.append(mat)
-    for poly in me.polygons:
-        poly.use_smooth = smooth
+    if smooth is not None:  # None keeps the smoothing set on the bmesh's faces
+        for poly in me.polygons:
+            poly.use_smooth = smooth
     return obj
 
 

@@ -33,6 +33,7 @@ import warden_parts as wp  # noqa: E402
 import household_props  # noqa: E402
 import hub_decor  # noqa: E402
 import meadow_props  # noqa: E402
+import relics  # noqa: E402
 import sproutling  # noqa: E402
 import wall_parts  # noqa: E402
 from common import ROOT, join  # noqa: E402
@@ -492,6 +493,7 @@ MODELS = {
     "plant-label": ("props", household_props.plant_label, 70),
     "lily-pad": ("props", household_props.lily_pad, 60),
     "gear": ("props", flat_gear, 45),
+    **{f"relic-{shape}": ("relics", lambda shape=shape: relics.BUILDERS[shape]().objects(), 50) for shape in relics.SHAPES},
     "ruin-wall": ("scenery", ruin_wall, 90),
     "tree-round": ("scenery", hub_decor.tree_round, 75),
     "tree-pine": ("scenery", hub_decor.tree_pine, 75),

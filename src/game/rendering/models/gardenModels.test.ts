@@ -4,6 +4,7 @@ import { HUB_DECOR_PARTS } from '../../hub/Decor';
 import { WARDEN_PARTS } from '../CaptainMesh';
 import { CREATURE_PARTS } from '../EnemyMeshes';
 import { gardenPartNames } from '../KitMeshes';
+import { RELIC_SHAPES } from './RelicModel';
 
 /** The node names in a .glb file (its JSON chunk follows the 12-byte header and 8-byte chunk head). */
 function nodeNames(path: string): string[] {
@@ -23,6 +24,17 @@ describe('the shipped models', () => {
     for (const part of gardenPartNames()) expect(names, part).toContain(part);
     // The ruins' parts (Architecture.tsx).
     for (const part of ['masonry', 'moss', 'rubble']) expect(names, part).toContain(part);
+  });
+
+  it('has every relic, each with its Sunshard', () => {
+    const names = nodeNames('src/assets/models/relic-parts.glb');
+    for (const shape of RELIC_SHAPES()) {
+      expect(names, shape).toContain(`relic-${shape}-core`);
+      const solid = ['body', 'trim', 'glass'].some((role) =>
+        names.includes(`relic-${shape}-${role}`),
+      );
+      expect(solid, shape).toBe(true);
+    }
   });
 
   it('has every Sproutling part, crowns included', () => {

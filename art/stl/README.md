@@ -3,13 +3,14 @@
 Everything modelled for the game, as STL files ready for a slicer: one watertight solid per
 file, in millimetres, standing on the build plate (lowest point at z = 0) and centred.
 
-| Folder         | Models                                                                                                                                                                       |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `creatures/`   | skitter, mossback, spitter, ramhorn, mound, gravelmaw, bellwether, snuffer, moth, grub, shellback, slug, newt, hedgehog, mimic, waspnest, sparkwasp, lanternroot, rootknot   |
-| `bosses/`      | galewing, mirelord, hollowwarden                                                                                                                                             |
-| `sproutlings/` | warden (the player, hat and all), emberling-hero (the first full Emberling, with its basket), emberling, dewling, stoneling, sparkling, thornling                            |
-| `scenery/`     | tree-round, tree-pine, tree-fruit, bush-berry, mushrooms, lamp, log, rock, ruin-wall                                                                                         |
-| `props/`       | flowerpot, watering-can, trowel, glove, croquet-hoop, button, teacup, acorn-cap, conker, spool, pocket-watch, thimble, coin, candle, book-stack, plant-label, lily-pad, gear |
+| Folder         | Models                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `creatures/`   | skitter, mossback, spitter, ramhorn, mound, gravelmaw, bellwether, snuffer, moth, grub, shellback, slug, newt, hedgehog, mimic, waspnest, sparkwasp, lanternroot, rootknot                  |
+| `bosses/`      | galewing, mirelord, hollowwarden                                                                                                                                                            |
+| `sproutlings/` | warden (the player, hat and all), emberling-hero (the first full Emberling, with its basket), emberling, dewling, stoneling, sparkling, thornling                                           |
+| `scenery/`     | tree-round, tree-pine, tree-fruit, bush-berry, mushrooms, lamp, log, rock, ruin-wall                                                                                                        |
+| `relics/`      | relic-watch, relic-acorn, relic-teacup, relic-gear, relic-bell, relic-key, relic-musicbox, relic-orrery, relic-lantern, relic-crystal, relic-compass, relic-thimble (the Relics of Harmony) |
+| `props/`       | flowerpot, watering-can, trowel, glove, croquet-hoop, button, teacup, acorn-cap, conker, spool, pocket-watch, thimble, coin, candle, book-stack, plant-label, lily-pad, gear                |
 
 ![Creatures](preview-creatures.jpg)
 ![More creatures](preview-creatures-2.jpg)
@@ -17,6 +18,7 @@ file, in millimetres, standing on the build plate (lowest point at z = 0) and ce
 ![Sproutlings](preview-sproutlings.jpg)
 ![Props](preview-props.jpg)
 ![Scenery](preview-scenery.jpg)
+![Relics](preview-relics.jpg)
 
 ## Printing
 
