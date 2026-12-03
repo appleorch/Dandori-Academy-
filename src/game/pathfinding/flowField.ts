@@ -14,6 +14,8 @@ export class FlowField {
   readonly dirZ: Float32Array;
   readonly dist: Float32Array;
   private goal = -1;
+  /** A goal asked for with `target`, computed only when the field is first read. */
+  private pending = -1;
 
   /**
    * `belts`: a field for hauls, which counts a step along a conveyor belt as shorter (the belt
@@ -33,6 +35,19 @@ export class FlowField {
   /** Forgets the current goal, so the next compute runs even for the same goal. */
   invalidate(): void {
     this.goal = -1;
+  }
+
+  /**
+   * Sets the goal without computing: the work is done by `ready`, the first time the field is
+   * needed. For a goal that moves often (the Warden) and is read only now and then.
+   */
+  target(goal: number): void {
+    this.pending = goal;
+  }
+
+  /** Computes the field for the goal last given to `target`, if not already done. */
+  ready(): void {
+    if (this.pending >= 0) this.compute(this.pending);
   }
 
   /** Recomputes the field for a goal cell. A repeat call with the same goal is free. */

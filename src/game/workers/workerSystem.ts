@@ -93,6 +93,12 @@ function follow(sim: Simulation, worker: Worker, transform: Transform, dt: numbe
     dir.z = dz / dist;
   } else {
     const cell = nav.cellIndexAt(transform.x, transform.z);
+    sim.squadField.ready();
+    // Left far behind, past where the squad's field reaches: find its own way back.
+    if (!Number.isFinite(sim.squadField.dist[cell])) {
+      walkToward(sim, worker, transform, anchor.x, anchor.z, dt);
+      return;
+    }
     dir.x = sim.squadField.dirX[cell];
     dir.z = sim.squadField.dirZ[cell];
   }

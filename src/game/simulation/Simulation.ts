@@ -264,6 +264,8 @@ export class Simulation {
   readonly kilnField: FlowField;
   /** Shortest paths to the captain, followed by the squad. */
   readonly squadField: FlowField;
+  /** Counts changes to the walking grid (a wall gone, a lake lowered), for fields kept elsewhere. */
+  navVersion = 0;
 
   readonly captain: Entity;
   readonly captainTransform: Transform;
@@ -603,7 +605,7 @@ export class Simulation {
     const anchor = this.nav.nearestWalkable(this.captainTransform.x, this.captainTransform.z);
     this.anchor.x = anchor.x;
     this.anchor.z = anchor.z;
-    this.squadField.compute(this.nav.cellIndexAt(anchor.x, anchor.z));
+    this.squadField.target(this.nav.cellIndexAt(anchor.x, anchor.z));
   }
 
   /** Co-op: the second player's Warden takes a hit (no knock-back: they are not in play). */
@@ -764,6 +766,7 @@ export class Simulation {
     this.kilnField.invalidate();
     this.kilnField.compute(this.nav.cellIndexAt(this.level.kiln.x, this.level.kiln.z));
     this.squadField.invalidate();
+    this.navVersion++;
     for (const site of this.bridges) site.refresh();
     for (const beacon of this.beacons) beacon.refresh();
   }
@@ -908,6 +911,7 @@ export class Simulation {
     this.wadeKilnField.invalidate();
     this.wadeKilnField.compute(this.wadeNav.cellIndexAt(this.level.kiln.x, this.level.kiln.z));
     this.squadField.invalidate();
+    this.navVersion++;
     for (const site of this.bridges) site.refresh();
     for (const beacon of this.beacons) beacon.refresh();
   }

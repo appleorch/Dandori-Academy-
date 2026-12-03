@@ -10,6 +10,28 @@ import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, SPROUTS, type SproutKind } from '../workers/sprouts';
 import type { GateSpawn } from './levelTypes';
 import { heightAt } from './heightMap';
+import { FlowField } from '../pathfinding/flowField';
+
+/**
+ * The test player's own map of walking distance from the Warden, over the whole field (the
+ * squad's own field reaches only so far). Kept per day, and worked out again when the Warden
+ * moves to another cell or the ground changes.
+ */
+const wardenFields = new WeakMap<Simulation, { field: FlowField; version: number }>();
+
+function wardenField(sim: Simulation): FlowField {
+  let kept = wardenFields.get(sim);
+  if (!kept) {
+    kept = { field: new FlowField(sim.nav), version: sim.navVersion };
+    wardenFields.set(sim, kept);
+  }
+  if (kept.version !== sim.navVersion) {
+    kept.field.invalidate();
+    kept.version = sim.navVersion;
+  }
+  kept.field.compute(sim.nav.cellIndexAt(sim.anchor.x, sim.anchor.z));
+  return kept.field;
+}
 
 /**
  * The test player used to measure every lesson: see `playGreedy`. It lives outside the
@@ -206,7 +228,7 @@ const REACH_ANGLES = 12;
  * fails this until the way opens; one at the top of a cliff passes, as it is thrown up to.
  */
 function throwable(sim: Simulation, x: number, z: number): boolean {
-  const dist = sim.squadField.dist;
+  const dist = wardenField(sim).dist;
   if (Number.isFinite(dist[sim.nav.cellIndexAt(x, z)])) return true;
   for (const ring of REACH_RINGS) {
     for (let i = 0; i < REACH_ANGLES; i++) {
@@ -230,7 +252,7 @@ function walkDistance(sim: Simulation, x: number, z: number): number {
   const line = Math.hypot(x - from.x, z - from.z);
   // On flat open ground the eye is good enough; terraces and tunnels need the walk.
   if (sim.level.theme !== 'cave' && !sim.level.plateaus?.length) return line;
-  const dist = sim.squadField.dist[sim.nav.cellIndexAt(x, z)];
+  const dist = wardenField(sim).dist[sim.nav.cellIndexAt(x, z)];
   return Number.isFinite(dist) ? dist : 1000 + line;
 }
 
@@ -247,7 +269,7 @@ function bankSpot(sim: Simulation, at: Point): Point {
       const x = at.x + Math.sin(angle) * ring;
       const z = at.z + Math.cos(angle) * ring;
       if (!sim.nav.isWalkable(x, z)) continue;
-      const walk = sim.squadField.dist[sim.nav.cellIndexAt(x, z)];
+      const walk = wardenField(sim).dist[sim.nav.cellIndexAt(x, z)];
       if (!Number.isFinite(walk)) continue;
       const score = walk + ring * 2;
       if (score < bestDist) {
@@ -279,7 +301,7 @@ function reachSpot(sim: Simulation, foe: Enemy, at: Transform): Point {
     const x = box.x + sx * (box.w / 2 + 1);
     const z = box.z + sz * (box.d / 2 + 1);
     if (!sim.nav.isWalkable(x, z)) continue;
-    const dist = sim.squadField.dist[sim.nav.cellIndexAt(x, z)];
+    const dist = wardenField(sim).dist[sim.nav.cellIndexAt(x, z)];
     if (dist < bestDist) {
       best = { x, z };
       bestDist = dist;
@@ -554,7 +576,7 @@ function coldBeacon(sim: Simulation): { x: number; z: number } | null {
   let bestDist = BEACON_DETOUR;
   for (const beacon of sim.beacons) {
     if (beacon.lit) continue;
-    if (!Number.isFinite(sim.squadField.dist[sim.nav.cellIndexAt(beacon.x, beacon.z)])) continue;
+    if (!Number.isFinite(wardenField(sim).dist[sim.nav.cellIndexAt(beacon.x, beacon.z)])) continue;
     const dist = Math.hypot(beacon.x - from.x, beacon.z - from.z);
     if (dist < bestDist) {
       best = beacon;

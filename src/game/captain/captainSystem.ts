@@ -68,7 +68,7 @@ export function updateCaptain(sim: Simulation, input: InputState, dt: number): v
   const anchor = sim.nav.nearestWalkable(transform.x, transform.z);
   sim.anchor.x = anchor.x;
   sim.anchor.z = anchor.z;
-  sim.squadField.compute(sim.nav.cellIndexAt(anchor.x, anchor.z));
+  sim.squadField.target(sim.nav.cellIndexAt(anchor.x, anchor.z));
 }
 
 /**
