@@ -334,7 +334,7 @@ def potted_plant():
 # pieces (pots, bricks) stay well under the cap; hero props are trimmed to it by a collapse
 # decimate, which keeps the outline and the painted colours.
 PROP_BUDGET = 2400
-BUDGETS = {"pot": 1600, "flowerpot": 3600}
+BUDGETS = {"pot": 1600, "flowerpot": 3600, "masonry": 900, "moss": 500, "rubble": 200}
 
 
 def triangles(obj):

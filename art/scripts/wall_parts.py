@@ -13,6 +13,12 @@ like the pot): the game tints every piece by its own colour (a brick's red, a he
     gear    the unit cylinder (radius 0.5, 1 tall, along Y) as a whole gear: 12 teeth reaching
             0.57 out (as the kit's separate teeth do), a rim, five spokes and a hub
 
+    masonry the unit box as a block of the ruins' old stone: five courses of rough, uneven blocks
+            set in sunken mortar, a little out of true; one per ruin segment (about 1.6 long,
+            2.6 tall), so the blocks come out about half a unit each way
+    moss    the unit box as a cushion of moss for a ruin's top: lumpy, its edges hanging over
+    rubble  the unit box as a fallen stone: a rough, chipped chunk
+
 Bricks are the most numerous piece in the game (a brick wall is hundreds), so they stay near a
 hundred triangles; the rest stay under about 400.
 """
@@ -22,7 +28,7 @@ import math
 import bmesh
 from mathutils import Vector
 
-from common import fbm, lathe, mesh_object, paint, subdivide
+from common import fbm, join, lathe, mesh_object, paint, subdivide
 
 
 def shade(v):
@@ -220,5 +226,111 @@ def gear():
     return obj
 
 
+def _stone_block(name, cx, cy, cz, sx, sy, sz, seed):
+    """A rough block of stone centred at (cx, cy, cz): bevelled, lumpy, chipped at the corners."""
+    bm = _box(0.12, 1)
+    obj = mesh_object(name, bm)
+    for v in obj.data.vertices:
+        co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz))
+        co += v.normal * 0.035 * fbm(co + Vector((seed, seed * 0.7, 0)), 5.5)
+        v.co = co + Vector((cx, cy, cz))
+    return obj
+
+
+def masonry():
+    """Courses of rough stone set in sunken mortar, filling the unit box (Z up in Blender)."""
+    import random
+
+    rng = random.Random(11)
+    parts = []
+    core = mesh_object("masonry-core", _box(0.02, 1))
+    for v in core.data.vertices:
+        v.co *= 0.93
+    paint(core, lambda p, n: shade(0.42 + 0.05 * fbm(p, 9)))
+    parts.append(core)
+    courses = 5
+    gap = 0.035
+    h = 1 / courses
+    for c in range(courses):
+        z0 = -0.5 + c * h
+        count = 2 if c % 2 == 0 else 3
+        # Uneven joints, staggered course to course.
+        cuts = sorted(rng.uniform(-0.25, 0.25) + (i + 1) / count - 0.5 for i in range(count - 1))
+        edges = [-0.5, *cuts, 0.5]
+        for i in range(count):
+            x0, x1 = edges[i], edges[i + 1]
+            out = rng.uniform(-0.012, 0.02)  # some stand proud, some sit back
+            tilt = rng.uniform(0.0, 0.03)
+            block = _stone_block(
+                f"masonry-{c}-{i}",
+                (x0 + x1) / 2,
+                0,
+                z0 + h / 2 - tilt / 2,
+                (x1 - x0) - gap,
+                1 + 2 * out,
+                h - gap - tilt,
+                c * 3.1 + i,
+            )
+            tone = rng.uniform(0.78, 1.0)
+
+            def col(p, n, tone=tone):
+                c_ = tone + 0.1 * fbm(p, 6)
+                c_ += 0.07 * max(0.0, n.z)  # tops catch the sky
+                c_ -= 0.16 * max(0.0, -0.25 - p.z)  # damp and dark low down
+                return shade(max(0.5, min(1.0, c_)))
+
+            paint(block, col)
+            parts.append(block)
+    return join(parts, "masonry")
+
+
+def moss():
+    """A cushion of moss over the unit box, drooping at its edges."""
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=10, y_segments=10, size=0.5)
+    obj = mesh_object("moss", bm)
+    me = obj.data
+    import bmesh as _bm
+
+    b = _bm.new()
+    b.from_mesh(me)
+    _bm.ops.solidify(b, geom=b.faces[:], thickness=1.0)
+    b.to_mesh(me)
+    b.free()
+    for v in me.vertices:
+        x, y = v.co.x, v.co.y
+        edge = max(abs(x), abs(y)) * 2  # 0 centre, 1 rim
+        top = v.co.z > -0.5
+        lump = 0.5 + 0.5 * fbm(Vector((x, y, 0)), 5)
+        if top:  # a domed cushion of round lumps, thinning towards its edge
+            v.co.z = 0.5 - 0.7 * edge**2.5 + 0.45 * (lump - 0.5)
+        else:
+            v.co.z = -0.5 - 0.6 * max(0.0, edge - 0.75) * lump  # drapes over the wall's edge
+        r = 1.04 + 0.05 * fbm(Vector((x, y, 1)), 4)
+        v.co.x *= r
+        v.co.y *= r
+
+    def col(p, n):
+        c = 0.78 + 0.22 * max(0.0, n.z) + 0.12 * fbm(p, 14)
+        return shade(max(0.55, min(1.0, c)))
+
+    paint(obj, col)
+    return obj
+
+
+def rubble():
+    """A fallen chunk of the wall's stone."""
+    obj = _stone_block("rubble", 0, 0, 0, 1, 1, 1, 4.2)
+    for v in obj.data.vertices:
+        v.co += v.normal * 0.06 * fbm(v.co, 3.0)
+
+    def col(p, n):
+        c = 0.84 + 0.12 * fbm(p, 6) + 0.08 * max(0.0, n.z)
+        return shade(max(0.55, min(1.0, c)))
+
+    paint(obj, col)
+    return obj
+
+
 def all_parts():
-    return [brick(), plank(), clump(), bark(), book(), slate(), gear()]
+    return [brick(), plank(), clump(), bark(), book(), slate(), gear(), masonry(), moss(), rubble()]

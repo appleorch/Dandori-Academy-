@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
   BoxGeometry,
+  type BufferGeometry,
+  Color,
   MeshStandardMaterial,
   Object3D,
   RepeatWrapping,
@@ -11,6 +13,8 @@ import { Rng } from '../core/rng';
 import type { LevelDefinition, Plateau, Ramp, Wall, WallLook } from '../world/levelTypes';
 import { gameTextures, turfTextures, type Painted } from './textures';
 import { themeOf } from './theme';
+import { useGameStore } from '../core/gameStore';
+import { useModelParts } from './models/modelParts';
 
 /**
  * The built world: ruined brick walls, the raised terraces of the Curriculum courses with
@@ -76,10 +80,10 @@ function ruinBlocks(wall: Wall, height: number, rng: Rng) {
       const shift = (rng.next() - 0.5) * piece * (1 - share);
       caps.push({
         x: x + (along === 'x' ? shift : 0),
-        y: h + 0.05,
+        y: h + 0.06,
         z: z + (along === 'x' ? 0 : shift),
         w: along === 'x' ? piece * share : thick * 1.1,
-        h: 0.12,
+        h: 0.28,
         d: along === 'x' ? thick * 1.1 : piece * share,
         turn: 0,
       });
@@ -127,17 +131,21 @@ function rampSteps(ramp: Ramp): Block[] {
   return steps;
 }
 
+const UNIT_BOX = new BoxGeometry(1, 1, 1);
+
 function BlockInstances({
   blocks,
   material,
   shadows = true,
+  geometry = UNIT_BOX,
 }: {
   blocks: readonly Block[];
   material: MeshStandardMaterial;
   shadows?: boolean;
+  /** A unit part of the garden model in place of the plain box (centred, 1 each way). */
+  geometry?: BufferGeometry;
 }) {
   const mesh = useRef<InstancedMesh>(null);
-  const geometry = useMemo(() => new BoxGeometry(1, 1, 1), []);
   useLayoutEffect(() => {
     const node = mesh.current;
     if (!node) return;
@@ -151,10 +159,11 @@ function BlockInstances({
     node.count = blocks.length;
     node.instanceMatrix.needsUpdate = true;
     node.computeBoundingSphere();
-  }, [blocks]);
+  }, [blocks, geometry]);
   if (blocks.length === 0) return null;
   return (
     <instancedMesh
+      key={geometry.uuid}
       ref={mesh}
       args={[geometry, material, blocks.length]}
       castShadow={shadows}
@@ -307,12 +316,44 @@ export function Architecture({ level }: { level: LevelDefinition }) {
     }),
     [textures, turf, look],
   );
+  // From medium graphics up the ruins are the garden model's masonry, moss and fallen stones
+  // (art/scripts/wall_parts.py): shading in their vertex colours, tinted by the setting's rock.
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const model = useModelParts('garden-props', !lowGraphics);
+  const modelled = useMemo(
+    () => ({
+      // The old brickwork's warm red-brown, under the setting's rock tint.
+      stone: new MeshStandardMaterial({
+        vertexColors: true,
+        color: new Color('#b9785a').multiply(new Color(look.rock)),
+        roughness: 0.92,
+      }),
+      moss: new MeshStandardMaterial({ vertexColors: true, color: '#6f9a3e', roughness: 1 }),
+    }),
+    [look],
+  );
+  const masonry = model?.masonry;
+  const mossPart = model?.moss;
+  const rubblePart = model?.rubble;
 
   return (
     <group>
-      <BlockInstances blocks={built.bricks} material={materials.brick} />
-      <BlockInstances blocks={built.moss} material={materials.moss} shadows={false} />
-      <BlockInstances blocks={built.rubble} material={materials.stone} />
+      <BlockInstances
+        blocks={built.bricks}
+        material={masonry ? modelled.stone : materials.brick}
+        geometry={masonry}
+      />
+      <BlockInstances
+        blocks={built.moss}
+        material={mossPart ? modelled.moss : materials.moss}
+        geometry={mossPart}
+        shadows={false}
+      />
+      <BlockInstances
+        blocks={built.rubble}
+        material={rubblePart ? modelled.stone : materials.stone}
+        geometry={rubblePart}
+      />
       <BlockInstances blocks={built.steps} material={materials.stone} />
       {(level.plateaus ?? []).map((plateau, i) => (
         <PlateauBlock

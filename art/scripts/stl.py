@@ -405,6 +405,32 @@ def flat_gear():
     return gear
 
 
+def ruin_wall():
+    """A stretch of the ruins: five segments of masonry, stepped and broken, moss on some tops,
+    a fallen stone at the foot, on a base slab so it stands."""
+    heights = [0.9, 1.0, 0.6, 0.97, 1.03]
+    parts = []
+    for i, h in enumerate(heights):
+        seg = wall_parts.masonry()
+        seg.data.transform(Matrix.Diagonal((1.6, 1.4, 2.6 * h, 1)))
+        seg.data.transform(Matrix.Translation(((i - 2) * 1.6, 0, 1.3 * h)))
+        parts.append(seg)
+        if i in (1, 3):
+            m = wall_parts.moss()
+            m.data.transform(Matrix.Diagonal((1.0, 1.5, 0.28, 1)))
+            m.data.transform(Matrix.Translation(((i - 2) * 1.6, 0, 2.6 * h + 0.06)))
+            parts.append(m)
+    stone = wall_parts.rubble()
+    stone.data.transform(Matrix.Diagonal((0.5, 0.35, 0.28, 1)))
+    stone.data.transform(Matrix.Translation((0.6, -1.15, 0.14)))
+    parts.append(stone)
+    base = wall_parts.rubble()
+    base.data.transform(Matrix.Diagonal((8.4, 3.0, 0.12, 1)))
+    base.data.transform(Matrix.Translation((0, -0.4, -0.02)))
+    parts.append(base)
+    return parts
+
+
 def pocket_watch():
     return [household_props.watch_case(), household_props.watch_face()]
 
@@ -466,6 +492,7 @@ MODELS = {
     "plant-label": ("props", household_props.plant_label, 70),
     "lily-pad": ("props", household_props.lily_pad, 60),
     "gear": ("props", flat_gear, 45),
+    "ruin-wall": ("scenery", ruin_wall, 90),
     "tree-round": ("scenery", hub_decor.tree_round, 75),
     "tree-pine": ("scenery", hub_decor.tree_pine, 75),
     "tree-fruit": ("scenery", hub_decor.tree_fruit, 65),

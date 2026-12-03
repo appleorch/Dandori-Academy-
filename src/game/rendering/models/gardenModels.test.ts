@@ -21,6 +21,8 @@ describe('the shipped models', () => {
   it('has every garden part the kit draws, by its exact name', () => {
     const names = nodeNames('src/assets/models/garden-props.glb');
     for (const part of gardenPartNames()) expect(names, part).toContain(part);
+    // The ruins' parts (Architecture.tsx).
+    for (const part of ['masonry', 'moss', 'rubble']) expect(names, part).toContain(part);
   });
 
   it('has every Sproutling part, crowns included', () => {
