@@ -6021,3 +6021,133 @@ html.reduced-motion .front {
     font-size: var(--text-sm);
   }
 }
+
+/* Field notes: the expedition in real units, a wide sheet over the grounds. */
+.hub-notes {
+  position: absolute;
+  inset: 64px var(--space-4) var(--space-4);
+  max-width: 880px;
+  margin: 0 auto;
+  overflow: auto;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: #1c1410;
+  border: 1px solid var(--line);
+  z-index: 5;
+  animation: hub-slide var(--screen-in) var(--ease-out);
+}
+.hub-notes h2 {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+}
+.notes-tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+.notes-tabs button.secondary.active {
+  background: var(--accent);
+  color: var(--ink-on-accent, #1a1408);
+}
+.notes-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-3) 0;
+  font-variant-numeric: tabular-nums;
+}
+.notes-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: var(--space-2);
+}
+.notes-table th,
+.notes-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.notes-table thead th {
+  font-size: var(--text-sm);
+  opacity: 0.75;
+  font-weight: 600;
+}
+.notes-table td small {
+  display: block;
+  opacity: 0.7;
+  font-style: italic;
+}
+.notes-base tr.idle {
+  opacity: 0.6;
+}
+.notes-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px var(--space-4);
+  margin: var(--space-3) 0;
+  font-variant-numeric: tabular-nums;
+}
+.notes-list dt {
+  opacity: 0.75;
+}
+.notes-list dd {
+  margin: 0;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .notes-table {
+    font-size: var(--text-sm);
+  }
+  .notes-table th,
+  .notes-table td {
+    padding: 4px;
+  }
+}
+.hub-rank {
+  margin: 0 0 var(--space-2);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: var(--text-lg);
+  color: var(--accent);
+}
+
+/* The vault's placard: low and narrow, so the relics above it stay in view. */
+.hub-placard {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  width: min(620px, calc(100% - 32px));
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+}
+.hub-placard h2 {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: var(--text-lg);
+}
+.hub-placard p {
+  margin: 2px 0 0;
+  line-height: 1.4;
+}
+.placard-body {
+  min-height: 4.5em;
+}
+.placard-step {
+  font-size: 1.6rem;
+  min-width: 48px;
+  min-height: 48px;
+}
+.placard-leave {
+  grid-column: 1 / -1;
+  justify-self: center;
+}

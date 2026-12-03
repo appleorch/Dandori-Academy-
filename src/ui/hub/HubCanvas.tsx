@@ -3,6 +3,7 @@ import { ACESFilmicToneMapping } from 'three';
 import { HubWorld, type HubWorldProps } from '../../game/hub/HubWorld';
 import { Interior } from '../../game/hub/Interior';
 import type { HubSpot } from '../../game/hub/layout';
+import type { Relic } from '../../game/story/relics';
 import { useGameStore } from '../../game/core/gameStore';
 import type { GraphicsLevel } from '../../game/core/settings';
 import { AdaptiveResolution } from '../../game/rendering/perf';
@@ -41,13 +42,15 @@ export default function HubCanvas({
   inside,
   insideLevel,
   relics,
+  picked,
   onFrame,
   ...world
 }: HubWorldProps & {
   paused: boolean;
   inside: HubSpot | null;
   insideLevel: number;
-  relics: number;
+  relics: readonly Relic[];
+  picked: number;
   onFrame: (dt: number) => void;
 }) {
   const graphics = useGameStore((state) => state.settings.graphics);
@@ -73,7 +76,7 @@ export default function HubCanvas({
       <Loop onFrame={onFrame} />
       <AdaptiveResolution min={min} max={max} />
       <HubWorld {...world} />
-      {inside && <Interior spot={inside} level={insideLevel} relics={relics} />}
+      {inside && <Interior spot={inside} level={insideLevel} relics={relics} picked={picked} />}
     </Canvas>
   );
 }

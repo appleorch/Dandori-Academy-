@@ -3,6 +3,8 @@ import { useMemo, useRef, type ReactNode } from 'react';
 import type { Group } from 'three';
 import type { BuildingId } from '../campaign/homeBase';
 import { CaptainMesh, type WardenSource } from '../rendering/CaptainMesh';
+import { RelicModel } from '../rendering/models/RelicModel';
+import type { Relic } from '../story/relics';
 import { Block, KIND_TINT, Post } from './BuildingMesh';
 import { HUB_LEVEL, type HubSpot } from './layout';
 
@@ -20,6 +22,44 @@ export const INTERIOR_VIEW = {
 const W = 14;
 const D = 10;
 
+/** Plinths in the vault: ten to a row, three rows. */
+export const VAULT_PAGE = 30;
+export const vaultPage = (picked: number) => Math.floor(Math.max(0, picked) / VAULT_PAGE);
+/** Where a plinth stands in the vault room, relative to the room's middle. */
+function plinthAt(i: number): [number, number] {
+  return [-W / 2 + 1.4 + (i % 10) * 1.25, -D / 2 + 1.6 + Math.floor(i / 10) * 2.4];
+}
+/** The camera's place for looking at one relic on its plinth: close, and over the row in front. */
+export function vaultFocus(picked: number) {
+  if (picked < 0) return { ...INTERIOR_VIEW, x: INTERIOR_AT.x, back: 14, up: 8 };
+  const [x, z] = plinthAt(picked % VAULT_PAGE);
+  return { x: INTERIOR_AT.x + x, y: 0.95, z: INTERIOR_AT.z + z, back: 3.4, up: 1.6 };
+}
+
+/** A relic on show: turning slowly, and lit from above while it is the one being looked at. */
+function Showpiece({
+  relic,
+  at,
+  lit,
+}: {
+  relic: Relic;
+  at: [number, number, number];
+  lit: boolean;
+}) {
+  const turn = useRef<Group>(null);
+  useFrame((_, dt) => {
+    if (turn.current) turn.current.rotation.y += dt * (lit ? 0.9 : 0.25);
+  });
+  return (
+    <group position={at}>
+      <group ref={turn}>
+        <RelicModel relic={relic} r={0.3} />
+      </group>
+      {lit && <pointLight position={[0, 1.2, 0.6]} intensity={6} distance={4} color="#fff2d0" />}
+    </group>
+  );
+}
+
 /** The places that have a room to walk into. */
 export function hasInterior(spot: HubSpot | null): boolean {
   return (
@@ -35,7 +75,7 @@ interface RoomLook {
 
 const LOOKS: Partial<Record<BuildingId | 'cottage' | 'vault', RoomLook>> = {
   cottage: { floor: '#a0784e', wall: '#f0e2c4', trim: '#6a4426' },
-  vault: { floor: '#6a6e78', wall: '#8a8f9a', trim: '#c9ccd4' },
+  vault: { floor: '#5a4636', wall: '#3e3a52', trim: '#c9a040' },
   tradingPost: { floor: '#a0784e', wall: '#f4e4c8', trim: '#c8432f' },
   emberHall: { floor: '#7a4a3a', wall: '#c8584a', trim: '#ffb070' },
   dewHall: { floor: '#3a5a7a', wall: '#4a78b8', trim: '#a8d8ff' },
@@ -51,10 +91,12 @@ function Furniture({
   spot,
   level,
   relics,
+  picked,
 }: {
   spot: HubSpot;
   level: number;
-  relics: number;
+  relics: readonly Relic[];
+  picked: number;
 }): ReactNode {
   const out: ReactNode[] = [];
   const count = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -251,30 +293,28 @@ function Furniture({
         />,
       );
       break;
-    case 'vault': {
-      // A plinth for every relic found, a gem glowing on each (a few stand for many).
-      const shown = Math.min(30, Math.max(relics, 0));
-      count(30).forEach((i) => {
-        const x = -W / 2 + 1.4 + (i % 10) * 1.25;
-        const z = -D / 2 + 1.6 + Math.floor(i / 10) * 2.4;
+    case 'vault':
+      // A plinth for every relic, each with the real thing on top, thirty to a room.
+      count(VAULT_PAGE).forEach((i) => {
+        const [x, z] = plinthAt(i);
+        const relic = relics[vaultPage(picked) * VAULT_PAGE + i];
         out.push(
           <Block key={`pl${i}`} at={[x, 0.45, z]} size={[0.8, 0.9, 0.8]} colour="#b8bcc6" />,
         );
-        if (i < shown) {
+        out.push(
+          <Block key={`cap${i}`} at={[x, 0.93, z]} size={[0.9, 0.06, 0.9]} colour="#d8dce4" />,
+        );
+        if (relic)
           out.push(
-            <mesh key={`gem${i}`} position={[x, 1.25, z]}>
-              <octahedronGeometry args={[0.3]} />
-              <meshStandardMaterial
-                color={['#ffd860', '#9ad0ff', '#ff9ab8', '#a8ff9a', '#d0a8ff'][i % 5]}
-                emissive={['#a07a10', '#2a6aa0', '#a03a5a', '#3aa03a', '#6a3aa0'][i % 5]}
-                emissiveIntensity={0.7}
-              />
-            </mesh>,
+            <Showpiece
+              key={`r${i}-${relic.id}`}
+              relic={relic}
+              at={[x, 1.32, z]}
+              lit={i === picked % VAULT_PAGE && picked >= 0}
+            />,
           );
-        }
       });
       break;
-    }
     default:
       // A kind's hall: its kind's banners, and a glowing pedestal in the middle.
       if (id.endsWith('Hall')) {
@@ -313,10 +353,12 @@ export function Interior({
   spot,
   level,
   relics,
+  picked = -1,
 }: {
   spot: HubSpot;
   level: number;
-  relics: number;
+  relics: readonly Relic[];
+  picked?: number;
 }) {
   const lamp = useRef<Group>(null);
   useFrame(({ clock }) => {
@@ -358,7 +400,7 @@ export function Interior({
           <Block at={[0, -0.8, 0]} size={[0.4, 0.4, 0.4]} colour="#fff0b0" emissive="#ffb84a" />
         </group>
         <pointLight position={[0, 4, 1]} intensity={30} distance={18} color="#ffe2b0" />
-        <Furniture spot={spot} level={level} relics={relics} />
+        <Furniture spot={spot} level={level} relics={relics} picked={picked} />
       </group>
       <CaptainMesh sim={warden} />
     </group>

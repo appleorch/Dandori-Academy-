@@ -39,6 +39,8 @@ export interface BuildingSpec {
   /** What it is for, in a line. */
   text: string;
   levels: readonly BuildingLevel[];
+  /** A name for each level, from the first built: "Muddy Track", "Cinder Lane". */
+  ranks: readonly string[];
   /** What it does at a level (1 and up), in a few words. */
   effect: (level: number) => string;
   /** A kind the Warden must already have. */
@@ -65,118 +67,152 @@ export const HALLS = [1, 1.04, 1.08] as const;
 /** Thornlings the Thornling Kiln brings with it when built. */
 export const THORN_KILN_GIFT = 5;
 
-const percent = (n: number) => `${Math.round(n * 100)}%`;
-const hall = (kind: string): Pick<BuildingSpec, 'effect' | 'levels'> => ({
+/** A share of the lost, said the way a person would say it. */
+const share = (n: number) =>
+  n >= 0.5 ? 'Half' : n >= 0.33 ? 'About a third' : n >= 0.25 ? 'A quarter' : 'One in five';
+const hall = (
+  kind: string,
+  ranks: readonly [string, string],
+): Pick<BuildingSpec, 'effect' | 'levels' | 'ranks'> => ({
   levels: [{ cost: 1200 }, { cost: 3200, parts: 16 }],
-  effect: (level) => `${kind} walk, strike and carry at ${percent(HALLS[level])} of their training`,
+  ranks,
+  effect: (level) =>
+    level >= 2
+      ? `${kind} at the very peak of their kind`
+      : `${kind} a step past anything the yards can teach`,
 });
 
 export const BUILDINGS: Record<BuildingId, BuildingSpec> = {
   bunkhouse: {
     name: 'Bunkhouse',
-    text: 'Bunks for a bigger squad: more Sproutlings out on the field at once.',
+    text: 'Every Sproutling on the field needs somewhere to sleep after. More bunks, a bigger squad.',
     levels: [
       { cost: 400 },
       { cost: 1400, parts: 4 },
       { cost: 3000, parts: 10 },
       { cost: 5200, parts: 18 },
     ],
-    effect: (level) => `The field holds ${FIELD_LIMITS[level]} Sproutlings`,
+    ranks: ['Bedrolls', 'Bunk Rows', 'Long Dormitory', 'Rafters Full'],
+    effect: (level) => `${FIELD_LIMITS[level]} on the field at once`,
   },
   nursery: {
     name: 'Nursery',
-    text: 'Seedbeds by the Kiln: a few new Sproutlings come up every night, of whichever kind is fewest.',
+    text: 'Seed trays in the warm lee of the Kiln. Each night a few come up, always of the kind you are shortest of.',
     levels: [{ cost: 600 }, { cost: 1800, parts: 6 }, { cost: 4200, parts: 14 }],
+    ranks: ['Seed Tray', 'Cold Frames', 'Glasshouse'],
     effect: (level) =>
-      `${NURSERY[level]} new ${NURSERY[level] === 1 ? 'Sproutling' : 'Sproutlings'} each night`,
+      `${NURSERY[level]} ${NURSERY[level] === 1 ? 'seedling' : 'seedlings'} by morning`,
   },
   restWard: {
     name: 'Rest Ward',
-    text: 'Soft moss and quiet: some of those lost or left out come wandering home overnight.',
+    text: 'A lamp left burning in the window. Some of the lost and the left-behind follow it home in the night.',
     levels: [
       { cost: 900, parts: 2 },
       { cost: 2400, parts: 8 },
       { cost: 4800, parts: 16 },
     ],
-    effect: (level) => `${percent(REST_WARD[level])} of the day’s losses come home`,
+    ranks: ['Moss Corner', 'Lamplit Ward', 'The Quiet House'],
+    effect: (level) => `${share(REST_WARD[level])} of the day’s lost find the way back`,
   },
   nectarGarden: {
     name: 'Nectar Garden',
-    text: 'Feeding troughs of nectar: Sproutlings grow faster towards bud and bloom.',
+    text: 'Troughs of something sweet and gold. The smallest drink first, and wake a little taller.',
     levels: [{ cost: 500 }, { cost: 1500, parts: 5 }, { cost: 3400, parts: 12 }],
-    effect: (level) => `${NECTAR_GARDEN[level]} of the least grown fed each night`,
+    ranks: ['Single Trough', 'Honeysuckle Arbour', 'Nectar Orchard'],
+    effect: (level) => `${NECTAR_GARDEN[level]} of the smallest grow a day overnight`,
   },
   drillYard: {
     name: 'Drill Yard',
-    text: 'Marching practice: every kind walks faster.',
+    text: 'A track beaten round and round by small feet. Every kind learns to cover ground.',
     levels: [{ cost: 500 }, { cost: 1500, parts: 6 }, { cost: 3200, parts: 14 }],
-    effect: (level) => `Walking at ${percent(TRAINING[level])}`,
+    ranks: ['Muddy Track', 'Cinder Lane', 'Parade Ground'],
+    effect: (level) =>
+      ['Ambling', 'A brisker step on every path', 'Marching in time', 'Full stride'][level],
   },
   sparringRing: {
     name: 'Sparring Ring',
-    text: 'Straw beasts to practise on: every kind strikes harder.',
+    text: 'Straw beasts that never hit back. Every kind learns where to aim.',
     levels: [{ cost: 500 }, { cost: 1500, parts: 6 }, { cost: 3200, parts: 14 }],
-    effect: (level) => `Striking at ${percent(TRAINING[level])}`,
+    ranks: ['Straw Dummies', 'Roped Ring', 'Grand Arena'],
+    effect: (level) =>
+      ['Flailing', 'Blows that land', 'Blows that land twice', 'Hitting with their whole weight'][
+        level
+      ],
   },
   carryYard: {
     name: 'Carrying Yard',
-    text: 'Sacks of sand and a long track: every crew carries faster.',
+    text: 'Sandbags, a long track and a bell at the far end. Every crew learns to lift together.',
     levels: [{ cost: 500 }, { cost: 1500, parts: 6 }, { cost: 3200, parts: 14 }],
-    effect: (level) => `Carrying at ${percent(TRAINING[level])}`,
+    ranks: ['Sandbags', 'Long Track', 'Haulers’ Course'],
+    effect: (level) =>
+      [
+        'Staggering',
+        'Crews in step',
+        'Crews that do not stop to rest',
+        'Hauling like a team of oxen',
+      ][level],
   },
   emberHall: {
     name: 'Ember Hall',
-    text: 'A warm hall for Emberlings alone.',
+    text: 'A hearth that is never let go out. Emberlings sleep curled round it and wake fierce.',
     needsKind: 'ember',
-    ...hall('Emberlings'),
+    ...hall('Emberlings', ['Banked Coals', 'Roaring Hearth']),
   },
   dewHall: {
     name: 'Dew Hall',
-    text: 'A cool, damp hall for Dewlings alone.',
+    text: 'Moss on every wall and a pool that never quite stills. Dewlings come out of it gleaming.',
     needsKind: 'dew',
-    ...hall('Dewlings'),
+    ...hall('Dewlings', ['Still Pool', 'Rain Garden']),
   },
   stoneHall: {
     name: 'Stone Hall',
-    text: 'A solid hall for Stonelings alone.',
+    text: 'Cut from one boulder and not finished yet. Stonelings chip at it and grow harder for it.',
     needsKind: 'stone',
-    ...hall('Stonelings'),
+    ...hall('Stonelings', ['Rough-Hewn', 'Polished Granite']),
   },
   sparkHall: {
     name: 'Spark Hall',
-    text: 'A crackling hall for Sparklings alone.',
+    text: 'A copper rod on the roof and a hum in the floor. Sparklings never sit still in here.',
     needsKind: 'spark',
-    ...hall('Sparklings'),
+    ...hall('Sparklings', ['First Spark', 'Lightning Rod']),
   },
   thornHall: {
     name: 'Thorn Hall',
-    text: 'A bramble hall for Thornlings alone.',
+    text: 'Less built than grown. Thornlings go in soft and come out barbed.',
     needsKind: 'thorn',
-    ...hall('Thornlings'),
+    ...hall('Thornlings', ['Bramble Den', 'Thicket Throne']),
   },
   thornKiln: {
     name: 'Thornling Kiln',
-    text: 'A kiln of green clay that grows a new kind: Thornlings, who tear through bramble and poison whatever bites them.',
+    text: 'Green clay, dug from under the bramble. Fire it, and a new kind climbs out: Thornlings, who tear through briar and sting what bites them.',
     levels: [{ cost: 2600, parts: 10 }],
+    ranks: ['Fired'],
     effect: () =>
-      `Thornlings: ${THORN_KILN_GIFT} to begin with, and more from Thornling seed pods and the Nursery`,
+      `${THORN_KILN_GIFT} Thornlings to begin, and more from their seed pods and the Nursery`,
   },
   tradingPost: {
     name: 'Trading Post',
-    text: 'Sprays and supplies for the day, and things to wear and paint.',
+    text: 'A counter, a bell, and shelves that are never quite the same twice.',
     levels: [{ cost: 300 }],
-    effect: () => 'Sells sprays, supplies and cosmetics',
+    ranks: ['Open for Trade'],
+    effect: () => 'Sprays, supplies, paint and hats',
   },
   shipHold: {
     name: 'Ship’s Hold',
-    text: 'Racks and lockers below the ship’s deck: room to pack more supplies for a day.',
+    text: 'Lockers below the deck, smelling of tar and rope. Room to pack more for the day.',
     levels: [
       { cost: 700, parts: 3 },
       { cost: 2200, parts: 12 },
     ],
-    effect: (level) => `${holdSlots({ shipHold: level })} supplies packed each day`,
+    ranks: ['Lockers', 'Deep Hold'],
+    effect: (level) => `${holdSlots({ shipHold: level })} supplies packed for each day`,
   },
 };
+
+/** A building's name for a level: "Cinder Lane". Level 0 is not built. */
+export function rankName(id: BuildingId, level: number): string {
+  return level > 0 ? (BUILDINGS[id].ranks[level - 1] ?? `Level ${level}`) : 'Not built';
+}
 
 /** The order buildings are shown in, and their places on the grounds. */
 export const BUILDING_ORDER: readonly BuildingId[] = [

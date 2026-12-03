@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { allPartsHome, stockTotal, totalParts } from '../../game/campaign/campaign';
-import { BUILDINGS, levelOf, type BuildingId } from '../../game/campaign/homeBase';
+import { BUILDINGS, levelOf, rankName, type BuildingId } from '../../game/campaign/homeBase';
 import { audio } from '../../game/audio/audioManager';
 import { useGameStore } from '../../game/core/gameStore';
-import { hasInterior, INTERIOR_VIEW } from '../../game/hub/Interior';
+import { hasInterior, INTERIOR_VIEW, vaultFocus } from '../../game/hub/Interior';
 import {
   areaOpen,
   AREA_GATES,
@@ -25,6 +25,7 @@ import type { MessageKey } from '../../i18n/en';
 import { t } from '../../i18n/i18n';
 import { EndingScreen } from '../EndingScreen';
 import { useHomecoming } from '../Homecoming';
+import { FieldNotes } from './FieldNotes';
 import { GlobePanel } from './GlobePanel';
 import { hubPad } from '../usePadNavigation';
 import {
@@ -36,7 +37,7 @@ import {
   ResidentPanel,
   ShopPanel,
   spotTitle,
-  VaultPanel,
+  VaultPlacard,
   WardrobePanel,
 } from './HubPanels';
 
@@ -132,7 +133,20 @@ export function HubScreen() {
   const [panel, setPanel] = useState<HubSpot | null>(null);
   const [globe, setGlobe] = useState(false);
   const [overview, setOverview] = useState(false);
-  const busy = panel !== null || globe || playing || tour.length > 0;
+  const [notes, setNotes] = useState(false);
+  const [picked, setPicked] = useState(-1);
+  const found = useMemo(() => foundRelics(state), [state]);
+  const pick = useCallback((index: number) => {
+    setPicked(index);
+    focus.current = vaultFocus(index);
+  }, []);
+  // The arrow keys step along the vault's plinths while it is open.
+  const vaultStep = useRef<((by: number) => void) | null>(null);
+  vaultStep.current =
+    panel?.kind === 'vault' && found.length > 0
+      ? (by) => pick((((picked + by) % found.length) + found.length) % found.length)
+      : null;
+  const busy = panel !== null || globe || notes || playing || tour.length > 0;
   const busyRef = useRef(busy);
   busyRef.current = busy;
 
@@ -145,8 +159,22 @@ export function HubScreen() {
     }
     setOverview(false);
     setPanel(target.spot);
-    focus.current = focusFor(target.spot);
+    setPicked(-1);
+    focus.current = target.spot.kind === 'vault' ? vaultFocus(-1) : focusFor(target.spot);
   }, []);
+  // In development, a way in for scripted screenshots: __hubEnter('vault').
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __hubEnter?: (kind: string, id?: string) => void }).__hubEnter = (
+      kind,
+      id,
+    ) => {
+      const target = targets.find(
+        (tg) => tg.spot.kind === kind && (!id || ('id' in tg.spot && tg.spot.id === id)),
+      );
+      if (target) enter(target);
+    };
+  }, [targets, enter]);
   const close = useCallback(() => {
     setPanel(null);
     focus.current = null;
@@ -178,6 +206,11 @@ export function HubScreen() {
       const typing =
         event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
       if (typing) return;
+      if (vaultStep.current && (event.code === 'ArrowLeft' || event.code === 'ArrowRight')) {
+        event.preventDefault();
+        vaultStep.current(event.code === 'ArrowLeft' ? -1 : 1);
+        return;
+      }
       if (KEYS[event.code]) {
         keys.current.add(event.code);
         if (event.code.startsWith('Arrow')) event.preventDefault();
@@ -217,12 +250,13 @@ export function HubScreen() {
     hubPad.walking = !busy && !overview;
     hubPad.back = () => {
       if (globe) setGlobe(false);
+      else if (notes) setNotes(false);
       else if (panel) close();
       else if (overview) setOverview(false);
       else return false;
       return true;
     };
-  }, [busy, overview, globe, panel, close]);
+  }, [busy, overview, globe, notes, panel, close]);
   useEffect(
     () => () => {
       hubPad.walking = false;
@@ -300,7 +334,6 @@ export function HubScreen() {
       ...Object.values(state.others).flatMap((record) => Object.keys(record.parts)),
     ].filter((id) => !playing || !arriving.parts.includes(id) || homecoming.landed.has(id)),
   );
-  const relicCount = foundRelics(state).length;
   const insideLevel = panel?.kind === 'building' ? levelOf(state.buildings, panel.id) : 2;
 
   return (
@@ -316,7 +349,8 @@ export function HubScreen() {
           paused={globe}
           inside={panel && hasInterior(panel) ? panel : null}
           insideLevel={insideLevel}
-          relics={relicCount}
+          relics={found.map((f) => f.relic)}
+          picked={picked}
           onFrame={onFrame}
           state={state}
           walker={walker}
@@ -376,6 +410,14 @@ export function HubScreen() {
           >
             {overview ? t('hub.mapClose') : t('hub.map')}
           </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => !playing && setNotes(true)}
+            disabled={playing}
+          >
+            {t('hub.notes')}
+          </button>
           <button type="button" className="secondary" onClick={() => showScreen('ledger')}>
             {t('hub.ledger')}
           </button>
@@ -403,13 +445,13 @@ export function HubScreen() {
             ))}
           {!playing && tour[0] && (
             <>
-              <strong>{t('hub.builtTitle', { name: BUILDINGS[tour[0].id].name })}</strong>
-              <p>
-                {t('hub.builtText', {
-                  level: tour[0].level,
-                  effect: BUILDINGS[tour[0].id].effect(tour[0].level),
+              <strong>
+                {t('hub.builtTitle', {
+                  name: BUILDINGS[tour[0].id].name,
+                  rank: rankName(tour[0].id, tour[0].level),
                 })}
-              </p>
+              </strong>
+              <p>{t('hub.builtText', { effect: BUILDINGS[tour[0].id].effect(tour[0].level) })}</p>
             </>
           )}
           {playing && arriving.coins > 0 && (
@@ -427,7 +469,10 @@ export function HubScreen() {
           </button>
         </div>
       )}
-      {panel && (
+      {panel?.kind === 'vault' && (
+        <VaultPlacard found={found} picked={picked} onPick={pick} onLeave={close} />
+      )}
+      {panel && panel.kind !== 'vault' && (
         <aside className="hub-panel" role="dialog" aria-label={spotTitle(panel)}>
           <h2>{spotTitle(panel)}</h2>
           {panel.kind === 'building' &&
@@ -441,7 +486,6 @@ export function HubScreen() {
             ))}
           {panel.kind === 'cottage' && <WardrobePanel state={state} />}
           {panel.kind === 'clock' && <ClockPanel state={state} />}
-          {panel.kind === 'vault' && <VaultPanel state={state} />}
           {panel.kind === 'kiln' && <KilnPanel state={state} />}
           {panel.kind === 'board' && (
             <BoardPanel state={state} onLedger={() => showScreen('ledger')} />
@@ -454,6 +498,7 @@ export function HubScreen() {
           </div>
         </aside>
       )}
+      {notes && <FieldNotes state={state} onClose={() => setNotes(false)} />}
       {globe && <GlobePanel state={state} onClose={() => setGlobe(false)} />}
     </main>
   );

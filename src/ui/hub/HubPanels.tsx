@@ -17,6 +17,7 @@ import {
   cannotBuild,
   COSMETICS,
   levelOf,
+  rankName,
   SHOP_OUTFITS,
   SPRAY_PRICES,
   SUPPLIES,
@@ -77,13 +78,16 @@ export function BuildingPanel({ state, id }: { state: CampaignState; id: Buildin
         {level > 0 ? t('base.level', { level, of: spec.levels.length }) : t('base.notBuilt')}{' '}
         <Pips level={level} of={spec.levels.length} site={site} />
       </p>
+      {level > 0 && <p className="hub-rank">{rankName(id, level)}</p>}
       <p>{spec.text}</p>
       {level > 0 && <p className="best">{t('base.now', { effect: spec.effect(level) })}</p>}
       {site > level ? (
-        <p className="note hub-site">{t('hub.site', { effect: spec.effect(site) })}</p>
+        <p className="note hub-site">
+          {t('hub.site', { rank: rankName(id, site), effect: spec.effect(site) })}
+        </p>
       ) : next ? (
         <>
-          <p>{t('base.next', { effect: spec.effect(level + 1) })}</p>
+          <p>{t('base.next', { rank: rankName(id, level + 1), effect: spec.effect(level + 1) })}</p>
           <button
             type="button"
             className="primary"
@@ -326,31 +330,71 @@ export function foundRelics(state: CampaignState): { relic: Relic; section: stri
   return out;
 }
 
-/** The vault: the relic gallery, every find on its plinth. */
-export function VaultPanel({ state }: { state: CampaignState }) {
-  const found = foundRelics(state);
+/**
+ * The vault's placard: a small card at the foot of the screen, so the room and its relics stay
+ * in view. Step along the plinths one relic at a time; the camera goes to each.
+ */
+export function VaultPlacard({
+  found,
+  picked,
+  onPick,
+  onLeave,
+}: {
+  found: readonly { relic: Relic; section: string }[];
+  picked: number;
+  onPick: (index: number) => void;
+  onLeave: () => void;
+}) {
+  const here = picked >= 0 ? found[picked] : undefined;
+  const section = here && CAMPAIGN_SECTIONS.find((s) => s.id === here.section);
+  const step = (by: number) => {
+    if (found.length === 0) return;
+    onPick((((picked + by) % found.length) + found.length) % found.length);
+    audio.play('select');
+  };
   return (
-    <section className="hub-gallery">
-      <p className="best">{t('hub.vault.count', { count: found.length })}</p>
-      {found.length === 0 && <p className="note">{t('hub.vault.empty')}</p>}
-      {CAMPAIGN_SECTIONS.map((section) => {
-        const here = found.filter((f) => f.section === section.id);
-        if (here.length === 0) return null;
-        return (
-          <div key={section.id}>
-            <h3>{sectionName(section)}</h3>
-            <ul className="hub-relics">
-              {here.map(({ relic }) => (
-                <li key={relic.id}>
-                  <strong>{relicName(relic)}</strong>
-                  <small>{relicDescription(relic)}</small>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
-    </section>
+    <aside className="hub-placard" role="dialog" aria-label={t('hub.spot.vault')}>
+      <button
+        type="button"
+        className="secondary placard-step"
+        onClick={() => step(-1)}
+        disabled={found.length === 0}
+        aria-label={t('hub.vault.prev')}
+      >
+        ‹
+      </button>
+      <div className="placard-body" aria-live="polite">
+        {here ? (
+          <>
+            <p className="eyebrow">
+              {t('hub.vault.of', { n: picked + 1, of: found.length })}
+              {section && ` · ${sectionName(section)}`}
+            </p>
+            <h2>{relicName(here.relic)}</h2>
+            <p>{relicDescription(here.relic)}</p>
+          </>
+        ) : (
+          <>
+            <p className="eyebrow">{t('hub.spot.vault')}</p>
+            <h2>{t('hub.vault.count', { count: found.length })}</h2>
+            <p>{found.length === 0 ? t('hub.vault.empty') : t('hub.vault.hint')}</p>
+          </>
+        )}
+      </div>
+      <button
+        type="button"
+        className="secondary placard-step"
+        onClick={() => step(1)}
+        disabled={found.length === 0}
+        aria-label={t('hub.vault.next')}
+        autoFocus
+      >
+        ›
+      </button>
+      <button type="button" className="primary small placard-leave" onClick={onLeave}>
+        {t('hub.leave')}
+      </button>
+    </aside>
   );
 }
 
