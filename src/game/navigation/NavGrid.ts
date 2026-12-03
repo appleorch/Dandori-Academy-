@@ -83,6 +83,7 @@ export class NavGrid {
 
   /** Rebuilds which cells are blocked, for when a wall appears or disappears. */
   setObstacles(obstacles: readonly Box[]): void {
+    this.stepCache = null;
     this.blocked.fill(0);
     for (let cz = 0; cz < this.rows; cz++) {
       for (let cx = 0; cx < this.cols; cx++) {
@@ -137,6 +138,7 @@ export class NavGrid {
 
   /** Marks the cells of each ledge with its drop direction. */
   setLedges(ledges: readonly Ledge[]): void {
+    this.stepCache = null;
     this.ledge.fill(0);
     for (const ledge of ledges) {
       const code = DROPS.findIndex(([dx, dz]) => dx === ledge.dx && dz === ledge.dz) + 1;
@@ -159,6 +161,7 @@ export class NavGrid {
   terrain: HeightField | null = null;
 
   setTerrain(field: HeightField | null): void {
+    this.stepCache = null;
     this.terrain = field;
   }
 
@@ -170,6 +173,7 @@ export class NavGrid {
   private deepIsSolid = false;
 
   setWater(depth: Uint8Array | null, deepIsSolid: boolean): void {
+    this.stepCache = null;
     this.water = depth;
     this.deepIsSolid = deepIsSolid;
   }
@@ -283,8 +287,52 @@ export class NavGrid {
     return this.deepIsSolid && this.water !== null && this.water[index] === DEEP;
   }
 
+  /**
+   * Per cell, which of the nine steps (dx, dz in -1..1, bit (dz + 1) * 3 + dx + 1) `canStep`
+   * allows, worked out once and kept until walls, ledges, terrain or water change: flow fields
+   * over a big field ask it hundreds of thousands of times.
+   */
+  private stepCache: Uint16Array | null = null;
+
+  private steps(): Uint16Array {
+    if (this.stepCache) return this.stepCache;
+    const cache = new Uint16Array(this.cols * this.rows);
+    for (let cz = 0; cz < this.rows; cz++) {
+      for (let cx = 0; cx < this.cols; cx++) {
+        let bits = 0;
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if ((dx !== 0 || dz !== 0) && this.stepAllowed(cx, cz, dx, dz)) {
+              bits |= 1 << ((dz + 1) * 3 + dx + 1);
+            }
+          }
+        }
+        cache[cz * this.cols + cx] = bits;
+      }
+    }
+    this.stepCache = cache;
+    return cache;
+  }
+
   /** A diagonal step is only legal when both adjacent orthogonal cells are free. */
   canStep(cx: number, cz: number, dx: number, dz: number): boolean {
+    if (
+      cx >= 0 &&
+      cz >= 0 &&
+      cx < this.cols &&
+      cz < this.rows &&
+      dx >= -1 &&
+      dx <= 1 &&
+      dz >= -1 &&
+      dz <= 1 &&
+      (dx !== 0 || dz !== 0)
+    ) {
+      return (this.steps()[cz * this.cols + cx] & (1 << ((dz + 1) * 3 + dx + 1))) !== 0;
+    }
+    return this.stepAllowed(cx, cz, dx, dz);
+  }
+
+  private stepAllowed(cx: number, cz: number, dx: number, dz: number): boolean {
     if (this.isBlockedCell(cx + dx, cz + dz)) return false;
     if (this.climbs(cx + dx, cz + dz, dx, dz)) return false;
     if (dx !== 0 && dz !== 0) {

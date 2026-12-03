@@ -56,6 +56,9 @@ import type { SimEvent, SimEventType } from './events';
 const ITEM = { brewSeconds: 20, stillSeconds: 8, stillRange: 12, mergeRange: 3 } as const;
 /** Emberbrew's boost to walking and to striking. */
 /** How close the Warden must stand to the Kiln to call Sproutlings out or send them in. */
+/** How far (in path length) the squad's way to its Warden is worked out. */
+const SQUAD_FIELD_REACH = 80;
+
 export const KILN_REACH = 6;
 
 export const BREW = { speed: 4 / 3, attack: 1.5 } as const;
@@ -406,7 +409,8 @@ export class Simulation {
     this.rng = new Rng(level.seed);
     this.kilnField = new FlowField(this.nav, true);
     this.kilnField.compute(this.nav.cellIndexAt(level.kiln.x, level.kiln.z));
-    this.squadField = new FlowField(this.nav);
+    // Followers are never far behind: the field need not spread over the whole of a big field.
+    this.squadField = new FlowField(this.nav, false, SQUAD_FIELD_REACH);
     this.bridges = (level.bridges ?? []).map((bridge) => {
       const site = new BridgeSite(bridge, bridge.bank, bridge.needs, this.nav);
       if (bridge.built) {

@@ -22,6 +22,8 @@ export class FlowField {
   constructor(
     private readonly nav: NavGrid,
     private readonly belts = false,
+    /** Path distance past which the field is not spread (Infinity: the whole grid). */
+    private readonly reach = Infinity,
   ) {
     this.dirX = new Float32Array(nav.size);
     this.dirZ = new Float32Array(nav.size);
@@ -68,7 +70,7 @@ export class FlowField {
           else if (along < -0.5) cost *= BELT_AGAINST;
         }
         const nextDist = dist[current] + cost;
-        if (nextDist >= dist[next]) continue;
+        if (nextDist >= dist[next] || nextDist > this.reach) continue;
         dist[next] = nextDist;
         // The neighbour walks back toward `current`, i.e. against the expansion step.
         dirX[next] = -dx / step;

@@ -12,6 +12,7 @@ export const CHANGELOG: readonly Release[] = [
     date: '2026-12-03',
     changes: [
       'Bosses carry the Warden’s gear, kept for good once they are beaten: the Gravelmaw in the Quad the Insulated Boots (spark arcs no longer hurt the Warden), the Mire Lord the Diving Bell (the Warden walks through deep water), the Galewing the Ember Mantle (flame vents no longer burn the Warden) and the Bellwether the Grapple Vine (the Warden climbs cliffs and ledges). Gear protects the Warden alone: the squad still needs its kinds. It shows beside the Warden’s hearts.',
+      'The rebuilt Wild Quad runs about four times faster: walking about it no longer stutters.',
     ],
   },
   {
