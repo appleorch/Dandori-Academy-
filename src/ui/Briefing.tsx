@@ -52,9 +52,9 @@ export function Briefing({ level }: { level: LevelDefinition }) {
                 {progress.partsTotal}{' '}
               </>
             )}
-            {t('ui.briefing.relics')} {progress.relics} {t('ui.briefing.of')}{' '}
-            {progress.relicsTotal} {t('ui.briefing.beastsBeaten')} {progress.beasts}{' '}
-            {t('ui.briefing.of')} {progress.beastsTotal}
+            {t('ui.briefing.relics')} {progress.relics} {t('ui.briefing.of')} {progress.relicsTotal}{' '}
+            {t('ui.briefing.beastsBeaten')} {progress.beasts} {t('ui.briefing.of')}{' '}
+            {progress.beastsTotal}
           </p>
           <SquadRoster level={level} />
           <ModeTargets level={level} mode={mode} />

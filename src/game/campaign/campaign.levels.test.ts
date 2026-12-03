@@ -94,7 +94,11 @@ describe('the Sunken Orchard over five days', () => {
     for (let day = 0; day < 5; day++) {
       // The test player never heads home at sunset, so the Kiln is restocked each morning: this
       // measures how far the Orchard can be explored, not how well the test player gets home.
-      state = { ...state, stock: { ember: 20, dew: 10, stone: 4, spark: 4, thorn: 0 }, growth: GROWN };
+      state = {
+        ...state,
+        stock: { ember: 20, dew: 10, stone: 4, spark: 4, thorn: 0 },
+        growth: GROWN,
+      };
       const { field, sim } = story(state);
       expect(field.section.id).toBe('orchard');
       playGreedy(sim);
@@ -124,7 +128,9 @@ describe.each(['foundry', 'observatory', 'wilds'])('the %s over three days', (id
     let state: CampaignState = switchSection(
       {
         ...newCampaign(),
-        parts: Object.fromEntries(earlier.slice(0, id === 'wilds' ? 32 : 24).map((part) => [part, 1])),
+        parts: Object.fromEntries(
+          earlier.slice(0, id === 'wilds' ? 32 : 24).map((part) => [part, 1]),
+        ),
         stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 },
         growth: {
           ember: Array(20).fill(0),
@@ -138,7 +144,11 @@ describe.each(['foundry', 'observatory', 'wilds'])('the %s over three days', (id
     );
     const found: number[] = [];
     for (let day = 0; day < 3; day++) {
-      state = { ...state, stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 }, growth: GROWN_LATE };
+      state = {
+        ...state,
+        stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 },
+        growth: GROWN_LATE,
+      };
       const { field, sim } = story(state);
       expect(field.section.id).toBe(id);
       playGreedy(sim);

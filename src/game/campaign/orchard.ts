@@ -36,7 +36,6 @@ const ROOTS = [
   { x: 72, z: -50, w: 20, d: 3, look: 'root' as const },
 ];
 
-
 /** The Orchard as it was before it grew (0.52), in its own coordinates; moved whole below. */
 const OLD = {
   id: 'campaign-orchard',
@@ -407,17 +406,8 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { x: -70, z: -70, weight: 3, at: 280, lifetime: 80 },
     { x: 150, z: 40, weight: 2, at: 180, lifetime: 80 },
   ],
-  berries: [
-    ...was.berries,
-    { x: -170, z: -60, kind: 'ember' },
-    { x: 150, z: -100, kind: 'still' },
-  ],
-  dewdrops: [
-    ...was.dewdrops,
-    { x: -125, z: -60 },
-    { x: 60, z: -100 },
-    { x: 120, z: 90 },
-  ],
+  berries: [...was.berries, { x: -170, z: -60, kind: 'ember' }, { x: 150, z: -100, kind: 'still' }],
+  dewdrops: [...was.dewdrops, { x: -125, z: -60 }, { x: 60, z: -100 }, { x: 120, z: 90 }],
   saps: [...was.saps, { x: 130, z: -42 }],
   treasures: [
     // Up on the corner ledge past the marsh: a Sparkling's throw away.

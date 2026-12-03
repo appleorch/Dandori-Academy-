@@ -511,7 +511,8 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
           <tr className="met">
             <th scope="row">{t('ui.resultsScreen.coinsEarned')}</th>
             <td>
-              🪙 {report.money} <small>({t('ui.resultsScreen.coinsInHand', { coins: report.purse })})</small>
+              🪙 {report.money}{' '}
+              <small>({t('ui.resultsScreen.coinsInHand', { coins: report.purse })})</small>
             </td>
           </tr>
           {report.recovered > 0 && (

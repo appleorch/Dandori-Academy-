@@ -14,7 +14,10 @@ export const KIND_KILN_RING = 4.6;
 export function kindKilnSpot(kiln: Point, kind: SproutKind): Point {
   const i = SPROUT_KINDS.indexOf(kind);
   const angle = Math.PI / 4 + (i / SPROUT_KINDS.length) * Math.PI * 2;
-  return { x: kiln.x + Math.sin(angle) * KIND_KILN_RING, z: kiln.z + Math.cos(angle) * KIND_KILN_RING };
+  return {
+    x: kiln.x + Math.sin(angle) * KIND_KILN_RING,
+    z: kiln.z + Math.cos(angle) * KIND_KILN_RING,
+  };
 }
 
 /** How far from its Kiln a seed lands: close enough that every sprout is safe at sunset. */

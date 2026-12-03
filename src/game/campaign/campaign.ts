@@ -700,7 +700,13 @@ export function settleDay(
     ? SAFE_RADIUS * UPGRADE_EFFECT.sunsetRadius
     : SAFE_RADIUS;
   const survivors: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
-  const grownHome: Record<SproutKind, number[]> = { ember: [], dew: [], stone: [], spark: [], thorn: [] };
+  const grownHome: Record<SproutKind, number[]> = {
+    ember: [],
+    dew: [],
+    stone: [],
+    spark: [],
+    thorn: [],
+  };
   let leftBehind = 0;
   let rescued = 0;
   const { difficulty } = state;
@@ -886,7 +892,10 @@ function spread(
   weights: Record<SproutKind, number>,
   fallback: SproutKind,
 ): Record<SproutKind, number> {
-  const out = Object.fromEntries(SPROUT_KINDS.map((kind) => [kind, 0])) as Record<SproutKind, number>;
+  const out = Object.fromEntries(SPROUT_KINDS.map((kind) => [kind, 0])) as Record<
+    SproutKind,
+    number
+  >;
   const total = SPROUT_KINDS.reduce((sum, kind) => sum + weights[kind], 0);
   if (count <= 0) return out;
   if (total <= 0) {
@@ -921,9 +930,10 @@ export function overnight(
   fed: number;
 } {
   const next = { ...stock };
-  const grown = Object.fromEntries(
-    SPROUT_KINDS.map((kind) => [kind, [...growth[kind]]]),
-  ) as Record<SproutKind, number[]>;
+  const grown = Object.fromEntries(SPROUT_KINDS.map((kind) => [kind, [...growth[kind]]])) as Record<
+    SproutKind,
+    number[]
+  >;
   const level = (id: BuildingId) => levelOf(state.buildings, id);
   // The Rest Ward: those lost today, kind by kind, as far as the day shows it.
   const recovered = Math.floor(lostToday * REST_WARD[level('restWard')]);
@@ -1011,10 +1021,18 @@ export function finishBuilding(state: CampaignState): {
 export function buySupply(state: CampaignState, id: SupplyId): CampaignState {
   const spec = SUPPLIES[id];
   const have = state.supplies[id] ?? 0;
-  if (levelOf(state.buildings, 'tradingPost') === 0 || state.money < spec.price || have >= spec.max) {
+  if (
+    levelOf(state.buildings, 'tradingPost') === 0 ||
+    state.money < spec.price ||
+    have >= spec.max
+  ) {
     return state;
   }
-  return { ...state, money: state.money - spec.price, supplies: { ...state.supplies, [id]: have + 1 } };
+  return {
+    ...state,
+    money: state.money - spec.price,
+    supplies: { ...state.supplies, [id]: have + 1 },
+  };
 }
 
 /** The supplies that can really be packed of those asked for: owned, one of each, room in the hold. */
@@ -1029,7 +1047,11 @@ export function packable(state: CampaignState, asked: readonly SupplyId[]): Supp
  * the supplies are taken from the stores, and those that act before the day (the Seed Pouch,
  * the Survey Map) act now. The rest act through dayField while the day is played.
  */
-export function setOff(state: CampaignState, sectionId: string, asked: readonly SupplyId[]): CampaignState {
+export function setOff(
+  state: CampaignState,
+  sectionId: string,
+  asked: readonly SupplyId[],
+): CampaignState {
   const section = sectionById(sectionId);
   let next = section && sectionOpen(state, section) ? switchSection(state, sectionId) : state;
   const packed = packable(next, asked);
@@ -1062,7 +1084,10 @@ export function nearestUnseen(state: CampaignState): { x: number; z: number; id:
   const seen = decodeFog(state.seen, level);
   const done = new Set(state.done);
   const left = level.treasures.filter(
-    (t) => !done.has(`treasure:${t.id}`) && state.parts[t.id] === undefined && !isSeen(seen, level, t.x, t.z),
+    (t) =>
+      !done.has(`treasure:${t.id}`) &&
+      state.parts[t.id] === undefined &&
+      !isSeen(seen, level, t.x, t.z),
   );
   let best: (typeof left)[number] | null = null;
   let bestDist = Infinity;
@@ -1090,7 +1115,9 @@ export function buySpray(state: CampaignState, spray: keyof typeof SPRAY_PRICES)
 /** The price of a cosmetic or outfit sold at the Trading Post, or null if it is not sold. */
 export function priceOf(id: string): number | null {
   return (
-    COSMETICS.find((c) => c.id === id)?.price ?? SHOP_OUTFITS.find((o) => o.id === id)?.price ?? null
+    COSMETICS.find((c) => c.id === id)?.price ??
+    SHOP_OUTFITS.find((o) => o.id === id)?.price ??
+    null
   );
 }
 
@@ -1103,7 +1130,11 @@ export function buyCosmetic(state: CampaignState, id: string): CampaignState {
 }
 
 /** Wears or paints a cosmetic already bought (or takes it off, with null). */
-export function equipCosmetic(state: CampaignState, slot: CosmeticSlot, id: string | null): CampaignState {
+export function equipCosmetic(
+  state: CampaignState,
+  slot: CosmeticSlot,
+  id: string | null,
+): CampaignState {
   if (id !== null && !state.owned.includes(id)) return state;
   const looks = Object.fromEntries(
     Object.entries({ ...state.looks, [slot]: id }).filter(([, value]) => value !== null),
@@ -1320,10 +1351,17 @@ function parseBase(
   }
   const buildings: Buildings = {};
   for (const [id, level] of Object.entries(record(raw.buildings))) {
-    if (id in BUILDINGS) buildings[id as BuildingId] = Math.min(count(level), BUILDINGS[id as BuildingId].levels.length);
+    if (id in BUILDINGS)
+      buildings[id as BuildingId] = Math.min(
+        count(level),
+        BUILDINGS[id as BuildingId].levels.length,
+      );
   }
   const owned = strings(raw.owned).filter((id) => priceOf(id) !== null);
-  const looksRaw = typeof raw.looks === 'object' && raw.looks !== null ? (raw.looks as Record<string, unknown>) : {};
+  const looksRaw =
+    typeof raw.looks === 'object' && raw.looks !== null
+      ? (raw.looks as Record<string, unknown>)
+      : {};
   const looks: Partial<Record<CosmeticSlot, string>> = {};
   for (const slot of ['kiln', 'home', 'sprout'] as const) {
     const id = looksRaw[slot];
@@ -1338,7 +1376,8 @@ function parseBase(
     homecoming: parseHomecoming(raw.homecoming, count),
     sites: Object.fromEntries(
       Object.entries(record(raw.sites)).filter(
-        ([id, level]) => id in BUILDINGS && level >= 1 && level <= BUILDINGS[id as BuildingId].levels.length,
+        ([id, level]) =>
+          id in BUILDINGS && level >= 1 && level <= BUILDINGS[id as BuildingId].levels.length,
       ),
     ) as Buildings,
     supplies: Object.fromEntries(
@@ -1347,7 +1386,8 @@ function parseBase(
         .map(([id, n]) => [id, Math.min(count(n), SUPPLIES[id as SupplyId].max)]),
     ) as Partial<Record<SupplyId, number>>,
     packed: (Array.isArray(raw.packed) ? raw.packed : []).filter(
-      (id): id is SupplyId => typeof id === 'string' && (SUPPLY_IDS as readonly string[]).includes(id),
+      (id): id is SupplyId =>
+        typeof id === 'string' && (SUPPLY_IDS as readonly string[]).includes(id),
     ),
     ...parseLayout(raw.layout),
   };
@@ -1392,10 +1432,9 @@ function parseHomecoming(value: unknown, count: (n: unknown) => number): Homecom
   const raw = value as Record<string, unknown>;
   const strings = (list: unknown) =>
     Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
-  const sprouts = (typeof raw.sprouts === 'object' && raw.sprouts !== null ? raw.sprouts : {}) as Record<
-    string,
-    unknown
-  >;
+  const sprouts = (
+    typeof raw.sprouts === 'object' && raw.sprouts !== null ? raw.sprouts : {}
+  ) as Record<string, unknown>;
   return {
     day: count(raw.day),
     parts: strings(raw.parts),

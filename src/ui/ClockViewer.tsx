@@ -26,11 +26,7 @@ export default function ClockViewer({
   onLanded?: (id: string) => void;
 }) {
   return (
-    <Canvas
-      camera={{ position: [0, 6.5, 19], fov: 40 }}
-      dpr={[1, 1.5]}
-      gl={{ antialias: true }}
-    >
+    <Canvas camera={{ position: [0, 6.5, 19], fov: 40 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
       <color attach="background" args={['#1d2a1c']} />
       <hemisphereLight args={['#fff4dc', '#2a3a24', 1.1]} />
       <directionalLight position={[6, 12, 10]} intensity={1.6} />

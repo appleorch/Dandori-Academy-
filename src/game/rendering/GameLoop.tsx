@@ -541,7 +541,13 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       // to the Great Clock at the home base, after the day.
       if (sim.story && currentSection(store.save.campaign).parts.includes(id)) {
         partsToday.current++;
-        fx.popup('A Clock part! It goes on the Clock tonight.', sim.level.kiln.x, sim.level.kiln.z - 5, '#ffe2a0', true);
+        fx.popup(
+          'A Clock part! It goes on the Clock tonight.',
+          sim.level.kiln.x,
+          sim.level.kiln.z - 5,
+          '#ffe2a0',
+          true,
+        );
         audio.sting('part');
       }
     }

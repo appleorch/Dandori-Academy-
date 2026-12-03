@@ -134,8 +134,7 @@ export function App() {
   const inGame = phase === 'playing' || phase === 'results';
   // The courtyard stands behind the title and every screen that is only a menu; the hub, the
   // map and the day have scenes of their own, and the secret rooms cover it.
-  const backdrop =
-    FRONT_PHASES.has(phase) && !pokerOpen && !hollowOpen && !squareOpen && !inGame;
+  const backdrop = FRONT_PHASES.has(phase) && !pokerOpen && !hollowOpen && !squareOpen && !inGame;
   const { theme } = level;
 
   useEffect(() => audio.setVolumes(sfxVolume, musicVolume), [sfxVolume, musicVolume]);

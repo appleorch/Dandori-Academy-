@@ -325,12 +325,7 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
     { x: 70, z: -105, period: 4, offset: 3 },
     { x: 122, z: -105, period: 4, offset: 1 },
   ],
-  beacons: [
-    ...(was.beacons ?? []),
-    { x: -100, z: 40 },
-    { x: -130, z: 112 },
-    { x: 104, z: -112 },
-  ],
+  beacons: [...(was.beacons ?? []), { x: -100, z: 40 }, { x: -130, z: 112 }, { x: 104, z: -112 }],
   blooms: [
     ...(was.blooms ?? []),
     { x: -150, z: -120, weight: 2, at: 100, lifetime: 80 },
@@ -396,7 +391,8 @@ export const FOUNDRY_FLUE: LevelSpec = {
   side: true,
   name: 'The Flue',
   theme: 'cave',
-  brief: 'The foundry’s old flue, down the coal chute: soot, heat and the roar of the furnaces above.',
+  brief:
+    'The foundry’s old flue, down the coal chute: soot, heat and the roar of the furnaces above.',
   wallLook: 'brick',
   width: 72,
   depth: 46,

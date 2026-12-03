@@ -96,7 +96,9 @@ export class NavGrid {
   beltZ: Float32Array | null = null;
 
   /** Marks the cells of each belt with the way it runs. */
-  setBelts(belts: readonly { x: number; z: number; w: number; d: number; dx: number; dz: number }[]): void {
+  setBelts(
+    belts: readonly { x: number; z: number; w: number; d: number; dx: number; dz: number }[],
+  ): void {
     if (belts.length === 0) {
       this.beltX = this.beltZ = null;
       return;

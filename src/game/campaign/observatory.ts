@@ -217,7 +217,10 @@ const OLD = {
 } satisfies LevelSpec;
 
 /** Old finds moved out to the new grounds, where they lie now (new coordinates). */
-const MOVED: Record<string, { x: number; z: number; weight: number; variant?: 'lodestone' | 'dewglass' }> = {
+const MOVED: Record<
+  string,
+  { x: number; z: number; weight: number; variant?: 'lodestone' | 'dewglass' }
+> = {
   // To the Orrery Lawn and the skating pond.
   'relic-1': { x: -176, z: -120, weight: 1 },
   'relic-3': { x: -170, z: 60, weight: 2 },
@@ -335,7 +338,11 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     { x: -170, z: 120, weight: 2, at: 120, lifetime: 80 },
     { x: 20, z: 60, weight: 3, at: 300, lifetime: 80 },
   ],
-  berries: [...(was.berries ?? []), { x: -180, z: -10, kind: 'still' }, { x: 170, z: 40, kind: 'ember' }],
+  berries: [
+    ...(was.berries ?? []),
+    { x: -180, z: -10, kind: 'still' },
+    { x: 170, z: 40, kind: 'ember' },
+  ],
   dewdrops: [...(was.dewdrops ?? []), { x: -90, z: 30 }, { x: 70, z: 50 }],
   saps: [...(was.saps ?? []), { x: -40, z: 100 }],
   treasures: [

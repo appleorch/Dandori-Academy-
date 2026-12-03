@@ -68,7 +68,11 @@ describe('in the story', () => {
     // The most grown come out first, straight into the squad.
     expect(sim.callOut(2)).toBe(2);
     expect(workers(sim).every((w) => w.state === 'follow')).toBe(true);
-    expect(workers(sim).map((w) => w.growth).sort((a, b) => b - a)).toEqual([5, 2]);
+    expect(
+      workers(sim)
+        .map((w) => w.growth)
+        .sort((a, b) => b - a),
+    ).toEqual([5, 2]);
     expect(sim.sendIn()).toBe(2);
     expect(workers(sim)).toHaveLength(0);
     expect(sim.kilnStore).toHaveLength(4);
@@ -90,10 +94,10 @@ describe('in the story', () => {
 
 describe('the story remembers growth', () => {
   it('reads a save from before stages with everyone a leaf', () => {
-    const old = { ...newCampaign(), stock: { ember: 3, dew: 1, stone: 0, spark: 0, thorn: 0 } } as Record<
-      string,
-      unknown
-    >;
+    const old = {
+      ...newCampaign(),
+      stock: { ember: 3, dew: 1, stone: 0, spark: 0, thorn: 0 },
+    } as Record<string, unknown>;
     delete old.growth;
     const parsed = parseCampaign(JSON.parse(JSON.stringify(old)));
     expect(parsed?.growth).toEqual({ ember: [0, 0, 0], dew: [0], stone: [], spark: [], thorn: [] });

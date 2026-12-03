@@ -87,9 +87,11 @@ export const EN = {
   'hud.pluck': 'Pluck {count}',
   'hud.money': '🪙 {coins} coins',
   'hud.fieldOut': 'Out {out} / {limit}',
-  'hud.fieldTitle': 'Sproutlings out on the field, and how many it holds today (raise it with the home base’s Bunkhouse)',
+  'hud.fieldTitle':
+    'Sproutlings out on the field, and how many it holds today (raise it with the home base’s Bunkhouse)',
   'hud.kiln.room': '{out} of {limit} out · room for {room} more',
-  'hud.moneyTitle': 'Money brought home today: everything carried to the Kiln is worth coins, to spend at the home base',
+  'hud.moneyTitle':
+    'Money brought home today: everything carried to the Kiln is worth coins, to spend at the home base',
   'hud.knock': 'Knock on the little door',
   'hud.goDown': 'Go down to {place} (the day above waits)',
   'hud.goUp': 'Go back up',
@@ -140,8 +142,7 @@ export const EN = {
   'pause.back': 'Back',
 
   // The story's base camp.
-  'camp.kilnAll':
-    'They all wait in the Kiln. Call out whoever the day needs, as you need them.',
+  'camp.kilnAll': 'They all wait in the Kiln. Call out whoever the day needs, as you need them.',
   'camp.title': 'Story',
   'camp.day': 'Day {day}',
   'camp.partsHome': '{count} of {total} Clock parts home',
@@ -194,16 +195,19 @@ export const EN = {
   'front.players.twoUp': 'Two players',
   'front.players.blurb':
     'Play alone on keyboard and mouse, a controller or the touch screen, or bring a friend: player 2 joins on a controller of their own, beside player 1 on a second controller or on the keyboard and mouse.',
-  'front.players.where': 'Two players share the story and the challenges, each with a Warden and half the squad.',
+  'front.players.where':
+    'Two players share the story and the challenges, each with a Warden and half the squad.',
   'front.players.p1Note': 'Player 1 keeps every other controller too.',
   'front.players.handOver': 'Give this controller to player 2',
   'front.players.unplugged': 'Controller unplugged: plug it back in',
   'front.players.leaveHint': 'Leave',
   'front.players.leave': 'Remove player 2',
   'front.players.noPads': 'No controller found',
-  'front.players.noPadsNote': 'Plug in or pair a controller, then press a button on it, for player 2.',
+  'front.players.noPadsNote':
+    'Plug in or pair a controller, then press a button on it, for player 2.',
   'front.players.pressA': 'Press A to join',
-  'front.players.pressANote': 'On a second controller, or on this one after player 1 hands it over.',
+  'front.players.pressANote':
+    'On a second controller, or on this one after player 1 hands it over.',
   'front.players.free': 'Free',
   'front.players.makeP2': 'Make player 2',
   'front.players.coopOn': 'Co-op is on for the story and the challenges.',
@@ -262,13 +266,12 @@ export const EN = {
   'camp.stillOut': 'Still out in {section}.',
   'camp.partHome': '{description} Home on day {day}.',
   'camp.homeBase': 'Back to the home base · 🪙 {coins} coins to spend',
-  'camp.legend': '◆ still out · ✓ home · ● a beast still standing · ■ the way down. The fog hides what has not been seen.',
+  'camp.legend':
+    '◆ still out · ✓ home · ● a beast still standing · ■ the way down. The fog hides what has not been seen.',
   'camp.stillOutList': 'Still out',
-  'camp.allFound':
-    'Nothing left to find here. Every relic is home and every beast is down.',
+  'camp.allFound': 'Nothing left to find here. Every relic is home and every beast is down.',
   'camp.inCave': '{count} below, in {cave}',
-  'camp.unseen':
-    '{count} more somewhere in the fog',
+  'camp.unseen': '{count} more somewhere in the fog',
   'camp.beastsLeft': '{count} beasts still standing',
   'camp.below': '{count} below',
   'base.title': 'The Home Base',
@@ -286,22 +289,26 @@ export const EN = {
   'home.vaultMany': '{count} relics for the vault',
   'home.sproutsOne': 'A new Sproutling settling in',
   'home.sproutsMany': '{count} new Sproutlings settling in',
-  'home.sproutsText':
-    'Already arguing over bunks.',
+  'home.sproutsText': 'Already arguing over bunks.',
   'base.vault': 'Vault · {count} relics',
   'secrets.title': 'Secrets',
-  'secrets.intro': 'The academy keeps a few things to itself. Each one found can be visited again from here.',
+  'secrets.intro':
+    'The academy keeps a few things to itself. Each one found can be visited again from here.',
   'secrets.go': 'Go there',
   'secrets.moths': 'The moth has been caught on {count} of {of} pages.',
   'secrets.poker.name': 'The Back Room',
   'secrets.poker.text': 'A card table behind a very small door, and four players who never sleep.',
-  'secrets.poker.hint': 'Somewhere out on the grounds there is a door far too small for anyone. Knock.',
+  'secrets.poker.hint':
+    'Somewhere out on the grounds there is a door far too small for anyone. Knock.',
   'secrets.squarehollow.name': 'Square Hollow',
-  'secrets.squarehollow.text': 'Through the back room’s other door: a world made of blocks, to dig and build in.',
+  'secrets.squarehollow.text':
+    'Through the back room’s other door: a world made of blocks, to dig and build in.',
   'secrets.squarehollow.hint': 'Rooms with one door often have two.',
   'secrets.lanternhollow.name': 'Lantern Hollow',
-  'secrets.lanternhollow.text': 'Down where the moth leads: a hollow to keep for a flock of Glimmers, and runs into the Gloomwood.',
-  'secrets.lanternhollow.hint': 'Something small and pale rests at the edges of the menus. It does not like to be watched.',
+  'secrets.lanternhollow.text':
+    'Down where the moth leads: a hollow to keep for a flock of Glimmers, and runs into the Gloomwood.',
+  'secrets.lanternhollow.hint':
+    'Something small and pale rests at the edges of the menus. It does not like to be watched.',
   'base.clock': 'The Great Clock · {got} of {of}',
   'base.status': 'Field holds {field} · {parts} of {of} parts home',
   'base.intro':
@@ -309,14 +316,12 @@ export const EN = {
   'base.now': '{effect}.',
   'base.next': 'Next, {rank}: {effect}.',
   'base.maxed': 'Nothing left to add. It is everything it can be.',
-  'base.shopClosed':
-    'The Trading Post isn’t open yet. Build it, and the shelves fill by morning.',
+  'base.shopClosed': 'The Trading Post isn’t open yet. Build it, and the shelves fill by morning.',
   'base.sprays': 'Sprays',
   'base.inHand': 'In hand: {ember} Emberbrew, {still} Stillwater.',
   'base.outfits': 'Warden outfits',
   'base.plain': 'Plain',
-  'base.noneOwned':
-    'Nothing bought for this yet. The Trading Post has a few ideas.',
+  'base.noneOwned': 'Nothing bought for this yet. The Trading Post has a few ideas.',
   'base.warden': 'The Warden',
   'base.inKiln': 'In the Kiln',
   'base.back': 'Back to base camp',
@@ -347,12 +352,9 @@ export const EN = {
   'camp.sectionGo': 'Explore from tomorrow',
   'camp.sectionLocked': 'Opens with {count} Clock parts home',
   'camp.gifts': 'The Clock’s gifts',
-  'camp.giftNext':
-    'With the next part home, the Clock gives: {name}',
-  'camp.needsGift':
-    'Out of reach until the Clock gives you {gift}.',
-  'camp.noRadar':
-    'Once the Clock can chime for its missing parts, they will show on the map.',
+  'camp.giftNext': 'With the next part home, the Clock gives: {name}',
+  'camp.needsGift': 'Out of reach until the Clock gives you {gift}.',
+  'camp.noRadar': 'Once the Clock can chime for its missing parts, they will show on the map.',
   'gift.radar.name': 'The Chime of Finding',
   'gift.radar.text': 'Parts still out show on the base camp map, wherever you have explored.',
   'gift.whistle.name': 'The Long Whistle',
@@ -860,8 +862,7 @@ export const EN = {
   'hub.leave': 'Step outside',
   'hub.ledger': 'Ledger',
   'hub.map': 'Map (M)',
-  'hub.homeAgain':
-    'Home again, after day {day}',
+  'hub.homeAgain': 'Home again, after day {day}',
   'hub.mapClose': 'Close the map',
   'hub.setOffButton': 'To the ship',
   'hub.parts': 'Clock {parts}/{of}',
@@ -890,38 +891,32 @@ export const EN = {
   'hub.slot.home': 'Roofs',
   'hub.slot.sprout': 'Sproutling scarves',
   'hub.vault.count': '{count} relics on show',
-  'hub.vault.empty': 'Thirty bare plinths and the smell of polish. Whatever you carry home will stand here.',
+  'hub.vault.empty':
+    'Thirty bare plinths and the smell of polish. Whatever you carry home will stand here.',
   'hub.vault.hint': 'Step along the plinths with the arrows.',
   'hub.vault.of': '{n} of {of}',
   'hub.vault.prev': 'The relic before',
   'hub.vault.next': 'The next relic',
-  'hub.kiln.total':
-    '{count} Sproutlings asleep in the Kiln, ready for tomorrow',
-  'hub.kiln.supplies':
-    'On the shelf: {list}.',
+  'hub.kiln.total': '{count} Sproutlings asleep in the Kiln, ready for tomorrow',
+  'hub.kiln.supplies': 'On the shelf: {list}.',
   'hub.board.log': 'The Warden’s log',
-  'hub.board.noLog':
-    'A clean page. The log writes itself after each day.',
+  'hub.board.noLog': 'A clean page. The log writes itself after each day.',
   'hub.board.journal': 'The whole journal',
-  'hub.talk.more':
-    'Go on…',
-  'hub.talk.again':
-    'From the top',
+  'hub.talk.more': 'Go on…',
+  'hub.talk.again': 'From the top',
   'hub.globe.title': 'The ship’s globe',
   'hub.globe.places': 'Places to sail for',
   'hub.globe.place': 'On the globe',
   'hub.globe.lastHere': 'Where the ship last put in',
   'hub.globe.locked': 'Opens once {count} parts are home',
   'hub.globe.hold': 'Pack the hold ({slots} at most)',
-  'hub.globe.noSupplies':
-    'The stores are bare. The Trading Post sells supplies.',
-  'hub.globe.setOff':
-    'Sail for {place} · day {day}',
-  'hub.globe.hint':
-    'Tap a place once to look closer, and again to set sail.',
+  'hub.globe.noSupplies': 'The stores are bare. The Trading Post sells supplies.',
+  'hub.globe.setOff': 'Sail for {place} · day {day}',
+  'hub.globe.hint': 'Tap a place once to look closer, and again to set sail.',
   'hub.notes': 'Field notes',
   'hub.move.title': 'Move this building',
-  'hub.move.note': 'It stands in {area}. Pick a building to trade plots with, and the builders will swap them before your tea goes cold.',
+  'hub.move.note':
+    'It stands in {area}. Pick a building to trade plots with, and the builders will swap them before your tea goes cold.',
   'hub.move.empty': 'an empty plot',
   'hub.area.green': 'the Green',
   'hub.area.row': 'Sprout Row',
@@ -929,12 +924,14 @@ export const EN = {
   'hub.area.terrace': 'the Hall Terrace',
   'hub.area.glen': 'Thorn Glen',
   'notes.title': 'Field notes',
-  'notes.lede': 'The expedition by the numbers. Distances in metres, time in seconds, and multipliers against an untrained Sproutling.',
+  'notes.lede':
+    'The expedition by the numbers. Distances in metres, time in seconds, and multipliers against an untrained Sproutling.',
   'notes.tab.squad': 'The squad',
   'notes.tab.base': 'The base',
   'notes.tab.story': 'The story',
   'notes.kinds': 'Each kind, as trained today',
-  'notes.kindsKey': 'Walk is metres a second as a leaf / bud / bloom. Strike is damage a second while latched on. Throw is the hit it lands and how far it flies.',
+  'notes.kindsKey':
+    'Walk is metres a second as a leaf / bud / bloom. Strike is damage a second while latched on. Throw is the hit it lands and how far it flies.',
   'notes.col.walk': 'Walk m/s',
   'notes.col.strike': 'Strike /s',
   'notes.col.throw': 'Throw',

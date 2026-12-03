@@ -18,7 +18,10 @@ beforeAll(async () => {
 
 describe('simulation performance', () => {
   it('runs ten seconds of the Wild Quad with a full field of Sproutlings well within budget', () => {
-    const state = { ...newCampaign(), stock: { ember: 40, dew: 20, stone: 20, spark: 20, thorn: 0 } };
+    const state = {
+      ...newCampaign(),
+      stock: { ember: 40, dew: 20, stone: 20, spark: 20, thorn: 0 },
+    };
     const { level } = dayField(state);
     expect(level.startingWorkers).toBe(WORKER.maxOnField);
     const sim = new Simulation(level, { endsWhen: 'clock' });

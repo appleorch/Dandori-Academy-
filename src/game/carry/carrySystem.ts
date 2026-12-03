@@ -113,12 +113,23 @@ export function destinationOf(
   if (wading) {
     const wadeCell = sim.wadeNav.cellIndexAt(at.x, at.z);
     let wadeDist = sim.wadeKilnField.dist[wadeCell];
-    let wadeBest: Destination = { ...sim.level.kiln, field: sim.wadeKilnField, nav: sim.wadeNav, site: -1 };
+    let wadeBest: Destination = {
+      ...sim.level.kiln,
+      field: sim.wadeKilnField,
+      nav: sim.wadeNav,
+      site: -1,
+    };
     for (const beacon of sim.beacons) {
       if (!beacon.lit || !beacon.wadeField) continue;
       const dist = beacon.wadeField.dist[wadeCell];
       if (dist < wadeDist) {
-        wadeBest = { x: beacon.x, z: beacon.z, field: beacon.wadeField, nav: sim.wadeNav, site: -1 };
+        wadeBest = {
+          x: beacon.x,
+          z: beacon.z,
+          field: beacon.wadeField,
+          nav: sim.wadeNav,
+          site: -1,
+        };
         wadeDist = dist;
       }
     }
@@ -326,7 +337,10 @@ export function updateCarrying(sim: Simulation, dt: number): void {
       let dirZ = toZ / dist;
       // Straight home when it is in sight, unless a conveyor belt lies between: then the route
       // decides whether to ride it.
-      if (!to.nav.lineOfSight(at.x, at.z, to.x, to.z) || crossesBelt(to.nav, at.x, at.z, to.x, to.z)) {
+      if (
+        !to.nav.lineOfSight(at.x, at.z, to.x, to.z) ||
+        crossesBelt(to.nav, at.x, at.z, to.x, to.z)
+      ) {
         const cell = to.nav.cellIndexAt(at.x, at.z);
         dirX = to.field.dirX[cell];
         dirZ = to.field.dirZ[cell];

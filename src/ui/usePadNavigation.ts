@@ -208,7 +208,8 @@ function back(): void {
 function menuKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
   const store = useGameStore.getState();
-  if (!MENU_ONLY.has(store.phase) || store.pokerOpen || store.hollowOpen || store.squareOpen) return;
+  if (!MENU_ONLY.has(store.phase) || store.pokerOpen || store.hollowOpen || store.squareOpen)
+    return;
   if (store.phase === 'menu' && !store.titleDone) return;
   if (document.querySelector('[role="alertdialog"]') || padCapture.active) return;
   const target = event.target as HTMLElement | null;

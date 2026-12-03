@@ -636,7 +636,8 @@ function storyAssigned(): ReadonlyMap<string, Relic> {
     const used = new Set<string>();
     for (const level of [section.level, ...(section.caves ?? [])]) {
       for (const treasure of level.treasures) {
-        if (CLOCK_PARTS[treasure.id] || SECRET_RELICS[treasure.id] || BOSS_RELICS[treasure.id]) continue;
+        if (CLOCK_PARTS[treasure.id] || SECRET_RELICS[treasure.id] || BOSS_RELICS[treasure.id])
+          continue;
         // The next relic in the collection not yet in this section.
         let relic = pool[next % pool.length];
         for (let tries = 0; used.has(relic.name) && tries < pool.length; tries++) {
@@ -753,7 +754,8 @@ export const SECRET_RELICS: Readonly<Record<string, Relic>> = {
     name: 'The Gardener’s Last Seed',
     shape: 'acorn',
     material: 'gold',
-    description: 'Behind a cracked wall in the wilds, wrapped in a note: “Plant me when it is all put right.”',
+    description:
+      'Behind a cracked wall in the wilds, wrapped in a note: “Plant me when it is all put right.”',
   },
 };
 
@@ -763,7 +765,8 @@ export function relicFor(levelId: string, treasureId: string, variant?: ShardVar
   if (levelId.startsWith('campaign-') && CLOCK_PARTS[treasureId]) return CLOCK_PARTS[treasureId];
   const boss = BOSS_RELICS[treasureId];
   if (boss) return boss;
-  const known = ASSIGNED.get(`${levelId}:${treasureId}`) ?? storyAssigned().get(`${levelId}:${treasureId}`);
+  const known =
+    ASSIGNED.get(`${levelId}:${treasureId}`) ?? storyAssigned().get(`${levelId}:${treasureId}`);
   if (known) return known;
   const pool = setsField(levelId) ? SET_RELICS : poolFor(variant);
   let hash = 0;

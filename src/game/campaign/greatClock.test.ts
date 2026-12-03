@@ -17,7 +17,9 @@ describe('the Great Clock', () => {
   });
 
   it('names every part differently', () => {
-    const names = CAMPAIGN_SECTIONS.flatMap((s) => s.parts.map((id) => relicFor(s.level.id, id).name));
+    const names = CAMPAIGN_SECTIONS.flatMap((s) =>
+      s.parts.map((id) => relicFor(s.level.id, id).name),
+    );
     expect(new Set(names).size).toBe(names.length);
   });
 });

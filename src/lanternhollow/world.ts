@@ -85,7 +85,10 @@ export const DOCTRINE_TEXT: Record<Doctrine, { name: string; text: string }> = {
 /** Glow gathered in all that each tier of the Shrine needs. */
 export const SHRINE_TIERS = [0, 25, 80, 180, 360];
 
-export const BUILD_COSTS: Record<Exclude<StructureKind, 'shrine'>, { moss: number; food?: number }> = {
+export const BUILD_COSTS: Record<
+  Exclude<StructureKind, 'shrine'>,
+  { moss: number; food?: number }
+> = {
   bed: { moss: 3 },
   garden: { moss: 6 },
   pot: { moss: 5 },
@@ -97,7 +100,12 @@ export type Rite = 'feast' | 'vigil' | 'bonfire';
 export const RITES: Record<Rite, { name: string; text: string; glow: number; food: number }> = {
   feast: { name: 'Feast', text: 'Everyone eats their fill.', glow: 0, food: 8 },
   vigil: { name: 'Lantern Vigil', text: 'Everyone’s spirits lift.', glow: 10, food: 0 },
-  bonfire: { name: 'Bonfire of Tales', text: 'Everyone learns something: a level’s worth.', glow: 25, food: 0 },
+  bonfire: {
+    name: 'Bonfire of Tales',
+    text: 'Everyone learns something: a level’s worth.',
+    glow: 25,
+    food: 0,
+  },
 };
 
 export interface World {
@@ -126,9 +134,36 @@ export interface World {
 }
 
 const NAMES = [
-  'Pip', 'Ember', 'Tansy', 'Flick', 'Moth', 'Bramble', 'Sorrel', 'Wisp', 'Fennel', 'Nib',
-  'Clover', 'Glint', 'Hazel', 'Puck', 'Rue', 'Sprig', 'Tallow', 'Umber', 'Vetch', 'Yarrow',
-  'Thistle', 'Morrow', 'Juniper', 'Lark', 'Pell', 'Quince', 'Briar', 'Cinder', 'Dew', 'Fern',
+  'Pip',
+  'Ember',
+  'Tansy',
+  'Flick',
+  'Moth',
+  'Bramble',
+  'Sorrel',
+  'Wisp',
+  'Fennel',
+  'Nib',
+  'Clover',
+  'Glint',
+  'Hazel',
+  'Puck',
+  'Rue',
+  'Sprig',
+  'Tallow',
+  'Umber',
+  'Vetch',
+  'Yarrow',
+  'Thistle',
+  'Morrow',
+  'Juniper',
+  'Lark',
+  'Pell',
+  'Quince',
+  'Briar',
+  'Cinder',
+  'Dew',
+  'Fern',
 ];
 const TRAITS: readonly Trait[] = ['cheerful', 'hungry', 'sleepy', 'bright', 'diligent', 'frail'];
 export const TRAIT_TEXT: Record<Trait, string> = {
@@ -294,7 +329,10 @@ export function stepWorld(world: World, dt: number): World {
     else g.suffering = Math.max(0, g.suffering - dt);
     if (g.suffering > (g.trait === 'frail' ? 30 : 60)) {
       world.flock = world.flock.filter((o) => o !== g);
-      world.log = [`${g.name} drifted away, ${g.hunger === 0 ? 'starving' : 'forlorn'}.`, ...world.log].slice(0, 10);
+      world.log = [
+        `${g.name} drifted away, ${g.hunger === 0 ? 'starving' : 'forlorn'}.`,
+        ...world.log,
+      ].slice(0, 10);
       continue;
     }
     // Night: to bed (or down where it stands).
@@ -343,7 +381,9 @@ export function stepWorld(world: World, dt: number): World {
       else if (g.job === 'tend') world.food += has(world, 'harvestMoon') ? 2 : 1;
       else {
         const glow =
-          (g.trait === 'bright' ? 2 : 1) * (g.cheer > 60 ? 1.5 : 1) * (has(world, 'brightHearts') ? 1.5 : 1);
+          (g.trait === 'bright' ? 2 : 1) *
+          (g.cheer > 60 ? 1.5 : 1) *
+          (has(world, 'brightHearts') ? 1.5 : 1);
         world.shrineGlow += glow;
       }
       if (g.xp >= g.level * 8 && g.level < 5) {
@@ -364,7 +404,8 @@ export function gather(world: World): World {
   world.shrineGlow -= glow;
   world.glow += glow;
   world.glowEarned += glow;
-  if (shrineTier(world) > before) world.log = ['The Shrine grows brighter: a doctrine can be chosen.', ...world.log].slice(0, 10);
+  if (shrineTier(world) > before)
+    world.log = ['The Shrine grows brighter: a doctrine can be chosen.', ...world.log].slice(0, 10);
   return world;
 }
 
@@ -419,16 +460,33 @@ export function assign(world: World, id: number, job: Job): World {
 }
 
 /** Whether a structure can go at a spot: inside the hollow and clear of the others. */
-export function canBuild(world: World, kind: Exclude<StructureKind, 'shrine'>, x: number, y: number): boolean {
+export function canBuild(
+  world: World,
+  kind: Exclude<StructureKind, 'shrine'>,
+  x: number,
+  y: number,
+): boolean {
   if (x < 1.5 || y < 1.5 || x > HOME_W - 1.5 || y > HOME_H - 1.5) return false;
   if (world.moss < BUILD_COSTS[kind].moss) return false;
-  return world.structures.every((s) => Math.hypot(s.x - x, s.y - y) > (s.kind === 'shrine' ? 3 : 1.8));
+  return world.structures.every(
+    (s) => Math.hypot(s.x - x, s.y - y) > (s.kind === 'shrine' ? 3 : 1.8),
+  );
 }
 
-export function buildAt(world: World, kind: Exclude<StructureKind, 'shrine'>, x: number, y: number): World {
+export function buildAt(
+  world: World,
+  kind: Exclude<StructureKind, 'shrine'>,
+  x: number,
+  y: number,
+): World {
   if (!canBuild(world, kind, x, y)) return world;
   world.moss -= BUILD_COSTS[kind].moss;
-  world.structures.push({ id: world.nextId++, kind, x: Math.round(x * 2) / 2, y: Math.round(y * 2) / 2 });
+  world.structures.push({
+    id: world.nextId++,
+    kind,
+    x: Math.round(x * 2) / 2,
+    y: Math.round(y * 2) / 2,
+  });
   return world;
 }
 

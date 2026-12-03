@@ -201,7 +201,12 @@ export class Feedback {
     }
     if (reaction?.shake && !this.calm) this.shake = Math.max(this.shake, reaction.shake);
     if (event.type === 'deliver')
-      this.popup(this.money ? `+${event.amount} coins` : `+${event.amount}`, event.x, event.z, this.money ? '#ffe08a' : '#ffd257');
+      this.popup(
+        this.money ? `+${event.amount} coins` : `+${event.amount}`,
+        event.x,
+        event.z,
+        this.money ? '#ffe08a' : '#ffd257',
+      );
     if (event.type === 'chain') {
       this.popup(
         `Chain ×${event.amount}`,

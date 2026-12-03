@@ -48,7 +48,9 @@ export function SecretsMenu() {
                       : t(`secrets.${id}.hint` as MessageKey)}
                   </p>
                   {id === 'lanternhollow' && !found && moths > 0 && (
-                    <p className="note">{t('secrets.moths', { count: moths, of: MOTH_PAGES.length })}</p>
+                    <p className="note">
+                      {t('secrets.moths', { count: moths, of: MOTH_PAGES.length })}
+                    </p>
                   )}
                 </div>
                 {found && (

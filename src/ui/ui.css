@@ -5472,7 +5472,11 @@ button.chip.any-kind.chosen {
 html.backdrop-on .screen:not(.overlay) {
   position: relative;
   z-index: 1;
-  background: radial-gradient(circle at 50% 30%, rgba(20, 28, 24, 0.55), rgba(12, 14, 16, 0.85) 75%);
+  background: radial-gradient(
+    circle at 50% 30%,
+    rgba(20, 28, 24, 0.55),
+    rgba(12, 14, 16, 0.85) 75%
+  );
 }
 
 .front {

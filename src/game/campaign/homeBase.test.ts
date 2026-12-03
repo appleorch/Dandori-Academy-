@@ -80,7 +80,10 @@ describe('the home base', () => {
   });
 
   it('raises Thornlings once the Thornling Kiln is built', () => {
-    const state = { ...rich(newCampaign()), parts: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`p${i}`, 1])) };
+    const state = {
+      ...rich(newCampaign()),
+      parts: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`p${i}`, 1])),
+    };
     const site = buildAtBase(state, 'thornKiln');
     expect(site.stock.thorn).toBe(0);
     const { state: built, built: list } = finishBuilding(site);
@@ -187,7 +190,13 @@ describe('the home base’s achievements', () => {
     );
     const ids = unlocked.map((a) => a.id);
     expect(ids).toEqual(
-      expect.arrayContaining(['first-building', 'first-cosmetic', 'square-hollow', 'lantern-hollow', 'all-secrets']),
+      expect.arrayContaining([
+        'first-building',
+        'first-cosmetic',
+        'square-hollow',
+        'lantern-hollow',
+        'all-secrets',
+      ]),
     );
   });
 });

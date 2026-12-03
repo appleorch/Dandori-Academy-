@@ -162,7 +162,9 @@ export function SectionMap({
         })}
       {/* Beasts still standing, where they have been seen. */}
       {level.enemies.map((enemy, i) =>
-        enemy.kind === 'mound' || done.has(`enemy:${i}`) || !isSeen(seen, level, enemy.x, enemy.z) ? null : (
+        enemy.kind === 'mound' ||
+        done.has(`enemy:${i}`) ||
+        !isSeen(seen, level, enemy.x, enemy.z) ? null : (
           <circle key={`e${i}`} cx={px(enemy.x)} cy={pz(enemy.z)} r={5} className="camp-beast" />
         ),
       )}
@@ -254,7 +256,9 @@ export function StillOut({ state }: { state: CampaignState }) {
     cave,
     left: cave.treasures.filter((t) => !done.has(`treasure:${t.id}`)),
   }));
-  const beasts = level.enemies.filter((e, i) => e.kind !== 'mound' && !done.has(`enemy:${i}`)).length;
+  const beasts = level.enemies.filter(
+    (e, i) => e.kind !== 'mound' && !done.has(`enemy:${i}`),
+  ).length;
   const unseen = left.length - known.length;
   if (left.length === 0 && caves.every((c) => c.left.length === 0) && beasts === 0) {
     return <p className="note best">{t('camp.allFound')}</p>;
@@ -281,7 +285,11 @@ export function StillOut({ state }: { state: CampaignState }) {
                   {' '}
                   ·{' '}
                   {t('camp.needsGift', {
-                    gift: giftName(outOfReach.get(below.find((tr) => outOfReach.has(tr.id))?.id ?? '') as Ability),
+                    gift: giftName(
+                      outOfReach.get(
+                        below.find((tr) => outOfReach.has(tr.id))?.id ?? '',
+                      ) as Ability,
+                    ),
                   })}
                 </small>
               )}
@@ -343,7 +351,9 @@ export function CampScreen() {
         </div>
         <p className="map-status">
           {progress.partsTotal > 0 && (
-            <span>{t('camp.partsHome', { count: progress.parts, total: progress.partsTotal })}</span>
+            <span>
+              {t('camp.partsHome', { count: progress.parts, total: progress.partsTotal })}
+            </span>
           )}
           {CAMPAIGN_SECTIONS.length > 1 && (
             <span>{t('camp.allParts', { count: home, total: totalParts() })}</span>
@@ -370,17 +380,23 @@ export function CampScreen() {
             ) : (
               <p>{sectionBrief(section)}</p>
             )}
-            <button type="button" className="primary home-base-go" onClick={() => showScreen('camp')}>
+            <button
+              type="button"
+              className="primary home-base-go"
+              onClick={() => showScreen('camp')}
+            >
               {t('camp.homeBase', { coins: state.money })}
             </button>
             <div className="camp-stock" aria-label={t('camp.kilnLabel')}>
               <p className="eyebrow">{t('camp.kiln')}</p>
               <ul>
-                {SPROUT_KINDS.filter((kind) => kind !== 'thorn' || state.stock.thorn > 0).map((kind) => (
-                  <li key={kind} className={state.stock[kind] > 0 ? kind : `${kind} none`}>
-                    <KindGlyph kind={kind} /> {state.stock[kind]} {kindPlural(kind)}
-                  </li>
-                ))}
+                {SPROUT_KINDS.filter((kind) => kind !== 'thorn' || state.stock.thorn > 0).map(
+                  (kind) => (
+                    <li key={kind} className={state.stock[kind] > 0 ? kind : `${kind} none`}>
+                      <KindGlyph kind={kind} /> {state.stock[kind]} {kindPlural(kind)}
+                    </li>
+                  ),
+                )}
               </ul>
               {total === 0 && <p className="note warn">{t('camp.kilnEmpty')}</p>}
               <p className="note">{t('camp.kilnAll')}</p>

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { choices, chooseBoon, enter, makeMap, startCrusade, stepRoom, type Crusade } from './crusade';
+import {
+  choices,
+  chooseBoon,
+  enter,
+  makeMap,
+  startCrusade,
+  stepRoom,
+  type Crusade,
+} from './crusade';
 import {
   assign,
   BUILD_COSTS,
@@ -119,9 +127,15 @@ describe('the Gloomwood', () => {
   /** Swings at the nearest shade, rolling away from any strike being wound up. */
   function fight(c: Crusade): void {
     for (let t = 0; t < 60 * 120 && c.phase === 'room'; t++) {
-      const target = c.enemies.reduce((a, b) => (Math.hypot(a.x - c.x, a.y - c.y) < Math.hypot(b.x - c.x, b.y - c.y) ? a : b));
+      const target = c.enemies.reduce((a, b) =>
+        Math.hypot(a.x - c.x, a.y - c.y) < Math.hypot(b.x - c.x, b.y - c.y) ? a : b,
+      );
       const d = Math.hypot(target.x - c.x, target.y - c.y);
-      stepRoom(c, { mx: target.x - c.x, my: target.y - c.y, attack: d < 2.5, roll: false, bolt: c.bolt >= 1 }, 1 / 60);
+      stepRoom(
+        c,
+        { mx: target.x - c.x, my: target.y - c.y, attack: d < 2.5, roll: false, bolt: c.bolt >= 1 },
+        1 / 60,
+      );
     }
   }
 

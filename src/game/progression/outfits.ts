@@ -383,20 +383,18 @@ export const OUTFITS: readonly Outfit[] = [
   })),
   ...MORE,
   // Bought at the story's Trading Post, with money from the day's finds.
-  ...SHOP_OUTFITS.map(
-    (look): Outfit => ({
-      id: look.id,
-      name: look.name,
-      requirement: `Buy it at the home base’s Trading Post (${look.price} coins).`,
-      suit: look.suit,
-      trim: look.trim,
-      hat: look.hat,
-      lamp: look.lamp,
-      hatStyle: look.hatStyle,
-      cape: look.cape,
-      unlocked: (save) => save.campaign.owned.includes(look.id),
-    }),
-  ),
+  ...SHOP_OUTFITS.map((look): Outfit => ({
+    id: look.id,
+    name: look.name,
+    requirement: `Buy it at the home base’s Trading Post (${look.price} coins).`,
+    suit: look.suit,
+    trim: look.trim,
+    hat: look.hat,
+    lamp: look.lamp,
+    hatStyle: look.hatStyle,
+    cape: look.cape,
+    unlocked: (save) => save.campaign.owned.includes(look.id),
+  })),
 ];
 
 /** The outfit to wear: the chosen one if it is unlocked, otherwise the cadet's. */

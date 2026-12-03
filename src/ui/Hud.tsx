@@ -58,7 +58,11 @@ function KilnPanel({ hud, touch }: { hud: HudSnapshot; touch: boolean }) {
     <div className="kiln-panel" role="group" aria-label={t('hud.kiln.title', { count: inside })}>
       <strong>{t('hud.kiln.title', { count: inside })}</strong>
       <span className="kiln-room">
-        {t('hud.kiln.room', { out: hud.total, limit: hud.fieldLimit, room: Math.max(0, hud.fieldLimit - hud.total) })}
+        {t('hud.kiln.room', {
+          out: hud.total,
+          limit: hud.fieldLimit,
+          room: Math.max(0, hud.fieldLimit - hud.total),
+        })}
       </span>
       <ul className="kiln-kinds">
         {SPROUT_KINDS.filter((kind) => hud.kilnStock[kind] > 0).map((kind) => (
@@ -500,11 +504,18 @@ export function Hud({
             </button>
           )}
           {nearSprouts > 0 && !inScene && !nearSecret && !nearTelescope && (
-            <button type="button" className="chip knock pluck" onClick={() => orderKiln({ type: 'pluck' })}>
-              {t('hud.pluck', { count: nearSprouts })} {!touch && <ActionPrompt action="interact" />}
+            <button
+              type="button"
+              className="chip knock pluck"
+              onClick={() => orderKiln({ type: 'pluck' })}
+            >
+              {t('hud.pluck', { count: nearSprouts })}{' '}
+              {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
-          {nearKiln && !inScene && !nearSecret && !nearTelescope && <KilnPanel hud={hud} touch={touch} />}
+          {nearKiln && !inScene && !nearSecret && !nearTelescope && (
+            <KilnPanel hud={hud} touch={touch} />
+          )}
           {nearSecret && (
             <button type="button" className="chip knock" onClick={openPoker}>
               {t('hud.knock')} {!touch && <ActionPrompt action="interact" />}

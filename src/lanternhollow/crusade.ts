@@ -180,7 +180,8 @@ export function makeMap(seed: number): MapNode[][] {
       if (l === 2 && i === 0) kind = 'boon';
       else if (l > 0) {
         const open = kinds.filter(
-          (k) => k === 'fight' || (!layer.some((n) => n.kind === k) && !(k === 'boon' && boons >= 2)),
+          (k) =>
+            k === 'fight' || (!layer.some((n) => n.kind === k) && !(k === 'boon' && boons >= 2)),
         );
         kind = open[Math.floor(rand(c) * open.length)];
       }
@@ -206,7 +207,12 @@ export function makeMap(seed: number): MapNode[][] {
   return layers;
 }
 
-export function startCrusade(seed: number, region: number, doctrines: readonly Doctrine[], hearts = 0): Crusade {
+export function startCrusade(
+  seed: number,
+  region: number,
+  doctrines: readonly Doctrine[],
+  hearts = 0,
+): Crusade {
   const c = { rng: seed >>> 0 };
   const weapons: WeaponKind[] = ['staff', 'hook', 'bell'];
   const maxHearts = 4 + hearts + (doctrines.includes('pilgrim') ? 1 : 0);
@@ -242,7 +248,8 @@ export function startCrusade(seed: number, region: number, doctrines: readonly D
     cleared: false,
     rng: c.rng,
   };
-  if (doctrines.includes('lightBearers')) takeBoon(crusade, BOON_LIST[Math.floor(rand(crusade) * BOON_LIST.length)]);
+  if (doctrines.includes('lightBearers'))
+    takeBoon(crusade, BOON_LIST[Math.floor(rand(crusade) * BOON_LIST.length)]);
   return crusade;
 }
 
@@ -301,7 +308,20 @@ export function chooseBoon(c: Crusade, boon: Boon): void {
 function spawn(c: Crusade, kind: EnemyKind, x: number, y: number, hp?: number): void {
   const spec = ENEMIES[kind];
   const life = hp ?? spec.hp * (1 + c.region * 0.25);
-  c.enemies.push({ kind, x, y, hp: life, maxHp: life, state: 'move', timer: rand(c), dx: 0, dy: 0, kx: 0, ky: 0, pattern: 0 });
+  c.enemies.push({
+    kind,
+    x,
+    y,
+    hp: life,
+    maxHp: life,
+    state: 'move',
+    timer: rand(c),
+    dx: 0,
+    dy: 0,
+    kx: 0,
+    ky: 0,
+    pattern: 0,
+  });
 }
 
 function fillRoom(c: Crusade, kind: NodeKind): void {
@@ -402,7 +422,8 @@ export function stepRoom(c: Crusade, input: Controls, dt: number): void {
     c.cooldown = weapon.cooldown * quick * (c.combo === weapon.combo && weapon.combo > 1 ? 1.6 : 1);
     c.swing = 0;
     const finisher = c.combo === weapon.combo && weapon.combo > 1 ? 2 : 1;
-    const damage = weapon.damage * c.damage * (c.boons.includes('sharpLight') ? 1.25 : 1) * finisher;
+    const damage =
+      weapon.damage * c.damage * (c.boons.includes('sharpLight') ? 1.25 : 1) * finisher;
     for (const e of c.enemies) {
       const dx = e.x - c.x;
       const dy = e.y - c.y;
@@ -417,7 +438,15 @@ export function stepRoom(c: Crusade, input: Controls, dt: number): void {
   // A glow bolt, charged by blows landed.
   if (input.bolt && c.bolt >= BOLT_COST) {
     c.bolt -= BOLT_COST;
-    c.shots.push({ x: c.x, y: c.y, vx: c.fx * 14, vy: c.fy * 14, friendly: true, ttl: 1.2, hit: new Set() });
+    c.shots.push({
+      x: c.x,
+      y: c.y,
+      vx: c.fx * 14,
+      vy: c.fy * 14,
+      friendly: true,
+      ttl: 1.2,
+      hit: new Set(),
+    });
   }
   for (const s of c.shots) {
     s.x += s.vx * dt;
@@ -425,7 +454,8 @@ export function stepRoom(c: Crusade, input: Controls, dt: number): void {
     s.ttl -= dt;
     if (s.friendly) {
       for (const e of c.enemies) {
-        if (s.hit.has(e) || Math.hypot(e.x - s.x, e.y - s.y) > ENEMIES[e.kind].radius + 0.3) continue;
+        if (s.hit.has(e) || Math.hypot(e.x - s.x, e.y - s.y) > ENEMIES[e.kind].radius + 0.3)
+          continue;
         hitEnemy(e, 2.5 * c.damage, s.x - s.vx, s.y - s.vy, 6);
         s.hit.add(e);
         if (!c.boons.includes('piercingBolt')) s.ttl = 0;
@@ -435,7 +465,9 @@ export function stepRoom(c: Crusade, input: Controls, dt: number): void {
       s.ttl = 0;
     }
   }
-  c.shots = c.shots.filter((s) => s.ttl > 0 && s.x > -1 && s.y > -1 && s.x < ROOM_W + 1 && s.y < ROOM_H + 1);
+  c.shots = c.shots.filter(
+    (s) => s.ttl > 0 && s.x > -1 && s.y > -1 && s.x < ROOM_W + 1 && s.y < ROOM_H + 1,
+  );
   // The shades: each shows its strike (a windup) before it lands.
   for (const e of c.enemies) {
     stepEnemy(c, e, dt);
@@ -503,9 +535,18 @@ function stepEnemy(c: Crusade, e: Enemy, dt: number): void {
         e.state = 'strike';
         e.timer = e.kind === 'shade' ? 0.25 : 0.1;
         if (e.kind === 'spitter') {
-          c.shots.push({ x: e.x, y: e.y, vx: e.dx * 7, vy: e.dy * 7, friendly: false, ttl: 2.5, hit: new Set() });
+          c.shots.push({
+            x: e.x,
+            y: e.y,
+            vx: e.dx * 7,
+            vy: e.dy * 7,
+            friendly: false,
+            ttl: 2.5,
+            hit: new Set(),
+          });
         }
-        if (e.kind === 'hulk' && Math.hypot(c.x - e.x, c.y - e.y) < SLAM_RADIUS) hurtWick(c, spec.damage);
+        if (e.kind === 'hulk' && Math.hypot(c.x - e.x, c.y - e.y) < SLAM_RADIUS)
+          hurtWick(c, spec.damage);
       }
       break;
     case 'strike':
@@ -562,7 +603,15 @@ function stepBoss(c: Crusade, e: Enemy, dt: number, dx: number, dy: number, dist
         if (pattern === 2) {
           for (let i = 0; i < 10; i++) {
             const a = (i / 10) * Math.PI * 2;
-            c.shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6, friendly: false, ttl: 3, hit: new Set() });
+            c.shots.push({
+              x: e.x,
+              y: e.y,
+              vx: Math.cos(a) * 6,
+              vy: Math.sin(a) * 6,
+              friendly: false,
+              ttl: 3,
+              hit: new Set(),
+            });
           }
         }
         if (pattern === 3) {

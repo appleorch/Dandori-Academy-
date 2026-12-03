@@ -192,10 +192,7 @@ export function partScene(count: number, partName: string, part?: string): Scene
   return {
     id: `part-${count}`,
     part,
-    lines: [
-      { who: 'warden', text: `${partName}, fitted.`, seconds: 3.4 },
-      line,
-    ],
+    lines: [{ who: 'warden', text: `${partName}, fitted.`, seconds: 3.4 }, line],
   };
 }
 
@@ -238,7 +235,11 @@ export const KIND_SCENES: Record<'dew' | 'stone' | 'spark' | 'thorn', Scene> = {
   thorn: {
     id: 'kind-thorn',
     lines: [
-      { who: 'tindle', camera: 'kiln', text: 'This one is prickly. I am not hugging it. I am hugging it a little.' },
+      {
+        who: 'tindle',
+        camera: 'kiln',
+        text: 'This one is prickly. I am not hugging it. I am hugging it a little.',
+      },
       {
         who: 'ashwick',
         text: 'A Thornling, raised at home. Bramble gives way to it, and anything that bites one learns better.',

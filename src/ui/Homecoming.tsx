@@ -32,7 +32,8 @@ const SPROUT_STAGGER = 0.07;
 const FLIGHT = 1.1;
 const WALK = 1.7;
 
-const sproutTotal = (hc: Homecoming) => SPROUT_KINDS.reduce((sum, kind) => sum + hc.sprouts[kind], 0);
+const sproutTotal = (hc: Homecoming) =>
+  SPROUT_KINDS.reduce((sum, kind) => sum + hc.sprouts[kind], 0);
 
 function firstStage(hc: Homecoming | null): HomecomingStage {
   if (!hc) return 'done';
@@ -81,14 +82,17 @@ export function useHomecoming(hc: Homecoming | null, partsBefore: number, onDone
     if (!hc || stage !== 'parts') return;
     const part = hc.parts[index];
     if (!part) return;
-    const land = window.setTimeout(() => {
-      audio.sting('part');
-      setLanded((before) => new Set([...before, part]));
-      timer.current = window.setTimeout(() => {
-        if (index + 1 < hc.parts.length) setIndex(index + 1);
-        else go(after('parts', hc));
-      }, 1600);
-    }, (PART_FLIGHT + 0.5) * 1000);
+    const land = window.setTimeout(
+      () => {
+        audio.sting('part');
+        setLanded((before) => new Set([...before, part]));
+        timer.current = window.setTimeout(() => {
+          if (index + 1 < hc.parts.length) setIndex(index + 1);
+          else go(after('parts', hc));
+        }, 1600);
+      },
+      (PART_FLIGHT + 0.5) * 1000,
+    );
     return () => window.clearTimeout(land);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, index, hc]);
@@ -96,9 +100,13 @@ export function useHomecoming(hc: Homecoming | null, partsBefore: number, onDone
   useEffect(() => {
     if (!hc || (stage !== 'vault' && stage !== 'sprouts')) return;
     const count =
-      stage === 'vault' ? Math.min(MAX_RELICS, hc.relics.length) : Math.min(MAX_SPROUTS, sproutTotal(hc));
+      stage === 'vault'
+        ? Math.min(MAX_RELICS, hc.relics.length)
+        : Math.min(MAX_SPROUTS, sproutTotal(hc));
     const seconds =
-      stage === 'vault' ? FLIGHT + count * RELIC_STAGGER + 0.6 : WALK + count * SPROUT_STAGGER + 0.8;
+      stage === 'vault'
+        ? FLIGHT + count * RELIC_STAGGER + 0.6
+        : WALK + count * SPROUT_STAGGER + 0.8;
     audio.play(stage === 'vault' ? 'logPlaced' : 'rescued');
     timer.current = window.setTimeout(() => go(after(stage, hc)), seconds * 1000);
     return () => {
@@ -108,22 +116,31 @@ export function useHomecoming(hc: Homecoming | null, partsBefore: number, onDone
   }, [stage, hc]);
   if (!hc || done.current)
     return { stage: 'done' as const, flying: null, caption: null, landed, skip: finish };
-  const flying = stage === 'parts' && !landed.has(hc.parts[index]) ? (hc.parts[index] ?? null) : null;
+  const flying =
+    stage === 'parts' && !landed.has(hc.parts[index]) ? (hc.parts[index] ?? null) : null;
 
   let caption: { who: string; text: string; title: string } | null = null;
   if (stage === 'parts' && flying) {
     const owner = CAMPAIGN_SECTIONS.find((section) => section.parts.includes(flying));
     const name = relicFor(owner?.level.id ?? '', flying).name;
     const line = partScene(partsBefore + index + 1, name, flying).lines[1];
-    caption = { title: t('home.partFitted', { name }), who: SPEAKER_NAMES[line.who], text: line.text };
+    caption = {
+      title: t('home.partFitted', { name }),
+      who: SPEAKER_NAMES[line.who],
+      text: line.text,
+    };
   } else if (stage === 'vault') {
     caption = {
-      title: hc.relics.length === 1 ? t('home.vaultOne') : t('home.vaultMany', { count: hc.relics.length }),
+      title:
+        hc.relics.length === 1
+          ? t('home.vaultOne')
+          : t('home.vaultMany', { count: hc.relics.length }),
       who: '',
-      text: hc.relics
-        .slice(0, 4)
-        .map((r) => relicName(relicFor(r.level, r.id)))
-        .join(', ') + (hc.relics.length > 4 ? '…' : ''),
+      text:
+        hc.relics
+          .slice(0, 4)
+          .map((r) => relicName(relicFor(r.level, r.id)))
+          .join(', ') + (hc.relics.length > 4 ? '…' : ''),
     };
   } else if (stage === 'sprouts') {
     const total = sproutTotal(hc);
@@ -187,7 +204,14 @@ export function HomecomingMarkers({
     return (
       <g aria-hidden="true">
         {hc.relics.slice(0, MAX_RELICS).map((relic, i) => (
-          <Flight key={`${relic.level}:${relic.id}`} from={KILN_AT} to={VAULT_AT} delay={i * RELIC_STAGGER} seconds={FLIGHT} arc>
+          <Flight
+            key={`${relic.level}:${relic.id}`}
+            from={KILN_AT}
+            to={VAULT_AT}
+            delay={i * RELIC_STAGGER}
+            seconds={FLIGHT}
+            arc
+          >
             <path d="M0 -9 L8 0 L0 9 L-8 0 Z" fill="#9ad0ff" stroke="#fff" strokeWidth={1.5} />
           </Flight>
         ))}
@@ -195,11 +219,13 @@ export function HomecomingMarkers({
     );
   }
   if (stage !== 'sprouts') return null;
-  const kinds: SproutKind[] = SPROUT_KINDS.flatMap((kind): SproutKind[] => Array.from({ length: hc.sprouts[kind] }, () => kind)).slice(
-    0,
-    MAX_SPROUTS,
-  );
-  const targets = places.length > 0 ? places : [{ id: 'bunkhouse' as const, x: KILN_AT.x - 60, y: KILN_AT.y - 40 }];
+  const kinds: SproutKind[] = SPROUT_KINDS.flatMap((kind): SproutKind[] =>
+    Array.from({ length: hc.sprouts[kind] }, () => kind),
+  ).slice(0, MAX_SPROUTS);
+  const targets =
+    places.length > 0
+      ? places
+      : [{ id: 'bunkhouse' as const, x: KILN_AT.x - 60, y: KILN_AT.y - 40 }];
   return (
     <g aria-hidden="true">
       {kinds.map((kind, i) => {
@@ -214,7 +240,12 @@ export function HomecomingMarkers({
             seconds={WALK}
             arc={false}
           >
-            <circle r={5} fill={PALETTE_SETS[palette].kinds[kind].body} stroke="#fff" strokeWidth={1.2} />
+            <circle
+              r={5}
+              fill={PALETTE_SETS[palette].kinds[kind].body}
+              stroke="#fff"
+              strokeWidth={1.2}
+            />
           </Flight>
         );
       })}

@@ -139,15 +139,24 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
   const story = (d: DayRecord) => d.mode === 'campaign';
   return [
     // Plucking and the coloured Kilns.
-    feat('first-pluck', 'Pulled Up', 'Pluck a sprout the Kiln shot out.', (d) => story(d) && at(d, 'plucked') > 0),
+    feat(
+      'first-pluck',
+      'Pulled Up',
+      'Pluck a sprout the Kiln shot out.',
+      (d) => story(d) && at(d, 'plucked') > 0,
+    ),
     feat(
       'pluck-50',
       'Weeding Season',
       'Pluck fifty sprouts in one story day.',
       (d) => story(d) && at(d, 'plucked') >= 50,
     ),
-    counter('pluck-500', 'Green Fingers', 'Pluck five hundred sprouts in all.', 500, (s) =>
-      s.totals.plucked,
+    counter(
+      'pluck-500',
+      'Green Fingers',
+      'Pluck five hundred sprouts in all.',
+      500,
+      (s) => s.totals.plucked,
     ),
     feat(
       'five-kinds',
@@ -156,16 +165,34 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
       (d) => story(d) && at(d, 'kindsAlive') >= 5,
     ),
     // The Great Clock, section by section and whole.
-    counter('orchard-parts', 'Striking Train', 'Bring all ten of the Sunken Orchard’s Clock parts home.', 10, (s) =>
-      sectionParts(s, 'orchard'),
+    counter(
+      'orchard-parts',
+      'Striking Train',
+      'Bring all ten of the Sunken Orchard’s Clock parts home.',
+      10,
+      (s) => sectionParts(s, 'orchard'),
     ),
-    counter('foundry-parts', 'Case and Face', 'Bring all ten of the Clockwork Foundry’s Clock parts home.', 10, (s) =>
-      sectionParts(s, 'foundry'),
+    counter(
+      'foundry-parts',
+      'Case and Face',
+      'Bring all ten of the Clockwork Foundry’s Clock parts home.',
+      10,
+      (s) => sectionParts(s, 'foundry'),
     ),
-    counter('observatory-parts', 'The Heart of It', 'Bring all ten of the Frostglass Observatory’s parts home.', 10, (s) =>
-      sectionParts(s, 'observatory'),
+    counter(
+      'observatory-parts',
+      'The Heart of It',
+      'Bring all ten of the Frostglass Observatory’s parts home.',
+      10,
+      (s) => sectionParts(s, 'observatory'),
     ),
-    counter('parts-all', 'The Clock Strikes', 'Bring every one of the Great Clock’s 42 parts home.', 42, allParts),
+    counter(
+      'parts-all',
+      'The Clock Strikes',
+      'Bring every one of the Great Clock’s 42 parts home.',
+      42,
+      allParts,
+    ),
     {
       id: 'ending-golden',
       name: 'Golden Hour',
@@ -185,17 +212,51 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
       earned: (save) => sectionCompletion(save.campaign, 'wilds') >= 1,
     },
     // The newer bosses.
-    feat('galewing', 'Grounded', 'Defeat the Galewing.', (d) => d.bossesDefeated.includes('galewing')),
-    feat('mirelord', 'Drained', 'Defeat the Mire Lord.', (d) => d.bossesDefeated.includes('mirelord')),
+    feat('galewing', 'Grounded', 'Defeat the Galewing.', (d) =>
+      d.bossesDefeated.includes('galewing'),
+    ),
+    feat('mirelord', 'Drained', 'Defeat the Mire Lord.', (d) =>
+      d.bossesDefeated.includes('mirelord'),
+    ),
     feat('hollowwarden', 'Rewound', 'Defeat the Hollow Warden.', (d) =>
       d.bossesDefeated.includes('hollowwarden'),
     ),
     // Money and the home base.
-    counter('coins-10k', 'Pocket Money', 'Earn 10,000 coins in the story.', 10000, (s) => s.campaign.earned),
-    counter('coins-100k', 'Treasury', 'Earn 100,000 coins in the story.', 100000, (s) => s.campaign.earned),
-    counter('first-building', 'Groundbreaking', 'Put up a building at the home base.', 1, baseKinds),
-    counter('every-building', 'Town Planner', 'Put up every kind of building at the home base.', BUILDING_ORDER.length, baseKinds),
-    counter('base-levels', 'Master Builder', 'Raise the home base’s buildings forty levels in all.', 40, baseLevels),
+    counter(
+      'coins-10k',
+      'Pocket Money',
+      'Earn 10,000 coins in the story.',
+      10000,
+      (s) => s.campaign.earned,
+    ),
+    counter(
+      'coins-100k',
+      'Treasury',
+      'Earn 100,000 coins in the story.',
+      100000,
+      (s) => s.campaign.earned,
+    ),
+    counter(
+      'first-building',
+      'Groundbreaking',
+      'Put up a building at the home base.',
+      1,
+      baseKinds,
+    ),
+    counter(
+      'every-building',
+      'Town Planner',
+      'Put up every kind of building at the home base.',
+      BUILDING_ORDER.length,
+      baseKinds,
+    ),
+    counter(
+      'base-levels',
+      'Master Builder',
+      'Raise the home base’s buildings forty levels in all.',
+      40,
+      baseLevels,
+    ),
     {
       id: 'full-field',
       name: 'Full House',
@@ -205,15 +266,26 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
     {
       id: 'fully-trained',
       name: 'Fighting Fit',
-      description: 'Train every kind to full strength: the Drill Yard, Sparring Ring and Carrying Yard at their top.',
+      description:
+        'Train every kind to full strength: the Drill Yard, Sparring Ring and Carrying Yard at their top.',
       earned: (save) =>
-        (['drillYard', 'sparringRing', 'carryYard'] as const).every((id) => (save.campaign.buildings[id] ?? 0) >= 3),
+        (['drillYard', 'sparringRing', 'carryYard'] as const).every(
+          (id) => (save.campaign.buildings[id] ?? 0) >= 3,
+        ),
     },
-    counter('first-cosmetic', 'Window Shopping', 'Buy something to wear or paint at the Trading Post.', 1, (s) =>
-      s.campaign.owned.length,
+    counter(
+      'first-cosmetic',
+      'Window Shopping',
+      'Buy something to wear or paint at the Trading Post.',
+      1,
+      (s) => s.campaign.owned.length,
     ),
-    counter('wardrobe-full', 'Dressed for Every Day', 'Buy everything the Trading Post sells to wear or paint.', 21, (s) =>
-      s.campaign.owned.length,
+    counter(
+      'wardrobe-full',
+      'Dressed for Every Day',
+      'Buy everything the Trading Post sells to wear or paint.',
+      21,
+      (s) => s.campaign.owned.length,
     ),
     // Thornlings.
     {
@@ -223,10 +295,25 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
       earned: (save) => (save.campaign.buildings.thornKiln ?? 0) > 0,
     },
     feat('bramble', 'Hedge Trimmer', 'Break a bramble gate.', (d) => at(d, 'brambleBroken') > 0),
-    feat('poison', 'Bitter Mouthful', 'Let a beast bite a Thornling, and regret it.', (d) => at(d, 'poisoned') > 0),
+    feat(
+      'poison',
+      'Bitter Mouthful',
+      'Let a beast bite a Thornling, and regret it.',
+      (d) => at(d, 'poisoned') > 0,
+    ),
     // Playing together.
-    feat('coop-day', 'Two Heads', 'Finish a day with a second Warden on the same screen.', (d) => d.feats?.coop === true),
-    feat('online-win', 'Across the Wire', 'Win a battle against a rival online.', (d) => d.battle === 'won' && d.feats?.online === true),
+    feat(
+      'coop-day',
+      'Two Heads',
+      'Finish a day with a second Warden on the same screen.',
+      (d) => d.feats?.coop === true,
+    ),
+    feat(
+      'online-win',
+      'Across the Wire',
+      'Win a battle against a rival online.',
+      (d) => d.battle === 'won' && d.feats?.online === true,
+    ),
     // The secrets.
     {
       id: 'square-hollow',
@@ -251,7 +338,11 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
         ['squarehollow', 'lanternhollow'].every((id) => save.secrets.includes(id)) &&
         (save.secrets.includes('poker') || 'back-room' in save.achievements),
     },
-    secret('gloom-keeper', 'Keeper of the Gloom', 'Beat a keeper of the Gloomwood in Lantern Hollow.'),
+    secret(
+      'gloom-keeper',
+      'Keeper of the Gloom',
+      'Beat a keeper of the Gloomwood in Lantern Hollow.',
+    ),
     secret('gloom-all', 'Out of the Woods', 'Beat all four keepers of the Gloomwood.'),
   ];
 }

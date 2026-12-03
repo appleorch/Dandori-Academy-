@@ -93,7 +93,9 @@ function useKeys() {
       axis: () => {
         const k = keys.current;
         return {
-          x: (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0),
+          x:
+            (k.has('d') || k.has('arrowright') ? 1 : 0) -
+            (k.has('a') || k.has('arrowleft') ? 1 : 0),
           y: (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0),
         };
       },
@@ -119,7 +121,12 @@ export default function LanternHollow({ onLeave }: { onLeave: () => void }) {
       <Gloomwood
         crusade={crusade}
         onDone={(done) => {
-          const next = homecoming(structuredClone(world), done.haul, done.over === 'fell', done.region);
+          const next = homecoming(
+            structuredClone(world),
+            done.haul,
+            done.over === 'fell',
+            done.region,
+          );
           if (done.haul.boss && done.over !== 'fell') grant('gloom-keeper');
           if (next.bosses >= REGIONS.length) grant('gloom-all');
           save(next);
@@ -147,12 +154,20 @@ export default function LanternHollow({ onLeave }: { onLeave: () => void }) {
                 disabled={i >= world.regions}
                 onClick={() => {
                   setPicking(false);
-                  setCrusade(startCrusade(world.day * 131 + world.runs * 17 + i, i, world.doctrines));
+                  setCrusade(
+                    startCrusade(world.day * 131 + world.runs * 17 + i, i, world.doctrines),
+                  );
                   audio.play('doorOpen');
                 }}
               >
                 <strong>{region.name}</strong>
-                <small>{i < world.bosses ? `${region.boss}: beaten` : i < world.regions ? `Kept by ${region.boss}` : 'Not yet found'}</small>
+                <small>
+                  {i < world.bosses
+                    ? `${region.boss}: beaten`
+                    : i < world.regions
+                      ? `Kept by ${region.boss}`
+                      : 'Not yet found'}
+                </small>
               </button>
             ))}
           </div>
@@ -163,7 +178,9 @@ export default function LanternHollow({ onLeave }: { onLeave: () => void }) {
       </main>
     );
   }
-  return <Home world={world} setWorld={setWorld} onSetOut={() => setPicking(true)} onLeave={leave} />;
+  return (
+    <Home world={world} setWorld={setWorld} onSetOut={() => setPicking(true)} onLeave={leave} />
+  );
 }
 
 type Near = { kind: 'shrine' } | { kind: 'glimmer'; id: number } | null;
@@ -218,7 +235,8 @@ function Home({
       // What Wick stands by: the Shrine, or the nearest Glimmer.
       const shrine = w.structures.find((s) => s.kind === 'shrine');
       let found: Near = null;
-      if (shrine && Math.hypot(shrine.x - w.wick.x, shrine.y - w.wick.y) < 2.6) found = { kind: 'shrine' };
+      if (shrine && Math.hypot(shrine.x - w.wick.x, shrine.y - w.wick.y) < 2.6)
+        found = { kind: 'shrine' };
       else {
         let best = 1.8;
         for (const g of w.flock) {
@@ -319,7 +337,8 @@ function Home({
                 <h2>The Shrine</h2>
                 <p className="lh-help">
                   Tier {tier}
-                  {tier < SHRINE_TIERS.length - 1 && ` · ${w.glowEarned} of ${SHRINE_TIERS[tier + 1]} glow for the next`}
+                  {tier < SHRINE_TIERS.length - 1 &&
+                    ` · ${w.glowEarned} of ${SHRINE_TIERS[tier + 1]} glow for the next`}
                 </p>
                 <button type="button" disabled={w.shrineGlow < 1} onClick={() => act(gather)}>
                   Gather {Math.floor(w.shrineGlow)} glow
@@ -328,7 +347,11 @@ function Home({
                   <div className="lh-doctrine">
                     <p>Choose a doctrine for the flock:</p>
                     {waiting.map((d) => (
-                      <button key={d} type="button" onClick={() => act((x) => chooseDoctrine(x, d))}>
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => act((x) => chooseDoctrine(x, d))}
+                      >
                         <strong>{DOCTRINE_TEXT[d].name}</strong>
                         <small>{DOCTRINE_TEXT[d].text}</small>
                       </button>
@@ -337,7 +360,12 @@ function Home({
                 )}
                 <p className="lh-sub">Rites (once a day each)</p>
                 {(Object.keys(RITES) as Rite[]).map((rite) => (
-                  <button key={rite} type="button" disabled={!canRite(w, rite)} onClick={() => act((x) => holdRite(x, rite))}>
+                  <button
+                    key={rite}
+                    type="button"
+                    disabled={!canRite(w, rite)}
+                    onClick={() => act((x) => holdRite(x, rite))}
+                  >
                     {RITES[rite].name}
                     <small>
                       {RITES[rite].text} {RITES[rite].glow ? `${RITES[rite].glow} glow` : ''}
@@ -414,7 +442,15 @@ function Bar({ label, value }: { label: string; value: number }) {
   );
 }
 
-function GlimmerCard({ g, day, act }: { g: Glimmer; day: number; act: (fn: (w: World) => World) => void }) {
+function GlimmerCard({
+  g,
+  day,
+  act,
+}: {
+  g: Glimmer;
+  day: number;
+  act: (fn: (w: World) => World) => void;
+}) {
   return (
     <section>
       <h2>
@@ -456,7 +492,12 @@ const STRUCTURE_COLOURS: Record<StructureKind, string> = {
   lantern: '#ffcf7a',
 };
 
-function drawHome(canvas: HTMLCanvasElement | null, w: World, placing: Placing, ghost: { x: number; y: number } | null) {
+function drawHome(
+  canvas: HTMLCanvasElement | null,
+  w: World,
+  placing: Placing,
+  ghost: { x: number; y: number } | null,
+) {
   const pen = canvas?.getContext('2d');
   if (!canvas || !pen) return;
   const u = canvas.width / HOME_W;
@@ -465,7 +506,13 @@ function drawHome(canvas: HTMLCanvasElement | null, w: World, placing: Placing, 
   pen.fillStyle = '#2b3b27';
   for (let i = 0; i < 60; i++) {
     pen.beginPath();
-    pen.arc(((i * 97) % HOME_W) * u, ((i * 53) % HOME_H) * u, u * (0.4 + (i % 3) * 0.2), 0, Math.PI * 2);
+    pen.arc(
+      ((i * 97) % HOME_W) * u,
+      ((i * 53) % HOME_H) * u,
+      u * (0.4 + (i % 3) * 0.2),
+      0,
+      Math.PI * 2,
+    );
     pen.fill();
   }
   // Roots round the edge of the hollow.
@@ -499,7 +546,14 @@ function drawHome(canvas: HTMLCanvasElement | null, w: World, placing: Placing, 
       }
       const glow = Math.min(1, w.shrineGlow / 20);
       const flicker = 1 + Math.sin(performance.now() / 140) * 0.08;
-      const halo = pen.createRadialGradient(x, y - u * 1.1, 0, x, y - u * 1.1, u * (1.5 + glow * 2.5));
+      const halo = pen.createRadialGradient(
+        x,
+        y - u * 1.1,
+        0,
+        x,
+        y - u * 1.1,
+        u * (1.5 + glow * 2.5),
+      );
       halo.addColorStop(0, `rgba(255, 220, 140, ${0.35 + glow * 0.4})`);
       halo.addColorStop(1, 'rgba(255, 220, 140, 0)');
       pen.fillStyle = halo;
@@ -508,7 +562,15 @@ function drawHome(canvas: HTMLCanvasElement | null, w: World, placing: Placing, 
       pen.fill();
       pen.fillStyle = '#ffe9a8';
       pen.beginPath();
-      pen.ellipse(x, y - u * 1.1, u * (0.2 + glow * 0.2) * flicker, u * (0.35 + glow * 0.35) * flicker, 0, 0, Math.PI * 2);
+      pen.ellipse(
+        x,
+        y - u * 1.1,
+        u * (0.2 + glow * 0.2) * flicker,
+        u * (0.35 + glow * 0.35) * flicker,
+        0,
+        0,
+        Math.PI * 2,
+      );
       pen.fill();
     } else if (s.kind === 'lantern') {
       pen.fillStyle = '#5a4a3a';
@@ -551,7 +613,10 @@ function drawHome(canvas: HTMLCanvasElement | null, w: World, placing: Placing, 
     pen.beginPath();
     pen.arc(x, y, u * 1.2, 0, Math.PI * 2);
     pen.fill();
-    const bob = g.doing === 'work' ? Math.abs(Math.sin(performance.now() / 120 + g.id)) * u * 0.15 : Math.sin(performance.now() / 500 + g.id) * u * 0.05;
+    const bob =
+      g.doing === 'work'
+        ? Math.abs(Math.sin(performance.now() / 120 + g.id)) * u * 0.15
+        : Math.sin(performance.now() / 500 + g.id) * u * 0.05;
     const r = u * (0.3 + g.level * 0.03);
     pen.fillStyle = 'rgba(0, 0, 0, 0.25)';
     pen.beginPath();
@@ -690,7 +755,10 @@ function Gloomwood({ crusade, onDone }: { crusade: Crusade; onDone: (c: Crusade)
 
   const toRoom = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    return { x: ((e.clientX - rect.left) / rect.width) * ROOM_W, y: ((e.clientY - rect.top) / rect.height) * ROOM_H };
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * ROOM_W,
+      y: ((e.clientY - rect.top) / rect.height) * ROOM_H,
+    };
   };
   const hearts = `${'♥'.repeat(Math.ceil(c.hearts))}${'♡'.repeat(Math.max(0, c.maxHearts - Math.ceil(c.hearts)))}`;
   return (
@@ -699,7 +767,10 @@ function Gloomwood({ crusade, onDone }: { crusade: Crusade; onDone: (c: Crusade)
         <span>{hearts}</span>
         <span>{region.name}</span>
         <span>{WEAPONS[c.weapon].name}</span>
-        <span>Bolt {'◆'.repeat(Math.floor(c.bolt))}{'◇'.repeat(3 - Math.floor(c.bolt))}</span>
+        <span>
+          Bolt {'◆'.repeat(Math.floor(c.bolt))}
+          {'◇'.repeat(3 - Math.floor(c.bolt))}
+        </span>
         <span>
           🍄 {c.haul.food} · 🌿 {c.haul.moss} · ✦ {c.haul.glow} · {c.haul.freed} freed
         </span>
@@ -730,7 +801,9 @@ function Gloomwood({ crusade, onDone }: { crusade: Crusade; onDone: (c: Crusade)
               })}
             </div>
           ))}
-          {c.boons.length > 0 && <p className="lh-help">Boons: {c.boons.map((b) => BOONS[b].name).join(', ')}</p>}
+          {c.boons.length > 0 && (
+            <p className="lh-help">Boons: {c.boons.map((b) => BOONS[b].name).join(', ')}</p>
+          )}
         </div>
       )}
       {c.phase === 'boon' && (
@@ -770,19 +843,31 @@ function Gloomwood({ crusade, onDone }: { crusade: Crusade; onDone: (c: Crusade)
             onPointerCancel={() => (touch.current = null)}
           />
           <div className="lh-run-actions">
-            <button type="button" className="lh-swing" onPointerDown={() => (buttons.current.attack = true)}>
+            <button
+              type="button"
+              className="lh-swing"
+              onPointerDown={() => (buttons.current.attack = true)}
+            >
               Swing
             </button>
-            <button type="button" className="lh-swing" onPointerDown={() => (buttons.current.roll = true)}>
+            <button
+              type="button"
+              className="lh-swing"
+              onPointerDown={() => (buttons.current.roll = true)}
+            >
               Roll
             </button>
-            <button type="button" className="lh-swing" onPointerDown={() => (buttons.current.bolt = true)}>
+            <button
+              type="button"
+              className="lh-swing"
+              onPointerDown={() => (buttons.current.bolt = true)}
+            >
               Bolt
             </button>
           </div>
           <p className="lh-help">
-            WASD or arrows to move (or hold on the room), Space to swing, Shift to roll, E for a glow
-            bolt. Watch for the red: every shade shows its strike before it lands.
+            WASD or arrows to move (or hold on the room), Space to swing, Shift to roll, E for a
+            glow bolt. Watch for the red: every shade shows its strike before it lands.
           </p>
         </>
       )}
@@ -799,7 +884,11 @@ function Gloomwood({ crusade, onDone }: { crusade: Crusade; onDone: (c: Crusade)
         </div>
       )}
       {c.phase === 'map' && (
-        <button type="button" className="secondary lh-back" onClick={() => onDone({ ...run.current, over: null })}>
+        <button
+          type="button"
+          className="secondary lh-back"
+          onClick={() => onDone({ ...run.current, over: null })}
+        >
           Turn back home with the haul
         </button>
       )}
@@ -816,7 +905,13 @@ function drawRoom(canvas: HTMLCanvasElement | null, c: Crusade): void {
   pen.fillStyle = 'rgba(255,255,255,0.04)';
   for (let i = 0; i < 40; i++) {
     pen.beginPath();
-    pen.arc(((i * 97 + c.layer * 13) % ROOM_W) * u, ((i * 53 + c.node * 7) % ROOM_H) * u, u * 0.6, 0, Math.PI * 2);
+    pen.arc(
+      ((i * 97 + c.layer * 13) % ROOM_W) * u,
+      ((i * 53 + c.node * 7) % ROOM_H) * u,
+      u * 0.6,
+      0,
+      Math.PI * 2,
+    );
     pen.fill();
   }
   // Telegraphs: where each strike will land.
@@ -830,7 +925,11 @@ function drawRoom(canvas: HTMLCanvasElement | null, c: Crusade): void {
       pen.arc(e.x * u, e.y * u, (e.kind === 'boss' ? BOSS_SLAM : SLAM_RADIUS) * u, 0, Math.PI * 2);
       pen.fill();
       pen.stroke();
-    } else if (e.kind === 'shade' || e.kind === 'spitter' || (e.kind === 'boss' && e.pattern % 4 === 1)) {
+    } else if (
+      e.kind === 'shade' ||
+      e.kind === 'spitter' ||
+      (e.kind === 'boss' && e.pattern % 4 === 1)
+    ) {
       pen.beginPath();
       pen.moveTo(e.x * u, e.y * u);
       pen.lineTo((e.x + e.dx * 4) * u, (e.y + e.dy * 4) * u);
@@ -846,7 +945,13 @@ function drawRoom(canvas: HTMLCanvasElement | null, c: Crusade): void {
   for (const e of c.enemies) {
     const r = enemyRadius(e.kind) * u;
     pen.fillStyle =
-      e.kind === 'wisp' ? '#5b3f7a' : e.kind === 'spitter' ? '#2f4a3a' : e.kind === 'boss' ? '#0c0810' : '#0f1410';
+      e.kind === 'wisp'
+        ? '#5b3f7a'
+        : e.kind === 'spitter'
+          ? '#2f4a3a'
+          : e.kind === 'boss'
+            ? '#0c0810'
+            : '#0f1410';
     pen.beginPath();
     pen.arc(e.x * u, e.y * u, r, 0, Math.PI * 2);
     pen.fill();
