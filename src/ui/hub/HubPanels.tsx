@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   allPartsHome,
   baseStanding,
@@ -38,6 +38,8 @@ import { residentLines, RESIDENT_NAMES } from '../../game/hub/talk';
 import { movableWith, plotFor, type HubSpot, type ResidentId } from '../../game/hub/layout';
 import type { MessageKey } from '../../i18n/en';
 import { t } from '../../i18n/i18n';
+import { galleries, specimens } from '../../game/hub/museum';
+import type { Station } from '../../game/hub/rooms';
 import { kindPlural, relicDescription, relicName, sectionName } from '../../i18n/gameText';
 import { KindGlyph } from '../KindGlyph';
 
@@ -363,69 +365,75 @@ export function foundRelics(state: CampaignState): { relic: Relic; section: stri
 }
 
 /**
- * The vault's placard: a small card at the foot of the screen, so the room and its relics stay
- * in view. Step along the plinths one relic at a time; the camera goes to each.
+ * A card at the foot of the screen for whatever the Warden is standing by indoors: a relic on
+ * its plinth (or the empty plinth waiting for it), a beast on its pedestal with how many have
+ * been beaten and where, or a line about something in the room. The room stays in view.
  */
-export function VaultPlacard({
-  found,
-  picked,
-  onPick,
-  onLeave,
+export function RoomPlacard({
+  state,
+  station,
+  line,
+  onNext,
 }: {
-  found: readonly { relic: Relic; section: string }[];
-  picked: number;
-  onPick: (index: number) => void;
-  onLeave: () => void;
+  state: CampaignState;
+  station: Station;
+  line: number;
+  onNext: () => void;
 }) {
-  const here = picked >= 0 ? found[picked] : undefined;
-  const section = here && CAMPAIGN_SECTIONS.find((s) => s.id === here.section);
-  const step = (by: number) => {
-    if (found.length === 0) return;
-    onPick((((picked + by) % found.length) + found.length) % found.length);
-    audio.play('select');
-  };
+  const act = station.act;
+  let body: ReactNode = null;
+  if (act.kind === 'relic') {
+    const gallery = galleries(state)[act.gallery];
+    const exhibit = gallery?.exhibits[act.index];
+    if (!exhibit) return null;
+    body = exhibit.found ? (
+      <>
+        <p className="eyebrow">
+          {t('hub.vault.from', { place: exhibit.where })} · {sectionName(gallery.section)}
+        </p>
+        <h2>{relicName(exhibit.relic)}</h2>
+        <p>{relicDescription(exhibit.relic)}</p>
+      </>
+    ) : (
+      <>
+        <p className="eyebrow">{sectionName(gallery.section)}</p>
+        <h2>{t('hub.vault.emptyPlinth')}</h2>
+        <p>{t('hub.vault.belongs', { place: exhibit.where })}</p>
+      </>
+    );
+  } else if (act.kind === 'creature') {
+    const beast = specimens(state).find((b) => b.kind === act.creature);
+    if (!beast) return null;
+    body =
+      beast.beaten > 0 ? (
+        <>
+          <p className="eyebrow">{beast.boss ? t('hub.beast.boss') : t('hub.beast.eyebrow')}</p>
+          <h2>{beast.name}</h2>
+          <p>{t('hub.beast.count', { beaten: beast.beaten, total: beast.total })}</p>
+          <p className="note">{t('hub.beast.places', { places: beast.places.join(', ') })}</p>
+        </>
+      ) : (
+        <>
+          <p className="eyebrow">{t('hub.beast.eyebrow')}</p>
+          <h2>{t('hub.beast.unknown')}</h2>
+          <p>{t('hub.beast.unmet', { total: beast.total })}</p>
+        </>
+      );
+  } else if (act.kind === 'look') {
+    const more = line < act.lines.length - 1;
+    body = (
+      <>
+        <p className="eyebrow">{station.name}</p>
+        <p>{act.lines[Math.min(line, act.lines.length - 1)]}</p>
+        <button type="button" className="secondary small placard-next" onClick={onNext}>
+          <kbd>E</kbd> {more ? t('hub.look.more') : t('hub.look.done')}
+        </button>
+      </>
+    );
+  }
   return (
-    <aside className="hub-placard" role="dialog" aria-label={t('hub.spot.vault')}>
-      <button
-        type="button"
-        className="secondary placard-step"
-        onClick={() => step(-1)}
-        disabled={found.length === 0}
-        aria-label={t('hub.vault.prev')}
-      >
-        ‹
-      </button>
-      <div className="placard-body" aria-live="polite">
-        {here ? (
-          <>
-            <p className="eyebrow">
-              {t('hub.vault.of', { n: picked + 1, of: found.length })}
-              {section && ` · ${sectionName(section)}`}
-            </p>
-            <h2>{relicName(here.relic)}</h2>
-            <p>{relicDescription(here.relic)}</p>
-          </>
-        ) : (
-          <>
-            <p className="eyebrow">{t('hub.spot.vault')}</p>
-            <h2>{t('hub.vault.count', { count: found.length })}</h2>
-            <p>{found.length === 0 ? t('hub.vault.empty') : t('hub.vault.hint')}</p>
-          </>
-        )}
-      </div>
-      <button
-        type="button"
-        className="secondary placard-step"
-        onClick={() => step(1)}
-        disabled={found.length === 0}
-        aria-label={t('hub.vault.next')}
-        autoFocus
-      >
-        ›
-      </button>
-      <button type="button" className="primary small placard-leave" onClick={onLeave}>
-        {t('hub.leave')}
-      </button>
+    <aside className="hub-placard" role="status" aria-live="polite">
+      <div className="placard-body">{body}</div>
     </aside>
   );
 }

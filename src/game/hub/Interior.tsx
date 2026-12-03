@@ -1,64 +1,19 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef, type ReactNode } from 'react';
-import type { Group } from 'three';
-import type { BuildingId } from '../campaign/homeBase';
-import { CaptainMesh, type WardenSource } from '../rendering/CaptainMesh';
+import { useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import type { Group, Mesh } from 'three';
+import type { CampaignState } from '../campaign/campaign';
+import { CreatureStatue } from '../rendering/EnemyMeshes';
 import { RelicModel } from '../rendering/models/RelicModel';
-import type { Relic } from '../story/relics';
 import { Block, KIND_TINT, Post } from './BuildingMesh';
-import { HUB_LEVEL, type HubSpot } from './layout';
+import type { HubSpot } from './layout';
+import { galleries, specimens } from './museum';
+import { DOOR_WIDTH, type Prop, type Room, type RoomSprout, type Station } from './rooms';
+import { useSproutFigures } from './sproutFigure';
 
 /** Where the rooms are built: well away from the grounds, out of sight. */
 export const INTERIOR_AT = { x: 0, z: 400 } as const;
-/** The camera's place for a room: looking in through the missing front wall. */
-export const INTERIOR_VIEW = {
-  x: INTERIOR_AT.x + 4,
-  y: 1.6,
-  z: INTERIOR_AT.z,
-  back: 16,
-  up: 7.5,
-} as const;
-
-const W = 14;
-const D = 10;
-
-/** Plinths in the vault: ten to a row, three rows. */
-export const VAULT_PAGE = 30;
-export const vaultPage = (picked: number) => Math.floor(Math.max(0, picked) / VAULT_PAGE);
-/** Where a plinth stands in the vault room, relative to the room's middle. */
-function plinthAt(i: number): [number, number] {
-  return [-W / 2 + 1.4 + (i % 10) * 1.25, -D / 2 + 1.6 + Math.floor(i / 10) * 2.4];
-}
-/** The camera's place for looking at one relic on its plinth: close, and over the row in front. */
-export function vaultFocus(picked: number) {
-  if (picked < 0) return { ...INTERIOR_VIEW, x: INTERIOR_AT.x, back: 14, up: 8 };
-  const [x, z] = plinthAt(picked % VAULT_PAGE);
-  return { x: INTERIOR_AT.x + x, y: 0.95, z: INTERIOR_AT.z + z, back: 3.4, up: 1.6 };
-}
-
-/** A relic on show: turning slowly, and lit from above while it is the one being looked at. */
-function Showpiece({
-  relic,
-  at,
-  lit,
-}: {
-  relic: Relic;
-  at: [number, number, number];
-  lit: boolean;
-}) {
-  const turn = useRef<Group>(null);
-  useFrame((_, dt) => {
-    if (turn.current) turn.current.rotation.y += dt * (lit ? 0.9 : 0.25);
-  });
-  return (
-    <group position={at}>
-      <group ref={turn}>
-        <RelicModel relic={relic} r={0.3} />
-      </group>
-      {lit && <pointLight position={[0, 1.2, 0.6]} intensity={6} distance={4} color="#fff2d0" />}
-    </group>
-  );
-}
+/** The camera's distance behind and above the Warden indoors: closer than outside. */
+export const ROOM_CAMERA = { back: 8.5, up: 8 } as const;
 
 /** The places that have a room to walk into. */
 export function hasInterior(spot: HubSpot | null): boolean {
@@ -67,342 +22,872 @@ export function hasInterior(spot: HubSpot | null): boolean {
   );
 }
 
-interface RoomLook {
-  floor: string;
-  wall: string;
-  trim: string;
+const WALL_HIGH = 4.2;
+/** The front wall is kept low, so the camera sees in over it. */
+const FRONT_HIGH = 0.7;
+/** How near the Warden a relic must be to be drawn in full; further off, a plain stand-in. */
+const RELIC_SHOW = 13;
+
+type V3 = [number, number, number];
+
+/** One piece of furniture, drawn about its own middle on the floor. */
+function PropMesh({ prop }: { prop: Prop }): ReactNode {
+  const { w, d } = prop;
+  const c = prop.colour;
+  const turn = prop.turned ? Math.PI / 2 : 0;
+  // Pieces are drawn along x; a turned prop is rotated, its footprint already swapped.
+  const len = prop.turned ? d : w;
+  const dep = prop.turned ? w : d;
+  const body = ((): ReactNode => {
+    switch (prop.kind) {
+      case 'bunk':
+        return (
+          <>
+            {[0, 1].map((tier) => (
+              <group key={tier} position={[0, 0.45 + tier * 1, 0]}>
+                <Block at={[0, 0, 0]} size={[len, 0.22, dep]} colour="#7a5232" />
+                <Block
+                  at={[0, 0.17, 0.15]}
+                  size={[len - 0.1, 0.12, dep - 0.6]}
+                  colour={c ?? '#c8432f'}
+                />
+                <Block
+                  at={[0, 0.2, -dep / 2 + 0.3]}
+                  size={[len - 0.3, 0.16, 0.4]}
+                  colour="#f4ecd8"
+                />
+              </group>
+            ))}
+            {[-1, 1].flatMap((sx) =>
+              [-1, 1].map((sz) => (
+                <Post
+                  key={`${sx}${sz}`}
+                  at={[(sx * len) / 2.2, 0, (sz * dep) / 2.2]}
+                  radius={0.06}
+                  height={1.8}
+                  colour="#5a3a22"
+                />
+              )),
+            )}
+          </>
+        );
+      case 'bed':
+        return (
+          <>
+            <Block at={[0, 0.25, 0]} size={[len, 0.5, dep]} colour="#7a5232" />
+            <Block at={[0, 0.56, 0.2]} size={[len - 0.1, 0.14, dep - 0.6]} colour="#6a8ad8" />
+            <Block at={[0, 0.6, -dep / 2 + 0.35]} size={[len - 0.4, 0.2, 0.45]} colour="#f4ecd8" />
+            <Block at={[0, 0.7, -dep / 2 + 0.05]} size={[len, 1.4, 0.12]} colour="#5a3a22" />
+          </>
+        );
+      case 'stove':
+        return (
+          <>
+            <Post at={[0, 0, 0]} radius={0.5} top={0.45} height={1.1} colour="#2e2a2a" sides={12} />
+            <Block
+              at={[0, 0.45, 0.42]}
+              size={[0.4, 0.3, 0.1]}
+              colour="#ff8a3a"
+              emissive="#ff6a1a"
+            />
+            <Post at={[0, 1.1, 0]} radius={0.12} height={2.4} colour="#3a3434" />
+          </>
+        );
+      case 'desk':
+        return (
+          <>
+            <Block at={[0, 0.78, 0]} size={[len, 0.1, dep]} colour="#8a5a32" />
+            <Block at={[-len / 2 + 0.3, 0.38, 0]} size={[0.5, 0.76, dep - 0.1]} colour="#6a4426" />
+            <Block at={[len / 2 - 0.3, 0.38, 0]} size={[0.5, 0.76, dep - 0.1]} colour="#6a4426" />
+            <Block at={[0.2, 0.86, 0.05]} size={[0.7, 0.06, 0.5]} colour="#f4ecd8" />
+            <Post at={[-0.6, 0.83, -0.2]} radius={0.08} height={0.2} colour="#2a3a6a" />
+            <Block at={[0.3, 0.92, -0.25]} size={[0.02, 0.15, 0.02]} colour="#c9a040" />
+          </>
+        );
+      case 'chair':
+        return (
+          <>
+            <Block at={[0, 0.45, 0]} size={[0.6, 0.08, 0.6]} colour="#8a5a32" />
+            <Block at={[0, 0.85, -0.27]} size={[0.6, 0.8, 0.07]} colour="#7a4a2a" />
+            <Block at={[0, 0.2, 0]} size={[0.5, 0.4, 0.5]} colour="#5a3a22" />
+          </>
+        );
+      case 'seedbench':
+        return (
+          <>
+            <Block at={[0, 0.75, 0]} size={[len, 0.12, dep]} colour="#8a6a42" />
+            <Block at={[0, 0.35, 0]} size={[len - 0.2, 0.06, dep - 0.2]} colour="#6a4a2a" />
+            {[-1, 1].flatMap((sx) =>
+              [-1, 1].map((sz) => (
+                <Post
+                  key={`${sx}${sz}`}
+                  at={[(sx * len) / 2.3, 0, (sz * dep) / 2.5]}
+                  radius={0.05}
+                  height={0.75}
+                  colour="#5a3a22"
+                />
+              )),
+            )}
+            {[-0.9, -0.3, 0.3, 0.9].map((x, i) => (
+              <group key={x} position={[x * (len / 2.6), 0.81, 0]}>
+                <Post at={[0, 0, 0]} radius={0.16} top={0.2} height={0.25} colour="#b8643a" />
+                <Post
+                  at={[0, 0.25, 0]}
+                  radius={0.04}
+                  height={0.18 + (i % 2) * 0.12}
+                  colour="#3a6a2a"
+                />
+                <mesh position={[0, 0.48 + (i % 2) * 0.12, 0]} scale={[1, 0.5, 1]}>
+                  <sphereGeometry args={[0.13, 8, 6]} />
+                  <meshStandardMaterial color="#7ad36a" />
+                </mesh>
+              </group>
+            ))}
+          </>
+        );
+      case 'mossbed':
+        return (
+          <>
+            <Block at={[0, 0.15, 0]} size={[len, 0.3, dep]} colour="#7a6a52" />
+            <mesh position={[0, 0.32, 0]} scale={[len / 2, 0.22, dep / 2]}>
+              <sphereGeometry args={[0.95, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color="#5f9a4a" roughness={1} />
+            </mesh>
+          </>
+        );
+      case 'counter':
+        return (
+          <>
+            <Block at={[0, 0.5, 0]} size={[len, 1, dep]} colour="#8a5a32" />
+            <Block at={[0, 1.04, 0]} size={[len + 0.2, 0.08, dep + 0.2]} colour="#c8432f" />
+            <Block at={[-1.6, 1.25, 0]} size={[0.6, 0.35, 0.4]} colour="#c9a040" />
+            <Post at={[1.4, 1.08, 0]} radius={0.15} height={0.3} colour="#4a7ab8" />
+            <Post at={[2.1, 1.08, 0.1]} radius={0.12} height={0.24} colour="#d8a030" />
+          </>
+        );
+      case 'shelf':
+      case 'bookcase':
+        return (
+          <>
+            <Block at={[0, 1.2, 0]} size={[len, 2.4, dep]} colour="#6a4426" />
+            {[0.5, 1.2, 1.9].map((y, row) => (
+              <group key={y}>
+                <Block
+                  at={[0, y - 0.18, dep / 2 - 0.15]}
+                  size={[len - 0.2, 0.06, 0.3]}
+                  colour="#8a5a32"
+                />
+                {Array.from({ length: Math.round(len * 2.2) }, (_, i) => (
+                  <Block
+                    key={i}
+                    at={[-len / 2 + 0.3 + i * 0.44, y + 0.05, dep / 2 - 0.12]}
+                    size={[
+                      prop.kind === 'bookcase' ? 0.12 : 0.3,
+                      prop.kind === 'bookcase' ? 0.42 : 0.3,
+                      0.26,
+                    ]}
+                    colour={
+                      ['#c8432f', '#3f6aa8', '#d8a030', '#4f8a46', '#f4ecd8'][(i + row * 2) % 5]
+                    }
+                  />
+                ))}
+              </group>
+            ))}
+          </>
+        );
+      case 'wardrobe':
+        return (
+          <>
+            <Block at={[0, 1.2, 0]} size={[len, 2.4, dep]} colour="#7a4a2a" />
+            <Block at={[0, 2.46, 0]} size={[len + 0.15, 0.12, dep + 0.15]} colour="#5a3220" />
+            <Block at={[0, 1.2, dep / 2 + 0.01]} size={[0.03, 2.1, 0.02]} colour="#3a2214" />
+            {[-0.15, 0.15].map((x) => (
+              <Post
+                key={x}
+                at={[x, 1.15, dep / 2 + 0.03]}
+                radius={0.04}
+                height={0.1}
+                colour="#c9a040"
+              />
+            ))}
+          </>
+        );
+      case 'hearth':
+        return (
+          <>
+            <Block at={[0, 0.9, 0]} size={[len, 1.8, dep]} colour="#8a7a6a" />
+            <Block at={[0, 0.5, dep / 2 - 0.1]} size={[len * 0.5, 0.8, 0.3]} colour="#2a1a14" />
+            <Block
+              at={[0, 0.3, dep / 2 - 0.05]}
+              size={[len * 0.35, 0.3, 0.2]}
+              colour="#ffb04a"
+              emissive="#ff6a1a"
+            />
+            <Block at={[0, 1.85, 0.1]} size={[len + 0.3, 0.12, dep + 0.2]} colour="#6a4426" />
+            <Block at={[0, 3, -0.1]} size={[len * 0.45, 2.2, dep * 0.6]} colour="#7a6a5a" />
+            <pointLight
+              position={[0, 0.6, dep / 2 + 0.6]}
+              intensity={6}
+              distance={5}
+              color="#ff9a4a"
+            />
+          </>
+        );
+      case 'rug':
+        return (
+          <>
+            <Block at={[0, 0.02, 0]} size={[len, 0.03, dep]} colour={c ?? '#c8432f'} />
+            <Block at={[0, 0.035, 0]} size={[len - 0.6, 0.02, dep - 0.6]} colour="#d8a030" />
+            <Block at={[0, 0.04, 0]} size={[len - 1, 0.02, dep - 1]} colour={c ?? '#c8432f'} />
+          </>
+        );
+      case 'dummy':
+        return (
+          <>
+            <Post at={[0, 0, 0]} radius={0.35} height={0.12} colour="#5a3a22" />
+            <Post at={[0, 0, 0]} radius={0.06} height={1.2} colour="#6a4426" />
+            <mesh position={[0, 1.1, 0]} scale={[1, 1.15, 0.9]} castShadow>
+              <sphereGeometry args={[0.38, 10, 8]} />
+              <meshStandardMaterial color="#d8b860" roughness={1} />
+            </mesh>
+            <Block at={[0.1, 1.25, 0.32]} size={[0.12, 0.12, 0.05]} colour="#3a2a1e" />
+            <Block at={[-0.15, 0.95, 0.33]} size={[0.25, 0.2, 0.04]} colour="#a04a2a" />
+          </>
+        );
+      case 'cone':
+        return <Post at={[0, 0, 0]} radius={0.25} top={0.02} height={0.55} colour="#ff7a2a" />;
+      case 'sacks':
+        return (
+          <>
+            {[-0.35, 0.35].map((x, i) => (
+              <mesh key={x} position={[x, 0.32, 0]} scale={[0.9, 1, 0.8]} castShadow>
+                <sphereGeometry args={[0.4, 10, 8]} />
+                <meshStandardMaterial color={i ? '#c8b080' : '#b89a68'} roughness={1} />
+              </mesh>
+            ))}
+            <mesh position={[0, 0.8, 0]} scale={[0.9, 0.8, 0.8]}>
+              <sphereGeometry args={[0.36, 10, 8]} />
+              <meshStandardMaterial color="#d0b888" roughness={1} />
+            </mesh>
+          </>
+        );
+      case 'barrel':
+        return (
+          <>
+            <Post
+              at={[0, 0, 0]}
+              radius={0.42}
+              top={0.42}
+              height={1}
+              colour={c ?? '#7a5232'}
+              sides={12}
+            />
+            {[0.15, 0.8].map((y) => (
+              <Post
+                key={y}
+                at={[0, y, 0]}
+                radius={0.44}
+                height={0.06}
+                colour="#3a3434"
+                sides={12}
+              />
+            ))}
+          </>
+        );
+      case 'locker':
+        return (
+          <>
+            <Block at={[0, 1, 0]} size={[len - 0.08, 2, dep]} colour="#4a6a7a" />
+            <Block at={[0, 1.6, dep / 2 + 0.01]} size={[0.6, 0.06, 0.02]} colour="#2a3a44" />
+            <Block at={[0, 1.45, dep / 2 + 0.01]} size={[0.6, 0.06, 0.02]} colour="#2a3a44" />
+            <Post at={[0.35, 1, dep / 2]} radius={0.04} height={0.12} colour="#c9a040" />
+          </>
+        );
+      case 'kiln':
+        return (
+          <>
+            <Post at={[0, 0, 0]} radius={1.8} top={1.4} height={2.2} colour="#7aa05a" sides={14} />
+            <mesh position={[0, 2.2, 0]} scale={[1, 0.7, 1]} castShadow>
+              <sphereGeometry args={[1.4, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color="#6a8a4a" />
+            </mesh>
+            <Block at={[0, 0.7, 1.55]} size={[1, 1, 0.4]} colour="#c8ff7a" emissive="#7ad040" />
+            <Post at={[0, 3, 0]} radius={0.3} height={1} colour="#5a7a3a" />
+            <pointLight position={[0, 1, 2.4]} intensity={5} distance={6} color="#c8ff7a" />
+          </>
+        );
+      case 'anvil':
+        return (
+          <>
+            <Block at={[0, 0.3, 0]} size={[0.5, 0.6, 0.4]} colour="#3a3434" />
+            <Block at={[0, 0.72, 0]} size={[len, 0.24, dep]} colour="#4a4848" />
+            <Post at={[0, 0, 0]} radius={0.5} height={0.15} colour="#6a4426" />
+          </>
+        );
+      case 'pool':
+        return (
+          <>
+            <Block at={[0, 0.2, 0]} size={[len, 0.4, dep]} colour="#b8bcc6" />
+            <Block
+              at={[0, 0.36, 0]}
+              size={[len - 0.4, 0.06, dep - 0.4]}
+              colour="#4a90d0"
+              emissive="#1a4a80"
+            />
+          </>
+        );
+      case 'block':
+        return (
+          <>
+            <Block at={[0, 0.6, 0]} size={[len, 1.2, dep]} colour="#8a8a96" />
+            <Block at={[0.2, 1.4, -0.1]} size={[0.8, 0.4, 0.7]} colour="#9a9aa6" />
+          </>
+        );
+      case 'coil':
+        return (
+          <>
+            <Post at={[0, 0, 0]} radius={0.5} height={0.3} colour="#3a3434" />
+            <Post at={[0, 0.3, 0]} radius={0.12} height={1.6} colour="#c87a3a" />
+            {[0.6, 0.9, 1.2, 1.5].map((y) => (
+              <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.32, 0.04, 6, 16]} />
+                <meshStandardMaterial color="#d8a040" metalness={0.6} roughness={0.4} />
+              </mesh>
+            ))}
+            <mesh position={[0, 2, 0]}>
+              <sphereGeometry args={[0.22, 12, 8]} />
+              <meshStandardMaterial color="#fff4a0" emissive="#f0d020" emissiveIntensity={1.2} />
+            </mesh>
+          </>
+        );
+      case 'bramble':
+        return (
+          <>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <mesh
+                key={i}
+                position={[Math.cos(i * 1.3) * 0.35, 0.4 + (i % 2) * 0.3, Math.sin(i * 1.3) * 0.35]}
+                castShadow
+              >
+                <icosahedronGeometry args={[0.45, 0]} />
+                <meshStandardMaterial color={i % 2 ? '#4a6a2a' : '#5a3a6a'} flatShading />
+              </mesh>
+            ))}
+          </>
+        );
+      case 'banner':
+        return (
+          <>
+            <Block at={[0, 3.4, 0]} size={[len + 0.2, 0.08, 0.08]} colour="#5a3a22" />
+            <Block at={[0, 2.5, 0.02]} size={[len, 1.7, 0.04]} colour={c ?? '#c9a040'} />
+            <Block at={[0, 2.5, 0.05]} size={[len * 0.4, 0.4, 0.02]} colour="#f4ecd8" />
+          </>
+        );
+      case 'lamp':
+        return (
+          <>
+            <Post at={[0, 0, 0]} radius={0.2} height={0.1} colour="#3a3434" />
+            <Post at={[0, 0, 0]} radius={0.04} height={1.5} colour="#3a3434" />
+            <Block
+              at={[0, 1.65, 0]}
+              size={[0.3, 0.35, 0.3]}
+              colour="#fff0b0"
+              emissive={c ?? '#ffb84a'}
+            />
+            <pointLight position={[0, 1.7, 0.4]} intensity={4} distance={5} color="#ffd890" />
+          </>
+        );
+      case 'trough':
+        return (
+          <>
+            <Block at={[0, 0.35, 0]} size={[len, 0.7, dep]} colour="#7a5232" />
+            <Block
+              at={[0, 0.66, 0]}
+              size={[len - 0.2, 0.06, dep - 0.2]}
+              colour={c ?? '#ffc84a'}
+              emissive="#a06a10"
+            />
+          </>
+        );
+      case 'mannequin':
+        return (
+          <>
+            <Post at={[0, 0, 0]} radius={0.3} height={0.08} colour="#5a3a22" />
+            <Post at={[0, 0, 0]} radius={0.04} height={0.9} colour="#5a3a22" />
+            <Post at={[0, 0.9, 0]} radius={0.3} top={0.22} height={0.7} colour="#3f6aa8" />
+            <mesh position={[0, 1.78, 0]}>
+              <sphereGeometry args={[0.18, 10, 8]} />
+              <meshStandardMaterial color="#e8d8c0" />
+            </mesh>
+            <Post at={[0, 1.9, 0]} radius={0.28} top={0.12} height={0.25} colour="#c8432f" />
+          </>
+        );
+      case 'crate':
+        return (
+          <>
+            <Block at={[0, 0.45, 0]} size={[0.9, 0.9, 0.9]} colour="#a07848" />
+            <Block at={[0, 0.45, 0.46]} size={[0.92, 0.12, 0.02]} colour="#6a4426" />
+          </>
+        );
+      case 'track':
+        return (
+          <mesh
+            position={[0, 0.03, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[len / 2, dep / 2, 1]}
+          >
+            <ringGeometry args={[0.72, 0.98, 40]} />
+            <meshStandardMaterial color={c ?? '#d8b080'} roughness={1} />
+          </mesh>
+        );
+      case 'table':
+        return (
+          <>
+            <Block at={[0, 0.75, 0]} size={[len, 0.1, dep]} colour="#8a5a32" />
+            <Post at={[0, 0, 0]} radius={0.12} height={0.72} colour="#6a4426" />
+            <Block at={[0.3, 0.83, 0]} size={[0.6, 0.05, 0.45]} colour="#c8b070" />
+            <Post at={[-0.5, 0.8, 0.2]} radius={0.12} height={0.15} colour="#f4ecd8" />
+          </>
+        );
+      case 'mirror':
+        return (
+          <>
+            <Block at={[0, 1, 0]} size={[len, 1.8, dep]} colour="#7a4a2a" />
+            <Block
+              at={[0, 1.05, dep / 2 + 0.01]}
+              size={[len - 0.2, 1.5, 0.02]}
+              colour="#cfe8ff"
+              emissive="#4a6a8a"
+            />
+          </>
+        );
+      case 'ropes':
+        return (
+          <>
+            <Block at={[0, 0.1, 0]} size={[len, 0.2, dep]} colour="#c8a870" />
+            {[-1, 1].flatMap((sx) =>
+              [-1, 1].map((sz) => (
+                <Post
+                  key={`${sx}${sz}`}
+                  at={[(sx * len) / 2, 0, (sz * dep) / 2]}
+                  radius={0.1}
+                  height={1.3}
+                  colour="#a04a2a"
+                />
+              )),
+            )}
+            {[0.7, 1.1].flatMap((y) => [
+              <Block
+                key={`b${y}`}
+                at={[0, y, -dep / 2]}
+                size={[len, 0.05, 0.05]}
+                colour="#f4ecd8"
+              />,
+              <Block
+                key={`l${y}`}
+                at={[-len / 2, y, 0]}
+                size={[0.05, 0.05, dep]}
+                colour="#f4ecd8"
+              />,
+              <Block
+                key={`r${y}`}
+                at={[len / 2, y, 0]}
+                size={[0.05, 0.05, dep]}
+                colour="#f4ecd8"
+              />,
+            ])}
+          </>
+        );
+      case 'partition':
+        return <Block at={[0, 1.6, 0]} size={[len, 3.2, dep]} colour="#4a4660" />;
+      case 'signpost':
+        return (
+          <>
+            <Post at={[0, 0, 0]} radius={0.06} height={1.6} colour="#6a4426" />
+            <Block at={[0, 1.3, 0.05]} size={[1, 0.6, 0.05]} colour="#2a3a2a" />
+            <Block at={[0, 1.3, 0.08]} size={[0.8, 0.05, 0.01]} colour="#f4ecd8" />
+          </>
+        );
+      case 'flowers':
+        return (
+          <>
+            <Block at={[0, 0.15, 0]} size={[len, 0.3, dep]} colour="#6a4a2a" />
+            {Array.from({ length: 6 }, (_, i) => (
+              <mesh
+                key={i}
+                position={[((i % 3) - 1) * 0.35, 0.45, (Math.floor(i / 3) - 0.5) * 0.4]}
+              >
+                <sphereGeometry args={[0.13, 8, 6]} />
+                <meshStandardMaterial color={['#ff7aa8', '#ffd040', '#b07aff'][i % 3]} />
+              </mesh>
+            ))}
+          </>
+        );
+      case 'bell':
+        return (
+          <>
+            <Block at={[-0.35, 0.8, 0]} size={[0.08, 1.6, 0.08]} colour="#5a3a22" />
+            <Block at={[0.35, 0.8, 0]} size={[0.08, 1.6, 0.08]} colour="#5a3a22" />
+            <Block at={[0, 1.6, 0]} size={[0.8, 0.08, 0.08]} colour="#5a3a22" />
+            <Post at={[0, 1.05, 0]} radius={0.24} top={0.1} height={0.45} colour="#c9a040" />
+          </>
+        );
+      case 'pedestal':
+        return (
+          <>
+            <Post
+              at={[0, 0, 0]}
+              radius={len / 2}
+              top={len / 2 - 0.1}
+              height={0.3}
+              colour={c ?? '#b8bcc6'}
+              sides={16}
+            />
+            <Post
+              at={[0, 0.3, 0]}
+              radius={len / 2 - 0.2}
+              height={0.5}
+              colour="#d8d0c0"
+              sides={16}
+            />
+            {/* A hall's keepsake (the vault's pedestals carry beasts instead). */}
+            {!prop.creature && (
+              <>
+                <Post at={[0, 0.8, 0]} radius={0.35} top={0.45} height={0.25} colour="#c9a040" />
+                <mesh position={[0, 1.4, 0]}>
+                  <sphereGeometry args={[0.38, 16, 12]} />
+                  <meshStandardMaterial
+                    color={c ?? '#ffffff'}
+                    emissive={c ?? '#ffffff'}
+                    emissiveIntensity={0.9}
+                  />
+                </mesh>
+                <pointLight
+                  position={[0, 1.6, 0.6]}
+                  intensity={4}
+                  distance={5}
+                  color={c ?? '#ffffff'}
+                />
+              </>
+            )}
+          </>
+        );
+      case 'plinth':
+        return (
+          <>
+            <Block at={[0, 0.45, 0]} size={[0.6, 0.9, 0.6]} colour="#d8d0c0" />
+            <Block at={[0, 0.92, 0]} size={[0.75, 0.06, 0.75]} colour="#c9a040" />
+          </>
+        );
+    }
+  })();
+  return (
+    <group position={[prop.x, 0, prop.z]} rotation={[0, turn, 0]}>
+      {body}
+    </group>
+  );
 }
 
-const LOOKS: Partial<Record<BuildingId | 'cottage' | 'vault', RoomLook>> = {
-  cottage: { floor: '#a0784e', wall: '#f0e2c4', trim: '#6a4426' },
-  vault: { floor: '#5a4636', wall: '#3e3a52', trim: '#c9a040' },
-  tradingPost: { floor: '#a0784e', wall: '#f4e4c8', trim: '#c8432f' },
-  emberHall: { floor: '#7a4a3a', wall: '#c8584a', trim: '#ffb070' },
-  dewHall: { floor: '#3a5a7a', wall: '#4a78b8', trim: '#a8d8ff' },
-  stoneHall: { floor: '#5a5a62', wall: '#8a8a92', trim: '#e0e0e8' },
-  sparkHall: { floor: '#7a6a3a', wall: '#d8c040', trim: '#fff4a0' },
-  thornHall: { floor: '#3a2a4a', wall: '#5a3a7a', trim: '#9ad36a' },
-  thornKiln: { floor: '#4a5a3a', wall: '#6a8a5a', trim: '#c8ff7a' },
-};
-const PLAIN: RoomLook = { floor: '#9a7652', wall: '#ecdcbc', trim: '#7a5232' };
-
-/** Furniture for each room, more of it as the building rises. */
-function Furniture({
-  spot,
-  level,
-  relics,
-  picked,
+/** A Sproutling at home: asleep, standing about, or busy with a bob and a sway. */
+function RoomSproutling({
+  sprout,
+  figure,
+  seed,
 }: {
-  spot: HubSpot;
-  level: number;
-  relics: readonly Relic[];
-  picked: number;
-}): ReactNode {
-  const out: ReactNode[] = [];
-  const count = (n: number) => Array.from({ length: n }, (_, i) => i);
-  const id = spot.kind === 'building' ? spot.id : spot.kind;
-  switch (id) {
-    case 'bunkhouse':
-      count(Math.max(2, level * 3)).forEach((i) => {
-        const x = -W / 2 + 1.5 + (i % 6) * 2.2;
-        const z = -D / 2 + 1.4 + Math.floor(i / 6) * 2.6;
-        out.push(<Block key={`bed${i}`} at={[x, 0.3, z]} size={[1.2, 0.6, 2]} colour="#7a5232" />);
-        out.push(
-          <Block
-            key={`sheet${i}`}
-            at={[x, 0.65, z + 0.2]}
-            size={[1.1, 0.12, 1.5]}
-            colour={['#c8432f', '#3f6aa8', '#4f8a46'][i % 3]}
-          />,
-        );
-        out.push(
-          <Block
-            key={`pillow${i}`}
-            at={[x, 0.7, z - 0.7]}
-            size={[0.9, 0.18, 0.4]}
-            colour="#f4ecd8"
-          />,
-        );
-      });
-      break;
-    case 'nursery':
-    case 'nectarGarden':
-      count(Math.max(3, level * 4)).forEach((i) => {
-        const x = -W / 2 + 1.5 + (i % 6) * 2.2;
-        const z = -D / 2 + 1.5 + Math.floor(i / 6) * 2;
-        out.push(
-          <Block key={`tray${i}`} at={[x, 0.5, z]} size={[1.6, 0.25, 1.2]} colour="#7a5232" />,
-        );
-        out.push(<Block key={`legs${i}`} at={[x, 0.2, z]} size={[1.4, 0.4, 1]} colour="#5a3a22" />);
-        out.push(
-          <Post
-            key={`plant${i}`}
-            at={[x, 0.62, z]}
-            radius={0.25}
-            top={0.02}
-            height={0.5 + (i % 3) * 0.2}
-            colour={id === 'nursery' ? '#7ad36a' : ['#ff7aa8', '#ffd040', '#b07aff'][i % 3]}
-          />,
-        );
-      });
-      break;
-    case 'restWard':
-      count(Math.max(2, level * 3)).forEach((i) => {
-        out.push(
-          <mesh
-            key={`moss${i}`}
-            position={[-W / 2 + 1.8 + (i % 5) * 2.6, 0.2, -D / 2 + 1.8 + Math.floor(i / 5) * 2.6]}
-            scale={[1.2, 0.4, 0.9]}
-          >
-            <sphereGeometry args={[0.9, 14, 8]} />
-            <meshStandardMaterial color="#6aa85a" roughness={1} />
-          </mesh>,
-        );
-      });
-      break;
-    case 'drillYard':
-    case 'sparringRing':
-    case 'carryYard':
-      count(Math.max(2, level * 2)).forEach((i) => {
-        const x = -W / 2 + 2 + (i % 5) * 2.6;
-        const z = -D / 2 + 2 + Math.floor(i / 5) * 2.6;
-        if (id === 'sparringRing') {
-          out.push(
-            <Post key={`p${i}`} at={[x, 0, z]} radius={0.08} height={1.4} colour="#5a4030" />,
-          );
-          out.push(
-            <Post key={`d${i}`} at={[x, 0.8, z]} radius={0.4} height={1} colour="#d8b860" />,
-          );
-        } else if (id === 'carryYard') {
-          out.push(<Block key={`s${i}`} at={[x, 0.3, z]} size={[1, 0.6, 0.7]} colour="#c8b080" />);
-          out.push(
-            <Block key={`s2${i}`} at={[x, 0.8, z]} size={[0.9, 0.45, 0.6]} colour="#b8a070" />,
-          );
-        } else {
-          out.push(
-            <Post
-              key={`c${i}`}
-              at={[x, 0, z]}
-              radius={0.35}
-              top={0.02}
-              height={0.9}
-              colour={i % 2 ? '#ff8a2a' : '#ffffff'}
-            />,
-          );
-        }
-      });
-      break;
-    case 'tradingPost':
-      out.push(<Block key="counter" at={[0, 0.6, 0.5]} size={[6, 1.2, 1]} colour="#8a5a32" />);
-      // The shopkeeper, behind the counter.
-      out.push(
-        <Post
-          key="keeper"
-          at={[-1, 0, -0.8]}
-          radius={0.45}
-          top={0.32}
-          height={1.2}
-          colour="#5a7a9a"
-        />,
-      );
-      out.push(
-        <mesh key="keeperHead" position={[-1, 1.55, -0.8]}>
-          <sphereGeometry args={[0.34, 14, 10]} />
-          <meshStandardMaterial color="#f0d0b0" />
-        </mesh>,
-      );
-      out.push(
-        <Post key="keeperHat" at={[-1, 1.8, -0.8]} radius={0.3} height={0.4} colour="#c8432f" />,
-      );
-      count(3).forEach((row) => {
-        out.push(
-          <Block
-            key={`shelf${row}`}
-            at={[0, 1 + row * 1.1, -D / 2 + 0.6]}
-            size={[W - 2, 0.12, 0.9]}
-            colour="#6a4426"
-          />,
-        );
-        count(10).forEach((i) => {
-          out.push(
-            <Post
-              key={`jar${row}${i}`}
-              at={[-W / 2 + 1.8 + i * 1.15, 1.06 + row * 1.1, -D / 2 + 0.6]}
-              radius={0.22}
-              height={0.5}
-              colour={['#ffb347', '#5ab8ff', '#7ad36a', '#d0a8ff', '#ffd860'][(i + row) % 5]}
-            />,
-          );
-        });
-      });
-      break;
-    case 'shipHold':
-      count(4 + level * 3).forEach((i) => {
-        out.push(
-          <Post
-            key={`b${i}`}
-            at={[-W / 2 + 1.5 + (i % 7) * 1.8, Math.floor(i / 7) * 1, -D / 2 + 1.2]}
-            radius={0.45}
-            height={1}
-            colour="#7a5232"
-          />,
-        );
-      });
-      break;
-    case 'thornKiln':
-      out.push(
-        <mesh key="kiln" position={[0, 1.6, -1]}>
-          <sphereGeometry args={[2.2, 16, 12]} />
-          <meshStandardMaterial color="#5f8a4a" roughness={0.9} />
-        </mesh>,
-      );
-      out.push(
-        <Block
-          key="mouth"
-          at={[0, 1, 1.1]}
-          size={[1.2, 1, 0.3]}
-          colour="#1a1a10"
-          emissive="#7aff5a"
-        />,
-      );
-      break;
-    case 'cottage':
-      out.push(<Block key="bed" at={[-4.5, 0.35, -2.5]} size={[2.2, 0.7, 3.2]} colour="#7a5232" />);
-      out.push(
-        <Block key="quilt" at={[-4.5, 0.75, -2.2]} size={[2.1, 0.15, 2.4]} colour="#3f6aa8" />,
-      );
-      out.push(
-        <Block
-          key="wardrobe"
-          at={[4.5, 1.5, -D / 2 + 0.8]}
-          size={[2.4, 3, 1.2]}
-          colour="#6a4426"
-        />,
-      );
-      out.push(<Block key="rug" at={[0, 0.03, 0]} size={[5, 0.04, 3.4]} colour="#c8432f" />);
-      out.push(
-        <Block key="hearth" at={[0, 1, -D / 2 + 0.5]} size={[2.4, 2, 0.8]} colour="#9a9088" />,
-      );
-      out.push(
-        <Block
-          key="fire"
-          at={[0, 0.6, -D / 2 + 0.95]}
-          size={[1.2, 0.8, 0.1]}
-          colour="#ff9a3a"
-          emissive="#ff6a1a"
-        />,
-      );
-      break;
-    case 'vault':
-      // A plinth for every relic, each with the real thing on top, thirty to a room.
-      count(VAULT_PAGE).forEach((i) => {
-        const [x, z] = plinthAt(i);
-        const relic = relics[vaultPage(picked) * VAULT_PAGE + i];
-        out.push(
-          <Block key={`pl${i}`} at={[x, 0.45, z]} size={[0.8, 0.9, 0.8]} colour="#b8bcc6" />,
-        );
-        out.push(
-          <Block key={`cap${i}`} at={[x, 0.93, z]} size={[0.9, 0.06, 0.9]} colour="#d8dce4" />,
-        );
-        if (relic)
-          out.push(
-            <Showpiece
-              key={`r${i}-${relic.id}`}
-              relic={relic}
-              at={[x, 1.32, z]}
-              lit={i === picked % VAULT_PAGE && picked >= 0}
-            />,
-          );
-      });
-      break;
-    default:
-      // A kind's hall: its kind's banners, and a glowing pedestal in the middle.
-      if (id.endsWith('Hall')) {
-        const kind = id.replace('Hall', '');
-        count(4).forEach((i) => {
-          out.push(
-            <Block
-              key={`ban${i}`}
-              at={[-W / 2 + 2 + i * 3.4, 3, -D / 2 + 0.2]}
-              size={[1.4, 2.6, 0.06]}
-              colour={KIND_TINT[kind] ?? '#c8432f'}
-            />,
-          );
-        });
-        out.push(<Post key="ped" at={[0, 0, -1]} radius={0.9} height={1} colour="#d8d0c0" />);
-        out.push(
-          <mesh key="orb" position={[0, 1.6, -1]}>
-            <sphereGeometry args={[0.5, 16, 12]} />
-            <meshStandardMaterial
-              color={KIND_TINT[kind] ?? '#ffffff'}
-              emissive={KIND_TINT[kind] ?? '#ffffff'}
-              emissiveIntensity={0.8}
-            />
-          </mesh>,
-        );
-      }
-  }
-  return <group>{out}</group>;
+  sprout: RoomSprout;
+  figure: ReturnType<typeof useSproutFigures>;
+  seed: number;
+}) {
+  const ref = useRef<Group>(null);
+  const y = sprout.y ?? 0;
+  useFrame(({ clock }) => {
+    const g = ref.current;
+    if (!g) return;
+    const t = clock.elapsedTime + seed * 1.7;
+    if (sprout.pose === 'busy') {
+      g.position.y = y + Math.abs(Math.sin(t * 5)) * 0.1;
+      g.rotation.y = sprout.turn + Math.sin(t * 1.3) * 0.5;
+    } else if (sprout.pose === 'sleep') {
+      g.scale.y = 1 + Math.sin(t * 1.4) * 0.04;
+    } else {
+      g.rotation.y = sprout.turn + Math.sin(t * 0.5) * 0.3;
+    }
+  });
+  const geometry = figure?.get(sprout.kind);
+  const lying = sprout.pose === 'sleep';
+  return (
+    <group ref={ref} position={[sprout.x, y, sprout.z]} rotation={[0, sprout.turn, 0]}>
+      <group
+        rotation={[lying ? -Math.PI / 2 : 0, 0, 0]}
+        position={[0, lying ? 0.25 : 0, lying ? 0.4 : 0]}
+      >
+        {geometry ? (
+          <mesh geometry={geometry} castShadow>
+            <meshStandardMaterial vertexColors roughness={0.8} />
+          </mesh>
+        ) : (
+          <>
+            <mesh position={[0, 0.35, 0]} scale={[0.8, 1.1, 0.8]} castShadow>
+              <sphereGeometry args={[0.28, 10, 8]} />
+              <meshStandardMaterial color={KIND_TINT[sprout.kind]} />
+            </mesh>
+            <Post at={[0, 0.66, 0]} radius={0.02} height={0.35} colour="#3a6a2a" />
+          </>
+        )}
+      </group>
+      {lying && (
+        <mesh position={[0.3, 0.9, 0]}>
+          <sphereGeometry args={[0.06, 6, 4]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.6} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/** A relic turning slowly on its plinth. */
+function Showpiece({ children, lit }: { children: ReactNode; lit: boolean }) {
+  const turn = useRef<Group>(null);
+  useFrame((_, dt) => {
+    if (turn.current) turn.current.rotation.y += dt * (lit ? 0.9 : 0.3);
+  });
+  return <group ref={turn}>{children}</group>;
 }
 
 /**
- * The inside of a building: a room with its floor, three walls (the front is open, toward the
- * camera), a warm lamp, its furniture, and the Warden standing just inside the door.
+ * The vault's exhibits on their plinths and pedestals. Relics are drawn in full only near the
+ * Warden (a museum of two hundred would cost too much at once); the rest stand as a glint of
+ * their colour. Empty places have a dust sheet.
+ */
+function Exhibits({
+  room,
+  state,
+  local,
+  near,
+}: {
+  room: Room;
+  state: CampaignState;
+  local: MutableRefObject<{ x: number; z: number }>;
+  near: Station | null;
+}) {
+  const halls = useMemo(() => galleries(state), [state]);
+  const beasts = useMemo(() => new Map(specimens(state).map((s) => [s.kind, s])), [state]);
+  // Which corner of the hall is near, coarsely, so the set of full relics changes rarely.
+  const [cell, setCell] = useState({
+    x: Math.round(local.current.x / 4),
+    z: Math.round(local.current.z / 4),
+  });
+  useFrame(() => {
+    const x = Math.round(local.current.x / 4);
+    const z = Math.round(local.current.z / 4);
+    if (x !== cell.x || z !== cell.z) setCell({ x, z });
+  });
+  return (
+    <>
+      {room.props.map((prop, i) => {
+        if (prop.kind === 'plinth' && prop.gallery !== undefined && prop.index !== undefined) {
+          const exhibit = halls[prop.gallery]?.exhibits[prop.index];
+          if (!exhibit) return null;
+          const lit =
+            near?.act.kind === 'relic' &&
+            near.act.gallery === prop.gallery &&
+            near.act.index === prop.index;
+          const close = Math.hypot(prop.x - cell.x * 4, prop.z - cell.z * 4) < RELIC_SHOW;
+          return (
+            <group key={i} position={[prop.x, 1.3, prop.z]}>
+              {exhibit.found ? (
+                <Showpiece lit={lit}>
+                  {close ? (
+                    <RelicModel relic={exhibit.relic} r={0.28} />
+                  ) : (
+                    <mesh>
+                      <octahedronGeometry args={[0.2, 0]} />
+                      <meshStandardMaterial color="#e8c860" metalness={0.5} roughness={0.4} />
+                    </mesh>
+                  )}
+                </Showpiece>
+              ) : (
+                <mesh position={[0, -0.2, 0]}>
+                  <coneGeometry args={[0.3, 0.45, 8]} />
+                  <meshStandardMaterial color="#a8a29a" roughness={1} />
+                </mesh>
+              )}
+              {lit && (
+                <pointLight position={[0, 1, 0.5]} intensity={5} distance={3.5} color="#fff2d0" />
+              )}
+            </group>
+          );
+        }
+        if (prop.kind === 'pedestal' && prop.creature) {
+          const beast = beasts.get(prop.creature);
+          const shown = (beast?.beaten ?? 0) > 0;
+          return (
+            <group key={i} position={[prop.x, 0.8, prop.z]}>
+              {shown ? (
+                <group rotation={[0, 0.5, 0]}>
+                  <CreatureStatue kind={prop.creature} height={beast?.boss ? 2.2 : 1.4} />
+                </group>
+              ) : (
+                <mesh position={[0, 0.55, 0]} castShadow>
+                  <coneGeometry args={[0.7, 1.1, 10]} />
+                  <meshStandardMaterial color="#5a5470" roughness={1} />
+                </mesh>
+              )}
+            </group>
+          );
+        }
+        return null;
+      })}
+    </>
+  );
+}
+
+/** A soft ring on the floor under the thing within reach. */
+function StationRing({ station }: { station: Station | null }) {
+  const ring = useRef<Mesh>(null);
+  useFrame(({ clock }) => {
+    if (!ring.current) return;
+    ring.current.visible = station !== null && !station.auto;
+    if (station) ring.current.position.set(station.x, 0.06, station.z);
+    ring.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.08);
+  });
+  return (
+    <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[0.5, 0.65, 28]} />
+      <meshBasicMaterial color="#ffd860" transparent opacity={0.85} />
+    </mesh>
+  );
+}
+
+/**
+ * The inside of a building, to walk round: floor, walls (the front kept low, so the camera
+ * sees in over it), the furniture, who is at home, and in the vault its exhibits. The Warden
+ * is drawn by the grounds, wherever it stands. `local` is the Warden's place in the room.
  */
 export function Interior({
-  spot,
-  level,
-  relics,
-  picked = -1,
+  room,
+  state,
+  local,
+  near,
+  onFloor,
 }: {
-  spot: HubSpot;
-  level: number;
-  relics: readonly Relic[];
-  picked?: number;
+  room: Room;
+  state: CampaignState;
+  local: MutableRefObject<{ x: number; z: number }>;
+  near: Station | null;
+  onFloor: (x: number, z: number) => void;
 }) {
-  const lamp = useRef<Group>(null);
-  useFrame(({ clock }) => {
-    if (lamp.current) lamp.current.rotation.z = Math.sin(clock.elapsedTime * 1.3) * 0.05;
-  });
-  const key = spot.kind === 'building' ? spot.id : spot.kind;
-  const look = LOOKS[key as keyof typeof LOOKS] ?? PLAIN;
-  const warden = useMemo<WardenSource>(
-    () => ({
-      captainTransform: {
-        x: INTERIOR_AT.x + 2.5,
-        z: INTERIOR_AT.z + D / 2 - 1.5,
-        facing: Math.PI * 0.85,
-      } as WardenSource['captainTransform'],
-      captainState: { invuln: 0 },
-      level: HUB_LEVEL,
-    }),
-    [],
-  );
+  const figures = useSproutFigures();
+  const { w, d, look } = room;
+  const side = (w - DOOR_WIDTH) / 2;
+  const museum = room.props.some((p) => p.kind === 'plinth' || p.creature);
+  const lights: V3[] = useMemo(() => {
+    const cols = Math.max(1, Math.round(w / 16));
+    const rows = Math.max(1, Math.round(d / 14));
+    const out: V3[] = [];
+    for (let i = 0; i < cols; i++)
+      for (let j = 0; j < rows; j++)
+        out.push([-w / 2 + (w / cols) * (i + 0.5), 3.6, -d / 2 + (d / rows) * (j + 0.5)]);
+    return out;
+  }, [w, d]);
   return (
-    <group>
-      <group position={[INTERIOR_AT.x, 0, INTERIOR_AT.z]}>
-        <Block at={[0, -0.05, 0]} size={[W, 0.1, D]} colour={look.floor} />
-        <Block at={[0, 2.5, -D / 2]} size={[W, 5, 0.3]} colour={look.wall} />
-        <Block at={[-W / 2, 2.5, 0]} size={[0.3, 5, D]} colour={look.wall} />
-        <Block at={[W / 2, 2.5, 0]} size={[0.3, 5, D]} colour={look.wall} />
-        <Block at={[0, 4.9, -D / 2 + 0.2]} size={[W, 0.3, 0.3]} colour={look.trim} />
-        {[-W / 4, W / 4].map((x) => (
+    <group position={[INTERIOR_AT.x, 0, INTERIOR_AT.z]}>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0, 0]}
+        receiveShadow
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.stopPropagation();
+          onFloor(e.point.x - INTERIOR_AT.x, e.point.z - INTERIOR_AT.z);
+        }}
+      >
+        <planeGeometry args={[w, d]} />
+        <meshStandardMaterial color={look.floor} roughness={0.9} />
+      </mesh>
+      {/* The dark round about, so nothing outside shows past the walls. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]}>
+        <planeGeometry args={[w + 60, d + 60]} />
+        <meshBasicMaterial color="#1e1a16" />
+      </mesh>
+      {/* Wall lamps along the back, for the look of it; the light comes from above. */}
+      {lights.map((at, i) => (
+        <Block
+          key={`sconce${i}`}
+          at={[at[0], 3, -d / 2 + 0.12]}
+          size={[0.3, 0.4, 0.2]}
+          colour="#fff0b0"
+          emissive="#ffb84a"
+        />
+      ))}
+      {/* Floorboards, or flagstones in the vault. */}
+      {Array.from({ length: Math.floor(d / (museum ? 2 : 1)) }, (_, i) => (
+        <Block
+          key={`board${i}`}
+          at={[0, 0.005, -d / 2 + (i + 1) * (museum ? 2 : 1)]}
+          size={[w, 0.01, 0.04]}
+          colour={look.trim}
+        />
+      ))}
+      <Block
+        at={[0, WALL_HIGH / 2, -d / 2 - 0.15]}
+        size={[w + 0.6, WALL_HIGH, 0.3]}
+        colour={look.wall}
+      />
+      <Block at={[-w / 2 - 0.15, WALL_HIGH / 2, 0]} size={[0.3, WALL_HIGH, d]} colour={look.wall} />
+      <Block at={[w / 2 + 0.15, WALL_HIGH / 2, 0]} size={[0.3, WALL_HIGH, d]} colour={look.wall} />
+      <Block at={[0, 0.25, -d / 2 + 0.02]} size={[w, 0.5, 0.06]} colour={look.trim} />
+      <Block at={[0, WALL_HIGH - 0.15, -d / 2 + 0.02]} size={[w, 0.3, 0.06]} colour={look.trim} />
+      {/* Windows along the back wall. */}
+      {Array.from({ length: Math.max(1, Math.floor(w / 7)) }, (_, i) => (
+        <Block
+          key={`win${i}`}
+          at={[-w / 2 + (w / Math.max(1, Math.floor(w / 7))) * (i + 0.5), 2.4, -d / 2 + 0.03]}
+          size={[1.4, 1.3, 0.04]}
+          colour="#cfe8ff"
+          emissive="#7ab0d8"
+        />
+      ))}
+      {[-1, 1].map((sx) => (
+        <group key={sx}>
           <Block
-            key={x}
-            at={[x, 2.6, -D / 2 + 0.17]}
-            size={[1.6, 1.4, 0.05]}
-            colour="#cfe8ff"
-            emissive="#7ab0d8"
+            at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH / 2, d / 2 + 0.15]}
+            size={[side, FRONT_HIGH, 0.3]}
+            colour={look.wall}
           />
-        ))}
-        <group ref={lamp} position={[0, 4.6, 0]}>
-          <Post at={[0, -0.6, 0]} radius={0.02} height={0.6} colour="#3a2c1e" />
-          <Block at={[0, -0.8, 0]} size={[0.4, 0.4, 0.4]} colour="#fff0b0" emissive="#ffb84a" />
+          <Block
+            at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH + 0.04, d / 2 + 0.15]}
+            size={[side, 0.08, 0.4]}
+            colour={look.trim}
+          />
+          <Post
+            at={[sx * (DOOR_WIDTH / 2 + 0.1), 0, d / 2 + 0.15]}
+            radius={0.12}
+            height={2.4}
+            colour={look.trim}
+          />
         </group>
-        <pointLight position={[0, 4, 1]} intensity={30} distance={18} color="#ffe2b0" />
-        <Furniture spot={spot} level={level} relics={relics} picked={picked} />
-      </group>
-      <CaptainMesh sim={warden} />
+      ))}
+      {/* A mat outside the door, so the way out is plain. */}
+      <Block at={[0, 0.02, d / 2 + 0.9]} size={[DOOR_WIDTH, 0.03, 1.2]} colour="#8a6a3a" />
+      {lights.map((at, i) => (
+        <group key={i}>
+          <pointLight
+            position={at}
+            intensity={museum ? 22 : 28}
+            distance={museum ? 20 : 18}
+            color="#ffe2b0"
+          />
+        </group>
+      ))}
+      {room.props.map((prop, i) => (
+        <PropMesh key={i} prop={prop} />
+      ))}
+      {museum && <Exhibits room={room} state={state} local={local} near={near} />}
+      {room.sprouts.map((sprout, i) => (
+        <RoomSproutling key={i} sprout={sprout} figure={figures} seed={i} />
+      ))}
+      <StationRing station={near} />
     </group>
   );
 }

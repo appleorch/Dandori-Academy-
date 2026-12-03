@@ -1,9 +1,17 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { allPartsHome, stockTotal, totalParts } from '../../game/campaign/campaign';
-import { BUILDINGS, levelOf, rankName, type BuildingId } from '../../game/campaign/homeBase';
+import { BUILDINGS, rankName, type BuildingId } from '../../game/campaign/homeBase';
 import { audio } from '../../game/audio/audioManager';
 import { useGameStore } from '../../game/core/gameStore';
-import { hasInterior, INTERIOR_VIEW, vaultFocus } from '../../game/hub/Interior';
+import { hasInterior, INTERIOR_AT, ROOM_CAMERA } from '../../game/hub/Interior';
+import {
+  outOfDoor,
+  roomFor,
+  roomSolids,
+  stationNear,
+  type Room,
+  type Station,
+} from '../../game/hub/rooms';
 import {
   areaOpen,
   AREA_GATES,
@@ -32,12 +40,11 @@ import {
   BoardPanel,
   BuildingPanel,
   ClockPanel,
-  foundRelics,
   KilnPanel,
   ResidentPanel,
+  RoomPlacard,
   ShopPanel,
   spotTitle,
-  VaultPlacard,
   WardrobePanel,
 } from './HubPanels';
 
@@ -50,7 +57,6 @@ const OVERVIEW: Focus = { x: 0, y: 0, z: 4, back: 62, up: 108 };
 
 /** Where the camera looks for a place without a room: close in on it. */
 function focusFor(spot: HubSpot): Focus | null {
-  if (hasInterior(spot)) return INTERIOR_VIEW;
   switch (spot.kind) {
     case 'clock':
       return { x: LANDMARKS.clock.x, y: 5, z: LANDMARKS.clock.z, back: 15, up: 4 };
@@ -59,7 +65,8 @@ function focusFor(spot: HubSpot): Focus | null {
     case 'board':
       return { x: LANDMARKS.board.x, y: 1.6, z: LANDMARKS.board.z, back: 5, up: 1.5 };
     case 'resident':
-      return { x: RESIDENTS[spot.id].x, y: 1.3, z: RESIDENTS[spot.id].z, back: 5, up: 1.6 };
+      // From the side and a little above, clear of the lamp posts along the paths.
+      return { x: RESIDENTS[spot.id].x, y: 1.3, z: RESIDENTS[spot.id].z, back: 4, up: 2.2 };
     default:
       return null;
   }
@@ -134,36 +141,125 @@ export function HubScreen() {
   const [globe, setGlobe] = useState(false);
   const [overview, setOverview] = useState(false);
   const [notes, setNotes] = useState(false);
-  const [picked, setPicked] = useState(-1);
   const layoutRef = useRef(state.layout);
   layoutRef.current = state.layout;
-  const found = useMemo(() => foundRelics(state), [state]);
-  const pick = useCallback((index: number) => {
-    setPicked(index);
-    focus.current = vaultFocus(index);
-  }, []);
-  // The arrow keys step along the vault's plinths while it is open.
-  const vaultStep = useRef<((by: number) => void) | null>(null);
-  vaultStep.current =
-    panel?.kind === 'vault' && found.length > 0
-      ? (by) => pick((((picked + by) % found.length) + found.length) % found.length)
+
+  // Indoors: the room the Warden is in, walked on its own small grid in the room's own frame.
+  const [insideSpot, setInsideSpot] = useState<HubSpot | null>(null);
+  const room = useMemo<Room | null>(
+    () => (insideSpot ? roomFor(insideSpot, state) : null),
+    [insideSpot, state],
+  );
+  const roomRef = useRef<Room | null>(null);
+  roomRef.current = room;
+  const local = useRef({ x: 0, z: 0 });
+  const roomWalker = useRef<HubWalker | null>(null);
+  useMemo(() => {
+    roomWalker.current = room
+      ? new HubWalker(roomSolids(room), local.current, roomWalker.current?.facing ?? Math.PI, {
+          w: room.w + 2,
+          d: room.d + 2,
+          pace: 5,
+        })
       : null;
+  }, [room]);
+  const [roomNear, setRoomNear] = useState<Station | null>(null);
+  const roomNearRef = useRef<Station | null>(null);
+  // A thing being looked at, and which of its lines is showing.
+  const [looking, setLooking] = useState<{ station: Station; line: number } | null>(null);
+  const lookingRef = useRef(looking);
+  lookingRef.current = looking;
+
   const busy = panel !== null || globe || notes || playing || tour.length > 0;
   const busyRef = useRef(busy);
   busyRef.current = busy;
 
-  const enter = useCallback((target: HubTarget) => {
-    pending.current = null;
-    audio.play('select');
-    if (target.spot.kind === 'ship') {
-      setGlobe(true);
-      return;
+  const enter = useCallback(
+    (target: HubTarget) => {
+      pending.current = null;
+      audio.play('select');
+      if (target.spot.kind === 'ship') {
+        setGlobe(true);
+        return;
+      }
+      setOverview(false);
+      if (hasInterior(target.spot)) {
+        // In through the door: the Warden appears just inside, facing into the room.
+        const inside = roomFor(target.spot, state);
+        local.current = { ...inside.entry };
+        roomWalker.current = null;
+        if (walker.current) walker.current.goal = null;
+        setInsideSpot(target.spot);
+        setLooking(null);
+        focus.current = null;
+        return;
+      }
+      setPanel(target.spot);
+      focus.current = focusFor(target.spot);
+    },
+    [state],
+  );
+  const leaveRoom = useCallback(() => {
+    setInsideSpot(null);
+    setPanel(null);
+    setLooking(null);
+    roomNearRef.current = null;
+    setRoomNear(null);
+    focus.current = null;
+    const w = walker.current;
+    if (w) {
+      // Back out on the doorstep, facing away from the door.
+      w.facing = 0;
+      warden.current.x = w.x;
+      warden.current.z = w.z;
+      warden.current.facing = 0;
     }
-    setOverview(false);
-    setPanel(target.spot);
-    setPicked(-1);
-    focus.current = target.spot.kind === 'vault' ? vaultFocus(-1) : focusFor(target.spot);
   }, []);
+  /** Use what is in reach indoors: a desk opens the building's page, a thing has its say. */
+  const operate = useCallback(
+    (station: Station) => {
+      const act = station.act;
+      if (act.kind === 'panel' && insideSpot) {
+        audio.play('select');
+        setPanel(insideSpot);
+      } else if (act.kind === 'notes') {
+        audio.play('select');
+        setNotes(true);
+      } else if (act.kind === 'look') {
+        audio.play('select');
+        setLooking({ station, line: 0 });
+      }
+    },
+    [insideSpot],
+  );
+  const advanceLook = useCallback(() => {
+    setLooking((now) => {
+      if (!now || now.station.act.kind !== 'look') return null;
+      return now.line + 1 < now.station.act.lines.length ? { ...now, line: now.line + 1 } : null;
+    });
+  }, []);
+  /** E, Enter or a pad's A: on with what is being looked at, else use what is in reach. */
+  const press = useCallback(() => {
+    if (busyRef.current) return false;
+    if (roomRef.current) {
+      if (lookingRef.current) {
+        advanceLook();
+        return true;
+      }
+      const station = roomNearRef.current;
+      if (station && !station.auto) {
+        operate(station);
+        return true;
+      }
+      return false;
+    }
+    const target = nearRef.current;
+    if (target) {
+      enter(target);
+      return true;
+    }
+    return false;
+  }, [enter, operate, advanceLook]);
   // In development, a way in for scripted screenshots: __hubEnter('vault').
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -179,10 +275,19 @@ export function HubScreen() {
     (window as unknown as { __hubFocus?: (f: Focus | null) => void }).__hubFocus = (f) => {
       focus.current = f;
     };
+    // And a step to any place in the room the Warden is in: __roomAt(x, z).
+    (window as unknown as { __roomAt?: (x: number, z: number) => void }).__roomAt = (x, z) => {
+      const w = roomWalker.current;
+      if (!w) return;
+      const spot = w.nav.nearestWalkable(x, z);
+      w.x = spot.x;
+      w.z = spot.z;
+      w.goal = null;
+    };
   }, [targets, enter]);
   const close = useCallback(() => {
     setPanel(null);
-    focus.current = null;
+    if (!roomRef.current) focus.current = null;
   }, []);
 
   // The camera's place during the homecoming and the tour of what was built.
@@ -203,39 +308,27 @@ export function HubScreen() {
       const timer = window.setTimeout(() => setTour((list) => list.slice(1)), 2600);
       return () => window.clearTimeout(timer);
     }
-    if (!panel) focus.current = overview ? OVERVIEW : null;
-  }, [playing, homecoming.stage, tour, panel, overview]);
+    if (!panel && !insideSpot) focus.current = overview ? OVERVIEW : null;
+  }, [playing, homecoming.stage, tour, panel, overview, insideSpot]);
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       const typing =
         event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
       if (typing) return;
-      if (vaultStep.current && (event.code === 'ArrowLeft' || event.code === 'ArrowRight')) {
-        event.preventDefault();
-        vaultStep.current(event.code === 'ArrowLeft' ? -1 : 1);
-        return;
-      }
       if (KEYS[event.code]) {
         keys.current.add(event.code);
         if (event.code.startsWith('Arrow')) event.preventDefault();
         return;
       }
-      if (event.code === 'KeyM' && !busyRef.current) {
+      if (event.code === 'KeyM' && !busyRef.current && !roomRef.current) {
         setOverview((on) => !on);
         return;
       }
       const onPage =
         event.target === document.body || (event.target as HTMLElement)?.tagName === 'CANVAS';
-      if (
-        (event.code === 'KeyE' || ((event.code === 'Enter' || event.code === 'Space') && onPage)) &&
-        !busyRef.current
-      ) {
-        const target = nearRef.current;
-        if (target) {
-          event.preventDefault();
-          enter(target);
-        }
+      if (event.code === 'KeyE' || ((event.code === 'Enter' || event.code === 'Space') && onPage)) {
+        if (press()) event.preventDefault();
       }
     };
     const up = (event: KeyboardEvent) => keys.current.delete(event.code);
@@ -248,7 +341,7 @@ export function HubScreen() {
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
     };
-  }, [enter]);
+  }, [press]);
 
   // Escape and a pad's B close what is open before leaving the base; the stick walks.
   useEffect(() => {
@@ -257,11 +350,13 @@ export function HubScreen() {
       if (globe) setGlobe(false);
       else if (notes) setNotes(false);
       else if (panel) close();
+      else if (looking) setLooking(null);
+      else if (insideSpot) leaveRoom();
       else if (overview) setOverview(false);
       else return false;
       return true;
     };
-  }, [busy, overview, globe, notes, panel, close]);
+  }, [busy, overview, globe, notes, panel, close, looking, insideSpot, leaveRoom]);
   useEffect(
     () => () => {
       hubPad.walking = false;
@@ -272,7 +367,8 @@ export function HubScreen() {
 
   const onFrame = useCallback(
     (dt: number) => {
-      const w = walker.current;
+      const inRoom = roomRef.current;
+      const w = inRoom ? roomWalker.current : walker.current;
       if (!w) return;
       let px = 0;
       let pz = 0;
@@ -296,7 +392,7 @@ export function HubScreen() {
             pz += az;
           }
           const pressed = pad.buttons[0]?.pressed ?? false;
-          if (pressed && !padUse.current && nearRef.current) enter(nearRef.current);
+          if (pressed && !padUse.current) press();
           padUse.current = pressed;
         }
       } else {
@@ -306,6 +402,23 @@ export function HubScreen() {
       let arrived = false;
       const steps = Math.max(1, Math.ceil(dt / (1 / 60)));
       for (let i = 0; i < steps; i++) arrived = w.step(dt / steps, { x: px, z: pz }) || arrived;
+      if (inRoom) {
+        local.current.x = w.x;
+        local.current.z = w.z;
+        warden.current.x = INTERIOR_AT.x + w.x;
+        warden.current.z = INTERIOR_AT.z + w.z;
+        warden.current.facing = w.facing;
+        focus.current = { x: warden.current.x, y: 0.8, z: warden.current.z, ...ROOM_CAMERA };
+        const station = stationNear(inRoom, w.x, w.z);
+        if (station !== roomNearRef.current) {
+          roomNearRef.current = station;
+          setRoomNear(station);
+          // Walking away from something puts it out of mind.
+          if (lookingRef.current && lookingRef.current.station !== station) setLooking(null);
+        }
+        if (!busyRef.current && outOfDoor(inRoom, w.x, w.z)) leaveRoom();
+        return;
+      }
       warden.current.x = w.x;
       warden.current.z = w.z;
       warden.current.facing = w.facing;
@@ -320,7 +433,7 @@ export function HubScreen() {
         pending.current = null;
       }
     },
-    [targets, enter],
+    [targets, enter, press, leaveRoom],
   );
 
   const walkTo = (target: HubTarget | undefined) => {
@@ -339,7 +452,6 @@ export function HubScreen() {
       ...Object.values(state.others).flatMap((record) => Object.keys(record.parts)),
     ].filter((id) => !playing || !arriving.parts.includes(id) || homecoming.landed.has(id)),
   );
-  const insideLevel = panel?.kind === 'building' ? levelOf(state.buildings, panel.id) : 2;
 
   return (
     <main className="hub-screen">
@@ -352,16 +464,24 @@ export function HubScreen() {
       >
         <HubCanvas
           paused={globe}
-          inside={panel && hasInterior(panel) ? panel : null}
-          insideLevel={insideLevel}
-          relics={found.map((f) => f.relic)}
-          picked={picked}
+          inside={
+            room
+              ? {
+                  room,
+                  local,
+                  near: roomNear,
+                  onFloor: (x, z) => {
+                    if (!busy) roomWalker.current?.walkTo(x, z);
+                  },
+                }
+              : null
+          }
           onFrame={onFrame}
           state={state}
           walker={walker}
           warden={warden}
           focus={focus}
-          near={busy ? null : near}
+          near={busy || room ? null : near}
           installed={installed}
           flying={homecoming.flying}
           onGround={(x, z) => {
@@ -428,12 +548,39 @@ export function HubScreen() {
           </button>
         </span>
       </header>
-      {near && !busy && (
+      {near && !busy && !room && (
         <button type="button" className="hub-prompt" onClick={() => enter(near)}>
           <kbd>E</kbd> {t(verbFor(near.spot), { name: near.name })}
         </button>
       )}
-      {!busy && !near && state.day === 0 && <p className="hub-hint">{t('hub.firstHint')}</p>}
+      {room && !busy && !looking && roomNear && !roomNear.auto && (
+        <button type="button" className="hub-prompt" onClick={() => operate(roomNear)}>
+          <kbd>E</kbd>{' '}
+          {t(roomNear.act.kind === 'look' ? 'hub.verb.look' : 'hub.verb.use', {
+            // “Look at the stove”, “Use your field notes”: the name runs on from the verb.
+            name: roomNear.name.replace(/^(The|Your) /, (word) => word.toLowerCase()),
+          })}
+        </button>
+      )}
+      {room && insideSpot && !busy && (
+        <div className="hub-room-bar">
+          <strong>{spotTitle(insideSpot)}</strong>
+          <button type="button" className="secondary small" onClick={leaveRoom}>
+            {t('hub.leave')}
+          </button>
+        </div>
+      )}
+      {room && !busy && (looking || roomNear?.auto) && (
+        <RoomPlacard
+          state={state}
+          station={looking?.station ?? (roomNear as Station)}
+          line={looking?.line ?? 0}
+          onNext={advanceLook}
+        />
+      )}
+      {!busy && !near && !room && state.day === 0 && (
+        <p className="hub-hint">{t('hub.firstHint')}</p>
+      )}
       {(playing || tour.length > 0) && (
         <div className="clock-caption hub-caption" role="status">
           {playing &&
@@ -474,10 +621,7 @@ export function HubScreen() {
           </button>
         </div>
       )}
-      {panel?.kind === 'vault' && (
-        <VaultPlacard found={found} picked={picked} onPick={pick} onLeave={close} />
-      )}
-      {panel && panel.kind !== 'vault' && (
+      {panel && (
         <aside className="hub-panel" role="dialog" aria-label={spotTitle(panel)}>
           <h2>{spotTitle(panel)}</h2>
           {panel.kind === 'building' &&
@@ -498,7 +642,7 @@ export function HubScreen() {
           {panel.kind === 'resident' && <ResidentPanel state={state} id={panel.id} />}
           <div className="menu-actions">
             <button type="button" className="primary" onClick={close}>
-              {hasInterior(panel) ? t('hub.leave') : t('hub.back')}
+              {t('hub.back')}
             </button>
           </div>
         </aside>

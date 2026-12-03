@@ -1,9 +1,9 @@
 import { Canvas, useFrame } from '@react-three/fiber';
+import type { MutableRefObject } from 'react';
 import { ACESFilmicToneMapping } from 'three';
 import { HubWorld, type HubWorldProps } from '../../game/hub/HubWorld';
 import { Interior } from '../../game/hub/Interior';
-import type { HubSpot } from '../../game/hub/layout';
-import type { Relic } from '../../game/story/relics';
+import type { Room, Station } from '../../game/hub/rooms';
 import { useGameStore } from '../../game/core/gameStore';
 import type { GraphicsLevel } from '../../game/core/settings';
 import { AdaptiveResolution } from '../../game/rendering/perf';
@@ -40,17 +40,17 @@ function Loop({ onFrame }: { onFrame: (dt: number) => void }) {
 export default function HubCanvas({
   paused,
   inside,
-  insideLevel,
-  relics,
-  picked,
   onFrame,
   ...world
 }: HubWorldProps & {
   paused: boolean;
-  inside: HubSpot | null;
-  insideLevel: number;
-  relics: readonly Relic[];
-  picked: number;
+  /** The room the Warden is in, if any: where it stands in it, what is in reach, and floor taps. */
+  inside: {
+    room: Room;
+    local: MutableRefObject<{ x: number; z: number }>;
+    near: Station | null;
+    onFloor: (x: number, z: number) => void;
+  } | null;
   onFrame: (dt: number) => void;
 }) {
   const graphics = useGameStore((state) => state.settings.graphics);
@@ -76,7 +76,7 @@ export default function HubCanvas({
       <Loop onFrame={onFrame} />
       <AdaptiveResolution min={min} max={max} />
       <HubWorld {...world} />
-      {inside && <Interior spot={inside} level={insideLevel} relics={relics} picked={picked} />}
+      {inside && <Interior state={world.state} {...inside} />}
     </Canvas>
   );
 }

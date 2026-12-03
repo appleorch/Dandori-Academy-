@@ -21,8 +21,17 @@ export class HubWalker {
   /** The corners still to turn on the way to the goal, the goal last. */
   private corners: Point[] = [];
 
-  constructor(solids: readonly Box[], start: Point, facing = Math.PI) {
-    this.nav = new NavGrid(HUB_WIDTH, HUB_DEPTH, solids, 0.5);
+  /** Walking speed, units a second: a stroll outdoors, a little slower in a room. */
+  private readonly pace: number;
+
+  constructor(
+    solids: readonly Box[],
+    start: Point,
+    facing = Math.PI,
+    size: { w: number; d: number; pace?: number } = { w: HUB_WIDTH, d: HUB_DEPTH },
+  ) {
+    this.nav = new NavGrid(size.w, size.d, solids, 0.5);
+    this.pace = size.pace ?? HUB_SPEED;
     this.field = new FlowField(this.nav);
     const spot = this.nav.nearestWalkable(start.x, start.z);
     this.x = spot.x;
@@ -120,7 +129,7 @@ export class HubWalker {
         dx = gx / far;
         dz = gz / far;
         // Ease in on the last step, so the Warden does not overshoot.
-        const slow = Math.min(1, far / (HUB_SPEED * dt * 1.5));
+        const slow = Math.min(1, far / (this.pace * dt * 1.5));
         dx *= slow;
         dz *= slow;
       } else {
@@ -147,10 +156,10 @@ export class HubWalker {
       dz /= length;
     }
     const want = Math.min(1, length);
-    this.speed += (want * HUB_SPEED - this.speed) * Math.min(1, dt * 12);
+    this.speed += (want * this.pace - this.speed) * Math.min(1, dt * 12);
     if (length < 0.01) return arrived;
     this.facing = Math.atan2(dx, dz);
-    const step = HUB_SPEED * dt;
+    const step = this.pace * dt;
     const nx = this.x + dx * step;
     const nz = this.z + dz * step;
     // Slide along whatever is in the way: try the whole step, then each half of it.

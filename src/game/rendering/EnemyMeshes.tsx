@@ -2427,3 +2427,45 @@ export function EnemyMeshes({ sim }: { sim: Simulation }) {
     </>
   );
 }
+
+/**
+ * A beast standing still, for the vault's hall of beasts: its body as in the field, at rest,
+ * sized so the biggest boss and the smallest grub both sit well on a pedestal.
+ */
+export function CreatureStatue({ kind, height = 1.4 }: { kind: EnemyKind; height?: number }) {
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const creatures = useModelParts('creature-parts', !lowGraphics);
+  const belly = useRef<MeshStandardMaterial>(null);
+  const bell = useRef<Group>(null);
+  const jaw = useRef<Group>(null);
+  const wings = useRef<Group>(null);
+  const gait = useMemo<Gait>(() => ({ phase: 0, stride: 0 }), []);
+  const r = ENEMY_SPECS[kind].radius || 1;
+  const scale = height / (r * 2);
+  return (
+    <group scale={scale}>
+      {kind === 'mossback' && <MossbackBody r={r} gait={gait} jaw={jaw} model={creatures} />}
+      {kind === 'ramhorn' && <RamhornBody r={r} gait={gait} model={creatures} />}
+      {kind === 'spitter' && <SpitterBody r={r} gait={gait} model={creatures} />}
+      {kind === 'gravelmaw' && <GravelmawBody r={r} belly={belly} model={creatures} />}
+      {kind === 'lanternroot' && <LanternrootBody r={r} model={creatures} />}
+      {kind === 'bellwether' && <BellwetherBody r={r} bell={bell} gait={gait} model={creatures} />}
+      {kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
+      {kind === 'snuffer' && <SnufferBody r={r} gait={gait} belly={belly} model={creatures} />}
+      {kind === 'moth' && <MothBody r={r} wings={wings} model={creatures} />}
+      {kind === 'grub' && <GrubBody r={r} model={creatures} />}
+      {kind === 'shellback' && <ShellbackBody r={r} gait={gait} model={creatures} />}
+      {kind === 'slug' && <SlugBody r={r} jaw={jaw} model={creatures} />}
+      {kind === 'newt' && <NewtBody r={r} gait={gait} jaw={jaw} model={creatures} />}
+      {kind === 'hedgehog' && <HedgehogBody r={r} gait={gait} model={creatures} />}
+      {kind === 'mimic' && <MimicBody r={r} jaw={jaw} model={creatures} />}
+      {kind === 'waspnest' && <WaspNestBody r={r} model={creatures} />}
+      {kind === 'sparkwasp' && <SparkWaspBody r={r} wings={wings} model={creatures} />}
+      {kind === 'galewing' && <GalewingBody r={r} wings={wings} model={creatures} />}
+      {kind === 'mirelord' && <MirelordBody r={r} gait={gait} jaw={jaw} model={creatures} />}
+      {kind === 'hollowwarden' && (
+        <HollowWardenBody r={r} gait={gait} belly={belly} model={creatures} />
+      )}
+    </group>
+  );
+}
