@@ -10,6 +10,9 @@ import { useGameStore } from '../core/gameStore';
 import { cosmeticById } from '../campaign/homeBase';
 import { groundMaterial, splatMap } from './ground';
 import { useModelParts } from './models/modelParts';
+import { heightAt } from '../world/heightMap';
+import { BufferAttribute, PlaneGeometry } from 'three';
+import { heightFieldOf, MAX_GRADE, type HeightField } from '../world/terrain';
 
 /** World units covered by one repeat of the grass texture. */
 const GRASS_TILE = 7;
@@ -141,6 +144,90 @@ function KilnMesh({ x, z }: { x: number; z: number }) {
   );
 }
 
+/**
+ * The ground of a level with terrain: one mesh over the height field's grid points, tinted by
+ * vertex colour where it is steep (bare rock) and where it lies low (riverbed silt).
+ */
+function terrainGeometry(field: HeightField, width: number, depth: number): PlaneGeometry {
+  const geometry = new PlaneGeometry(width, depth, field.cols, field.rows);
+  // The plane lies in x/y and is turned flat; its y runs against the world's z.
+  const position = geometry.attributes.position;
+  const colours = new Float32Array(position.count * 3);
+  const stride = field.cols + 1;
+  const corner = (vx: number, vz: number): number =>
+    field.corners[
+      Math.max(0, Math.min(field.rows, vz)) * stride + Math.max(0, Math.min(field.cols, vx))
+    ];
+  for (let i = 0; i < position.count; i++) {
+    const vx = i % stride;
+    const vz = Math.floor(i / stride);
+    const h = corner(vx, vz);
+    position.setZ(i, h);
+    const grade = Math.max(
+      Math.abs(corner(vx + 1, vz) - corner(vx - 1, vz)) / 2,
+      Math.abs(corner(vx, vz + 1) - corner(vx, vz - 1)) / 2,
+    );
+    // Rock on faces too steep to walk; silt in the low ground; high ground sunlit and dry,
+    // low ground deeper and damper, so the shape of the land reads from above.
+    const rock = Math.min(1, Math.max(0, (grade - MAX_GRADE * 0.45) / (MAX_GRADE * 0.6)));
+    const silt = Math.min(1, Math.max(0, -h / 1.2));
+    const lift = Math.max(-1, Math.min(1, h / 6));
+    let r = 1 + 0.16 * lift;
+    let g = 1 + 0.1 * lift;
+    let b = 1 - 0.04 * lift;
+    // Slopes catch shade: the steeper, the darker, before they turn to rock.
+    const shade = 1 - Math.min(0.25, grade * 0.35);
+    r *= shade;
+    g *= shade;
+    b *= shade;
+    r += (0.86 - r) * rock + (0.9 - r) * silt * 0.8;
+    g += (0.78 - g) * rock + (0.78 - g) * silt * 0.8;
+    b += (0.72 - b) * rock + (0.58 - b) * silt * 0.8;
+    colours[i * 3] = r;
+    colours[i * 3 + 1] = g;
+    colours[i * 3 + 2] = b;
+  }
+  geometry.setAttribute('color', new BufferAttribute(colours, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** The world round a field, as four strips about it (a sheet under it would show in its valleys). */
+function OuterGround({
+  level,
+  map,
+  color,
+}: {
+  level: LevelDefinition;
+  map: unknown;
+  color: string;
+}) {
+  const m = 120;
+  const w = level.width;
+  const d = level.depth;
+  const strips: [number, number, number, number][] = [
+    [0, -d / 2 - m / 2, w + 2 * m, m],
+    [0, d / 2 + m / 2, w + 2 * m, m],
+    [-w / 2 - m / 2, 0, m, d],
+    [w / 2 + m / 2, 0, m, d],
+  ];
+  return (
+    <>
+      {strips.map(([x, z, sw, sd]) => (
+        <mesh
+          key={`${x}:${z}`}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[x, -0.03, z]}
+          receiveShadow
+        >
+          <planeGeometry args={[sw, sd]} />
+          <meshStandardMaterial map={map as never} color={color} roughness={1} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
 /** Static level geometry: textured lawn, the Kiln's clearing, boulders and the Kiln. */
 export function Terrain({ level }: { level: LevelDefinition }) {
   const { stone, soil } = gameTextures();
@@ -180,18 +267,45 @@ export function Terrain({ level }: { level: LevelDefinition }) {
   }, [level, look, fieldMap, fieldBump, soil]);
   useEffect(() => () => fieldMaterial.dispose(), [fieldMaterial]);
 
+  // Terrain with depth: the field's ground is shaped by its height field.
+  const field = heightFieldOf(level);
+  const shaped = useMemo(
+    () => (field ? terrainGeometry(field, level.width, level.depth) : null),
+    [field, level.width, level.depth],
+  );
+  useEffect(() => () => shaped?.dispose(), [shaped]);
+  useEffect(() => {
+    fieldMaterial.vertexColors = shaped !== null;
+    fieldMaterial.needsUpdate = true;
+  }, [fieldMaterial, shaped]);
+
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} receiveShadow>
-        <planeGeometry args={[level.width + 240, level.depth + 240]} />
-        <meshStandardMaterial map={outerMap} color={look.outer} roughness={1} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={fieldMaterial}>
-        <planeGeometry args={[level.width, level.depth]} />
-      </mesh>
+      {shaped ? (
+        <>
+          <OuterGround level={level} map={outerMap} color={look.outer} />
+          <mesh
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+            castShadow
+            material={fieldMaterial}
+            geometry={shaped}
+          />
+        </>
+      ) : (
+        <>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} receiveShadow>
+            <planeGeometry args={[level.width + 240, level.depth + 240]} />
+            <meshStandardMaterial map={outerMap} color={look.outer} roughness={1} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={fieldMaterial}>
+            <planeGeometry args={[level.width, level.depth]} />
+          </mesh>
+        </>
+      )}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[level.kiln.x, 0.01, level.kiln.z]}
+        position={[level.kiln.x, heightAt(level, level.kiln.x, level.kiln.z) + 0.01, level.kiln.z]}
         receiveShadow
       >
         <circleGeometry args={[3.6, 48]} />
@@ -221,7 +335,9 @@ export function Terrain({ level }: { level: LevelDefinition }) {
           />
         </mesh>
       ))}
-      <KilnMesh x={level.kiln.x} z={level.kiln.z} />
+      <group position={[0, heightAt(level, level.kiln.x, level.kiln.z), 0]}>
+        <KilnMesh x={level.kiln.x} z={level.kiln.z} />
+      </group>
     </group>
   );
 }

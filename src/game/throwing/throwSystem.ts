@@ -4,6 +4,7 @@ import type { Entity } from '../core/ecs';
 import { NO_ENTITY } from '../core/ecs';
 import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
+import { THROW_LIFT, throwLanding } from '../world/terrain';
 
 /** The kinds of Sproutling in the squad right now, ready to throw. */
 function readyKinds(sim: Simulation): Set<SproutKind> {
@@ -94,10 +95,14 @@ export function updateThrowing(sim: Simulation, input: InputState, dt: number): 
   }
   // A little scatter keeps a volley from landing on a single point. Water is somewhere a
   // Sproutling can land: a Dewling wades, anything else flounders until whistled out.
-  const landing = sim.wadeNav.nearestWalkable(
-    aimX + sim.rng.range(-THROW.scatter, THROW.scatter),
-    aimZ + sim.rng.range(-THROW.scatter, THROW.scatter),
-  );
+  let landX = aimX + sim.rng.range(-THROW.scatter, THROW.scatter);
+  let landZ = aimZ + sim.rng.range(-THROW.scatter, THROW.scatter);
+  // On terrain, high ground may be out of the kind's reach, and a ridge may be in the way.
+  if (sim.terrain) {
+    const lift = THROW_LIFT[worker.kind] ?? THROW_LIFT.ember;
+    ({ x: landX, z: landZ } = throwLanding(sim.terrain, from.x, from.z, landX, landZ, lift));
+  }
+  const landing = sim.wadeNav.nearestWalkable(landX, landZ);
   worker.state = 'thrown';
   worker.throwFromX = from.x;
   worker.throwFromZ = from.z;

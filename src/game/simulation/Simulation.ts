@@ -1,4 +1,6 @@
 import { updateCaptain } from '../captain/captainSystem';
+import type { Gear } from '../captain/gear';
+import { heightFieldOf, type HeightField } from '../world/terrain';
 import { updateCarrying } from '../carry/carrySystem';
 import { NO_INPUT, type InputState } from '../commands/input';
 import { CAPTAIN, KILN, SIM_DT, WORKER } from '../core/config';
@@ -105,6 +107,8 @@ export interface SimOptions {
   story?: boolean;
   /** Story only: the Great Clock's gifts in force today (see campaign/upgrades.ts). */
   abilities?: ReadonlySet<Ability>;
+  /** The Warden's gear (story only): what it turns aside from the Warden. */
+  gear?: ReadonlySet<Gear>;
   /** Story only: what the Warden had already seen of this section; marked further as they go. */
   explored?: Uint8Array;
   /** Story only: sprays brought along. */
@@ -239,6 +243,8 @@ export class Simulation {
    */
   readonly wadeWalls: Box[];
   readonly wadeNav: NavGrid;
+  /** The level's terrain with depth, if it has one (see `terrain.ts`). */
+  readonly terrain: HeightField | null;
   /** Shortest wading paths to the Kiln, for a crew of Dewlings. */
   readonly wadeKilnField: FlowField;
   /** The kind of Sproutling the Warden throws next. */
@@ -291,6 +297,7 @@ export class Simulation {
   readonly story: boolean;
   /** The Great Clock's gifts in force today; always empty outside the story. */
   readonly abilities: ReadonlySet<Ability>;
+  readonly gear: ReadonlySet<Gear>;
   /** Story only: the fog-of-war map of what the Warden has seen (see campaign/fog.ts). */
   readonly explored: Uint8Array | null;
   /**
@@ -356,6 +363,7 @@ export class Simulation {
       ? (options.items?.stillwater ?? 0)
       : (level.items?.stillwater ?? 0);
     this.abilities = this.story ? (options.abilities ?? new Set()) : new Set();
+    this.gear = this.story ? (options.gear ?? new Set()) : new Set();
     this.boost = this.story ? (options.boost ?? NO_BOOST) : NO_BOOST;
     this.fieldLimit = this.story
       ? Math.min(WORKER.maxOnField, options.fieldLimit ?? WORKER.maxOnField)
@@ -377,6 +385,10 @@ export class Simulation {
     this.wadeWalls = [...level.obstacles, ...(level.gates ?? [])];
     this.wadeNav = new NavGrid(level.width, level.depth, this.wadeWalls);
     this.wadeNav.setLedges(level.ledges ?? []);
+    // Terrain with depth: both grids judge moves by the ground.
+    this.terrain = heightFieldOf(level);
+    this.nav.setTerrain(this.terrain);
+    this.wadeNav.setTerrain(this.terrain);
     this.nav.setBelts(level.conveyors ?? []);
     this.wadeNav.setBelts(level.conveyors ?? []);
     this.wadeKilnField = new FlowField(this.wadeNav, true);

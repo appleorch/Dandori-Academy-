@@ -1,6 +1,7 @@
 import type { InputState } from '../commands/input';
 import { CAPTAIN } from '../core/config';
 import { SPROUTS } from '../workers/sprouts';
+import { WARDEN_SAFE_DROP } from '../world/terrain';
 import type { Simulation } from '../simulation/Simulation';
 
 /** Moves the captain, clamps the cursor to command range and refreshes the squad's path field. */
@@ -15,14 +16,41 @@ export function updateCaptain(sim: Simulation, input: InputState, dt: number): v
     const dirZ = input.moveZ / length;
     const fromX = transform.x;
     const fromZ = transform.z;
-    sim.physics.moveCaptain(dirX * CAPTAIN.speed * dt, dirZ * CAPTAIN.speed * dt, transform);
-    // The physics world has no ledges; the nav grid does, and it has the last word.
+    let stepX = dirX * CAPTAIN.speed * dt;
+    let stepZ = dirZ * CAPTAIN.speed * dt;
+    // Uphill is slower, downhill a little quicker (on a level with terrain).
+    const factor = sim.nav.slope(fromX, fromZ, stepX, stepZ);
+    stepX *= factor;
+    stepZ *= factor;
+    sim.physics.moveCaptain(stepX, stepZ, transform);
+    // The physics world has no ledges or slopes; the nav grid does, and it has the last word.
+    // Where the full move is refused, slide along the edge on one axis, as the Sproutlings do.
     if (sim.nav.climbsBetween(fromX, fromZ, transform.x, transform.z)) {
+      const movedX = transform.x - fromX;
+      const movedZ = transform.z - fromZ;
       transform.x = fromX;
       transform.z = fromZ;
+      if (sim.nav.terrain) {
+        if (Math.abs(movedX) > 1e-6 && !sim.nav.climbsBetween(fromX, fromZ, fromX + movedX, fromZ))
+          transform.x = fromX + movedX;
+        else if (
+          Math.abs(movedZ) > 1e-6 &&
+          !sim.nav.climbsBetween(fromX, fromZ, fromX, fromZ + movedZ)
+        )
+          transform.z = fromZ + movedZ;
+      }
       sim.physics.placeCaptain(transform);
     }
     transform.facing = Math.atan2(dirX, dirZ);
+    // A long drop off a cliff edge costs a heart (cells hold the ground the rules use).
+    const field = sim.nav.terrain;
+    if (field) {
+      const from = sim.nav.cellIndexAt(fromX, fromZ);
+      const to = sim.nav.cellIndexAt(transform.x, transform.z);
+      if (from !== to && field.cell(from) - field.cell(to) > WARDEN_SAFE_DROP) {
+        damageCaptain(sim, transform.x, transform.z);
+      }
+    }
   }
 
   const dx = input.cursorX - transform.x;

@@ -1,3 +1,5 @@
+import { groundAllows, slopeFactor, type HeightField } from '../world/terrain';
+
 /** Axis-aligned obstacle footprint: centre plus full width (x) and depth (z). */
 export interface Box {
   x: number;
@@ -139,26 +141,96 @@ export class NavGrid {
     }
   }
 
+  /**
+   * The level's terrain, when it has one: moves between cells are then judged by the ground
+   * (too steep to climb, too deep to drop), and walking speed follows the slope.
+   */
+  terrain: HeightField | null = null;
+
+  setTerrain(field: HeightField | null): void {
+    this.terrain = field;
+  }
+
   /** True when stepping into cell (cx, cz) in direction (dx, dz) would climb a ledge. */
   private climbs(cx: number, cz: number, dx: number, dz: number): boolean {
     if (cx < 0 || cz < 0 || cx >= this.cols || cz >= this.rows) return false;
+    if (this.ledgeClimbs(cx, cz, dx, dz)) return true;
+    if (this.terrain) {
+      const fx = cx - Math.sign(dx);
+      const fz = cz - Math.sign(dz);
+      if (fx < 0 || fz < 0 || fx >= this.cols || fz >= this.rows) return false;
+      return this.groundBlocks(fz * this.cols + fx, cz * this.cols + cx);
+    }
+    return false;
+  }
+
+  /** True when entering ledge cell (cx, cz) in direction (dx, dz) would climb it. */
+  private ledgeClimbs(cx: number, cz: number, dx: number, dz: number): boolean {
     const code = this.ledge[cz * this.cols + cx];
     if (code === 0) return false;
     const [lx, lz] = DROPS[code - 1];
     return dx * lx + dz * lz < 0;
   }
 
-  /** True when a straight move between two nearby points would climb up a ledge. */
+  /** Whether the ground forbids going from one cell to another (too steep up, too deep down). */
+  private groundBlocks(from: number, to: number): boolean {
+    const field = this.terrain;
+    if (!field || from === to) return false;
+    const run = Math.max(
+      1,
+      Math.hypot(
+        (to % this.cols) - (from % this.cols),
+        Math.floor(to / this.cols) - Math.floor(from / this.cols),
+      ),
+    );
+    return !groundAllows(field.cell(from), field.cell(to), run);
+  }
+
+  /** True when a straight move between two nearby points would climb up a ledge, or a rise too steep. */
   climbsBetween(x0: number, z0: number, x1: number, z1: number): boolean {
     const from = this.cellIndexAt(x0, z0);
     const to = this.cellIndexAt(x1, z1);
-    if (from === to || this.ledge[to] === 0) return false;
-    return this.climbs(to % this.cols, Math.floor(to / this.cols), x1 - x0, z1 - z0);
+    if (from === to) return false;
+    if (this.groundBlocks(from, to)) return true;
+    if (this.ledge[to] === 0) return false;
+    const code = this.ledge[to];
+    const [lx, lz] = DROPS[code - 1];
+    return (x1 - x0) * lx + (z1 - z0) * lz < 0;
+  }
+
+  /** The ground's height at a point (0 on a level without terrain). */
+  groundAt(x: number, z: number): number {
+    return this.terrain ? this.terrain.at(x, z) : 0;
+  }
+
+  /** How a move of (dx, dz) from (x, z) is sped up or slowed by the slope (1 on flat ground). */
+  slope(x: number, z: number, dx: number, dz: number): number {
+    if (!this.terrain) return 1;
+    const rise = this.terrain.at(x + dx, z + dz) - this.terrain.at(x, z);
+    return slopeFactor(rise, Math.hypot(dx, dz));
   }
 
   /** Whether a straight move between two nearby points is allowed: open ground, and no ledge climbed. */
   canMove(x0: number, z0: number, x1: number, z1: number): boolean {
     return this.isWalkable(x1, z1) && !this.climbsBetween(x0, z0, x1, z1);
+  }
+
+  /**
+   * Whether an eye this high above the ground at (x0, z0) can see a point this high above the
+   * ground at (x1, z1) over the terrain between (walls aside). Always true without terrain.
+   */
+  seesOver(x0: number, z0: number, x1: number, z1: number, eye = 1.2): boolean {
+    const field = this.terrain;
+    if (!field) return true;
+    const h0 = field.at(x0, z0) + eye;
+    const h1 = field.at(x1, z1) + eye;
+    const dist = Math.hypot(x1 - x0, z1 - z0);
+    const steps = Math.max(1, Math.ceil(dist / 0.75));
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      if (field.at(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) > h0 + (h1 - h0) * t) return false;
+    }
+    return true;
   }
 
   get size(): number {
@@ -210,8 +282,12 @@ export class NavGrid {
       const z = z0 + dz * t;
       if (!this.isWalkable(x, z)) return false;
       const cell = this.cellIndexAt(x, z);
-      if (cell !== previous && this.ledge[cell] !== 0) {
-        if (this.climbs(cell % this.cols, Math.floor(cell / this.cols), dx, dz)) return false;
+      if (cell !== previous) {
+        if (this.groundBlocks(previous, cell)) return false;
+        if (this.ledge[cell] !== 0) {
+          if (this.ledgeClimbs(cell % this.cols, Math.floor(cell / this.cols), dx, dz))
+            return false;
+        }
       }
       previous = cell;
     }

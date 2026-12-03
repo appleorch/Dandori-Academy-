@@ -1,13 +1,23 @@
 import type { LevelDefinition } from './levelTypes';
+import { heightFieldOf } from './terrain';
 
-type Ground = Pick<LevelDefinition, 'plateaus' | 'ramps'>;
+type Ground = Pick<LevelDefinition, 'plateaus' | 'ramps'> &
+  Partial<Pick<LevelDefinition, 'terrain' | 'width' | 'depth'>>;
 
 /**
- * The height of the ground anywhere on a level: plateau tops, ramp slopes, and zero
- * everywhere else. The rules never use it (movement is decided on the flat nav grid);
- * it is what lifts models, effects and the camera onto raised ground.
+ * The height of the ground anywhere on a level: its terrain when it has one (which the rules
+ * read too: see `terrain.ts`), otherwise plateau tops, ramp slopes, and zero everywhere else.
+ * It is what lifts models, effects and the camera onto raised ground.
  */
 export function heightAt(level: Ground, x: number, z: number): number {
+  if (level.terrain && level.width !== undefined && level.depth !== undefined) {
+    const field = heightFieldOf({ width: level.width, depth: level.depth, terrain: level.terrain });
+    if (field) return Math.max(legacyHeight(level, x, z), field.at(x, z));
+  }
+  return legacyHeight(level, x, z);
+}
+
+function legacyHeight(level: Ground, x: number, z: number): number {
   // Ramps first: one may lie on top of a lower plateau.
   for (const ramp of level.ramps ?? []) {
     const ox = x - ramp.x;

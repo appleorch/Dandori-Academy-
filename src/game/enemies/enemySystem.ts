@@ -50,6 +50,11 @@ function walk(
   if (dir.x !== 0 || dir.z !== 0) at.facing = Math.atan2(dir.x, dir.z);
 }
 
+/** How much farther a beast notices prey this far below it (less far for prey above it). */
+function sightBonus(rise: number): number {
+  return 1 + 0.08 * Math.max(-3, Math.min(6, rise));
+}
+
 /**
  * Nearest prey the enemy will go after: the captain or a worker on the ground,
  * within aggro range and inside the enemy's territory. Null when there is none.
@@ -57,9 +62,15 @@ function walk(
 function pickPrey(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform): Transform | null {
   let best: Transform | null = null;
   let bestDist = spec.aggroRange;
+  const field = sim.terrain;
+  const eye = field ? field.at(at.x, at.z) : 0;
   const consider = (prey: Transform): void => {
-    const dist = Math.hypot(prey.x - at.x, prey.z - at.z);
+    let dist = Math.hypot(prey.x - at.x, prey.z - at.z);
+    // On terrain, a beast on high ground notices from farther (and from low ground, less far),
+    // and nothing behind a ridge at all.
+    if (field) dist /= sightBonus(eye - field.at(prey.x, prey.z));
     if (dist >= bestDist) return;
+    if (field && !sim.nav.seesOver(at.x, at.z, prey.x, prey.z)) return;
     if (Math.hypot(prey.x - enemy.homeX, prey.z - enemy.homeZ) > spec.territory) return;
     // A Pike Newt hunts only in the water or on its banks.
     if ((enemy.kind === 'newt' || enemy.kind === 'mirelord') && !nearWater(sim, prey.x, prey.z))

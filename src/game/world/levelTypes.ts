@@ -1,3 +1,4 @@
+import type { TerrainFeature } from './terrain';
 import type { EnemyKind } from '../enemies/enemyKinds';
 import type { Box, Ledge, Point } from '../navigation/NavGrid';
 import type { ShardVariant } from '../simulation/components';
@@ -224,6 +225,11 @@ export interface LevelDefinition {
   obstacles: Wall[];
   /** Raised ground, the slopes up to it, and the one-way drops off it. Walls are in `obstacles`. */
   plateaus?: Plateau[];
+  /**
+   * Terrain with depth (see `terrain.ts`): when present, the ground's height is part of the
+   * rules, not only the picture. Applied on top of any plateaus and ramps.
+   */
+  terrain?: readonly TerrainFeature[];
   ramps?: Ramp[];
   ledges?: Ledge[];
   treasures: TreasureSpawn[];

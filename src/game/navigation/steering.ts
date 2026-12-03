@@ -17,6 +17,12 @@ export function createMover(): Mover {
 
 /** Moves a point agent, sliding along obstacles instead of stopping dead, and never up a ledge. */
 export function moveAgent(nav: NavGrid, pos: Point, dx: number, dz: number): void {
+  // Uphill is slower, downhill a little quicker (only on a level with terrain).
+  if (nav.terrain) {
+    const factor = nav.slope(pos.x, pos.z, dx, dz);
+    dx *= factor;
+    dz *= factor;
+  }
   if (nav.canMove(pos.x, pos.z, pos.x + dx, pos.z + dz)) {
     pos.x += dx;
     pos.z += dz;

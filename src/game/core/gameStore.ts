@@ -19,7 +19,7 @@ import {
 import { damageTaken, wardenWeakness } from '../enemies/combat';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import type { DayEnd, Simulation } from '../simulation/Simulation';
-import { bonusParts, LEVELS } from '../world/level';
+import { bonusParts, LEVELS, levelById, registerLevel } from '../world/level';
 import type { Line } from '../story/headmaster';
 import type { Haul } from '../simulation/expedition';
 import { makeChallengeRun, makeTimeRun, type RunEntry } from '../leaderboard/runCode';
@@ -1134,4 +1134,6 @@ export const useGameStore = create<GameStore>((set, get) => {
 // Development builds only: lets browser checks start any day directly.
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   (window as unknown as { __store?: typeof useGameStore }).__store = useGameStore;
+  // And play a field made on the spot (a copy of a lesson with new ground, say).
+  Object.assign(window, { __levelById: levelById, __registerLevel: registerLevel });
 }

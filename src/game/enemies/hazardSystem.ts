@@ -60,7 +60,7 @@ function land(sim: Simulation, hazard: Hazard): void {
       worker.stun = spec.stun;
     }
   }
-  if (spec.hurtsCaptain) {
+  if (spec.hurtsCaptain && !(spec.guard && sim.gear.has(spec.guard))) {
     hurtWardensNear(sim, hazard.toX, hazard.toZ, hazard.radius, hazard.toX, hazard.toZ);
   }
   sim.emit(LANDING_EVENT[hazard.kind], hazard.toX, hazard.toZ);

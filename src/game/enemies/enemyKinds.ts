@@ -1,3 +1,4 @@
+import type { Gear } from '../captain/gear';
 import type { SproutKind } from '../workers/sprouts';
 
 export type EnemyKind =
@@ -507,6 +508,8 @@ export interface HazardSpec {
   /** Stun for workers it does not kill. */
   stun: number;
   hurtsCaptain: boolean;
+  /** The Warden's gear that turns it aside (the squad is never covered). */
+  guard?: Gear;
   /** Peak height of the projectile's arc; 0 for hazards with no projectile. */
   arc: number;
   /** Starting height of a projectile that falls straight down. */
@@ -526,7 +529,7 @@ export const HAZARDS: Record<HazardKind, HazardSpec> = {
     flight: 1.5,
     kills: 0,
     stun: 3,
-    hurtsCaptain: false,
+    hurtsCaptain: true,
     arc: 0,
     drop: 9,
     spares: 'dew',
@@ -540,6 +543,7 @@ export const HAZARDS: Record<HazardKind, HazardSpec> = {
     kills: 0,
     stun: 0,
     hurtsCaptain: true,
+    guard: 'emberMantle',
     arc: 0,
     drop: 0,
     spares: 'ember',
@@ -551,7 +555,8 @@ export const HAZARDS: Record<HazardKind, HazardSpec> = {
     flight: 1.1,
     kills: 2,
     stun: 2,
-    hurtsCaptain: false,
+    hurtsCaptain: true,
+    guard: 'divingBell',
     arc: 4,
     drop: 0,
     spares: 'dew',
@@ -563,6 +568,7 @@ export const HAZARDS: Record<HazardKind, HazardSpec> = {
     kills: Infinity,
     stun: 0,
     hurtsCaptain: true,
+    guard: 'insulatedBoots',
     arc: 0,
     drop: 0,
     spares: 'spark',
