@@ -4,6 +4,7 @@ import { HUB_DECOR_PARTS } from '../../hub/Decor';
 import { WARDEN_PARTS } from '../CaptainMesh';
 import { CREATURE_PARTS } from '../EnemyMeshes';
 import { gardenPartNames } from '../KitMeshes';
+import { HAUL_PARTS } from '../CarryableMeshes';
 import { RELIC_SHAPES } from './RelicModel';
 
 /** The node names in a .glb file (its JSON chunk follows the 12-byte header and 8-byte chunk head). */
@@ -35,6 +36,16 @@ describe('the shipped models', () => {
       );
       expect(solid, shape).toBe(true);
     }
+  });
+
+  it('has every field fixture and haul part', () => {
+    const names = nodeNames('src/assets/models/field-parts.glb');
+    const fixtures = ['kiln-legs', 'kiln-dome', 'kiln-chimney', 'beacon-pillar', 'beacon-bowl'];
+    const more = ['beacon-detail', 'telescope-tripod', 'telescope-tube', 'telescope-trim'];
+    const hazards = ['telescope-detail', 'coil-pylon', 'coil-wire', 'vent-grate'];
+    for (const part of [...fixtures, ...more, ...hazards]) expect(names, part).toContain(part);
+    for (const part of Object.values(HAUL_PARTS).flat())
+      expect(names, part).toContain(`haul-${part}`);
   });
 
   it('has every Sproutling part, crowns included', () => {

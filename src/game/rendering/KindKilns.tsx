@@ -6,10 +6,13 @@ import { kindKilnSpot } from '../kiln/kilns';
 import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 import { heightAt } from '../world/heightMap';
+import { useModelParts } from './models/modelParts';
 import { PALETTE_SETS, mix } from './palette';
 import { TextSprite } from './TextSprite';
 
 const LEGS = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
+/** The field Kiln's model at this Kiln's size: its dome 1.3 across where the big one's is 1.55. */
+const KIND_SCALE = 0.82;
 
 /** One kind's Kiln: a small clay dome in the kind's colour, glowing while it shoots out seeds. */
 function KindKiln({ sim, kind }: { sim: Simulation; kind: SproutKind }) {
@@ -17,6 +20,11 @@ function KindKiln({ sim, kind }: { sim: Simulation; kind: SproutKind }) {
   const colours = PALETTE_SETS[palette].kinds[kind];
   const spot = useMemo(() => kindKilnSpot(sim.level.kiln, kind), [sim, kind]);
   const ground = useMemo(() => heightAt(sim.level, spot.x, spot.z), [sim, spot]);
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  // The field Kiln's modelled legs and dome, at this Kiln's smaller size.
+  const model = useModelParts('field-parts', !lowGraphics);
+  const legs = model?.['kiln-legs'];
+  const dome = model?.['kiln-dome'];
   const glow = useRef<MeshStandardMaterial>(null);
   const body = useRef<Group>(null);
   const puff = useRef(0);
@@ -31,34 +39,62 @@ function KindKiln({ sim, kind }: { sim: Simulation; kind: SproutKind }) {
     launched.current = flying;
     puff.current = Math.max(0, puff.current - dt * 4);
     const t = clock.elapsedTime;
-    if (glow.current) glow.current.emissiveIntensity = 1.1 + Math.sin(t * 3 + kind.length) * 0.2 + puff.current * 2;
+    if (glow.current)
+      glow.current.emissiveIntensity = 1.1 + Math.sin(t * 3 + kind.length) * 0.2 + puff.current * 2;
     if (body.current) body.current.scale.setScalar(1 + puff.current * 0.12);
   });
   return (
     <group position={[spot.x, ground, spot.z]} scale={0.62}>
-      {LEGS.map((angle) => (
-        <mesh
-          key={angle}
-          position={[Math.sin(angle) * 1.2, 0.9, Math.cos(angle) * 1.2]}
-          rotation={[Math.cos(angle) * 0.25, 0, -Math.sin(angle) * 0.25]}
-          castShadow
-        >
-          <cylinderGeometry args={[0.12, 0.18, 1.9, 8]} />
-          <meshStandardMaterial color="#5b4636" roughness={0.9} />
+      {legs ? (
+        <mesh geometry={legs} scale={KIND_SCALE} castShadow>
+          <meshStandardMaterial vertexColors color="#5b4636" roughness={0.9} />
         </mesh>
-      ))}
+      ) : (
+        <>
+          {LEGS.map((angle) => (
+            <mesh
+              key={angle}
+              position={[Math.sin(angle) * 1.2, 0.9, Math.cos(angle) * 1.2]}
+              rotation={[Math.cos(angle) * 0.25, 0, -Math.sin(angle) * 0.25]}
+              castShadow
+            >
+              <cylinderGeometry args={[0.12, 0.18, 1.9, 8]} />
+              <meshStandardMaterial color="#5b4636" roughness={0.9} />
+            </mesh>
+          ))}
+        </>
+      )}
       <group ref={body} position={[0, 2, 0]}>
-        <mesh castShadow>
-          <sphereGeometry args={[1.3, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color={mix(colours.body, '#c8a27a', 0.25)} roughness={0.8} />
-        </mesh>
+        {dome ? (
+          <mesh geometry={dome} position={[0, -2.5 * KIND_SCALE, 0]} scale={KIND_SCALE} castShadow>
+            <meshStandardMaterial
+              vertexColors
+              color={mix(colours.body, '#c8a27a', 0.25)}
+              roughness={0.8}
+            />
+          </mesh>
+        ) : (
+          <mesh castShadow>
+            <sphereGeometry args={[1.3, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial color={mix(colours.body, '#c8a27a', 0.25)} roughness={0.8} />
+          </mesh>
+        )}
         <mesh position={[0, -0.1, 0]}>
           <cylinderGeometry args={[1.3, 1.05, 0.26, 28]} />
-          <meshStandardMaterial ref={glow} color={colours.crown} emissive={colours.crown} emissiveIntensity={1.2} />
+          <meshStandardMaterial
+            ref={glow}
+            color={colours.crown}
+            emissive={colours.crown}
+            emissiveIntensity={1.2}
+          />
         </mesh>
         <mesh position={[0, 1.45, 0]} castShadow>
           <sphereGeometry args={[0.3, 12, 10]} />
-          <meshStandardMaterial color={colours.crown} emissive={colours.crown} emissiveIntensity={0.6} />
+          <meshStandardMaterial
+            color={colours.crown}
+            emissive={colours.crown}
+            emissiveIntensity={0.6}
+          />
         </mesh>
       </group>
       <TextSprite

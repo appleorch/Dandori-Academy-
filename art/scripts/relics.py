@@ -190,8 +190,9 @@ def mat(pos=(0, 0, 0), rot=(0, 0, 0), scale=1.0):
 class Relic:
     """Collects pieces by part, each placed under the current group transform."""
 
-    def __init__(self, shape):
+    def __init__(self, shape, prefix=None):
         self.shape = shape
+        self.prefix = prefix or f"relic-{shape}"
         self.parts = {}
 
     def add(self, role, bm, m, shade=None):
@@ -213,15 +214,15 @@ class Relic:
                 for edge in bm.edges:
                     if len(edge.link_faces) == 2 and edge.calc_face_angle(0) > math.radians(40):
                         edge.smooth = False
-                name = f"relic-{self.shape}-{role}-{len(painted)}"
+                name = f"{self.prefix}-{role}-{len(painted)}"
                 obj = mesh_object(name, bm, smooth=None)
                 paint(obj, shade or SHADE.get(role, plain))
                 painted.append(obj)
             merged.free()
             from common import join
 
-            obj = join(painted, f"relic-{self.shape}-{role}") if len(painted) > 1 else painted[0]
-            obj.name = obj.data.name = f"relic-{self.shape}-{role}"
+            obj = join(painted, f"{self.prefix}-{role}") if len(painted) > 1 else painted[0]
+            obj.name = obj.data.name = f"{self.prefix}-{role}"
             out.append(obj)
         return out
 

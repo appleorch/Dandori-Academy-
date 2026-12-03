@@ -8,12 +8,131 @@ import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
 import { twinStyle } from '../world/twins';
 import { relicFor, type Relic } from '../story/relics';
+import { useModelParts, type ModelParts } from './models/modelParts';
 import { RelicModel } from './models/RelicModel';
 import { TextSprite } from './TextSprite';
 
 /** The haul itself, by kind: shard, Dewglass, Lodestone, Glowcap, pod, Sapdrop, Span-log or carcass. */
+/** The modelled parts each kind of haul is drawn with (none: a relic has its own models). */
+export const HAUL_PARTS: Readonly<Record<Carryable['kind'], readonly string[]>> = {
+  treasure: [],
+  bloom: ['bloom-stem', 'bloom-cap'],
+  pod: ['pod-seed', 'pod-sepal'],
+  berry: ['berry'],
+  sap: ['sap'],
+  log: ['log-bark', 'log-end'],
+  carcass: ['carcass-body', 'carcass-leg'],
+};
+
+/**
+ * A modelled haul (art/scripts/field_parts.py), built at radius 1, tinted as the shapes in
+ * `HaulBody` are. Drawn only when every part in `HAUL_PARTS` for its kind is there.
+ */
+function ModelledHaul({ parts, carryable }: { parts: ModelParts; carryable: Carryable }) {
+  const { radius, kind } = carryable;
+  const piece = (name: string) => parts[`haul-${name}`];
+  if (kind === 'bloom') {
+    return (
+      <>
+        <group scale={radius}>
+          <mesh geometry={piece('bloom-stem')}>
+            <meshStandardMaterial vertexColors color="#e8f4ec" roughness={0.6} />
+          </mesh>
+          <mesh geometry={piece('bloom-cap')} castShadow>
+            <meshStandardMaterial
+              vertexColors
+              color="#5fe6d2"
+              emissive="#2affd0"
+              emissiveIntensity={1.3}
+              roughness={0.35}
+            />
+          </mesh>
+        </group>
+        <pointLight color="#6affe0" intensity={4} distance={5} decay={2} />
+      </>
+    );
+  }
+  if (kind === 'pod') {
+    return (
+      <group scale={radius}>
+        <mesh geometry={piece('pod-seed')} castShadow>
+          <meshStandardMaterial
+            vertexColors
+            color="#ff8a3d"
+            emissive="#ff5a1a"
+            emissiveIntensity={0.9}
+            roughness={0.4}
+          />
+        </mesh>
+        <mesh geometry={piece('pod-sepal')}>
+          <meshStandardMaterial vertexColors color="#4f8a3c" roughness={0.7} />
+        </mesh>
+      </group>
+    );
+  }
+  if (kind === 'berry') {
+    const ember = carryable.id.startsWith('berry-ember');
+    return (
+      <mesh geometry={piece('berry')} scale={radius} castShadow>
+        <meshStandardMaterial
+          vertexColors
+          color={ember ? '#e2402a' : '#3a7ae0'}
+          emissive={ember ? '#801a10' : '#10306a'}
+          emissiveIntensity={0.4}
+          roughness={0.25}
+        />
+      </mesh>
+    );
+  }
+  if (kind === 'sap') {
+    return (
+      <mesh geometry={piece('sap')} scale={radius} castShadow>
+        <meshPhysicalMaterial
+          vertexColors
+          color="#ffb02e"
+          emissive="#ff7a00"
+          emissiveIntensity={0.8}
+          roughness={0.1}
+          clearcoat={1}
+          transparent
+          opacity={0.85}
+        />
+      </mesh>
+    );
+  }
+  if (kind === 'log') {
+    return (
+      <group scale={radius}>
+        <mesh geometry={piece('log-bark')} castShadow>
+          <meshStandardMaterial vertexColors color="#6b4a2e" roughness={0.95} />
+        </mesh>
+        <mesh geometry={piece('log-end')}>
+          <meshStandardMaterial vertexColors roughness={0.9} />
+        </mesh>
+      </group>
+    );
+  }
+  if (kind === 'carcass') {
+    return (
+      <group scale={radius}>
+        <mesh geometry={piece('carcass-body')} castShadow>
+          <meshStandardMaterial vertexColors color="#6d6a58" roughness={1} />
+        </mesh>
+        <mesh geometry={piece('carcass-leg')}>
+          <meshStandardMaterial vertexColors color="#4a463a" roughness={1} />
+        </mesh>
+      </group>
+    );
+  }
+  return null;
+}
+
 function HaulBody({ carryable, relic }: { carryable: Carryable; relic: Relic }) {
   const { radius, kind, variant } = carryable;
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const parts = useModelParts('field-parts', !lowGraphics && HAUL_PARTS[kind].length > 0);
+  if (parts && HAUL_PARTS[kind].every((name) => parts[`haul-${name}`]))
+    return <ModelledHaul parts={parts} carryable={carryable} />;
   if (kind === 'treasure') {
     return (
       <>

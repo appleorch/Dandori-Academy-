@@ -7,6 +7,7 @@ import { useGameStore } from '../core/gameStore';
 import type { Point } from '../navigation/NavGrid';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
+import { useModelParts } from './models/modelParts';
 import { TextSprite } from './TextSprite';
 import { themeOf } from './theme';
 
@@ -22,6 +23,12 @@ function BeaconMesh({ beacon, dark, ground }: { beacon: Beacon; dark: boolean; g
   const ring = useRef<MeshBasicMaterial>(null);
   const glow = useRef<Mesh>(null);
   const level = useRef(0);
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  // The modelled beacon (art/scripts/field_parts.py): stone courses, an iron brazier of coals.
+  const model = useModelParts('field-parts', !lowGraphics);
+  const pillar = model?.['beacon-pillar'];
+  const brazier = model?.['beacon-bowl'];
+  const coals = model?.['beacon-detail'];
 
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime;
@@ -48,20 +55,49 @@ function BeaconMesh({ beacon, dark, ground }: { beacon: Beacon; dark: boolean; g
 
   return (
     <group position={[beacon.x, ground, beacon.z]}>
-      <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.45, 0.7, 1, 8]} />
-        <meshStandardMaterial color="#6a6a78" roughness={0.9} flatShading />
-      </mesh>
-      <mesh position={[0, 1.15, 0]} castShadow>
-        <cylinderGeometry args={[0.85, 0.5, 0.4, 12]} />
-        <meshStandardMaterial
-          ref={bowl}
-          color="#4a4046"
-          emissive="#ff7a1a"
-          emissiveIntensity={0.15}
-          roughness={0.7}
-        />
-      </mesh>
+      {pillar && brazier && coals ? (
+        <>
+          <mesh geometry={pillar} castShadow receiveShadow>
+            <meshStandardMaterial vertexColors color="#7a7a88" roughness={0.9} flatShading />
+          </mesh>
+          <mesh geometry={brazier} castShadow>
+            <meshStandardMaterial
+              ref={bowl}
+              vertexColors
+              color="#5a5056"
+              emissive="#ff7a1a"
+              emissiveIntensity={0.15}
+              roughness={0.7}
+              metalness={0.3}
+            />
+          </mesh>
+          <mesh geometry={coals}>
+            <meshStandardMaterial
+              vertexColors
+              roughness={1}
+              emissive="#ff5a1a"
+              emissiveIntensity={0.4}
+            />
+          </mesh>
+        </>
+      ) : (
+        <>
+          <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.45, 0.7, 1, 8]} />
+            <meshStandardMaterial color="#6a6a78" roughness={0.9} flatShading />
+          </mesh>
+          <mesh position={[0, 1.15, 0]} castShadow>
+            <cylinderGeometry args={[0.85, 0.5, 0.4, 12]} />
+            <meshStandardMaterial
+              ref={bowl}
+              color="#4a4046"
+              emissive="#ff7a1a"
+              emissiveIntensity={0.15}
+              roughness={0.7}
+            />
+          </mesh>
+        </>
+      )}
       <group ref={flames} position={[0, 1.6, 0]} visible={false}>
         {[0, 1, 2, 3].map((i) => (
           <mesh

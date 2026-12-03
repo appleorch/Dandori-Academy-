@@ -34,6 +34,7 @@ import household_props  # noqa: E402
 import hub_decor  # noqa: E402
 import meadow_props  # noqa: E402
 import relics  # noqa: E402
+import field_parts  # noqa: E402
 import sproutling  # noqa: E402
 import wall_parts  # noqa: E402
 from common import ROOT, join  # noqa: E402
@@ -436,6 +437,29 @@ def pocket_watch():
     return [household_props.watch_case(), household_props.watch_face()]
 
 
+def haul(*names):
+    """One haul out of field_parts' set (they are all built at the same spot)."""
+    objects = field_parts.hauls().objects()
+    keep = [o for o in objects if o.name.removeprefix("haul-") in names]
+    discard(*[o for o in objects if o not in keep])
+    return keep
+
+
+def field(build, *drop):
+    """A field fixture without the parts named in `drop` (a glowing band, loose coals)."""
+    objects = build().objects()
+    gone = [o for o in objects if o.name.rsplit("-", 1)[-1] in drop]
+    discard(*gone)
+    return [o for o in objects if o not in gone]
+
+
+def kiln():
+    """The Kiln with the glowing band its legs meet (the game draws the band itself)."""
+    band = relics.Relic("band", prefix="kiln-print")
+    band.add("band", relics.cylinder(1.55, 1.2, 0.3, 32), relics.mat((0, 2.35, 0)))
+    return field(field_parts.kiln) + band.objects()
+
+
 # name: (group, builder, longest side in millimetres)
 def mushrooms():
     """The toadstool ring stands on a thin round of turf, so it prints as one piece."""
@@ -494,6 +518,14 @@ MODELS = {
     "lily-pad": ("props", household_props.lily_pad, 60),
     "gear": ("props", flat_gear, 45),
     **{f"relic-{shape}": ("relics", lambda shape=shape: relics.BUILDERS[shape]().objects(), 50) for shape in relics.SHAPES},
+    "kiln": ("field", kiln, 80),
+    "beacon": ("field", lambda: field(field_parts.beacon), 50),
+    "telescope": ("field", lambda: field(field_parts.telescope), 90),
+    "spark-coil": ("field", lambda: field(field_parts.coil), 60),
+    "glowcap": ("field", lambda: haul("bloom-stem", "bloom-cap"), 40),
+    "emberpod": ("field", lambda: haul("pod-seed", "pod-sepal"), 40),
+    "sapdrop": ("field", lambda: haul("sap"), 35),
+    "span-log": ("field", lambda: haul("log-bark", "log-end"), 60),
     "ruin-wall": ("scenery", ruin_wall, 90),
     "tree-round": ("scenery", hub_decor.tree_round, 75),
     "tree-pine": ("scenery", hub_decor.tree_pine, 75),

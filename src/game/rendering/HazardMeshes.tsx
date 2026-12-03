@@ -7,6 +7,7 @@ import { HAZARDS, type HazardKind } from '../enemies/enemyKinds';
 import type { Hazard } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
+import { useModelParts } from './models/modelParts';
 import { PALETTE_SETS, type HazardColours } from './palette';
 
 interface HazardMeshProps {
@@ -156,6 +157,8 @@ function Vents({ sim }: { sim: Simulation }) {
   const flames = useRef<(Group | null)[]>([]);
   const glows = useRef<(MeshBasicMaterial | null)[]>([]);
   const vents = sim.level.vents ?? [];
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const grate = useModelParts('field-parts', !lowGraphics && vents.length > 0)?.['vent-grate'];
   useFrame(({ clock }) => {
     vents.forEach((vent, i) => {
       const phase = phaseOf(sim, vent.period, vent.offset);
@@ -190,16 +193,29 @@ function Vents({ sim }: { sim: Simulation }) {
                 toneMapped={false}
               />
             </mesh>
-            {[-0.6, -0.2, 0.2, 0.6].map((x) => (
-              <mesh key={x} position={[x, 0.06, 0]}>
-                <boxGeometry args={[0.12, 0.08, 2]} />
-                <meshStandardMaterial color="#2a2420" metalness={0.6} roughness={0.5} />
+            {grate ? (
+              <mesh geometry={grate} receiveShadow>
+                <meshStandardMaterial
+                  vertexColors
+                  color="#4a3a30"
+                  metalness={0.55}
+                  roughness={0.55}
+                />
               </mesh>
-            ))}
-            <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[1.15, 1.35, 24]} />
-              <meshStandardMaterial color="#4a3a30" metalness={0.5} roughness={0.6} />
-            </mesh>
+            ) : (
+              <>
+                {[-0.6, -0.2, 0.2, 0.6].map((x) => (
+                  <mesh key={x} position={[x, 0.06, 0]}>
+                    <boxGeometry args={[0.12, 0.08, 2]} />
+                    <meshStandardMaterial color="#2a2420" metalness={0.6} roughness={0.5} />
+                  </mesh>
+                ))}
+                <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                  <ringGeometry args={[1.15, 1.35, 24]} />
+                  <meshStandardMaterial color="#4a3a30" metalness={0.5} roughness={0.6} />
+                </mesh>
+              </>
+            )}
             <group
               ref={(node) => {
                 flames.current[i] = node;
@@ -240,6 +256,10 @@ function Coils({ sim }: { sim: Simulation }) {
   const arcs = useRef<(Group | null)[]>([]);
   const tops = useRef<(MeshBasicMaterial | null)[]>([]);
   const coils = sim.level.coils ?? [];
+  const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
+  const model = useModelParts('field-parts', !lowGraphics && coils.length > 0);
+  const pylon = model?.['coil-pylon'];
+  const wire = model?.['coil-wire'];
   useFrame(({ clock }) => {
     coils.forEach((coil, i) => {
       const phase = phaseOf(sim, coil.period, coil.offset);
@@ -271,16 +291,39 @@ function Coils({ sim }: { sim: Simulation }) {
           <group key={i}>
             {[coil.a, coil.b].map((end, k) => (
               <group key={k} position={[end.x, heightAt(sim.level, end.x, end.z), end.z]}>
-                <mesh position={[0, 0.8, 0]} castShadow>
-                  <cylinderGeometry args={[0.18, 0.28, 1.6, 10]} />
-                  <meshStandardMaterial color="#b08a48" metalness={0.8} roughness={0.35} />
-                </mesh>
-                {[0.4, 0.7, 1.0, 1.3].map((y) => (
-                  <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                    <torusGeometry args={[0.28, 0.05, 6, 16]} />
-                    <meshStandardMaterial color="#c8642a" metalness={0.7} roughness={0.4} />
-                  </mesh>
-                ))}
+                {pylon && wire ? (
+                  <>
+                    <mesh geometry={pylon} castShadow>
+                      <meshStandardMaterial
+                        vertexColors
+                        color="#b08a48"
+                        metalness={0.8}
+                        roughness={0.35}
+                      />
+                    </mesh>
+                    <mesh geometry={wire}>
+                      <meshStandardMaterial
+                        vertexColors
+                        color="#c8642a"
+                        metalness={0.7}
+                        roughness={0.4}
+                      />
+                    </mesh>
+                  </>
+                ) : (
+                  <>
+                    <mesh position={[0, 0.8, 0]} castShadow>
+                      <cylinderGeometry args={[0.18, 0.28, 1.6, 10]} />
+                      <meshStandardMaterial color="#b08a48" metalness={0.8} roughness={0.35} />
+                    </mesh>
+                    {[0.4, 0.7, 1.0, 1.3].map((y) => (
+                      <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                        <torusGeometry args={[0.28, 0.05, 6, 16]} />
+                        <meshStandardMaterial color="#c8642a" metalness={0.7} roughness={0.4} />
+                      </mesh>
+                    ))}
+                  </>
+                )}
                 <mesh position={[0, 1.7, 0]}>
                   <sphereGeometry args={[0.2, 12, 10]} />
                   <meshBasicMaterial
