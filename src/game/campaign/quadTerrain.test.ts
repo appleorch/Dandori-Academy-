@@ -4,6 +4,7 @@ import { Simulation } from '../simulation/Simulation';
 import { defineLevel } from '../world/level';
 import { heightAt } from '../world/heightMap';
 import { WILD_QUAD } from './quad';
+import { gearOf, newCampaign } from './campaign';
 
 /** The Quad at the end of the story: every gate broken, every bridge built. */
 function opened(): Simulation {
@@ -57,5 +58,23 @@ describe('the Wild Quad on terrain', () => {
     expect(sim.surfaceAt(-56, 13)).not.toBeNull();
     expect(sim.inWater(-56, -68)).toBe(false);
     expect(sim.nav.lineOfSight(-66, -68, -46, -68)).toBe(true);
+  });
+
+  it('the Gravelmaw carries the Insulated Boots, kept once it is beaten', () => {
+    const boss = WILD_QUAD.enemies.findIndex((enemy) => enemy.gear === 'insulatedBoots');
+    expect(WILD_QUAD.enemies[boss]?.kind).toBe('gravelmaw');
+    const state = newCampaign();
+    expect(gearOf(state).size).toBe(0);
+    expect([...gearOf({ ...state, done: [`enemy:${boss}`] })]).toEqual(['insulatedBoots']);
+    // Kept when the story moves on to another section.
+    const moved = {
+      ...state,
+      section: 'orchard',
+      done: [],
+      others: {
+        quad: { done: [`enemy:${boss}`], wear: {}, parts: {}, finished: null, seen: '' },
+      },
+    };
+    expect([...gearOf(moved)]).toEqual(['insulatedBoots']);
   });
 });

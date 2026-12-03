@@ -369,7 +369,7 @@ export class Simulation {
       ? (options.items?.stillwater ?? 0)
       : (level.items?.stillwater ?? 0);
     this.abilities = this.story ? (options.abilities ?? new Set()) : new Set();
-    this.gear = this.story ? (options.gear ?? new Set()) : new Set();
+    this.gear = this.story || this.visit ? (options.gear ?? new Set()) : new Set();
     this.boost = this.story ? (options.boost ?? NO_BOOST) : NO_BOOST;
     this.fieldLimit = this.story
       ? Math.min(WORKER.maxOnField, options.fieldLimit ?? WORKER.maxOnField)

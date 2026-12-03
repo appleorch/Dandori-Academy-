@@ -27,8 +27,9 @@ export function updateCaptain(sim: Simulation, input: InputState, dt: number): v
     // the last word. With the Diving Bell the Warden walks the lake bed like a Dewling.
     const swims = sim.gear.has('divingBell');
     const nav = swims ? sim.wadeNav : sim.nav;
+    const climbs = sim.gear.has('grappleVine');
     const refused = (x: number, z: number): boolean =>
-      nav.climbsBetween(fromX, fromZ, x, z) || (!swims && nav.waterAt(x, z) === DEEP);
+      nav.climbsBetween(fromX, fromZ, x, z, climbs) || (!swims && nav.waterAt(x, z) === DEEP);
     // Where the full move is refused, slide along the edge on one axis, as the Sproutlings do.
     if (refused(transform.x, transform.z)) {
       const movedX = transform.x - fromX;

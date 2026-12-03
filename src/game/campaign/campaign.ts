@@ -3,6 +3,7 @@ import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, type Squad, type SproutKind } from '../workers/sprouts';
 import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/level';
 import type { GateSpawn } from '../world/levelTypes';
+import type { Gear } from '../captain/gear';
 import { decodeFog, encodeFog, isSeen, mergeFog, reveal } from './fog';
 import { CAMPAIGN_SECTIONS, sectionById, type CampaignSection } from './sections';
 import { QUAD_SHIFT } from './quad';
@@ -268,6 +269,21 @@ export function sectionCompletion(state: CampaignState, sectionId: string): numb
     treasures.filter((t) => done.has(`treasure:${t.id}`)).length +
     beasts.filter(({ index }) => done.has(`enemy:${index}`)).length;
   return total === 0 ? 0 : got / total;
+}
+
+/**
+ * The Warden's gear: what each section's bosses carried, for every boss beaten for good there.
+ * Kept across sections, so gear won in one opens Warden-only routes back in the others.
+ */
+export function gearOf(state: CampaignState): Set<Gear> {
+  const gear = new Set<Gear>();
+  for (const section of CAMPAIGN_SECTIONS) {
+    const done = section.id === state.section ? state.done : (state.others[section.id]?.done ?? []);
+    section.level.enemies.forEach((enemy, index) => {
+      if (enemy.gear && done.includes(`enemy:${index}`)) gear.add(enemy.gear);
+    });
+  }
+  return gear;
 }
 
 /** How many log entries the story keeps. */
@@ -539,6 +555,8 @@ export interface CampaignReport {
   newParts: string[];
   /** The Clock's gifts that today's parts brought, in order. */
   newGifts: Ability[];
+  /** Warden gear won today, from a boss beaten for good. */
+  newGear: Gear[];
   partsHome: number;
   partsTotal: number;
   /** Other relics brought home today. */
@@ -871,6 +889,7 @@ export function settleDay(
       newGifts: [...abilitiesFor(allPartsHome(next))].filter(
         (ability) => !campaignAbilities(state).has(ability),
       ),
+      newGear: [...gearOf(next)].filter((gear) => !gearOf(state).has(gear)),
       partsHome,
       partsTotal: section.parts.length,
       relics,

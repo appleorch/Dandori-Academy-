@@ -355,6 +355,18 @@ export const EN = {
   'camp.giftNext': 'With the next part home, the Clock gives: {name}',
   'camp.needsGift': 'Out of reach until the Clock gives you {gift}.',
   'camp.noRadar': 'Once the Clock can chime for its missing parts, they will show on the map.',
+  'gear.emberMantle.name': 'Ember Mantle',
+  'gear.emberMantle.text':
+    'Flame vents no longer burn the Warden. The squad still needs Emberlings.',
+  'gear.insulatedBoots.name': 'Insulated Boots',
+  'gear.insulatedBoots.text':
+    'Spark arcs no longer hurt the Warden. The squad still needs Sparklings.',
+  'gear.divingBell.name': 'Diving Bell',
+  'gear.divingBell.text': 'The Warden can walk through deep water. The squad still cannot.',
+  'gear.grappleVine.name': 'Grapple Vine',
+  'gear.grappleVine.text':
+    'The Warden climbs cliff faces and ledges that the squad must walk round.',
+  'ui.resultsScreen.gearWon': 'Gear won:',
   'gift.radar.name': 'The Chime of Finding',
   'gift.radar.text': 'Parts still out show on the base camp map, wherever you have explored.',
   'gift.whistle.name': 'The Long Whistle',

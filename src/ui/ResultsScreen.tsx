@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { GEAR_ICON } from '../game/captain/gear';
 import { audio, type SoundName } from '../game/audio/audioManager';
 import { useGameStore, type DayResult } from '../game/core/gameStore';
 import { rankValue, type Rank } from '../game/dandori/scoring';
@@ -493,6 +494,15 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
                 {t('ui.resultsScreen.new')} {relicFor(level.id, id).name}
               </th>
               <td>✓</td>
+            </tr>
+          ))}
+          {report.newGear.map((gear) => (
+            <tr key={gear} className="met">
+              <th scope="row">
+                {GEAR_ICON[gear]} {t('ui.resultsScreen.gearWon')}{' '}
+                {t(`gear.${gear}.name` as MessageKey)}. {t(`gear.${gear}.text` as MessageKey)}
+              </th>
+              <td>★</td>
             </tr>
           ))}
           {report.newGifts.map((ability) => (

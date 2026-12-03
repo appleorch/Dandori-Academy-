@@ -354,6 +354,7 @@ export function Hud({
         )}
         <div className="chip" aria-label={t('hud.health', { hp: hud.captainHp })}>
           {'♥'.repeat(hud.captainHp) || '0'}
+          {hud.gear && <span className="gear"> {hud.gear}</span>}
         </div>
         <button
           type="button"

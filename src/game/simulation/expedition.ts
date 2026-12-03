@@ -134,7 +134,11 @@ export class Expedition {
       // stays open until left (its last floor ends, and sends everyone up, once emptied).
       cave = new Simulation(
         { ...spec, startingWorkers: 0, squad: {} },
-        { visit: true, ...(floor && spec.descent ? { endsWhen: 'clock' as const } : {}) },
+        {
+          visit: true,
+          gear: upper.gear,
+          ...(floor && spec.descent ? { endsWhen: 'clock' as const } : {}),
+        },
       );
       this.caves.set(spec.id, cave);
       this.counted.set(spec.id, 0);

@@ -51,7 +51,7 @@ import { WorkerInstances } from './WorkerInstances';
 import { AdaptiveResolution, PerfProbe, ShaderWarmup, ShadowBudget } from './perf';
 import { QualityTuner } from './QualityTuner';
 import { t } from '../../i18n/i18n';
-import { campaignAbilities, caveField, type CampaignState } from '../campaign/campaign';
+import { campaignAbilities, caveField, gearOf, type CampaignState } from '../campaign/campaign';
 import { decodeFog } from '../campaign/fog';
 import { boostFor, fieldLimitFor } from '../campaign/homeBase';
 
@@ -59,6 +59,7 @@ import { boostFor, fieldLimitFor } from '../campaign/homeBase';
 function storyOptions(state: CampaignState, level: LevelDefinition) {
   return {
     abilities: campaignAbilities(state),
+    gear: gearOf(state),
     explored: decodeFog(state.seen, level),
     items: state.items,
     // The home base: training and the Bunkhouse.

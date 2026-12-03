@@ -9,6 +9,9 @@ import {
 } from '../world/terrain';
 
 /** Axis-aligned obstacle footprint: centre plus full width (x) and depth (z). */
+/** The tallest cliff face the Warden climbs with the Grapple Vine. */
+export const GRAPPLE_REACH = 6.5;
+
 export interface Box {
   x: number;
   z: number;
@@ -212,10 +215,16 @@ export class NavGrid {
   }
 
   /** True when a straight move between two nearby points would climb up a ledge, or a rise too steep. */
-  climbsBetween(x0: number, z0: number, x1: number, z1: number): boolean {
+  climbsBetween(x0: number, z0: number, x1: number, z1: number, climber = false): boolean {
     const from = this.cellIndexAt(x0, z0);
     const to = this.cellIndexAt(x1, z1);
     if (from === to) return false;
+    // With the Grapple Vine, any ledge and any cliff face up to a terrace's height is climbed.
+    if (climber) {
+      return (
+        this.terrain !== null && this.terrain.cell(to) - this.terrain.cell(from) > GRAPPLE_REACH
+      );
+    }
     if (this.groundBlocks(from, to)) return true;
     if (this.ledge[to] === 0) return false;
     const code = this.ledge[to];

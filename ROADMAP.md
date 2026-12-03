@@ -110,7 +110,7 @@ and the existing water levels play the same or better.
   state that ends the day early if health runs out (squad returns to the Kiln), and a HUD heart.
 - **Gear** (story only), each dropped by a boss and kept for good: **Ember Mantle** (the Warden
   ignores fire), **Insulated Boots** (the Warden ignores spark arcs), **Diving Bell** (the Warden
-  walks through deep water), **Grapple Vine** (the Warden climbs marked cliff faces). None of it
+  walks through deep water), **Grapple Vine** (the Warden climbs ledges and cliff faces up to 6.5 high). None of it
   protects the squad.
 - Gear opens Warden-only routes (a shortcut lever behind a vent, a cliff path to a lookout), and
   some parts become reachable only with gear (a return trip), the way the Clock's gifts already
@@ -149,7 +149,8 @@ The first section through the new kit, to decide by playing before the rest foll
   push over, a sluice gate, a ledge you drop from), and fog that lifts as you explore.
 - Hazards rebuilt to A4's rules; one **signature moment** (opening the sluice that drains the
   pond into the river and uncovers its bed).
-- The Quad's boss drops the first gear.
+- The Quad's boss (the Gravelmaw) drops the first gear: the Insulated Boots, so the snapped
+  lamp-wires and the stair's fence wire become Warden shortcuts on return trips.
 
 Done when: the section plays end to end, the test player clears it, and the owner signs it off.
 
@@ -170,7 +171,8 @@ fog, hazards with sources, a signature moment, and a boss fight that uses the te
 - **C2. The Clockwork Foundry**: restarting the belts; a furnace hall whose flues fire in sequence;
   the Ember Mantle.
 - **C3. The Frostglass Observatory**: the dome's gantries and the telescope; spark lines strung
-  between instruments; the Insulated Boots.
+  between instruments. Its boss is the final one, so it drops no gear: the Boots come from the
+  Quad, and the Observatory's spark lines are where they pay off.
 - **C4. The Autumn Wilds**: the ridge over the waterfall pool, the ha-ha, the hedge maze;
   the Grapple Vine.
 - **C5. The caves**: every cave a hand-built puzzle dungeon, with height (shafts, galleries,
@@ -274,7 +276,7 @@ still out marked on it.
 | 2     | A1 Terrain with depth                    |            | done (0.57)                             |
 | 3     | A2 Water with depth                      | A1         | done (0.57)                             |
 | 4     | A4 Hazards with a source and a purpose   | A1         | done (0.57), level viewer to do         |
-| 5     | A3 Warden gear                           | A1, A2     | rules done (0.57); boss drops to do     |
+| 5     | A3 Warden gear                           | A1, A2     | done (0.58)                             |
 | 6     | B1 The Wild Quad rebuilt, B2 review      | A1–A4      | B1 first pass (0.57); review with owner |
 | 7     | E1–E3 Home base, things to do, museum    |            | to do                                   |
 | 8     | C1–C4 Sections                           | B2         | to do                                   |

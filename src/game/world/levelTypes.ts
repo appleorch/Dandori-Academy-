@@ -1,4 +1,5 @@
 import type { Lake, TerrainFeature } from './terrain';
+import type { Gear } from '../captain/gear';
 import type { EnemyKind } from '../enemies/enemyKinds';
 import type { Box, Ledge, Point } from '../navigation/NavGrid';
 import type { ShardVariant } from '../simulation/components';
@@ -148,6 +149,8 @@ export interface EnemySpawn extends Point {
   drop?: number;
   /** Mounds only: something else buried inside. */
   reveals?: 'pod' | 'sap';
+  /** Story only: a boss carrying a piece of the Warden's gear, kept for good once it is beaten. */
+  gear?: Gear;
 }
 
 /** A belt over a box of ground that carries what is on it in direction (dx, dz), a unit vector. */

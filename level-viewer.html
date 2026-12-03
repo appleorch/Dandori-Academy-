@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Level Viewer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #1d2228;
+        color: #eee;
+        font:
+          13px system-ui,
+          sans-serif;
+      }
+      body {
+        display: flex;
+      }
+      #side {
+        width: 270px;
+        padding: 10px;
+        overflow-y: auto;
+        background: #262c33;
+        box-sizing: border-box;
+      }
+      #side select {
+        width: 100%;
+      }
+      #side label {
+        display: block;
+        margin: 2px 0;
+      }
+      #side h3 {
+        margin: 12px 0 4px;
+        font-size: 13px;
+      }
+      #map {
+        flex: 1;
+        position: relative;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #hover {
+        position: absolute;
+        left: 8px;
+        bottom: 8px;
+        background: #000a;
+        padding: 4px 8px;
+        border-radius: 4px;
+        pointer-events: none;
+      }
+      #hazards li.bad {
+        color: #ff8a80;
+      }
+      #hazards {
+        padding-left: 16px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="side">
+      <strong>Dev level viewer</strong>
+      <select id="level"></select>
+      <h3>Layers</h3>
+      <div id="layers"></div>
+      <h3>Test player</h3>
+      <button id="bot" type="button">Play the test player</button>
+      <div id="botInfo"></div>
+      <h3>Hazards</h3>
+      <ul id="hazards"></ul>
+    </div>
+    <div id="map">
+      <canvas id="canvas"></canvas>
+      <div id="hover"></div>
+    </div>
+    <script type="module" src="/src/dev/levelViewer.ts"></script>
+  </body>
+</html>

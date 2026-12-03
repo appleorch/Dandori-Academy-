@@ -238,7 +238,7 @@ const OLD = {
     { x: 80, z: -14, kind: 'waspnest' },
     { x: 64, z: 46, kind: 'mound', reveals: 'sap' },
     // The Mire Lord's pond, and the last part beside it.
-    { x: 74, z: 42, kind: 'mirelord', drop: 6 },
+    { x: 74, z: 42, kind: 'mirelord', drop: 6, gear: 'divingBell' },
   ],
 } satisfies Omit<LevelSpec, 'plateaus' | 'ramps' | 'ledges'>;
 

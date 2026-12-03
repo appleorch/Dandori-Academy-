@@ -194,6 +194,17 @@ describe('the Warden on terrain', () => {
     expect(low.captainTransform.x).toBeLessThan(0);
     expect(low.captainState.hp).toBe(CAPTAIN.maxHp);
   });
+
+  it('climbs a cliff with the Grapple Vine, but not a face taller than its reach', () => {
+    const vine = { story: true, gear: new Set(['grappleVine' as const]) };
+    const low = field(LOW_MESA, {}, vine);
+    walk(low, 1, 0, 3);
+    expect(low.captainTransform.x).toBeGreaterThan(1);
+    const TALL: TerrainFeature[] = [{ type: 'mesa', x: 15, z: 0, w: 30, d: 40, height: 9 }];
+    const tall = field(TALL, {}, vine);
+    walk(tall, 1, 0, 3);
+    expect(tall.captainTransform.x).toBeLessThan(0.5);
+  });
 });
 
 describe('throws over terrain', () => {

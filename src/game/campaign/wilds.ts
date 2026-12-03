@@ -259,7 +259,7 @@ export const AUTUMN_WILDS: LevelSpec = {
     { x: 115, z: -100, kind: 'gravelmaw', drop: 4 },
     { x: 70, z: -100, kind: 'waspnest' },
     // The Deer Park, and its keeper.
-    { x: 130, z: 60, kind: 'bellwether', drop: 6 },
+    { x: 130, z: 60, kind: 'bellwether', drop: 6, gear: 'grappleVine' },
     { x: 160, z: 120, kind: 'ramhorn' },
     { x: 120, z: 0, kind: 'grub' },
     { x: 170, z: -100, kind: 'moth' },

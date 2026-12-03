@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { GEAR_ICON } from '../captain/gear';
 import { evaluateDay, type ScoreBreakdown } from '../dandori/scoring';
 import { grantAchievement, unlockAchievements } from '../progression/achievements';
 import {
@@ -160,6 +161,8 @@ export interface HudSnapshot {
   glowcapsGot: number;
   glowcapsOf: number;
   captainHp: number;
+  /** Story only: the Warden's gear, as its icons. */
+  gear: string;
   /** Story only: sprays in hand, seconds of Emberbrew left, and which Warden is played (or null). */
   items: { emberbrew: number; stillwater: number };
   brew: number;
@@ -476,6 +479,7 @@ function snapshot(sim: Simulation): HudSnapshot {
     glowcapsGot: sim.stats.bonus.glowcaps,
     glowcapsOf: bonusParts(sim.level).glowcaps,
     captainHp: sim.captainState.hp,
+    gear: [...sim.gear].map((gear) => GEAR_ICON[gear]).join(''),
     boss: bossSnapshot(sim),
     split: null,
     squadKinds: squadKinds(sim),

@@ -66,10 +66,8 @@ function shapesOf(level: LevelDefinition): Shape[] {
   ];
 }
 
-/** Checks every hazard on a level against the rule. */
-export function checkHazards(level: LevelDefinition): HazardCheck[] {
-  const shapes = shapesOf(level);
-  if (shapes.length === 0) return [];
+/** The level's walking grid, with its terrain, as the lint and the level viewer see it. */
+export function levelNav(level: LevelDefinition): NavGrid {
   const walls = [
     ...level.obstacles,
     ...(level.gates ?? []),
@@ -79,11 +77,17 @@ export function checkHazards(level: LevelDefinition): HazardCheck[] {
   const nav = new NavGrid(level.width, level.depth, walls);
   nav.setLedges(level.ledges ?? []);
   nav.setTerrain(heightFieldOf(level));
+  return nav;
+}
+
+/**
+ * Every treasure's way home to the Kiln, as the cells a haul walks (empty for one that cannot
+ * get home with every gate shut and no bridge built).
+ */
+export function routesHome(level: LevelDefinition): { nav: NavGrid; routes: number[][] } {
+  const nav = levelNav(level);
   const home = new FlowField(nav, true);
   home.compute(nav.cellIndexAt(level.kiln.x, level.kiln.z));
-  const finds: Point[] = [...level.treasures, ...level.pods, ...(level.gates ?? [])];
-
-  // Every haul's way home, as the cells it walks.
   const routes: number[][] = level.treasures.map((t) => {
     const cells: number[] = [];
     let cell = nav.cellIndexAt(t.x, t.z);
@@ -104,6 +108,15 @@ export function checkHazards(level: LevelDefinition): HazardCheck[] {
     }
     return cells;
   });
+  return { nav, routes };
+}
+
+/** Checks every hazard on a level against the rule. */
+export function checkHazards(level: LevelDefinition): HazardCheck[] {
+  const shapes = shapesOf(level);
+  if (shapes.length === 0) return [];
+  const { nav, routes } = routesHome(level);
+  const finds: Point[] = [...level.treasures, ...level.pods, ...(level.gates ?? [])];
 
   // Hazards close together work as one fixture (a curtain of drips, a furnace's flues): they
   // are judged together.

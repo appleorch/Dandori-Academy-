@@ -211,7 +211,7 @@ const OLD = {
     { x: 80, z: -20, kind: 'hedgehog' },
     // The tower top, and its roosting boss.
     { x: 40, z: -50, kind: 'moth' },
-    { x: 60, z: -76, kind: 'galewing', drop: 6 },
+    { x: 60, z: -76, kind: 'galewing', drop: 6, gear: 'emberMantle' },
   ],
 } satisfies LevelSpec;
 

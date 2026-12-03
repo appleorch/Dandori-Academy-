@@ -499,7 +499,9 @@ export const WILD_QUAD: LevelSpec = {
     { x: 102, z: -86, kind: 'skitter' },
     { x: 98, z: -85, kind: 'skitter' },
     // The terraces and the vault.
-    ...shifted([{ x: 76, z: -44, kind: 'gravelmaw' as const, drop: 6 }]),
+    ...shifted([
+      { x: 76, z: -44, kind: 'gravelmaw' as const, drop: 6, gear: 'insulatedBoots' as const },
+    ]),
     { x: 120, z: 26, kind: 'skitter' },
     { x: 123, z: 29, kind: 'skitter' },
     ...shifted([
