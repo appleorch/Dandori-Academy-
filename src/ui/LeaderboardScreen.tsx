@@ -229,7 +229,7 @@ export function LeaderboardScreen() {
         cached = {
           entries: board.entries,
           at: Date.now(),
-          partial: !board.server && (!board.file || !board.relay),
+          partial: !board.file || !board.relay,
           replays: { logs: board.logs, kept: board.kept },
         };
         setLoad({ state: 'ready', ...cached });

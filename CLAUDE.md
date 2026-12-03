@@ -15,8 +15,10 @@ the fixtures and tests, note it in the changelog, and carry on. Do not stop to a
 - The owner tests on a phone from that page. To get work in front of them, rebuild `docs/`,
   commit, and fast-forward `main` to the working branch (`git push origin HEAD:main`). The owner
   has asked for this; it needs no further permission.
-- Cloudflare (Pages, Workers) and itch.io are **not used**: those accounts are deleted. Ignore the
-  Cloudflare and itch steps in `.github/workflows/deploy.yml` and never deploy there.
+- Cloudflare and itch.io are **not used** (the owner deleted those accounts) and every reference
+  to them has been removed. Never add them back or deploy there.
+- The leaderboard has no server: runs go through the ntfy.sh relay into
+  `leaderboard/board.json`, collected by `.github/workflows/leaderboard.yml`.
 
 ## The plan
 

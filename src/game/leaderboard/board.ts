@@ -12,21 +12,16 @@ import {
 } from './runCode';
 
 /**
- * The Academy board lives on a small server: a Cloudflare Worker over a D1 database
- * (`worker/`). It never resets.
+ * The Academy board has no server of its own.
  *
- * 1. When a day ends with a new personal best, the game posts the signed run to
- *    `BOARD_API/runs`. The server checks it with these same rules and keeps each player's best
- *    run per board, lesson and difficulty.
- * 2. The board reads `BOARD_API/board`.
- * 3. If the server cannot be reached, runs go to the old public relay (ntfy.sh, kept 12 hours)
- *    and the board reads the relay plus `leaderboard/board.json`, a backup of the server's board
- *    that a scheduled GitHub Action keeps. The server collects the relay every half hour.
+ * 1. When a day ends with a new personal best, the game posts the signed run to a free public
+ *    relay (ntfy.sh, which keeps it 12 hours), with its replay log.
+ * 2. A scheduled GitHub Action collects the relay into `leaderboard/board.json`, checking and
+ *    replaying each run (see scripts/collect-board.ts).
+ * 3. The board reads that file plus the relay's last 12 hours.
  *
- * Every run is checked again wherever it is read, so neither the server nor the relay is trusted.
+ * Every run is checked again wherever it is read, so the relay is never trusted.
  */
-/** The board server. The web, itch.io and desktop builds all use the same one. */
-export const BOARD_API = 'https://dandori-board.dandori-academy.workers.dev';
 export const BOARD_REPO = 'appleorch/Dandori-Academy-';
 export const RELAY = 'https://ntfy.sh';
 export const BOARD_TOPIC = 'dandori-academy-runs-v1-q7k2m9x4';
@@ -202,46 +197,22 @@ export function relayMessage(code: string, log?: DayLog): string {
   return JSON.stringify(log ? { dandori: 1, code, log } : { dandori: 1, code });
 }
 
-/**
- * Posts a run to the server, and to the relay too when it brings its replay (the board's
- * collection replays it from there to verify it), or when the server is away. True once
- * either has it.
- */
+/** Posts a run to the relay, with its replay log if there is one. True once the relay has it. */
 export async function sendPost(
   post: BoardPost,
   fetcher: Fetcher = defaultFetcher,
   log?: DayLog,
 ): Promise<boolean> {
   const code = await encodePost(post);
-  let taken = false;
-  try {
-    const response = await fetcher(`${BOARD_API}/runs`, {
-      method: 'POST',
-      body: JSON.stringify({ code }),
-      headers: { 'Content-Type': 'application/json' },
-    });
-    // 422 and 403 (a run the server refuses, a banned player) will never be taken: stop trying.
-    taken = response.ok || response.status === 422 || response.status === 403;
-  } catch {
-    // Fall through to the relay.
-  }
-  if (taken && !log) return true;
   try {
     const response = await fetcher(`${RELAY}/${BOARD_TOPIC}`, {
       method: 'POST',
       body: relayMessage(code, log),
     });
-    return taken || response.ok;
+    return response.ok;
   } catch {
-    return taken;
+    return false;
   }
-}
-
-/** Every run the server keeps. Throws if the server cannot be reached. */
-export async function readServer(fetcher: Fetcher = defaultFetcher): Promise<string[]> {
-  const response = await fetcher(`${BOARD_API}/board`);
-  if (!response.ok) throw new Error(`The board server answered ${response.status}.`);
-  return parseBoardFile(await response.text());
 }
 
 /** Every post on the relay from the last 12 hours. Throws if the relay cannot be reached. */
@@ -317,8 +288,7 @@ export async function checkPosts(
 
 export interface Board {
   entries: BoardEntry[];
-  /** Which sources answered: the server, or else the backup file and the relay. */
-  server: boolean;
+  /** Which sources answered: the board file and the relay. */
   file: boolean;
   relay: boolean;
   /** Replay logs to hand: those riding on the relay, by hash. */
@@ -335,29 +305,22 @@ export async function readBoardFileFull(fetcher: Fetcher = defaultFetcher): Prom
   return parseBoardFileFull(await response.text());
 }
 
-/**
- * The whole board: the server's, or, when the server is away, the backup file and the relay
- * together. Throws only if nothing can be read.
- */
+/** The whole board: the board file and the relay together. Throws only if neither can be read. */
 export async function fetchBoard(fetcher: Fetcher = defaultFetcher): Promise<Board> {
-  // The server's board, and the backup file (which also says which runs were verified by
-  // replay and which replays are kept) and the relay (which carries replays) beside it.
-  const [server, file, relay] = await Promise.allSettled([
-    readServer(fetcher),
+  // The board file (which also says which runs were verified by replay and which replays are
+  // kept) and the relay (which carries replays) beside it.
+  const [file, relay] = await Promise.allSettled([
     readBoardFileFull(fetcher),
     readRelayPosts(fetcher),
   ]);
-  if (server.status === 'rejected' && file.status === 'rejected' && relay.status === 'rejected') {
+  if (file.status === 'rejected' && relay.status === 'rejected') {
     throw new Error('The board could not be reached. Check your connection and try again.');
   }
   const fileValue = file.status === 'fulfilled' ? file.value : null;
   const posts = relay.status === 'fulfilled' ? relay.value : [];
   const verified = new Set(fileValue?.verified ?? []);
   const logs = new Map<string, DayLog>();
-  const codes = [
-    ...(server.status === 'fulfilled' ? server.value : (fileValue?.posts ?? [])),
-    ...posts.map((post) => post.code),
-  ];
+  const codes = [...(fileValue?.posts ?? []), ...posts.map((post) => post.code)];
   const entries = keepBest(await checkPosts(codes)).map((entry) =>
     verified.has(entry.code) ? { ...entry, verified: true } : entry,
   );
@@ -373,7 +336,6 @@ export async function fetchBoard(fetcher: Fetcher = defaultFetcher): Promise<Boa
   }
   return {
     entries,
-    server: server.status === 'fulfilled',
     file: fileValue !== null,
     relay: relay.status === 'fulfilled',
     logs,

@@ -624,7 +624,7 @@ export const EN = {
   'ui.leaderboardScreen.postThisBestTo': 'Post this best to the board',
   'ui.leaderboardScreen.post': 'Post',
   'ui.leaderboardScreen.eachChallengeAndTime':
-    "Each challenge and Time Attack keeps its own board, and it never resets. Each new personal best is posted by itself to the Academy's board server, with your Warden name and a random player id and nothing else. The server checks every run against the lesson's own rules and keeps the best run per Warden per lesson, so new runs show here at once. Runs from an older version of a lesson are left off.",
+    "Each challenge and Time Attack keeps its own board, and it never resets. Each new personal best is posted by itself, with your Warden name and a random player id and nothing else. Every run is checked against the lesson's own rules and the best run per Warden per lesson is kept; new runs show here within minutes. Runs from an older version of a lesson are left off.",
 
   // Manual (moved out of the JSX).
   'ui.manual.manualPages': 'Manual pages',

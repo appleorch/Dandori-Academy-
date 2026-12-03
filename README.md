@@ -120,11 +120,11 @@ off under Settings, Comfort.
 
 ## Play without installing anything
 
-- **Browser**: https://dandori-academy.pages.dev (Cloudflare Pages), or on itch.io at
-  https://sgtseamonkey.itch.io/dandori-academy.
-- **Desktop**: Windows and Linux downloads on the itch.io page (Electron: the same game in its
-  own window, using the fast GPU on laptops with two). F11 toggles full screen.
-- `docs/` still holds a build for GitHub Pages (`npm run build:docs`).
+- **Browser**: GitHub Pages, served from `docs/` on `main`. `npm run build:docs` rebuilds it;
+  commit `docs/` with the change.
+- **Desktop**: `npm run build:desktop -- win32 linux` builds Windows and Linux zips (Electron:
+  the same game in its own window, using the fast GPU on laptops with two). F11 toggles full
+  screen.
 
 The game draws on the player's own GPU. **Graphics: Auto** (the default) picks a level for the
 device and, while playing, lowers the resolution and then the level if the frame rate drops, so
@@ -132,18 +132,11 @@ slower machines stay playable.
 
 ## Shipping
 
-| Command                                  | What it does                                                        |
-| ---------------------------------------- | ------------------------------------------------------------------- |
-| `npm run deploy:web`                     | Builds and deploys the web game to Cloudflare Pages                 |
-| `npm run deploy:board`                   | Deploys the leaderboard server (`worker/`) to Cloudflare Workers    |
-| `npm run build:desktop -- win32 linux`   | Builds the desktop game into `release/`, one zip per platform       |
-| `npm run deploy:itch`                    | Builds and uploads the web game to itch.io (`html5` channel)        |
-| `node scripts/push-itch.mjs win32 linux` | Uploads the desktop builds to itch.io (`windows`, `linux` channels) |
-| `npm run desktop`                        | Runs the desktop window against a fresh build, without packing it   |
-
-`.github/workflows/deploy.yml` does all of it on every push to `main`, once two repository
-secrets are set (Settings, Secrets and variables, Actions): `CLOUDFLARE_API_TOKEN` (Workers, D1
-and Pages edit rights) and `BUTLER_API_KEY` (itch.io, Settings, API keys).
+| Command                                | What it does                                                  |
+| -------------------------------------- | ------------------------------------------------------------- |
+| `npm run build:docs`                   | Builds the web game into `docs/`, for GitHub Pages            |
+| `npm run build:desktop -- win32 linux` | Builds the desktop game into `release/`, one zip per platform |
+| `npm run desktop`                      | Runs the desktop window against a fresh build                 |
 
 ## 3D models
 
@@ -767,8 +760,10 @@ person would try again.
 
 ## Leaderboard
 
-The board never resets. It lives on a small server: a Cloudflare Worker over a D1 database
-(`worker/`, `https://dandori-board.dandori-academy.workers.dev`), free on Cloudflare's plan.
+The board has no server of its own: runs travel through a free public relay
+([ntfy.sh](https://ntfy.sh), kept 12 hours), and a scheduled GitHub Action collects them into
+`leaderboard/board.json` in this repository. Boards may be reset whenever a lesson or rule
+changes: game improvements come first.
 
 - **Boards**: each challenge field has its own board (and the lessons keep their challenge runs from 0.18.0, closed). **Classic** keeps the runs from before
   0.18.0, when lesson days were scored, and takes no new ones. **Time Attack** has a board per
@@ -778,16 +773,13 @@ The board never resets. It lives on a small server: a Cloudflare Worker over a D
 - **Your best runs**: the ten best days per challenge and lesson are kept in the save, each
   marked Posted, Posting or Not posted.
 - **Posting**: when a day ends with a new personal best on a lesson, the game posts it by itself
-  to the server (`POST /runs`), and with its replay log to the relay as well, for verification. A post carries the run, your Warden name and a random player id
-  made once per browser, and nothing else. The server keeps each player's best run per board,
-  lesson and difficulty. If it cannot be reached, the run goes to the old public relay
-  ([ntfy.sh](https://ntfy.sh), kept 12 hours), which the server collects every half hour; if
-  neither can be reached the run waits in the save and is tried again later.
-- **Reading**: the board reads `GET /board`. If the server is away it falls back to
-  `leaderboard/board.json` plus the relay. That file is a backup of the server's board, written
-  every half hour by a scheduled GitHub Action (`.github/workflows/leaderboard.yml`, `npm run
-board:collect`), which also carries relay runs to the server.
-- Every run is signed, and wherever it is read (on the server, in the game and in the Action)
+  to the relay, with its replay log for verification. A post carries the run, your Warden name
+  and a random player id made once per browser, and nothing else. If the relay cannot be
+  reached the run waits in the save and is tried again later.
+- **Reading**: the board reads `leaderboard/board.json` plus the relay's last 12 hours. The file
+  is written every half hour by a scheduled GitHub Action (`.github/workflows/leaderboard.yml`,
+  `npm run board:collect`), which keeps each player's best run per board, lesson and difficulty.
+- Every run is signed, and wherever it is read (in the game and in the Action)
   the signature is checked, every part of the score is recomputed from the lesson's own rules,
   the rank is checked against the score and the clock against the day, impossibly fast clears
   are refused, and a fingerprint of how the lesson plays is compared, so runs on a lesson whose
@@ -796,12 +788,7 @@ board:collect`), which also carries relay runs to the server.
   checked against that version's own fingerprint and rank rules, and stay. The signing key ships
   with the game, so this stops casual editing, not a determined cheat. Names are not verified.
 - **Striking a player off**: their player id is 16 hex digits (the first four are shown as
-  `#abcd` beside their name). Ban them on the server with
-  `npx wrangler d1 execute dandori-board --remote --config worker/wrangler.toml --command
-"INSERT INTO banned (player) VALUES ('<id>')"`, and add the id to `leaderboard/banned.json`
-  for the backup file.
-- Free-plan limits (100,000 requests and 5 million database rows read a day) are far above what
-  the board needs: the board is cached at the edge for 30 seconds.
+  `#abcd` beside their name). Add the id to `leaderboard/banned.json`.
 - **Replays and verification** (`src/game/replay/`). The simulation is deterministic, so a day is
   decided by its field, its mode and its inputs. Every Time Attack and challenge day is recorded:
   each step's input, on a fixed grid the game itself plays on (cursor to a twentieth of a unit,

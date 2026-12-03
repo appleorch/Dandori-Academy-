@@ -166,7 +166,7 @@ export const CHANGELOG: readonly Release[] = [
     date: '2026-11-25',
     changes: [
       'Everything from the other lines of work, together: the Academy board has a home of its own, a small server that keeps every Warden\u2019s best run for good (the relay and the backup file remain as fallbacks, and runs are still verified by replay).',
-      'Play anywhere: builds for Cloudflare Pages and itch.io, and Windows and Linux desktop downloads.',
+      'Play anywhere: Windows and Linux desktop builds.',
       'Ready for 3D models: a glTF model of the Warden, with idle, walk and run animations, can replace the built-in one.',
       'The back room has a second door, behind the Warden\u2019s own chair. Push every chip in enough hands running and the Warden may get up and go to see where it leads.',
     ],

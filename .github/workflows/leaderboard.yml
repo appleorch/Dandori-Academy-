@@ -1,6 +1,6 @@
-# Keeps a backup of the Academy leaderboard. Every half hour it carries runs that went to the old
-# relay (ntfy.sh) to the board server (worker/, on Cloudflare), then writes the server's
-# board, checked again, to leaderboard/board.json, which the game reads if the server is away.
+# Keeps the Academy leaderboard. Every half hour it collects the runs posted to the relay
+# (ntfy.sh), checks and replays them, and writes the board to leaderboard/board.json, which the
+# game reads.
 # See scripts/collect-board.ts. Scheduled runs only happen on the default branch.
 name: Leaderboard
 
