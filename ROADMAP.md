@@ -275,7 +275,7 @@ still out marked on it.
 | 1     | A3 Warden can be hurt (damage half)      |            | done (0.57)                             |
 | 2     | A1 Terrain with depth                    |            | done (0.57)                             |
 | 3     | A2 Water with depth                      | A1         | done (0.57)                             |
-| 4     | A4 Hazards with a source and a purpose   | A1         | done (0.57), level viewer to do         |
+| 4     | A4 Hazards with a source and a purpose   | A1         | done (0.58)                             |
 | 5     | A3 Warden gear                           | A1, A2     | done (0.58)                             |
 | 6     | B1 The Wild Quad rebuilt, B2 review      | A1–A4      | B1 first pass (0.57); review with owner |
 | 7     | E1–E3 Home base, things to do, museum    |            | to do                                   |
