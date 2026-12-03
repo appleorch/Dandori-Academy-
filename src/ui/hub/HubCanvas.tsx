@@ -62,6 +62,10 @@ export default function HubCanvas({
     <Canvas
       key={graphics}
       className="hub-canvas"
+      onCreated={({ gl }) => {
+        // In development, the renderer for measuring: __hubGl.info.render.calls.
+        if (import.meta.env.DEV) (window as unknown as { __hubGl?: unknown }).__hubGl = gl;
+      }}
       shadows={shadows}
       dpr={max}
       frameloop={paused ? 'never' : 'always'}

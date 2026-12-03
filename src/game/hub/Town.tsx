@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Baked } from '../rendering/Baked';
 import { Block, Post } from './BuildingMesh';
 import { PLAZA, TOWN, type TownPiece } from './layout';
 
@@ -180,7 +181,7 @@ function Piece({ piece }: { piece: TownPiece }): ReactNode {
 /** The town round the buildings: the plaza's paving, and everything in TOWN. */
 export function Town() {
   return (
-    <group>
+    <Baked>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[PLAZA.x, 0.035, PLAZA.z]} receiveShadow>
         <circleGeometry args={[PLAZA.r, 48]} />
         <meshStandardMaterial color="#c8b898" roughness={1} />
@@ -196,6 +197,6 @@ export function Town() {
       {TOWN.map((piece, i) => (
         <Piece key={i} piece={piece} />
       ))}
-    </group>
+    </Baked>
   );
 }

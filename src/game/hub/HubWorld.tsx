@@ -580,6 +580,8 @@ export interface HubWorldProps {
   onShip: () => void;
   /** A landmark clicked or tapped. */
   onSpot: (kind: 'clock' | 'vault' | 'cottage' | 'board') => void;
+  /** Indoors: the grounds are not drawn (they are out of sight), only the Warden and camera. */
+  away?: boolean;
   /** The homecoming playing, if any: its stage, relics and new Sproutlings by kind. */
   arriving?: { stage: string; relics: number; sprouts: SproutKind[] } | null;
 }
@@ -630,94 +632,96 @@ export function HubWorld(props: HubWorldProps) {
         shadow-camera-top={70}
         shadow-camera-bottom={-70}
       />
-      <Terrain level={HUB_LEVEL} />
-      <KitMeshes level={HUB_LEVEL} density={0.8} />
-      <Water />
-      <Decor />
-      <Town />
-      {/* Clicks on the ground walk the Warden there. */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.02, 0]}
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          e.stopPropagation();
-          onGround(e.point.x, e.point.z);
-        }}
-        visible={false}
-      >
-        <planeGeometry args={[140, 110]} />
-        <meshBasicMaterial />
-      </mesh>
-      <Dock
-        onPick={(e) => {
-          e.stopPropagation();
-          onShip();
-        }}
-      />
-      <group onClick={pick('clock')}>
-        <ClockTower installed={installed} flying={flying} onLanded={onLanded} />
-      </group>
-      <group onClick={pick('vault')}>
-        <Landmark box={LANDMARKS.vault} walls="#8a8f9a" roof="#4a4f5a" trim="#c9ccd4" height={4}>
-          {[-1, 1].map((sx) => (
-            <Post
-              key={sx}
-              at={[sx * 2.6, 0, LANDMARKS.vault.d / 2 + 0.4]}
-              radius={0.35}
-              height={4}
-              colour="#c8ccd4"
-            />
-          ))}
-        </Landmark>
-      </group>
-      <group onClick={pick('cottage')}>
-        <Landmark
-          box={LANDMARKS.cottage}
-          walls="#f0e2c4"
-          roof={roof?.colour ?? '#a0583a'}
-          trim="#6a4426"
-          height={3}
-        >
-          <Post at={[2, 4, -1]} radius={0.4} top={0.3} height={1.6} colour="#b8643a" />
-        </Landmark>
-      </group>
-      <group onClick={pick('board')}>
-        <NoticeBoard />
-      </group>
-      <Banners states={banners} />
-      {(Object.keys(PLOTS) as BuildingId[]).map((id, i) => (
-        <group
-          key={id}
-          onClick={(e) => {
+      <group visible={!props.away}>
+        <Terrain level={HUB_LEVEL} />
+        <KitMeshes level={HUB_LEVEL} density={0.8} />
+        <Water />
+        <Decor />
+        <Town />
+        {/* Clicks on the ground walk the Warden there. */}
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.02, 0]}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
             e.stopPropagation();
-            onBuilding(id);
+            onGround(e.point.x, e.point.z);
           }}
+          visible={false}
         >
-          <BuildingMesh
-            id={id}
-            plot={plotFor(state, id)}
-            look={plotLook(state, id)}
-            roof={roof?.colour ?? '#a0583a'}
-            roofTrim={roof?.trim ?? '#f2d6a8'}
-            seed={i + 1}
-          />
+          <planeGeometry args={[140, 110]} />
+          <meshBasicMaterial />
+        </mesh>
+        <Dock
+          onPick={(e) => {
+            e.stopPropagation();
+            onShip();
+          }}
+        />
+        <group onClick={pick('clock')}>
+          <ClockTower installed={installed} flying={flying} onLanded={onLanded} />
         </group>
-      ))}
-      {(Object.keys(AREA_GATES) as AreaId[])
-        .filter((area) => !areaOpen(state, area))
-        .map((area) => (
-          <AreaBarrier key={area} area={area} />
+        <group onClick={pick('vault')}>
+          <Landmark box={LANDMARKS.vault} walls="#8a8f9a" roof="#4a4f5a" trim="#c9ccd4" height={4}>
+            {[-1, 1].map((sx) => (
+              <Post
+                key={sx}
+                at={[sx * 2.6, 0, LANDMARKS.vault.d / 2 + 0.4]}
+                radius={0.35}
+                height={4}
+                colour="#c8ccd4"
+              />
+            ))}
+          </Landmark>
+        </group>
+        <group onClick={pick('cottage')}>
+          <Landmark
+            box={LANDMARKS.cottage}
+            walls="#f0e2c4"
+            roof={roof?.colour ?? '#a0583a'}
+            trim="#6a4426"
+            height={3}
+          >
+            <Post at={[2, 4, -1]} radius={0.4} top={0.3} height={1.6} colour="#b8643a" />
+          </Landmark>
+        </group>
+        <group onClick={pick('board')}>
+          <NoticeBoard />
+        </group>
+        <Banners states={banners} />
+        {(Object.keys(PLOTS) as BuildingId[]).map((id, i) => (
+          <group
+            key={id}
+            onClick={(e) => {
+              e.stopPropagation();
+              onBuilding(id);
+            }}
+          >
+            <BuildingMesh
+              id={id}
+              plot={plotFor(state, id)}
+              look={plotLook(state, id)}
+              roof={roof?.colour ?? '#a0583a'}
+              roofTrim={roof?.trim ?? '#f2d6a8'}
+              seed={i + 1}
+            />
+          </group>
         ))}
-      {(Object.keys(RESIDENTS) as ResidentId[]).map((id) => (
-        <Resident key={id} id={id} warden={warden} />
-      ))}
-      <Sprouts state={state} />
-      {props.arriving &&
-        (props.arriving.stage === 'vault' || props.arriving.stage === 'sprouts') && (
-          <Arrivals key={props.arriving.stage} {...props.arriving} />
-        )}
-      <UseRing target={near} />
+        {(Object.keys(AREA_GATES) as AreaId[])
+          .filter((area) => !areaOpen(state, area))
+          .map((area) => (
+            <AreaBarrier key={area} area={area} />
+          ))}
+        {(Object.keys(RESIDENTS) as ResidentId[]).map((id) => (
+          <Resident key={id} id={id} warden={warden} />
+        ))}
+        <Sprouts state={state} />
+        {props.arriving &&
+          (props.arriving.stage === 'vault' || props.arriving.stage === 'sprouts') && (
+            <Arrivals key={props.arriving.stage} {...props.arriving} />
+          )}
+        <UseRing target={near} />
+      </group>
       <CaptainMesh sim={source} />
       <FollowCamera warden={warden} focus={focus} />
     </>

@@ -8,6 +8,18 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.56.0',
+    date: '2026-12-03',
+    changes: [
+      'Walk into every building: each has a real room to wander, with its own furniture, stations to use, and the Sproutlings who live there. The camera comes in close, and stepping out of the door brings you back where you went in.',
+      'The vault is a museum now: every relic found stands on its own plinth, wing by wing for each section, with a placard to read up close, and a Hall of Beasts with a statue for every kind met and how many were beaten.',
+      'Sproutlings go about their day round the town: in and out of their halls and gardens, stopping at the Kiln, the notice board, the plaza’s benches and the well.',
+      'A plaza and a town round the buildings: houses, market stalls, a well, gardens and washing lines. The Drill Yard, Sparring Ring and Carry Yard have their own huts.',
+      'Thirty-five new relic shapes, so every relic in the vault has a model of its own.',
+      'Menus remember where you were when you back out. Rooms and the town draw much faster (a tenth of the work in the museum), and the grounds outside are not drawn while you are indoors.',
+    ],
+  },
+  {
     version: '0.55.0',
     date: '2026-12-01',
     changes: [

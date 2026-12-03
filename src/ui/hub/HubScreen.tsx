@@ -476,6 +476,7 @@ export function HubScreen() {
                 }
               : null
           }
+          away={room !== null}
           onFrame={onFrame}
           state={state}
           walker={walker}
@@ -532,6 +533,7 @@ export function HubScreen() {
             className="secondary"
             aria-pressed={overview}
             onClick={() => setOverview((on) => !on)}
+            disabled={room !== null}
           >
             {overview ? t('hub.mapClose') : t('hub.map')}
           </button>

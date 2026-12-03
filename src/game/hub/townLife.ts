@@ -102,6 +102,17 @@ function commons(state: CampaignState): Point[] {
   return out;
 }
 
+interface Stop {
+  /** Where it stands, and the place it walks to (a doorstep, or the spot it stands near). */
+  at: Point;
+  base: Point;
+  indoors: boolean;
+  wait: number;
+}
+
+/** Routes about the grounds as they stand, kept between visits: the walker and its paths. */
+const ROUTES = new Map<string, { walker: HubWalker; routes: Map<string, Point[] | null> }>();
+
 /** How many of each kind are out and about: a few for every kind in the Kiln. */
 export function townCount(state: CampaignState, kind: SproutKind): number {
   return state.stock[kind] > 0 ? Math.min(10, 2 + Math.ceil(state.stock[kind] / 3)) : 0;
@@ -112,11 +123,19 @@ export function townCount(state: CampaignState, kind: SproutKind): number {
  * public (a stand and a chat), another haunt, somewhere else public; and round again.
  */
 export function townRounds(state: CampaignState): Round[] {
-  const walker = new HubWalker(hubSolids(state), { x: 0, z: 8 });
+  const solids = hubSolids(state);
+  const ground = JSON.stringify(solids);
+  let known = ROUTES.get(ground);
+  if (!known) {
+    known = { walker: new HubWalker(solids, { x: 0, z: 8 }), routes: new Map() };
+    ROUTES.clear();
+    ROUTES.set(ground, known);
+  }
+  const { walker, routes } = known;
   const nav = walker.nav;
   const open = commons(state).filter((p) => nav.isWalkable(p.x, p.z));
   // Each Sproutling's stops, before the paths between them are found.
-  const plans: { kind: SproutKind; stops: { at: Point; indoors: boolean; wait: number }[] }[] = [];
+  const plans: { kind: SproutKind; stops: Stop[] }[] = [];
   let n = 0;
   for (const kind of SPROUT_KINDS) {
     const haunts = HAUNTS[kind].filter(
@@ -126,37 +145,44 @@ export function townRounds(state: CampaignState): Round[] {
       const rng = seeded(n * 7919 + 13);
       n++;
       const pick = <T>(list: readonly T[]): T => list[Math.floor(rng() * list.length)];
-      const stops: { at: Point; indoors: boolean; wait: number }[] = [];
+      const stops: Stop[] = [];
       const doors = haunts.length > 0 ? haunts : [];
       for (let s = 0; s < 4; s++) {
-        if (s % 2 === 0 && doors.length > 0) {
+        if ((s % 2 === 0 && doors.length > 0) || open.length === 0) {
+          if (doors.length === 0) break;
           // In turn through its haunts, starting somewhere of its own.
-          const id = doors[(i + s / 2) % doors.length];
-          stops.push({ at: doorstep(id, state), indoors: true, wait: 7 + rng() * 10 });
+          const id = doors[(i + Math.floor(s / 2)) % doors.length];
+          const door = doorstep(id, state);
+          stops.push({ at: door, base: door, indoors: true, wait: 7 + rng() * 10 });
         } else {
           const spot = pick(open);
           // Not all on one spot: a little apart, as people stand.
           const a = rng() * Math.PI * 2;
           const r = 0.6 + rng() * 1.2;
-          const at = nav.nearestWalkable(spot.x + Math.cos(a) * r, spot.z + Math.sin(a) * r);
-          stops.push({ at, indoors: false, wait: 3 + rng() * 8 });
+          const near = nav.nearestWalkable(spot.x + Math.cos(a) * r, spot.z + Math.sin(a) * r);
+          // The last step is walked straight: only to a place in plain sight of the spot.
+          const at = nav.lineOfSight(spot.x, spot.z, near.x, near.z) ? near : spot;
+          stops.push({ at, base: spot, indoors: false, wait: 3 + rng() * 8 });
         }
       }
-      plans.push({ kind, stops });
+      // With nowhere to go (nothing built, no open ground), it stays in the Kiln.
+      if (stops.length > 0) plans.push({ kind, stops });
     }
   }
-  // Paths into each stop, one field per place.
+  // Paths into each place, one field per place (shared by everyone stopping there, and kept
+  // between visits while the grounds are the same); the last step to where each stands is
+  // short and in the open.
   const key = (p: Point) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`;
   const into = new Map<string, { goal: Point; from: Point[] }>();
   for (const plan of plans) {
     plan.stops.forEach((stop, s) => {
       const from = plan.stops[(s + plan.stops.length - 1) % plan.stops.length].at;
-      const entry = into.get(key(stop.at)) ?? { goal: stop.at, from: [] };
+      if (routes.has(`${key(from)}>${key(stop.base)}`)) return;
+      const entry = into.get(key(stop.base)) ?? { goal: stop.base, from: [] };
       entry.from.push(from);
-      into.set(key(stop.at), entry);
+      into.set(key(stop.base), entry);
     });
   }
-  const routes = new Map<string, Point[] | null>();
   for (const [goalKey, { goal, from }] of into) {
     const found = walker.routesInto(goal, from);
     from.forEach((start, i) => routes.set(`${key(start)}>${goalKey}`, found[i]));
@@ -166,7 +192,10 @@ export function townRounds(state: CampaignState): Round[] {
     let clock = 0;
     plan.stops.forEach((stop, s) => {
       const from = plan.stops[(s + plan.stops.length - 1) % plan.stops.length].at;
-      const path = routes.get(`${key(from)}>${key(stop.at)}`) ?? [from, stop.at];
+      const route = routes.get(`${key(from)}>${key(stop.base)}`) ?? [from, stop.base];
+      const end = route[route.length - 1];
+      const path =
+        Math.hypot(end.x - stop.at.x, end.z - stop.at.z) > 0.05 ? [...route, stop.at] : route;
       const length = path.reduce(
         (sum, pt, i) =>
           i === 0 ? 0 : sum + Math.hypot(pt.x - path[i - 1].x, pt.z - path[i - 1].z),

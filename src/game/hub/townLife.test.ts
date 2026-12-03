@@ -57,3 +57,13 @@ describe('Sproutlings about the grounds', () => {
     expect(whereabouts(round, mid).shown).toBe(0);
   });
 });
+
+describe('a new base', () => {
+  it('plans rounds without anything built, and none without Sproutlings', () => {
+    const fresh = newCampaign();
+    expect(() => townRounds(fresh)).not.toThrow();
+    for (const round of townRounds(fresh)) expect(round.period).toBeGreaterThan(0);
+    const empty = { ...fresh, stock: { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 } };
+    expect(townRounds(empty)).toEqual([]);
+  });
+});

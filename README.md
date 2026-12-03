@@ -362,6 +362,11 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
   lines (`talk.ts`), and the ship's globe (`ui/hub/GlobePanel.tsx`) where a day is set off with
   supplies packed (`setOff` in campaign.ts). Paid-for buildings are `sites` until the next day is
   settled (`finishBuilding`). The old camp screen is the Ledger.
+- **Rooms, the museum and the town** (0.56): every building is a room to walk round (`rooms.ts`:
+  furniture and stations per building; `Interior.tsx`), the vault a museum of plinths by section
+  and a Hall of Beasts (`museum.ts`), Sproutlings on planned rounds about the town (`townLife.ts`)
+  and the plaza and houses (`Town.tsx`). Static scenery is merged into a few draws by `Baked`
+  (`rendering/Baked.tsx`). Every relic has a model (`relicShapes.ts`, `art/scripts/relics.py`).
 - **The Grounds Collection** (`story/groundsRelics.ts`): 96 story-only relics, dealt out first, so
   no relic name repeats anywhere in the story.
 - **Requests** from the recent rounds of feedback are tracked in `docs-design/REQUESTS.md`.

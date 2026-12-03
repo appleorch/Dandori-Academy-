@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type MutableRefObject, type ReactNode } from
 import type { Group, Mesh } from 'three';
 import type { CampaignState } from '../campaign/campaign';
 import { CreatureStatue } from '../rendering/EnemyMeshes';
+import { Baked } from '../rendering/Baked';
 import { RelicModel } from '../rendering/models/RelicModel';
 import { Block, KIND_TINT, Post } from './BuildingMesh';
 import type { HubSpot } from './layout';
@@ -781,6 +782,8 @@ export function Interior({
   const { w, d, look } = room;
   const side = (w - DOOR_WIDTH) / 2;
   const museum = room.props.some((p) => p.kind === 'plinth' || p.creature);
+  // A new bake whenever the furniture changes (a building raised while the Warden is inside).
+  const bakeKey = useMemo(() => JSON.stringify([room.w, room.d, room.look, room.props]), [room]);
   const lights: V3[] = useMemo(() => {
     const cols = Math.max(1, Math.round(w / 16));
     const rows = Math.max(1, Math.round(d / 14));
@@ -820,69 +823,80 @@ export function Interior({
           emissive="#ffb84a"
         />
       ))}
-      {/* Floorboards, or flagstones in the vault. */}
-      {Array.from({ length: Math.floor(d / (museum ? 2 : 1)) }, (_, i) => (
-        <Block
-          key={`board${i}`}
-          at={[0, 0.005, -d / 2 + (i + 1) * (museum ? 2 : 1)]}
-          size={[w, 0.01, 0.04]}
-          colour={look.trim}
-        />
-      ))}
-      <Block
-        at={[0, WALL_HIGH / 2, -d / 2 - 0.15]}
-        size={[w + 0.6, WALL_HIGH, 0.3]}
-        colour={look.wall}
-      />
-      <Block at={[-w / 2 - 0.15, WALL_HIGH / 2, 0]} size={[0.3, WALL_HIGH, d]} colour={look.wall} />
-      <Block at={[w / 2 + 0.15, WALL_HIGH / 2, 0]} size={[0.3, WALL_HIGH, d]} colour={look.wall} />
-      <Block at={[0, 0.25, -d / 2 + 0.02]} size={[w, 0.5, 0.06]} colour={look.trim} />
-      <Block at={[0, WALL_HIGH - 0.15, -d / 2 + 0.02]} size={[w, 0.3, 0.06]} colour={look.trim} />
-      {/* Windows along the back wall. */}
-      {Array.from({ length: Math.max(1, Math.floor(w / 7)) }, (_, i) => (
-        <Block
-          key={`win${i}`}
-          at={[-w / 2 + (w / Math.max(1, Math.floor(w / 7))) * (i + 0.5), 2.4, -d / 2 + 0.03]}
-          size={[1.4, 1.3, 0.04]}
-          colour="#cfe8ff"
-          emissive="#7ab0d8"
-        />
-      ))}
-      {[-1, 1].map((sx) => (
-        <group key={sx}>
+      {/* The room's fixed parts and furniture, merged into one draw (Baked). */}
+      <Baked key={bakeKey} shadows={false}>
+        {/* Floorboards, or flagstones in the vault. */}
+        {Array.from({ length: Math.floor(d / (museum ? 2 : 1)) }, (_, i) => (
           <Block
-            at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH / 2, d / 2 + 0.15]}
-            size={[side, FRONT_HIGH, 0.3]}
-            colour={look.wall}
-          />
-          <Block
-            at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH + 0.04, d / 2 + 0.15]}
-            size={[side, 0.08, 0.4]}
+            key={`board${i}`}
+            at={[0, 0.005, -d / 2 + (i + 1) * (museum ? 2 : 1)]}
+            size={[w, 0.01, 0.04]}
             colour={look.trim}
           />
-          <Post
-            at={[sx * (DOOR_WIDTH / 2 + 0.1), 0, d / 2 + 0.15]}
-            radius={0.12}
-            height={2.4}
-            colour={look.trim}
+        ))}
+        <Block
+          at={[0, WALL_HIGH / 2, -d / 2 - 0.15]}
+          size={[w + 0.6, WALL_HIGH, 0.3]}
+          colour={look.wall}
+        />
+        <Block
+          at={[-w / 2 - 0.15, WALL_HIGH / 2, 0]}
+          size={[0.3, WALL_HIGH, d]}
+          colour={look.wall}
+        />
+        <Block
+          at={[w / 2 + 0.15, WALL_HIGH / 2, 0]}
+          size={[0.3, WALL_HIGH, d]}
+          colour={look.wall}
+        />
+        <Block at={[0, 0.25, -d / 2 + 0.02]} size={[w, 0.5, 0.06]} colour={look.trim} />
+        <Block at={[0, WALL_HIGH - 0.15, -d / 2 + 0.02]} size={[w, 0.3, 0.06]} colour={look.trim} />
+        {/* Windows along the back wall. */}
+        {Array.from({ length: Math.max(1, Math.floor(w / 7)) }, (_, i) => (
+          <Block
+            key={`win${i}`}
+            at={[-w / 2 + (w / Math.max(1, Math.floor(w / 7))) * (i + 0.5), 2.4, -d / 2 + 0.03]}
+            size={[1.4, 1.3, 0.04]}
+            colour="#cfe8ff"
+            emissive="#7ab0d8"
           />
-        </group>
-      ))}
-      {/* A mat outside the door, so the way out is plain. */}
-      <Block at={[0, 0.02, d / 2 + 0.9]} size={[DOOR_WIDTH, 0.03, 1.2]} colour="#8a6a3a" />
-      {lights.map((at, i) => (
-        <group key={i}>
-          <pointLight
-            position={at}
-            intensity={museum ? 22 : 28}
-            distance={museum ? 20 : 18}
-            color="#ffe2b0"
-          />
-        </group>
-      ))}
-      {room.props.map((prop, i) => (
-        <PropMesh key={i} prop={prop} />
-      ))}
+        ))}
+        {[-1, 1].map((sx) => (
+          <group key={sx}>
+            <Block
+              at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH / 2, d / 2 + 0.15]}
+              size={[side, FRONT_HIGH, 0.3]}
+              colour={look.wall}
+            />
+            <Block
+              at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH + 0.04, d / 2 + 0.15]}
+              size={[side, 0.08, 0.4]}
+              colour={look.trim}
+            />
+            <Post
+              at={[sx * (DOOR_WIDTH / 2 + 0.1), 0, d / 2 + 0.15]}
+              radius={0.12}
+              height={2.4}
+              colour={look.trim}
+            />
+          </group>
+        ))}
+        {/* A mat outside the door, so the way out is plain. */}
+        <Block at={[0, 0.02, d / 2 + 0.9]} size={[DOOR_WIDTH, 0.03, 1.2]} colour="#8a6a3a" />
+        {lights.map((at, i) => (
+          <group key={i}>
+            <pointLight
+              position={at}
+              intensity={museum ? 22 : 28}
+              distance={museum ? 20 : 18}
+              color="#ffe2b0"
+            />
+          </group>
+        ))}
+        {room.props.map((prop, i) => (
+          <PropMesh key={i} prop={prop} />
+        ))}
+      </Baked>
       {museum && <Exhibits room={room} state={state} local={local} near={near} />}
       {room.sprouts.map((sprout, i) => (
         <RoomSproutling key={i} sprout={sprout} figure={figures} seed={i} />
