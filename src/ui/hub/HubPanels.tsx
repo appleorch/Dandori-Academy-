@@ -389,7 +389,9 @@ export function RoomPlacard({
     body = exhibit.found ? (
       <>
         <p className="eyebrow">
-          {t('hub.vault.from', { place: exhibit.where })} · {sectionName(gallery.section)}
+          {exhibit.where === gallery.section.name
+            ? sectionName(gallery.section)
+            : `${t('hub.vault.from', { place: exhibit.where })} · ${sectionName(gallery.section)}`}
         </p>
         <h2>{relicName(exhibit.relic)}</h2>
         <p>{relicDescription(exhibit.relic)}</p>

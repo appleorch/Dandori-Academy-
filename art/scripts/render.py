@@ -6,6 +6,7 @@
     python art/scripts/render.py crowns <out_dir>
     python art/scripts/render.py walls <out_dir>
     python art/scripts/render.py household <out_dir>
+    python art/scripts/render.py relics <out_dir>    (the shapes added after the first twelve)
 """
 
 import math
@@ -281,7 +282,32 @@ def crowns(out):
     shot(os.path.join(out, "crowns.png"))
 
 
+def relics(out):
+    """Every relic shape past the first twelve in a grid, body and trim brass as the game tints."""
+    from common import material, reset
+    import game_parts as gp
+    import relics as rl
+
+    reset()
+    gp.SHARED = material("Vertex", rough=0.6, vcol=True)
+    brass = tinted("brass", "#c9a040")
+    shapes = rl.SHAPES[12:]
+    cols = 7
+    for i, shape in enumerate(shapes):
+        x = (i % cols - (cols - 1) / 2) * 3.0
+        y = -(i // cols - 2) * 3.0
+        for obj in rl.BUILDERS[shape]().objects():
+            role = obj.name.rsplit("-", 1)[-1]
+            obj.data.materials.clear()
+            obj.data.materials.append(brass if role in ("body", "trim") else gp.SHARED)
+            obj.location = (x, y, 1.2)
+    stage(size=1800, samples=32)
+    bpy.context.scene.render.resolution_y = 1400
+    camera((0, -34, 30), (0, -0.5, 0.5), 50)
+    shot(os.path.join(out, "relics.png"))
+
+
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    {"emberling": emberling, "flowerpot": flowerpot, "meadow": meadow, "crowns": crowns, "walls": walls, "household": household}[which](out)
+    {"emberling": emberling, "flowerpot": flowerpot, "meadow": meadow, "crowns": crowns, "walls": walls, "household": household, "relics": relics}[which](out)

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { LatheGeometry, Vector2 } from 'three';
 import { useGameStore } from '../../core/gameStore';
-import type { Relic, RelicMaterial } from '../../story/relics';
+import { BASE_SHAPE, MODEL_SHAPES, shapeOf } from '../../story/relicShapes';
+import type { Relic, RelicMaterial, RelicShape } from '../../story/relics';
 import { useModelParts, type ModelParts } from './modelParts';
 
 /**
@@ -487,7 +488,7 @@ function Thimble({ r, f }: { r: number; f: Finish }) {
 }
 
 /** Every relic shape, for the shipped-models test. */
-export const RELIC_SHAPES = (): string[] => Object.keys(SHAPES);
+export const RELIC_SHAPES = (): string[] => [...MODEL_SHAPES];
 
 const SHAPES = {
   watch: Watch,
@@ -589,13 +590,15 @@ export function RelicModel({
 }) {
   const lowGraphics = useGameStore((state) => state.settings.graphics === 'low');
   const parts = useModelParts('relic-parts', !lowGraphics);
-  const Shape = SHAPES[relic.shape];
+  const shape = shapeOf(relic);
+  const Shape =
+    SHAPES[shape in SHAPES ? (shape as RelicShape) : BASE_SHAPE[shape as keyof typeof BASE_SHAPE]];
   const finish = FINISH[relic.material];
   const worn = cracked
     ? { ...finish, color: '#9fb0b8', roughness: 0.6, transparent: false }
     : finish;
-  return parts?.[`relic-${relic.shape}-core`] ? (
-    <Modelled parts={parts} shape={relic.shape} r={r} f={worn} />
+  return parts?.[`relic-${shape}-core`] ? (
+    <Modelled parts={parts} shape={shape} r={r} f={worn} />
   ) : (
     <Shape r={r} f={worn} />
   );

@@ -42,6 +42,41 @@ SHAPES = [
     "crystal",
     "compass",
     "thimble",
+    "ball",
+    "coin",
+    "heart",
+    "lens",
+    "spectacles",
+    "tag",
+    "pin",
+    "scroll",
+    "sextant",
+    "pendulum",
+    "dial",
+    "globe",
+    "pebble",
+    "shears",
+    "trowel",
+    "whistle",
+    "quill",
+    "inkwell",
+    "teapot",
+    "tin",
+    "boat",
+    "spring",
+    "candle",
+    "fork",
+    "hand",
+    "ring",
+    "crown",
+    "spool",
+    "book",
+    "star",
+    "horn",
+    "hammer",
+    "weight",
+    "wheel",
+    "vane",
 ]
 
 # ---------------------------------------------------------------------------------------------
@@ -540,6 +575,475 @@ def thimble():
     return R
 
 
+# ---------------------------------------------------------------------------------------------
+# The rest of the cabinet: a shape for each kind of thing the relics are, so a whistle looks
+# like a whistle and a coin like a coin. These have no built-in twin; on low graphics the game
+# draws the nearest of the twelve above instead (BASE_SHAPE in relicShapes.ts).
+
+WOOD = srgb("#7a5232")
+GREEN = srgb("#4f8a46")
+WHITE = srgb("#f8f8f4")
+
+
+def prism(outline, thick):
+    """A flat shape extruded along Y, its caps fanned from the middle (star-shaped outlines)."""
+    bm = bmesh.new()
+    lo = [bm.verts.new((x, -thick / 2, z)) for x, z in outline]
+    hi = [bm.verts.new((x, thick / 2, z)) for x, z in outline]
+    c0 = bm.verts.new((0, -thick / 2, 0))
+    c1 = bm.verts.new((0, thick / 2, 0))
+    n = len(outline)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+        bm.faces.new((c0, lo[j], lo[i]))
+        bm.faces.new((c1, hi[i], hi[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+FACE = mat(rot=(math.pi / 2 - 0.35, 0, 0))  # a flat thing stood up, leaning back a little
+
+
+def ball():
+    R = Relic("ball")
+    R.add("body", sphere(0.85, 24, 14), mat())
+    R.add("trim", torus(0.86, 0.06, 6, 28), mat(rot=(0, 0, 0.4)))
+    R.add("trim", torus(0.86, 0.04, 6, 28), mat(rot=(math.pi / 2, 0.5, 0)))
+    R.add("core", octahedron(0.16), mat((0, 0.2, 0.8)))
+    return R
+
+
+def coin():
+    R = Relic("coin")
+    g = FACE
+    R.add("body", cylinder(0.92, 0.92, 0.16, 32, bevel=0.03), g)
+    for y in (-0.08, 0.08):
+        R.add("trim", torus(0.88, 0.05, 6, 28), g @ mat((0, y, 0), (math.pi / 2, 0, 0)))
+    pts = []
+    for i in range(16):  # a stamped sunburst
+        a = i / 16 * math.tau
+        r = 0.6 if i % 2 == 0 else 0.3
+        pts.append((math.sin(a) * r, math.cos(a) * r))
+    R.add("trim", prism(pts, 0.04), g @ mat((0, 0.1, 0)))
+    R.add("core", octahedron(0.14), g @ mat((0, 0.16, 0)))
+    return R
+
+
+def heart():
+    R = Relic("heart")
+    g = FACE @ mat(rot=(-math.pi / 2, 0, 0))  # its face to the front
+    pts = []
+    for i in range(48):
+        t = i / 48 * math.tau
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((x / 17, -y / 17 + 0.1))
+    body = prism(pts, 0.4)
+    for v in body.verts:  # puffed in the middle, thin at the rim
+        r = math.hypot(v.co.x, v.co.z)
+        v.co.y *= max(0.25, 1.2 - r)
+    R.add("body", body, mat(rot=(-0.35, 0, 0)) @ mat(rot=(math.pi / 2, 0, 0)))
+    R.add("trim", torus(0.14, 0.04, 6, 16), mat((0, 0.95, -0.25)))
+    R.add("core", octahedron(0.18), mat((0, 0.1, 0.25)))
+    del g
+    return R
+
+
+def lens():
+    R = Relic("lens")
+    g = mat(rot=(0, 0, 0.5))
+    R.add("trim", torus(0.6, 0.08, 6, 28), g @ mat((0, 0.35, 0), (-0.35, 0, 0)))
+    R.add("glass", cylinder(0.56, 0.56, 0.06, 28), g @ mat((0, 0.35, 0), (math.pi / 2 - 0.35, 0, 0)))
+    R.add("trim", cylinder(0.08, 0.1, 0.2, 12), g @ mat((0, -0.33, 0)))
+    R.add("detail", cylinder(0.1, 0.12, 0.75, 12, bevel=0.03), g @ mat((0, -0.75, 0)), flat(WOOD))
+    R.add("core", octahedron(0.14), g @ mat((0, 0.35, 0.05)))
+    return R
+
+
+def spectacles():
+    R = Relic("spectacles")
+    g = mat(rot=(-0.35, 0, 0))
+    for sx in (-1, 1):
+        R.add("trim", torus(0.36, 0.05, 6, 28), g @ mat((sx * 0.48, 0, 0)))
+        R.add("glass", cylinder(0.33, 0.33, 0.03, 32), g @ mat((sx * 0.48, 0, 0), (math.pi / 2, 0, 0)))
+        R.add("body", box(0.06, 0.06, 0.9), g @ mat((sx * 0.84, 0.05, -0.45), (0, sx * 0.15, 0)))
+    R.add("body", torus(0.14, 0.04, 6, 16, math.pi), g @ mat((0, 0.05, 0)))
+    R.add("core", octahedron(0.12), g @ mat((0, 0.24, 0)))
+    return R
+
+
+def tag():
+    R = Relic("tag")
+    g = FACE
+    outline = [(-0.55, -0.4), (0.4, -0.4), (0.65, -0.15), (0.65, 0.15), (0.4, 0.4), (-0.55, 0.4)]
+    R.add("body", prism([(x, z) for x, z in outline], 0.06), g)
+    R.add("trim", torus(0.09, 0.03, 6, 16), g @ mat((0.45, 0.03, 0), (math.pi / 2, 0, 0)))
+    for i in range(3):
+        R.add("detail", box(0.6 - i * 0.12, 0.01, 0.05), g @ mat((-0.15, 0.04, -0.2 + i * 0.18)), flat(INK))
+    R.add("detail", torus(0.3, 0.015, 4, 24, math.pi * 1.4), g @ mat((0.8, 0, 0), (math.pi / 2, 0, -1.2)), flat(CREAM))
+    R.add("core", octahedron(0.1), g @ mat((-0.35, 0.06, 0.15)))
+    return R
+
+
+def pin():
+    R = Relic("pin")
+    g = mat(rot=(0, 0, 0.35))
+    R.add("trim", cylinder(0.035, 0.005, 1.5, 8), g @ mat((0, -0.35, 0)))
+    R.add("body", sphere(0.32, 24, 16), g @ mat((0, 0.6, 0)))
+    R.add("trim", torus(0.22, 0.03, 6, 24), g @ mat((0, 0.36, 0), (math.pi / 2, 0, 0)))
+    R.add("core", octahedron(0.12), g @ mat((0, 0.62, 0.28)))
+    return R
+
+
+def scroll():
+    R = Relic("scroll")
+    g = mat(rot=(0, 0.4, math.pi / 2))
+    R.add("detail", cylinder(0.32, 0.32, 1.5, 24), g, flat(CREAM))
+    R.add("detail", box(0.02, 0.9, 1.3), g @ mat((0.0, 0, 0.6), (0, math.pi / 2, 0)) @ mat((0, 0, 0)), flat(CREAM))
+    for y in (-0.82, 0.82):
+        R.add("trim", cylinder(0.12, 0.12, 0.14, 12, bevel=0.03), g @ mat((0, y, 0)))
+        R.add("trim", sphere(0.1, 10, 8), g @ mat((0, y * 1.12, 0)))
+    R.add("detail", torus(0.34, 0.04, 6, 24), g @ mat((0, 0.2, 0), (math.pi / 2, 0, 0)), flat(RED))
+    R.add("core", octahedron(0.12), g @ mat((0.36, 0.2, 0)))
+    return R
+
+
+def sextant():
+    R = Relic("sextant")
+    g = mat((0, 0.1, 0), (-0.35, 0, 0))
+    R.add("body", torus(1.0, 0.06, 6, 24, math.pi / 3), g @ mat((0, 0.5, 0), (0, 0, -math.pi / 2 - math.pi / 6)))
+    for a in (-math.pi / 6, math.pi / 6):
+        R.add("trim", box(0.08, 1.0, 0.06), g @ mat((math.sin(a) * 0.5, 0, 0), (0, 0, a)) @ mat((0, 0, 0)))
+    R.add("trim", box(0.06, 1.05, 0.06), g @ mat((0, 0.02, 0.04), (0, 0, 0.12)))
+    R.add("trim", cylinder(0.08, 0.1, 0.7, 14), g @ mat((0, 0.45, 0.2), (0, 0, math.pi / 2)))
+    R.add("detail", box(0.25, 0.3, 0.03), g @ mat((0, 0.45, 0.05)), flat(srgb("#cfe8ff")))
+    R.add("core", octahedron(0.12), g @ mat((0, 0.48, 0.12)))
+    return R
+
+
+def pendulum():
+    R = Relic("pendulum")
+    g = mat(rot=(0, 0, 0.2))
+    R.add("trim", cylinder(0.03, 0.03, 1.4, 8), g @ mat((0, 0.25, 0)))
+    bob = lathe_y([(0, -0.12), (0.4, -0.06), (0.55, 0), (0.4, 0.06), (0, 0.12)], 28)
+    R.add("body", bob, g @ mat((0, -0.55, 0), (math.pi / 2 - 0.35, 0, 0)))
+    R.add("trim", torus(0.5, 0.03, 6, 28), g @ mat((0, -0.55, 0), (-0.35, 0, 0)))
+    R.add("trim", torus(0.12, 0.03, 6, 16), g @ mat((0, 1.02, 0)))
+    R.add("core", octahedron(0.14), g @ mat((0, -0.5, 0.15)))
+    return R
+
+
+def dial():
+    R = Relic("dial")
+    g = FACE
+    R.add("body", cylinder(0.95, 1.0, 0.14, 32, bevel=0.03), g)
+    R.add("detail", cylinder(0.82, 0.82, 0.012, 32), g @ mat((0, 0.075, 0)), flat(DIAL))
+    for i in range(12):
+        a = i / 12 * math.tau
+        R.add("detail", box(0.07, 0.012, 0.16), g @ mat((math.sin(a) * 0.68, 0.085, math.cos(a) * 0.68), (0, a, 0)), flat(INK))
+    R.add("detail", box(0.05, 0.012, 0.5), g @ mat((0.12, 0.095, 0.15), (0, 0.6, 0)), flat(INK))
+    R.add("detail", box(0.04, 0.012, 0.65), g @ mat((-0.18, 0.098, 0.18), (0, -0.9, 0)), flat(INK))
+    R.add("trim", torus(0.85, 0.05, 6, 28), g @ mat((0, 0.08, 0), (math.pi / 2, 0, 0)))
+    R.add("trim", cylinder(0.07, 0.07, 0.06, 12), g @ mat((0, 0.1, 0)))
+    R.add("core", octahedron(0.12), g @ mat((0, 0.16, 0)))
+    return R
+
+
+def globe():
+    R = Relic("globe")
+    R.add("body", lathe_y([(0, -0.95), (0.7, -0.95), (0.62, -0.7), (0.5, -0.55), (0, -0.55)], 28), mat())
+    R.add("trim", torus(0.66, 0.05, 6, 28), mat((0, -0.75, 0), (math.pi / 2, 0, 0)))
+    R.add("glass", sphere(0.7, 24, 14), mat((0, 0.1, 0)))
+    R.add("detail", cylinder(0.5, 0.5, 0.06, 32), mat((0, -0.5, 0)), flat(WHITE))
+    R.add("detail", cone(0.22, 0.6, 10), mat((0.12, -0.15, 0)), flat(GREEN))
+    R.add("detail", cylinder(0.04, 0.04, 0.12, 6), mat((0.12, -0.5, 0)), flat(STEM))
+    R.add("core", octahedron(0.12), mat((-0.2, -0.3, 0.15)))
+    return R
+
+
+def pebble():
+    R = Relic("pebble")
+    R.add("body", rock(0.85, 7.0), mat(scale=(1.1, 0.7, 0.9)))
+    R.add("trim", torus(0.35, 0.05, 6, 24), mat((0.1, 0.45, 0.1), (math.pi / 2 - 0.2, 0, 0)))
+    R.add("core", octahedron(0.2), mat((0.1, 0.55, 0.1)))
+    return R
+
+
+def shears():
+    R = Relic("shears")
+    g = FACE
+    for side in (-1, 1):
+        blade = prism([(-0.08, 0.0), (0.08, 0.0), (0.03, 1.2), (-0.02, 1.2)], 0.05)
+        R.add("body", blade, g @ mat((0, side * 0.03, 0), (0, side * 0.25, 0)) @ mat((0, 0, -0.1)))
+        R.add("trim", torus(0.2, 0.05, 6, 24), g @ mat((side * 0.25, 0, -0.55), (math.pi / 2, 0, 0)))
+        R.add("trim", box(0.06, 0.05, 0.45), g @ mat((side * 0.12, 0, -0.25), (0, -side * 0.45, 0)))
+    R.add("trim", cylinder(0.07, 0.07, 0.14, 12), g)
+    R.add("core", octahedron(0.1), g @ mat((0, 0.1, 0)))
+    return R
+
+
+def trowel():
+    R = Relic("trowel")
+    g = mat(rot=(0.3, 0, 0.6))
+    blade = sphere(0.5, 24, 12, 0, math.pi / 2, scale=(0.9, 0.25, 1.5))
+    R.add("body", blade, g @ mat((0, 0.4, 0), (math.pi / 2, 0, 0)))
+    R.add("trim", cylinder(0.05, 0.05, 0.4, 8), g @ mat((0, -0.15, 0)))
+    R.add("trim", cylinder(0.12, 0.12, 0.08, 14), g @ mat((0, -0.37, 0)))
+    R.add("detail", cylinder(0.11, 0.13, 0.6, 14, bevel=0.04), g @ mat((0, -0.72, 0)), flat(WOOD))
+    R.add("core", octahedron(0.12), g @ mat((0, 0.5, 0.15)))
+    return R
+
+
+def whistle():
+    R = Relic("whistle")
+    g = mat(rot=(0, 0.5, 0.15))
+    R.add("body", cylinder(0.34, 0.34, 1.0, 24, bevel=0.05), g @ mat(rot=(0, 0, math.pi / 2)))
+    R.add("body", box(0.6, 0.22, 0.4, bevel=0.04), g @ mat((-0.7, -0.05, 0)))
+    R.add("detail", box(0.2, 0.02, 0.18), g @ mat((-0.2, 0.34, 0)), flat(DARK))
+    R.add("trim", torus(0.35, 0.04, 6, 24), g @ mat((0.5, 0, 0), (0, math.pi / 2, 0)))
+    R.add("trim", torus(0.14, 0.03, 6, 16), g @ mat((0.25, 0.45, 0), (0, math.pi / 2, 0)))
+    R.add("core", octahedron(0.12), g @ mat((0.52, 0, 0)))
+    return R
+
+
+def quill():
+    R = Relic("quill")
+    g = mat(rot=(0, 0, -0.5))
+    vane = sphere(0.5, 20, 16, scale=(0.5, 2.2, 0.06))
+    for v in vane.verts:  # the feather curls a little and narrows to its tip
+        v.co.x += 0.08 * (v.co.y / 1.1) ** 2
+    R.add("detail", vane, g @ mat((0.05, 0.3, 0)), flat(CREAM))
+    R.add("trim", cylinder(0.025, 0.035, 2.2, 8), g @ mat((0, 0.1, 0)))
+    R.add("body", cone(0.05, 0.3, 8), g @ mat((0, -1.1, 0), (math.pi, 0, 0)))
+    R.add("core", octahedron(0.1), g @ mat((0, 0.2, 0.06)))
+    return R
+
+
+def inkwell():
+    R = Relic("inkwell")
+    g = mat((0, -0.3, 0))
+    R.add("body", lathe_y([(0, -0.4), (0.7, -0.4), (0.75, -0.3), (0.7, 0.1), (0.35, 0.25), (0.3, 0.4), (0, 0.4)], 8), g)
+    R.add("trim", cylinder(0.34, 0.34, 0.1, 20, bevel=0.02), g @ mat((0, 0.42, 0)))
+    R.add("detail", cylinder(0.25, 0.25, 0.02, 20), g @ mat((0, 0.48, 0)), flat(DARK))
+    R.add("detail", sphere(0.3, 12, 10, scale=(0.4, 2.4, 0.06)), g @ mat((0.25, 1.25, 0), (0, 0, -0.35)), flat(CREAM))
+    R.add("trim", cylinder(0.02, 0.02, 1.0, 6), g @ mat((0.15, 1.0, 0), (0, 0, -0.35)))
+    R.add("core", octahedron(0.12), g @ mat((0, 0.0, 0.72)))
+    return R
+
+
+def teapot():
+    R = Relic("teapot")
+    g = mat((0, -0.3, 0))
+    R.add("body", sphere(0.65, 24, 14, scale=(1.1, 0.85, 1.1)), g)
+    R.add("body", cylinder(0.08, 0.16, 0.7, 12), g @ mat((0.8, 0.2, 0), (0, 0, -0.8)))
+    R.add("body", torus(0.3, 0.06, 6, 20, math.pi * 1.3), g @ mat((-0.72, 0.1, 0), (0, 0, math.pi * 0.35)))
+    R.add("trim", lathe_y([(0, 0), (0.4, 0), (0.35, 0.1), (0.1, 0.15), (0, 0.15)], 24), g @ mat((0, 0.52, 0)))
+    R.add("trim", sphere(0.09, 10, 8), g @ mat((0, 0.72, 0)))
+    R.add("trim", torus(0.7, 0.04, 6, 28), g @ mat((0, 0.0, 0), (math.pi / 2, 0, 0)))
+    R.add("core", octahedron(0.14), g @ mat((0, 0.1, 0.72)))
+    return R
+
+
+def tin():
+    R = Relic("tin")
+    g = mat((0, -0.2, 0), (0.25, 0, 0))
+    R.add("body", cylinder(0.7, 0.7, 0.9, 28), g)
+    for y in (-0.45, 0.45):
+        R.add("trim", torus(0.7, 0.05, 6, 28), g @ mat((0, y, 0), (math.pi / 2, 0, 0)))
+    R.add("detail", cylinder(0.71, 0.71, 0.4, 28), g, flat(CREAM))
+    R.add("trim", cylinder(0.74, 0.74, 0.14, 28, bevel=0.03), g @ mat((0, 0.62, 0), (0.25, 0, 0.15)))
+    R.add("core", octahedron(0.12), g @ mat((0, 0, 0.72)))
+    return R
+
+
+def boat():
+    R = Relic("boat")
+    g = mat((0, -0.35, 0), (0, 0.6, 0))
+    hull = sphere(0.5, 24, 12, math.pi / 2, math.pi, scale=(0.7, 0.8, 1.8))
+    R.add("body", hull, g)
+    R.add("trim", box(0.65, 0.05, 1.7), g)
+    R.add("trim", cylinder(0.03, 0.03, 1.3, 8), g @ mat((0, 0.65, 0)))
+    sail = prism([(0, 0), (0, 0.7), (0.9, 0)], 0.02)
+    R.add("detail", sail, g @ mat((0.02, 0.35, -0.05), (0, 0, math.pi / 2)) @ mat(rot=(0, math.pi / 2, 0)), flat(CREAM))
+    R.add("detail", box(0.02, 0.15, 0.25), g @ mat((0, 1.25, -0.12)), flat(RED))
+    R.add("core", octahedron(0.12), g @ mat((0, 0.1, 0.6)))
+    return R
+
+
+def spring():
+    R = Relic("spring")
+    g = mat(rot=(0.3, 0, 0.2))
+    for i in range(7):
+        R.add("trim" if i % 2 else "body", torus(0.5, 0.07, 6, 28), g @ mat((0, -0.6 + i * 0.2, 0), (math.pi / 2 + 0.12, 0, 0)))
+    R.add("trim", cylinder(0.05, 0.05, 1.4, 8), g)
+    R.add("core", octahedron(0.16), g)
+    return R
+
+
+def candle():
+    R = Relic("candle")
+    g = mat((0, -0.4, 0))
+    R.add("body", lathe_y([(0, 0), (0.75, 0), (0.8, 0.08), (0.7, 0.12), (0.2, 0.12), (0.18, 0.3), (0, 0.3)], 32), g)
+    R.add("trim", torus(0.18, 0.05, 6, 20), g @ mat((0.85, 0.12, 0), (0, math.pi / 2, 0)))
+    R.add("detail", cylinder(0.15, 0.17, 0.8, 16), g @ mat((0, 0.7, 0)), flat(CREAM))
+    R.add("detail", cylinder(0.015, 0.015, 0.1, 6), g @ mat((0, 1.14, 0)), flat(DARK))
+    R.add("core", octahedron(0.14), g @ mat((0, 1.32, 0), scale=(1, 1.6, 1)))
+    return R
+
+
+def fork():
+    R = Relic("fork")
+    g = mat(rot=(0, 0, 0.3))
+    for sx in (-1, 1):
+        R.add("body", cylinder(0.07, 0.07, 0.9, 10, bevel=0.03), g @ mat((sx * 0.28, 0.45, 0)))
+    R.add("body", torus(0.28, 0.07, 6, 20, math.pi), g @ mat((0, 0, 0), (0, 0, math.pi)))
+    R.add("trim", cylinder(0.06, 0.06, 0.7, 10), g @ mat((0, -0.6, 0)))
+    R.add("trim", sphere(0.1, 10, 8), g @ mat((0, -0.98, 0)))
+    R.add("core", octahedron(0.12), g @ mat((0, -0.15, 0.08)))
+    return R
+
+
+def hand():
+    R = Relic("hand")
+    g = FACE @ mat(rot=(0, 0.6, 0))
+    outline = [(0, 1.15), (0.14, 0.85), (0.05, 0.7), (0.06, -0.1), (0.12, -0.35), (0, -0.55), (-0.12, -0.35), (-0.06, -0.1), (-0.05, 0.7), (-0.14, 0.85)]
+    R.add("body", prism([(x, -z) for x, z in outline], 0.05), g)
+    R.add("trim", torus(0.12, 0.04, 6, 20), g @ mat((0, 0.04, 0), (math.pi / 2, 0, 0)))
+    R.add("core", octahedron(0.1), g @ mat((0, 0.06, -0.85)))
+    return R
+
+
+def ring():
+    R = Relic("ring")
+    g = mat(rot=(-0.4, 0.3, 0))
+    R.add("body", torus(0.65, 0.13, 6, 28), g)
+    R.add("trim", torus(0.65, 0.04, 6, 28), g @ mat((0, 0, 0.1)))
+    R.add("trim", cylinder(0.18, 0.12, 0.2, 12), g @ mat((0, 0.82, 0)))
+    R.add("core", octahedron(0.16), g @ mat((0, 1.0, 0)))
+    return R
+
+
+def crown():
+    R = Relic("crown")
+    g = mat((0, -0.3, 0), (0.25, 0, 0))
+    R.add("body", cylinder(0.75, 0.7, 0.4, 28), g)
+    for i in range(8):
+        a = i / 8 * math.tau
+        R.add("trim", cone(0.17, 0.5, 6), g @ mat((math.sin(a) * 0.68, 0.45, math.cos(a) * 0.68)))
+        R.add("trim", sphere(0.06, 8, 6), g @ mat((math.sin(a) * 0.68, 0.72, math.cos(a) * 0.68)))
+        R.add("detail", sphere(0.07, 8, 6), g @ mat((math.sin(a + 0.4) * 0.74, 0, math.cos(a + 0.4) * 0.74)), flat(RED if i % 2 else GREEN))
+    R.add("trim", torus(0.73, 0.04, 6, 28), g @ mat((0, -0.2, 0), (math.pi / 2, 0, 0)))
+    R.add("core", octahedron(0.18), g @ mat((0, 0.1, 0)))
+    return R
+
+
+def spool():
+    R = Relic("spool")
+    g = mat(rot=(0.3, 0, 0.25))
+    R.add("body", cylinder(0.25, 0.25, 1.2, 20), g)
+    for y in (-0.6, 0.6):
+        R.add("trim", cylinder(0.65, 0.65, 0.12, 32, bevel=0.03), g @ mat((0, y, 0)))
+    R.add("detail", cylinder(0.5, 0.5, 1.0, 32), g, flat(RED))
+    for i in range(6):
+        R.add("detail", torus(0.505, 0.012, 4, 28), g @ mat((0, -0.45 + i * 0.18, 0), (math.pi / 2, 0, 0.05)), flat(srgb("#8a1a14")))
+    R.add("core", octahedron(0.12), g @ mat((0, 0.7, 0)))
+    return R
+
+
+def book():
+    R = Relic("book")
+    g = mat(rot=(0.5, 0.5, 0))
+    R.add("body", box(1.3, 0.08, 1.0, bevel=0.02), g @ mat((0, 0.2, 0)))
+    R.add("body", box(1.3, 0.08, 1.0, bevel=0.02), g @ mat((0, -0.2, 0)))
+    R.add("body", box(0.1, 0.48, 1.0, bevel=0.03), g @ mat((-0.66, 0, 0)))
+    R.add("detail", box(1.2, 0.32, 0.94), g @ mat((0.02, 0, 0)), flat(CREAM))
+    R.add("trim", box(0.25, 0.5, 0.18, bevel=0.02), g @ mat((0.66, 0, 0)))
+    for sx, sz in ((1, 1), (1, -1)):
+        R.add("trim", box(0.2, 0.5, 0.2, bevel=0.02), g @ mat((sx * 0.58, 0, sz * 0.42)))
+    R.add("core", octahedron(0.12), g @ mat((0.0, 0.26, 0)))
+    return R
+
+
+def star():
+    R = Relic("star")
+    pts = []
+    for i in range(10):
+        a = i / 10 * math.tau
+        r = 1.0 if i % 2 == 0 else 0.42
+        pts.append((math.sin(a) * r, math.cos(a) * r))
+    body = prism(pts, 0.4)
+    for v in body.verts:
+        v.co.y *= max(0.2, 1 - math.hypot(v.co.x, v.co.z) * 0.8)
+    R.add("body", body, FACE @ mat(rot=(0, 0, 0)) @ mat(rot=(0, 0, 0)))
+    R.add("core", octahedron(0.2), FACE @ mat((0, 0.2, 0)))
+    return R
+
+
+def horn():
+    R = Relic("horn")
+    g = mat((0.2, 0, 0), (0.3, 0, 0))
+    n = 9
+    for i in range(n):
+        t = i / (n - 1)
+        a = -0.4 + t * 2.4
+        r0 = 0.05 + t * 0.2
+        R.add("body", cylinder(r0 + 0.03, r0, 0.32, 16), g @ mat((math.cos(a) * 0.6 - 0.3, math.sin(a) * 0.6, 0), (0, 0, a)))
+    R.add("trim", lathe_y([(0.25, 0), (0.32, 0.1), (0.42, 0.18), (0.38, 0.2), (0.24, 0.12)], 24), g @ mat((-0.75, 0.25, 0), (0, 0, 2.1)))
+    for t in (0.3, 0.7):
+        a = -0.4 + t * 2.4
+        R.add("trim", torus(0.12 + t * 0.2, 0.03, 6, 20), g @ mat((math.cos(a) * 0.6 - 0.3, math.sin(a) * 0.6, 0), (0, 0, a)) @ mat(rot=(math.pi / 2, 0, 0)))
+    R.add("core", octahedron(0.12), g @ mat((0.2, -0.25, 0.1)))
+    return R
+
+
+def hammer():
+    R = Relic("hammer")
+    g = mat(rot=(0, 0.3, 0.5))
+    R.add("body", cylinder(0.22, 0.22, 0.8, 20, bevel=0.04), g @ mat((0, 0.6, 0), (0, 0, math.pi / 2)))
+    R.add("trim", torus(0.22, 0.03, 6, 20), g @ mat((0.3, 0.6, 0), (0, math.pi / 2, 0)))
+    R.add("trim", torus(0.22, 0.03, 6, 20), g @ mat((-0.3, 0.6, 0), (0, math.pi / 2, 0)))
+    R.add("detail", cylinder(0.06, 0.08, 1.3, 10, bevel=0.03), g @ mat((0, -0.1, 0)), flat(WOOD))
+    R.add("core", octahedron(0.12), g @ mat((0, 0.6, 0.22)))
+    return R
+
+
+def weight():
+    R = Relic("weight")
+    g = mat((0, -0.35, 0))
+    R.add("body", lathe_y([(0, 0), (0.6, 0), (0.65, 0.08), (0.6, 0.5), (0.4, 0.75), (0.15, 0.85), (0, 0.85)], 28), g)
+    R.add("trim", torus(0.62, 0.04, 6, 28), g @ mat((0, 0.1, 0), (math.pi / 2, 0, 0)))
+    R.add("trim", torus(0.18, 0.05, 6, 20), g @ mat((0, 1.0, 0)))
+    R.add("core", octahedron(0.14), g @ mat((0, 0.4, 0.62)))
+    return R
+
+
+def wheel():
+    R = Relic("wheel")
+    g = FACE
+    R.add("body", torus(0.85, 0.1, 6, 28), g @ mat(rot=(math.pi / 2, 0, 0)))
+    for i in range(8):
+        a = i / 8 * math.tau
+        R.add("trim", cylinder(0.04, 0.04, 0.8, 8), g @ mat((math.sin(a) * 0.42, 0, math.cos(a) * 0.42), (math.pi / 2, 0, -a)) @ mat(rot=(0, 0, 0)))
+    R.add("trim", cylinder(0.18, 0.18, 0.25, 20, bevel=0.04), g)
+    R.add("core", octahedron(0.12), g @ mat((0, 0.16, 0)))
+    return R
+
+
+def vane():
+    R = Relic("vane")
+    R.add("trim", cylinder(0.04, 0.04, 1.6, 8), mat((0, -0.1, 0)))
+    R.add("trim", cylinder(0.3, 0.35, 0.1, 20), mat((0, -0.9, 0)))
+    for i in range(4):
+        R.add("trim", box(0.04, 0.04, 0.9), mat((0, -0.3, 0), (0, i * math.pi / 2, 0)))
+        R.add("detail", box(0.1, 0.1, 0.02), mat((math.sin(i * math.pi / 2) * 0.48, -0.3, math.cos(i * math.pi / 2) * 0.48), (0, i * math.pi / 2, 0)), flat(INK))
+    bird = prism([(-0.5, 0), (-0.1, 0.1), (0.15, 0.45), (0.3, 0.3), (0.45, 0.35), (0.3, 0.05), (0.25, -0.2), (-0.2, -0.15)], 0.05)
+    R.add("body", bird, mat((0, 0.75, 0), (0, 0.5, 0)) @ mat(rot=(math.pi / 2, 0, 0)))
+    R.add("trim", box(0.9, 0.04, 0.04), mat((0, 0.45, 0), (0, 0.5, 0)))
+    R.add("core", octahedron(0.1), mat((0, 0.45, 0)))
+    return R
+
+
 BUILDERS = {
     "watch": watch,
     "acorn": acorn,
@@ -553,6 +1057,41 @@ BUILDERS = {
     "crystal": crystal,
     "compass": compass,
     "thimble": thimble,
+    "ball": ball,
+    "coin": coin,
+    "heart": heart,
+    "lens": lens,
+    "spectacles": spectacles,
+    "tag": tag,
+    "pin": pin,
+    "scroll": scroll,
+    "sextant": sextant,
+    "pendulum": pendulum,
+    "dial": dial,
+    "globe": globe,
+    "pebble": pebble,
+    "shears": shears,
+    "trowel": trowel,
+    "whistle": whistle,
+    "quill": quill,
+    "inkwell": inkwell,
+    "teapot": teapot,
+    "tin": tin,
+    "boat": boat,
+    "spring": spring,
+    "candle": candle,
+    "fork": fork,
+    "hand": hand,
+    "ring": ring,
+    "crown": crown,
+    "spool": spool,
+    "book": book,
+    "star": star,
+    "horn": horn,
+    "hammer": hammer,
+    "weight": weight,
+    "wheel": wheel,
+    "vane": vane,
 }
 
 
