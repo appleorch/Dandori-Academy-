@@ -30,6 +30,7 @@ import { ResultsScreen } from './ui/ResultsScreen';
 import { StoryScreen } from './ui/StoryScreen';
 import { TouchControls } from './ui/TouchControls';
 import { useTouchDevice } from './ui/useTouchDevice';
+import { useFocusMemory } from './ui/useFocusMemory';
 import { usePadNavigation } from './ui/usePadNavigation';
 import { noteDevice, useInputDevice } from './game/commands/device';
 import { applyPalette } from './game/rendering/palette';
@@ -155,6 +156,7 @@ export function App() {
     document.documentElement.classList.toggle('backdrop-on', backdrop);
   }, [backdrop]);
   usePadNavigation();
+  useFocusMemory();
   // New personal bests go to the Academy board by themselves.
   useBoardPoster();
   // Every change of the save goes to the synced file, if one is chosen.

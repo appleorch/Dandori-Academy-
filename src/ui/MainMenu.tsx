@@ -66,6 +66,9 @@ const EXTRA_ICONS: Partial<Record<MenuScreen, MenuIconName>> = {
  * title). Mouse and touch work as they would anywhere; on a phone the card folds into each
  * choice's own line.
  */
+/** Where the menu was left: the list showing and the choice on it, for coming back to. */
+const menuMemory: { view: 'main' | 'extras'; active: string } = { view: 'main', active: 'story' };
+
 export function MainMenu() {
   const save = useGameStore((state) => state.save);
   const lastPlayed = useGameStore((state) => state.levelId);
@@ -75,8 +78,13 @@ export function MainMenu() {
   const coop = useGameStore((state) => state.coop);
   const graphics = useGameStore((state) => state.settings.graphics);
   const device = useInputDevice((state) => state.device);
-  const [view, setView] = useState<'main' | 'extras'>('main');
-  const [active, setActive] = useState('story');
+  // Coming back from a screen opened here lands on the choice that opened it.
+  const [view, setView] = useState<'main' | 'extras'>(menuMemory.view);
+  const [active, setActive] = useState(menuMemory.active);
+  useEffect(() => {
+    menuMemory.view = view;
+    menuMemory.active = active;
+  }, [view, active]);
   const list = useRef<HTMLDivElement>(null);
 
   const earned = Object.keys(save.achievements).length;
@@ -357,7 +365,7 @@ export function MainMenu() {
                 className={item.id === current.id ? 'front-item current' : 'front-item'}
                 data-current={item.id === current.id}
                 data-primary={i === 0 ? true : undefined}
-                autoFocus={view === 'main' && i === 0}
+                autoFocus={item.id === current.id}
                 style={{ animationDelay: `${i * 40}ms` }}
                 onClick={item.select}
                 onFocus={() => setActive(item.id)}
