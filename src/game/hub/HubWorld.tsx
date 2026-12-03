@@ -1,12 +1,22 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useMemo, useRef, type MutableRefObject } from 'react';
-import { Vector3, type Group, type Mesh } from 'three';
+import {
+  Color,
+  Euler,
+  Matrix4,
+  Quaternion,
+  Vector3,
+  type BufferGeometry,
+  type Group,
+  type Mesh,
+} from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { CampaignState } from '../campaign/campaign';
 import { cosmeticById, type BuildingId } from '../campaign/homeBase';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import { CaptainMesh, type WardenSource } from '../rendering/CaptainMesh';
 import { ClockModel } from '../rendering/GreatClock';
-import { useModelParts } from '../rendering/models/modelParts';
+import { useModelParts, type ModelParts } from '../rendering/models/modelParts';
 import { useGameStore } from '../core/gameStore';
 import { KitMeshes } from '../rendering/KitMeshes';
 import { Terrain } from '../rendering/Terrain';
@@ -382,7 +392,72 @@ const HAUNTS: Record<SproutKind, BuildingId[]> = {
 };
 
 /** Sproutlings about the grounds: a few of every kind in the Kiln, ambling between their haunts. */
+/**
+ * A Sproutling standing, from the field's modelled parts (art/scripts/game_parts.py), posed as
+ * the printable figure is (art/scripts/stl.py's sproutling_kind) and baked into one mesh with its
+ * colours, so a crowd of them costs one draw each.
+ */
+function sproutFigure(parts: ModelParts, tint: string): BufferGeometry | null {
+  const pieces: BufferGeometry[] = [];
+  const m = new Matrix4();
+  const e = new Euler();
+  const colour = new Color();
+  const put = (
+    name: string,
+    hex: string,
+    x: number,
+    y: number,
+    z: number,
+    rot = [0, 0, 0],
+    at?: Matrix4,
+  ) => {
+    const source = parts[name];
+    if (!source) return;
+    const piece = source.clone();
+    m.compose(
+      new Vector3(x, y, z),
+      new Quaternion().setFromEuler(e.set(rot[0], rot[1], rot[2])),
+      new Vector3(1, 1, 1),
+    );
+    if (at) m.premultiply(at);
+    piece.applyMatrix4(m);
+    colour.set(hex);
+    const shade = piece.getAttribute('color');
+    for (let i = 0; i < shade.count; i++)
+      shade.setXYZ(i, shade.getX(i) * colour.r, shade.getY(i) * colour.g, shade.getZ(i) * colour.b);
+    pieces.push(piece);
+  };
+  put('body', tint, 0, 0, 0);
+  for (const sign of [-1, 1]) {
+    put('leg', '#6e1d12', sign * 0.1, 0.13, 0);
+    put('foot', '#4a140c', sign * 0.1, 0.01, 0.05);
+    put('arm', tint, sign * 0.24, 0.36, 0.02, [0.2, 0, sign * 0.35]);
+    put('eye', '#fffaf0', sign * 0.09, 0.46, 0.22);
+    put('pupil', '#ffffff', sign * 0.09, 0.46, 0.275);
+    const stalk = new Matrix4().makeTranslation(0, 0.73, 0);
+    put('leaf', '#7ad36a', sign * 0.012, 0.09, 0, [0, sign < 0 ? Math.PI - 0.4 : 0.4, 0.45], stalk);
+  }
+  put('stalk', '#3a6a2a', 0, 0.73, 0);
+  const merged = mergeGeometries(pieces);
+  for (const piece of pieces) piece.dispose();
+  return merged;
+}
+
+const SPROUT_PARTS = ['body', 'leg', 'foot', 'arm', 'eye', 'pupil', 'stalk', 'leaf'];
+
 function Sprouts({ state }: { state: CampaignState }) {
+  // The field's modelled Sproutlings, on high graphics as in the field; plain shapes otherwise.
+  const highGraphics = useGameStore((store) => store.settings.graphics === 'high');
+  const loaded = useModelParts('sproutling-parts', highGraphics);
+  const figures = useMemo(() => {
+    if (!loaded || !SPROUT_PARTS.every((name) => loaded[name])) return null;
+    const out = new Map<SproutKind, BufferGeometry>();
+    for (const kind of SPROUT_KINDS) {
+      const figure = sproutFigure(loaded, KIND_TINT[kind]);
+      if (figure) out.set(kind, figure);
+    }
+    return out;
+  }, [loaded]);
   const group = useRef<Group>(null);
   const crowd = useMemo(() => {
     const out: {
@@ -426,15 +501,23 @@ function Sprouts({ state }: { state: CampaignState }) {
     <group ref={group}>
       {crowd.map((s, i) => (
         <group key={i}>
-          <mesh position={[0, 0.35, 0]} scale={[0.8, 1.1, 0.8]} castShadow>
-            <sphereGeometry args={[0.28, 10, 8]} />
-            <meshStandardMaterial color={KIND_TINT[s.kind]} />
-          </mesh>
-          <Post at={[0, 0.66, 0]} radius={0.02} height={0.35} colour="#3a6a2a" />
-          <mesh position={[0.08, 1.02, 0]} rotation={[0, 0, -0.6]}>
-            <sphereGeometry args={[0.1, 6, 4]} />
-            <meshStandardMaterial color="#7ad36a" />
-          </mesh>
+          {figures?.get(s.kind) ? (
+            <mesh geometry={figures.get(s.kind)} castShadow>
+              <meshStandardMaterial vertexColors roughness={0.8} />
+            </mesh>
+          ) : (
+            <>
+              <mesh position={[0, 0.35, 0]} scale={[0.8, 1.1, 0.8]} castShadow>
+                <sphereGeometry args={[0.28, 10, 8]} />
+                <meshStandardMaterial color={KIND_TINT[s.kind]} />
+              </mesh>
+              <Post at={[0, 0.66, 0]} radius={0.02} height={0.35} colour="#3a6a2a" />
+              <mesh position={[0.08, 1.02, 0]} rotation={[0, 0, -0.6]}>
+                <sphereGeometry args={[0.1, 6, 4]} />
+                <meshStandardMaterial color="#7ad36a" />
+              </mesh>
+            </>
+          )}
           {scarf && (
             <Post
               at={[0, 0.5, 0]}
