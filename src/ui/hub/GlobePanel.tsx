@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { weatherFor } from '../../game/campaign/weather';
 import {
   sectionCompletion,
@@ -11,6 +11,7 @@ import {
 import { holdSlots, SUPPLIES, SUPPLY_IDS, type SupplyId } from '../../game/campaign/homeBase';
 import { CAMPAIGN_SECTIONS } from '../../game/campaign/sections';
 import { decodeFog, explored } from '../../game/campaign/fog';
+import { dioramaOf } from '../../game/hub/diorama';
 import { useGameStore } from '../../game/core/gameStore';
 import { audio } from '../../game/audio/audioManager';
 import type { MessageKey } from '../../i18n/en';
@@ -21,6 +22,7 @@ import { CoopSwitch } from '../CoopSwitch';
 import type { GlobePlace } from './GlobeView';
 
 const GlobeView = lazy(() => import('./GlobeView'));
+const SectionDiorama = lazy(() => import('./SectionDiorama'));
 
 /** Each section's colour on the globe, by its look. */
 const THEME_COLOURS: Record<string, string> = {
@@ -44,11 +46,13 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
   const [selected, setSelected] = useState<string>(state.section);
   const [hover, setHover] = useState<string | null>(null);
   const [packed, setPacked] = useState<SupplyId[]>([]);
+  const [look, setLook] = useState<'model' | 'map'>('model');
   const shown = hover ?? selected;
   const section = CAMPAIGN_SECTIONS.find((s) => s.id === shown) ?? CAMPAIGN_SECTIONS[0];
   const open = sectionOpen(state, section);
   const view = section.id === state.section ? state : switchSection(state, section.id);
   const progress = sectionProgress(view);
+  const model = useMemo(() => dioramaOf(state, section.id), [state, section.id]);
   const slots = holdSlots(state.buildings);
   const places: GlobePlace[] = CAMPAIGN_SECTIONS.map((s, i) => ({
     id: s.id,
@@ -143,9 +147,30 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
                 })}
               </span>
             </p>
-            <div className="globe-map">
-              <SectionMap state={view} />
+            <div className="globe-look" role="group" aria-label={t('hub.globe.look')}>
+              {(['model', 'map'] as const).map((which) => (
+                <button
+                  key={which}
+                  type="button"
+                  className={look === which ? 'secondary active' : 'secondary'}
+                  aria-pressed={look === which}
+                  onClick={() => setLook(which)}
+                >
+                  {t(`hub.globe.${which}` as MessageKey)}
+                </button>
+              ))}
             </div>
+            {look === 'model' && model ? (
+              <div className="globe-diorama" aria-label={t('hub.globe.modelLabel')}>
+                <Suspense fallback={null}>
+                  <SectionDiorama model={model} />
+                </Suspense>
+              </div>
+            ) : (
+              <div className="globe-map">
+                <SectionMap state={view} />
+              </div>
+            )}
             <StillOut state={view} />
           </>
         ) : (

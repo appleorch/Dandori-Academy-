@@ -117,6 +117,16 @@ describe('terrain features', () => {
     expect(heightAt({ width: W, depth: D, terrain: TALL_MESA }, 20, 0)).toBeCloseTo(8);
     expect(heightAt({ width: W, depth: D, terrain: TALL_MESA }, -10, 0)).toBeCloseTo(0);
   });
+
+  it('stands models in a hollow on its floor, not floating at zero over it', () => {
+    const basin: TerrainFeature = { type: 'basin', x: 0, z: 0, radius: 8, depth: 3 };
+    expect(heightAt({ width: W, depth: D, terrain: [basin] }, 0, 0)).toBeLessThan(-2.5);
+    // A plateau over the hollow is still the ground where it stands.
+    const shelf = { x: 0, z: 0, w: 2, d: 2, height: 1 };
+    expect(heightAt({ width: W, depth: D, terrain: [basin], plateaus: [shelf] }, 0, 0)).toBeCloseTo(
+      1,
+    );
+  });
 });
 
 describe('the nav grid reads the ground', () => {

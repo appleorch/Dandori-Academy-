@@ -251,7 +251,9 @@ still out marked on it.
 - **F1. The cast**: better models and their own traits, walk and voice for Proctor Ashwick, the
   rival Warden and the residents.
 - **F2. Stakes and scenes**: the stopped Clock shown in the world as days pass; arcs for Ashwick
-  and the rival; short in-engine scenes at each section's end.
+  and the rival; short in-engine scenes at each section's end. Relics are themed by section:
+  today the collection is handed out in order, so a Foundry-sounding find (a coal-scuttle handle)
+  can turn up in the Orchard.
 - **F3. The day's log**: a card at the end of every day that sums it up and gives a lead for
   tomorrow.
 
@@ -282,6 +284,6 @@ still out marked on it.
 | 8     | C1–C4 Sections                           | B2         | C1 Orchard rebuilt on terrain, Cistern and Mire Lord sluices (0.64); C2 Foundry flues in sequence, jammed belts (0.65); C3 Observatory and C4 Wilds water on terrain, every story hazard with a purpose (0.66) |
 | 9     | D1–D2 Ecology and new beasts             | A1         | D1 first pass (0.60), fields regrow on revisits (0.61); D2 scavenger Snatchwhisker (0.71), grazer Mossgrazer (0.72), pollinator Glowbumble (0.73), hauler Lugbeetle (0.74), predator Duskprowler (0.75): done  |
 | 10    | C5–C8 Caves, new sections, bosses, modes | C1–C4      | to do                                                                                                                                                                                                          |
-| 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (0.61); D3 weather: rain, wind, frost, mist (0.70); E4 field camera with photo goals (0.76); E5 to do                                                                         |
+| 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (0.61); D3 weather: rain, wind, frost, mist (0.70); E4 field camera with photo goals (0.76); E5 globe dioramas (0.77): done                                                   |
 | 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (0.62); F3 the day's lead for tomorrow (0.67); rest to do                                                                                                                    |
 | 13    | H1–H3 Mobile, performance, release       |            | to do                                                                                                                                                                                                          |

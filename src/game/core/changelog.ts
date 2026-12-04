@@ -8,6 +8,15 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.77.0',
+    date: '2026-12-04',
+    changes: [
+      'The globe’s places are table-top models: pick a place and its card shows the whole section as a little diorama turning on its stand, with its hills, river valleys, ponds and walls. A Map button still shows the plan.',
+      'The model comes back to life as the section does: grey and still while little of it is found, greener and bluer as you restore it, ponds let down where a sluice was broken, jammed belts crawling again once freed, and beacons glowing once lit. Gold pins stand over every part of the Clock still out there.',
+      'Things in a hollow now stand on its floor: the Warden, Sproutlings, beasts and hauls in a sunken garden, a ditch or a drained pond were drawn floating at ground level over it.',
+    ],
+  },
+  {
     version: '0.76.1',
     date: '2026-12-04',
     changes: [
