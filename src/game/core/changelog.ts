@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.62.0',
+    date: '2026-12-04',
+    changes: [
+      'A throwing range: use the practice target in your cottage, or the range in the Drill Yard. Ten throws at three swinging targets; a Sproutling takes a moment to land, so lead them. Bronze, silver and gold medals, and coins the first time each is won.',
+      'The residents are modelled after their portraits, each with a habit of their own: Tindle bounces about with a cog that never stops turning and hops when you come over; Proctor Ashwick paces up and back and checks his pocket watch; Headmaster Sprocket rocks on his heels under a top hat with a ticking clock, and waves when you are near.',
+    ],
+  },
+  {
     version: '0.61.0',
     date: '2026-12-04',
     changes: [

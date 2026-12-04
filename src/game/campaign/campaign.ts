@@ -137,6 +137,8 @@ export interface CampaignState {
   /** Coins in hand, from the days' finds, to spend at the home base; and all ever earned. */
   money: number;
   earned: number;
+  /** The best score at the throwing range (hub/range.ts), for its medals. */
+  rangeBest: number;
   /** The home base's buildings, by level (see homeBase.ts). */
   buildings: Buildings;
   /** Cosmetics and outfits bought at the Trading Post, by id. */
@@ -222,6 +224,7 @@ export function newCampaign(difficulty: StoryDifficulty = 'normal'): CampaignSta
     form: [],
     money: 0,
     earned: 0,
+    rangeBest: 0,
     buildings: {},
     owned: [],
     looks: {},
@@ -864,6 +867,7 @@ export function settleDay(
     history: [...state.history, stockTotal(stock)].slice(-LOG_KEPT),
     money: state.money + earnedToday,
     earned: state.earned + earnedToday,
+    rangeBest: state.rangeBest,
     buildings: state.buildings,
     owned: state.owned,
     looks: state.looks,
@@ -1389,6 +1393,7 @@ function parseBase(
   CampaignState,
   | 'money'
   | 'earned'
+  | 'rangeBest'
   | 'buildings'
   | 'owned'
   | 'looks'
@@ -1416,6 +1421,7 @@ function parseBase(
     return {
       money: grant,
       earned: grant,
+      rangeBest: 0,
       buildings: {},
       owned: [],
       looks: {},
@@ -1446,6 +1452,7 @@ function parseBase(
   return {
     money: count(raw.money),
     earned: count(raw.earned),
+    rangeBest: count(raw.rangeBest),
     buildings,
     owned,
     looks,

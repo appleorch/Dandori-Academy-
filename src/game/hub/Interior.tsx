@@ -537,6 +537,22 @@ function PropMesh({ prop }: { prop: Prop }): ReactNode {
         );
       case 'pen':
         return <PenMesh w={len} d={dep} home={prop.home ?? 'quad'} seed={prop.seed ?? 0} />;
+      case 'target':
+        return (
+          <>
+            <Post at={[0, 0, 0]} radius={0.06} height={0.9} colour="#6a4a2a" />
+            {[
+              [0.42, '#f4e8c8'],
+              [0.28, '#2e5f8a'],
+              [0.14, '#d8402a'],
+            ].map(([r, colour], i) => (
+              <mesh key={i} position={[0, 1.2, 0.06 + i * 0.01]}>
+                <circleGeometry args={[r as number, 20]} />
+                <meshStandardMaterial color={colour as string} side={2} />
+              </mesh>
+            ))}
+          </>
+        );
       case 'lawn':
         return (
           <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>

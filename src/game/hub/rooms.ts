@@ -15,6 +15,7 @@ import { galleries, specimens } from './museum';
  */
 
 export type PropKind =
+  | 'target'
   | 'lawn'
   | 'shrub'
   | 'pathway'
@@ -89,6 +90,8 @@ export type StationAct =
   | { kind: 'panel' }
   /** The field notes. */
   | { kind: 'notes' }
+  /** The throwing range's targets: a round of throws (range.ts). */
+  | { kind: 'range' }
   /** Something to look at: a line at a time. */
   | { kind: 'look'; lines: readonly string[] }
   /** A relic on its plinth, shown on a placard while near. */
@@ -188,6 +191,7 @@ const FOOT: Record<PropKind, [number, number, boolean]> = {
   pathway: [2, 2, false],
   void: [1, 1, true],
   lawn: [1, 1, false],
+  target: [0.8, 0.5, true],
   shrub: [0.9, 0.9, true],
 };
 
@@ -439,6 +443,9 @@ function drillYard(f: Fitter, level: number): void {
     'The lap board',
     'Chalked times, all crossed out and bettered. The best of them is circled twice.',
   );
+  // The throwing range: a row of targets along the back wall.
+  count(3).forEach((i) => f.put('target', f.left + 2 + i * 1.6, f.back + 0.5));
+  f.station(f.left + 3.6, f.back + 2.2, 'The throwing range', { kind: 'range' });
   desk(f, f.right - 2.6, f.front - 2.4, 'The drill sergeant’s desk');
 }
 
@@ -600,6 +607,9 @@ function cottage(f: Fitter): void {
   f.put('mirror', f.right - 0.4, 1.6, { turned: true });
   f.station(f.right - 1.6, f.back + 2.4, 'The wardrobe', { kind: 'panel' });
   f.station(-3, 2.8, 'Your field notes', { kind: 'notes' });
+  // A practice target pinned up by the door, for a round of throws any time.
+  f.put('target', f.right - 1.2, f.front - 1.4);
+  f.station(f.right - 2.6, f.front - 2.2, 'The practice target', { kind: 'range' });
   f.look(
     0,
     f.back + 2,

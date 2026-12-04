@@ -36,6 +36,7 @@ import { t } from '../../i18n/i18n';
 import { EndingScreen } from '../EndingScreen';
 import { useHomecoming } from '../Homecoming';
 import { FieldNotes } from './FieldNotes';
+import { RangeGame } from './RangeGame';
 import { GlobePanel } from './GlobePanel';
 import { hubPad } from '../usePadNavigation';
 import {
@@ -151,6 +152,7 @@ export function HubScreen() {
   const [globe, setGlobe] = useState(false);
   const [overview, setOverview] = useState(false);
   const [notes, setNotes] = useState(false);
+  const [range, setRange] = useState(false);
   const layoutRef = useRef(state.layout);
   layoutRef.current = state.layout;
 
@@ -180,7 +182,7 @@ export function HubScreen() {
   const lookingRef = useRef(looking);
   lookingRef.current = looking;
 
-  const busy = panel !== null || globe || notes || playing || tour.length > 0;
+  const busy = panel !== null || globe || notes || range || playing || tour.length > 0;
   const busyRef = useRef(busy);
   busyRef.current = busy;
 
@@ -234,6 +236,9 @@ export function HubScreen() {
       if (act.kind === 'panel' && insideSpot) {
         audio.play('select');
         setPanel(insideSpot);
+      } else if (act.kind === 'range') {
+        audio.play('select');
+        setRange(true);
       } else if (act.kind === 'notes') {
         audio.play('select');
         setNotes(true);
@@ -725,6 +730,7 @@ export function HubScreen() {
         </aside>
       )}
       {notes && <FieldNotes state={state} onClose={() => setNotes(false)} />}
+      {range && <RangeGame state={state} onClose={() => setRange(false)} />}
       {globe && <GlobePanel state={state} onClose={() => setGlobe(false)} />}
     </main>
   );

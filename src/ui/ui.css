@@ -6194,3 +6194,35 @@ html.reduced-motion .front {
 .hub-room-bar strong {
   font-family: Georgia, 'Times New Roman', serif;
 }
+
+/* The throwing range. */
+.range-game {
+  width: min(760px, calc(100vw - 24px));
+}
+.range-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: var(--radius-md, 8px);
+  touch-action: none;
+  cursor: crosshair;
+}
+.range-score {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+.range-medal {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 0.35em;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+.range-result {
+  margin: var(--space-2) 0;
+}
