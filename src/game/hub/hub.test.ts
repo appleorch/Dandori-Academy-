@@ -95,6 +95,18 @@ describe('the home base grounds', () => {
     }
   });
 
+  it('quick travel puts the Warden on every doorstep, within reach of what is there', () => {
+    const state = withParts(newCampaign(), 40);
+    const targets = hubTargets(state);
+    const walker = new HubWalker(hubSolids(state), HUB_START);
+    for (const target of targets) {
+      walker.walkTo(0, 0);
+      walker.place(target.at.x, target.at.z, Math.PI);
+      expect(walker.goal, target.name).toBeNull();
+      expect(targetNear(targets, walker.x, walker.z), target.name).not.toBeNull();
+    }
+  });
+
   it('walks a tap past a closed gate as far as the gate, rather than not at all', () => {
     const state = newCampaign();
     const walker = new HubWalker(hubSolids(state), HUB_START);

@@ -5312,6 +5312,13 @@ button.chip.any-kind.chosen {
   padding-left: var(--space-3);
 }
 .hub-relics,
+.hub-travel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+}
+
 .hub-log {
   display: grid;
   gap: var(--space-2);

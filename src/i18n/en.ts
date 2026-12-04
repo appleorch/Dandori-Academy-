@@ -916,6 +916,7 @@ export const EN = {
   'hub.verb.use': 'Use {name}',
   'hub.kiln.total': '{count} Sproutlings asleep in the Kiln, ready for tomorrow',
   'hub.kiln.supplies': 'On the shelf: {list}.',
+  'hub.board.travel': 'Go straight to',
   'hub.board.log': 'The Warden’s log',
   'hub.board.noLog': 'A clean page. The log writes itself after each day.',
   'hub.board.journal': 'The whole journal',

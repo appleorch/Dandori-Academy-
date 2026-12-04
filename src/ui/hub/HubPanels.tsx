@@ -35,7 +35,13 @@ import { OUTFITS } from '../../game/progression/outfits';
 import { relicFor, type Relic } from '../../game/story/relics';
 import { SPROUT_KINDS } from '../../game/workers/sprouts';
 import { residentLines, RESIDENT_NAMES } from '../../game/hub/talk';
-import { movableWith, plotFor, type HubSpot, type ResidentId } from '../../game/hub/layout';
+import {
+  movableWith,
+  plotFor,
+  type HubSpot,
+  type HubTarget,
+  type ResidentId,
+} from '../../game/hub/layout';
 import type { MessageKey } from '../../i18n/en';
 import { t } from '../../i18n/i18n';
 import { galleries, specimens } from '../../game/hub/museum';
@@ -471,7 +477,18 @@ export function KilnPanel({ state }: { state: CampaignState }) {
 }
 
 /** The notice board: the Warden's log, advice, the ledger, and starting over. */
-export function BoardPanel({ state, onLedger }: { state: CampaignState; onLedger: () => void }) {
+export function BoardPanel({
+  state,
+  onLedger,
+  places = [],
+  onTravel,
+}: {
+  state: CampaignState;
+  onLedger: () => void;
+  /** Where quick travel can take the Warden. */
+  places?: readonly HubTarget[];
+  onTravel?: (place: HubTarget) => void;
+}) {
   const advice = adviceFor(state);
   const startDay = useGameStore((store) => store.startDay);
   const showScreen = useGameStore((store) => store.showScreen);
@@ -493,6 +510,23 @@ export function BoardPanel({ state, onLedger }: { state: CampaignState; onLedger
             {t('camp.advice.go')}
           </button>
         </div>
+      )}
+      {onTravel && places.length > 0 && (
+        <>
+          <h3>{t('hub.board.travel')}</h3>
+          <div className="hub-travel">
+            {places.map((place) => (
+              <button
+                key={place.name}
+                type="button"
+                className="secondary small"
+                onClick={() => onTravel(place)}
+              >
+                {place.name}
+              </button>
+            ))}
+          </div>
+        </>
       )}
       <h3>{t('hub.board.log')}</h3>
       {state.log.length === 0 ? (

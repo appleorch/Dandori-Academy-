@@ -14,6 +14,8 @@ export const CHANGELOG: readonly Release[] = [
       'Beasts get on with each other on story days. Two Ramhorns, Hedgehogs or Shellbacks near each other square up and spar, head to head, a few clashes and then a rest. Spitters come to cover a Mossback or Ramhorn that is after the squad, and Skitters run with their own. Mossbacks, Shellbacks and Slugs graze as a herd. Every beast backs away from a flaring vent.',
       'A charging Ramhorn that runs into a bramble gate breaks it (story only): lure one to open a gate for you.',
       'Beasts only start these things near the Warden, where you can see them. Lessons and challenges are unchanged.',
+      'Quick travel at home: the notice board lists every place in town; pick one to go straight to its door and in.',
+      'The home base camera pulls back and looks ahead while you walk the paths, and comes in close at a door or a resident.',
     ],
   },
   {

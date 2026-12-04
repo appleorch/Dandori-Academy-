@@ -290,6 +290,23 @@ export function HubScreen() {
     setPanel(null);
     if (!roomRef.current) focus.current = null;
   }, []);
+  /** Quick travel from the notice board: straight to a doorstep, and in. */
+  const travel = useCallback(
+    (target: HubTarget) => {
+      setPanel(null);
+      focus.current = null;
+      const w = walker.current;
+      if (w) {
+        // On the doorstep, facing the door (doors face +z, so the Warden looks back along -z).
+        w.place(target.at.x, target.at.z, Math.PI);
+        warden.current.x = w.x;
+        warden.current.z = w.z;
+        warden.current.facing = Math.PI;
+      }
+      enter(target);
+    },
+    [enter],
+  );
 
   // The camera's place during the homecoming and the tour of what was built.
   useEffect(() => {
@@ -646,7 +663,14 @@ export function HubScreen() {
           {panel.kind === 'clock' && <ClockPanel state={state} />}
           {panel.kind === 'kiln' && <KilnPanel state={state} />}
           {panel.kind === 'board' && (
-            <BoardPanel state={state} onLedger={() => showScreen('ledger')} />
+            <BoardPanel
+              state={state}
+              onLedger={() => showScreen('ledger')}
+              places={targets.filter(
+                (tg) => tg.spot.kind !== 'board' && tg.spot.kind !== 'resident',
+              )}
+              onTravel={travel}
+            />
           )}
           {panel.kind === 'resident' && <ResidentPanel state={state} id={panel.id} />}
           <div className="menu-actions">

@@ -39,6 +39,17 @@ export class HubWalker {
     this.facing = facing;
   }
 
+  /** Puts the Warden straight down at a point (snapped to open ground): quick travel. */
+  place(x: number, z: number, facing = this.facing): void {
+    const spot = this.nav.isWalkable(x, z) ? { x, z } : this.nav.nearestWalkable(x, z);
+    this.x = spot.x;
+    this.z = spot.z;
+    this.facing = facing;
+    this.speed = 0;
+    this.goal = null;
+    this.corners = [];
+  }
+
   /**
    * Walks toward a point (snapped to open ground), round anything in the way. A point that cannot
    * be reached from here (cut off by a ledge or fenced in) is swapped for the nearest one that can.

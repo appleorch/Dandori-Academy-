@@ -549,20 +549,48 @@ function UseRing({ target }: { target: HubTarget | null }) {
 function FollowCamera({
   warden,
   focus,
+  near,
 }: {
   warden: MutableRefObject<{ x: number; z: number }>;
   focus: MutableRefObject<HubFocus | null>;
+  /** Something in reach: the camera comes in a little. */
+  near: boolean;
 }) {
   const { camera } = useThree();
   const look = useRef(new Vector3(warden.current.x, 0, warden.current.z));
+  // How much the Warden is on the move (0 to 1, eased), where they were, and which way they go.
+  const pace = useRef({
+    moving: 0,
+    close: 0,
+    x: warden.current.x,
+    z: warden.current.z,
+    dx: 0,
+    dz: 0,
+  });
   useFrame((_, delta) => {
     const f = focus.current;
-    const tx = f ? f.x : warden.current.x;
+    const p = pace.current;
+    const step = Math.hypot(warden.current.x - p.x, warden.current.z - p.z);
+    const going = delta > 0 && step / delta > 2 && step < 3 ? 1 : 0;
+    if (step > 1e-4 && step < 3) {
+      p.dx += ((warden.current.x - p.x) / step - p.dx) * Math.min(1, delta * 2);
+      p.dz += ((warden.current.z - p.z) / step - p.dz) * Math.min(1, delta * 2);
+    }
+    p.x = warden.current.x;
+    p.z = warden.current.z;
+    p.moving += (going - p.moving) * Math.min(1, delta * (going ? 1.2 : 0.8));
+    p.close += ((near && !going ? 1 : 0) - p.close) * Math.min(1, delta * 1.5);
+    // Following: on the paths the camera pulls back and looks a little ahead; at a door or a
+    // resident it comes in.
+    const ahead = f ? 0 : p.moving * 2;
+    const tx = f ? f.x : warden.current.x + p.dx * ahead;
     const ty = f ? f.y : 0.8;
-    const tz = f ? f.z : warden.current.z;
+    const tz = f ? f.z : warden.current.z + p.dz * ahead;
+    const stretch = f ? 1 : 1 + 0.18 * p.moving - 0.14 * p.close;
     // Following the Warden (outdoors or in a room) the player's zoom applies; set views keep theirs.
-    const { back, up } =
-      !f || f.zoomable ? zoomed(f ? f.back : CAMERA_BACK, f ? f.up : CAMERA_UP) : f;
+    const framed = !f || f.zoomable ? zoomed(f ? f.back : CAMERA_BACK, f ? f.up : CAMERA_UP) : f;
+    const back = framed.back * stretch;
+    const up = framed.up * stretch;
     // A long way to go (into a room, or out of one) is a cut, not a flight over the grounds.
     const ease =
       Math.hypot(tx - look.current.x, tz - look.current.z) > 80 ? 1 : Math.min(1, delta * 3.2);
@@ -743,7 +771,7 @@ export function HubWorld(props: HubWorldProps) {
         <UseRing target={near} />
       </group>
       <CaptainMesh sim={source} />
-      <FollowCamera warden={warden} focus={focus} />
+      <FollowCamera warden={warden} focus={focus} near={near !== null} />
     </>
   );
 }
