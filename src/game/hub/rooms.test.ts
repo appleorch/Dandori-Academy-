@@ -84,3 +84,39 @@ describe('the museum', () => {
     expect(mossback?.places).toEqual([quad.name]);
   });
 });
+
+describe('the habitats', () => {
+  const state = builtUp();
+  const room = roomFor({ kind: 'vault' }, state);
+  const pens = room.props.filter((p) => p.kind === 'pen');
+
+  it('each kind has one, none overlapping, a walkway between, all in the east hall', () => {
+    expect(pens.length).toBe(specimens(state).length);
+    for (const [i, a] of pens.entries()) {
+      expect(a.x - a.w / 2, a.creature).toBeGreaterThan(-1.2);
+      for (const b of pens.slice(i + 1)) {
+        // A walkway between: no point of one oval, grown by 0.75, falls in the other, grown alike.
+        let apart = true;
+        for (let k = 0; k < 64; k++) {
+          const t = (k / 64) * Math.PI * 2;
+          const x = a.x + Math.cos(t) * (a.w / 2 + 0.75);
+          const z = a.z + Math.sin(t) * (a.d / 2 + 0.75);
+          if (((x - b.x) / (b.w / 2 + 0.75)) ** 2 + ((z - b.z) / (b.d / 2 + 0.75)) ** 2 < 1)
+            apart = false;
+        }
+        expect(apart, `${a.creature} and ${b.creature}`).toBe(true);
+      }
+    }
+  });
+
+  it('are not laid out in a grid: no three share a row or a column', () => {
+    const rows = new Map<number, number>();
+    const cols = new Map<number, number>();
+    for (const p of pens) {
+      rows.set(Math.round(p.z), (rows.get(Math.round(p.z)) ?? 0) + 1);
+      cols.set(Math.round(p.x), (cols.get(Math.round(p.x)) ?? 0) + 1);
+    }
+    expect(Math.max(...rows.values())).toBeLessThan(3);
+    expect(Math.max(...cols.values())).toBeLessThan(3);
+  });
+});

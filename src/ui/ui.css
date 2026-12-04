@@ -6149,7 +6149,9 @@ html.reduced-motion .front {
 .hub-placard {
   position: absolute;
   left: 50%;
-  bottom: var(--space-4);
+  /* Above the room bar at the foot of the screen. */
+  bottom: calc(var(--space-4) + 4.6rem);
+  z-index: 4;
   transform: translateX(-50%);
   width: min(560px, calc(100% - 32px));
   padding: var(--space-3) var(--space-4);

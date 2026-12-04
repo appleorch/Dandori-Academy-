@@ -16,6 +16,7 @@ export const CHANGELOG: readonly Release[] = [
       'Zoom buttons at home and indoors, and the camera zooms out much further. On a tall phone screen the camera stands further back, and indoors it looks into the room rather than out of the door.',
       'The story map view is clear: the haze keeps its distance as the camera rises, and the ground you have not explored yet lies under cloud.',
       'Cleared fields grow back: Sproutling pods regrow two days after they are used, and the small beasts wander back after three (bosses never), so an old field is a place to rebuild the squad after a hard day.',
+      'The vault’s Hall of Beasts is a garden now, not a grid: a path winds through a lawn, and along it every kind of beast has an oval habitat of its own, sized to it and edged with stones and planting, with shrubs and trees between. The bosses have the largest, spaced among the rest.',
       'Indoors the Sproutlings are alive: each kind’s hall has only its own kind, and every building has some wandering about, stopping to chat, taking breaks from their work, rolling over in their sleep, and hopping to greet the Warden. Each has its own size and pace.',
     ],
   },

@@ -24,61 +24,102 @@ function scatter(seed: number, count: number): [number, number][] {
   return out;
 }
 
-/** The pen itself, drawn with the room's furniture (it never moves). */
-export function PenMesh({ w, d, home }: { w: number; d: number; home: string }): ReactNode {
+/**
+ * A habitat, drawn with the room's furniture (it never moves): an oval of its home ground, a
+ * little raised, edged with stones and low planting rather than a fence, and dressed inside after
+ * its section: trees and tussocks, a pool with reeds, the foundry's pipes, frost crystals, fallen
+ * leaves. Each one scattered from its own seed, so no two are alike.
+ */
+export function PenMesh({
+  w,
+  d,
+  home,
+  seed = 0,
+}: {
+  w: number;
+  d: number;
+  home: string;
+  seed?: number;
+}): ReactNode {
   const look = habitatLook(home);
-  const rail = '#8a6a42';
-  const posts: [number, number][] = [];
-  const along = (len: number) => Math.max(2, Math.round(len / 1.6));
-  for (let i = 0; i <= along(w); i++) {
-    const x = -w / 2 + (w * i) / along(w);
-    posts.push([x, -d / 2], [x, d / 2]);
-  }
-  for (let i = 1; i < along(d); i++) {
-    const z = -d / 2 + (d * i) / along(d);
-    posts.push([-w / 2, z], [w / 2, z]);
-  }
-  const bits = scatter(Math.round(w * 13 + d * 7 + home.length), 7);
+  const rx = w / 2;
+  const rz = d / 2;
+  const edge = Math.max(10, Math.round((Math.PI * (rx + rz)) / 0.9));
+  const stones = scatter(seed + 101, edge);
+  const inside = scatter(seed + 7, 9).filter(([bx, bz]) => (bx * 2) ** 2 + (bz * 2) ** 2 < 0.7);
+  const tree = home === 'quad' || home === 'wilds';
   return (
     <>
-      <Block at={[0, 0.04, 0]} size={[w, 0.08, d]} colour={look.floor} />
+      {/* The ground: a raised oval of the home section's turf. */}
+      <mesh position={[0, 0.1, 0]} scale={[rx, 1, rz]} receiveShadow>
+        <cylinderGeometry args={[1, 1.04, 0.2, 40]} />
+        <meshStandardMaterial color={look.floor} roughness={1} />
+      </mesh>
       {look.water && (
-        <mesh position={[w * 0.22, 0.09, -d * 0.12]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[Math.min(w, d) * 0.28, 20]} />
+        <mesh
+          position={[rx * 0.3, 0.215, -rz * 0.15]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={[rx * 0.38, rz * 0.42, 1]}
+        >
+          <circleGeometry args={[1, 24]} />
           <meshStandardMaterial color="#3f6f8a" roughness={0.15} metalness={0.1} />
         </mesh>
       )}
-      {bits.map(([bx, bz], i) =>
-        i % 2 === 0 ? (
+      {/* The edge: a ring of stones and tufts of planting, each its own size. */}
+      {stones.map(([j, k], i) => {
+        const a = (i / edge) * Math.PI * 2 + j * 0.2;
+        const x = Math.cos(a) * (rx + 0.05);
+        const z = Math.sin(a) * (rz + 0.05);
+        return i % 3 === 2 ? (
+          <mesh key={i} position={[x, 0.32, z]} scale={[0.35, 0.45 + k * 0.3, 0.35]}>
+            <icosahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial color={look.accent} roughness={1} flatShading />
+          </mesh>
+        ) : (
+          <mesh
+            key={i}
+            position={[x, 0.2, z]}
+            rotation={[j, a, k]}
+            scale={[0.32 + k * 0.15, 0.24 + j * 0.1, 0.3]}
+          >
+            <dodecahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial color="#8d8a80" roughness={1} flatShading />
+          </mesh>
+        );
+      })}
+      {/* Inside: something tall, and a few small things. */}
+      {inside.map(([bx, bz], i) => {
+        const x = bx * rx * 1.6;
+        const z = bz * rz * 1.6;
+        if (i === 0 && tree)
+          return (
+            <group key={i} position={[x, 0.2, z]}>
+              <Post at={[0, 0, 0]} radius={0.12} height={1.4} colour="#6a4a2a" sides={6} />
+              <mesh position={[0, 1.8, 0]} castShadow>
+                <icosahedronGeometry args={[0.8, 0]} />
+                <meshStandardMaterial color={look.accent} roughness={1} flatShading />
+              </mesh>
+            </group>
+          );
+        return i % 2 === 0 ? (
           <Block
             key={i}
-            at={[bx * (w - 1.2), 0.2, bz * (d - 1.2)]}
-            size={[0.5 + (i % 3) * 0.2, 0.3 + (i % 2) * 0.2, 0.45]}
+            at={[x, 0.32, z]}
+            size={[0.4 + (i % 3) * 0.2, 0.25 + (i % 2) * 0.25, 0.4]}
             colour={look.accent}
           />
         ) : (
           <Post
             key={i}
-            at={[bx * (w - 1.2), 0.08, bz * (d - 1.2)]}
-            radius={0.18}
+            at={[x, 0.2, z]}
+            radius={0.15}
             top={0.02}
-            height={0.5}
+            height={0.45 + (i % 3) * 0.15}
             colour={look.accent}
             sides={5}
           />
-        ),
-      )}
-      {posts.map(([x, z], i) => (
-        <Post key={`p${i}`} at={[x, 0, z]} radius={0.06} height={1} colour={rail} sides={6} />
-      ))}
-      {[0.45, 0.85].map((y) => (
-        <group key={y}>
-          <Block at={[0, y, -d / 2]} size={[w, 0.06, 0.06]} colour={rail} />
-          <Block at={[0, y, d / 2]} size={[w, 0.06, 0.06]} colour={rail} />
-          <Block at={[-w / 2, y, 0]} size={[0.06, 0.06, d]} colour={rail} />
-          <Block at={[w / 2, y, 0]} size={[0.06, 0.06, d]} colour={rail} />
-        </group>
-      ))}
+        );
+      })}
     </>
   );
 }
@@ -107,8 +148,8 @@ function Wanderer({
   const state = useMemo(() => {
     const [sx, sz] = scatter(seed, 1)[0];
     return {
-      x: sx * (w - 2 * margin),
-      z: sz * (d - 2 * margin),
+      x: sx * (w - 2 * margin) * 0.6,
+      z: sz * (d - 2 * margin) * 0.6,
       tx: 0,
       tz: 0,
       wait: 1 + (seed % 3),
@@ -136,8 +177,11 @@ function Wanderer({
         s.facing += turn * Math.min(1, step * 3);
       }
       if (s.wait <= 0) {
-        s.tx = (rand() - 0.5) * (w - 2 * margin);
-        s.tz = (rand() - 0.5) * (d - 2 * margin);
+        // Somewhere else inside the oval.
+        const a = rand() * Math.PI * 2;
+        const r = Math.sqrt(rand()) * 0.95;
+        s.tx = Math.cos(a) * r * (w / 2 - margin);
+        s.tz = Math.sin(a) * r * (d / 2 - margin);
       }
     } else {
       const dx = s.tx - s.x;
@@ -159,7 +203,7 @@ function Wanderer({
     gait.phase += moved * (5 / Math.max(0.6, r * (height / (r * 2))));
     gait.stride += ((moved > 0.001 ? 1 : 0) - gait.stride) * Math.min(1, step * 8);
     if (body.current) {
-      body.current.position.set(s.x, 0.08, s.z);
+      body.current.position.set(s.x, 0.2, s.z);
       body.current.rotation.y = s.facing;
     }
   });

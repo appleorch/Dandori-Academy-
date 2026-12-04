@@ -1,6 +1,6 @@
 import type { CampaignState } from '../campaign/campaign';
 import { levelOf, type BuildingId } from '../campaign/homeBase';
-import type { EnemyKind } from '../enemies/enemyKinds';
+import { ENEMY_SPECS, type EnemyKind } from '../enemies/enemyKinds';
 import type { Box, Point } from '../navigation/NavGrid';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 import type { HubSpot } from './layout';
@@ -15,6 +15,10 @@ import { galleries, specimens } from './museum';
  */
 
 export type PropKind =
+  | 'lawn'
+  | 'shrub'
+  | 'pathway'
+  | 'void'
   | 'bunk'
   | 'bed'
   | 'stove'
@@ -74,6 +78,10 @@ export interface Prop {
   creature?: EnemyKind;
   /** For a pen: the beast's home section, which its floor and dressing follow. */
   home?: string;
+  /** Turned by any angle (a stretch of path), instead of `turned`'s quarter turn. */
+  angle?: number;
+  /** For a pen: a seed for its own dressing, so no two look alike. */
+  seed?: number;
 }
 
 export type StationAct =
@@ -176,7 +184,11 @@ const FOOT: Record<PropKind, [number, number, boolean]> = {
   flowers: [1.2, 1.2, true],
   bookcase: [3, 0.8, true],
   bell: [0.8, 0.8, true],
-  pen: [9, 5, true],
+  pen: [9, 5, false],
+  pathway: [2, 2, false],
+  void: [1, 1, true],
+  lawn: [1, 1, false],
+  shrub: [0.9, 0.9, true],
 };
 
 const LOOKS: Partial<Record<BuildingId | 'cottage' | 'vault', RoomLook>> = {
@@ -609,23 +621,40 @@ function cottage(f: Fitter): void {
 }
 
 /**
- * The vault, as a museum: a long gallery of plinths for each section on the west side, and the
- * beasts' habitats on the east: a fenced pen for each kind, dressed after its home section,
- * where the beasts beaten in the story walk about. Bosses have the big pens along the back.
+ * The vault, as a museum: a long gallery of plinths for each section on the west side, and on
+ * the east a landscaped hall of habitats, laid out like a zoo garden rather than a grid: a path
+ * winds through it, and along it each kind of beast has an oval habitat of its own, sized to it
+ * and dressed after its home section, edged with stones and planting, the bosses in the largest.
  */
-export const MUSEUM = { w: 70, d: 40 } as const;
+export const MUSEUM = { w: 84, d: 44 } as const;
 /** The plinths' spacing along a row, and the rows' places. */
 const PLINTH_STEP = 1.2;
-const ROW_START = -31.8;
-const ROW_Z = -17.1;
+const ROW_START = -MUSEUM.w / 2 + 3.2;
+const ROW_Z = -MUSEUM.d / 2 + 2.9;
 const PER_ROW = 24;
 /** The wall between the relic wing and the habitats. */
 const WING_END = -1.2;
-/** The habitats: the hall's west edge, the lanes between pens, and the two sizes of pen. */
-const HALL_X = WING_END + 0.6;
-const LANE = 2;
-const PEN = { w: 9, d: 5 } as const;
-const BOSS_PEN = { w: 4.6, d: 6.2 } as const;
+/** Kept clear in front of the door, for the desk and the way in. */
+const FOYER = 8;
+/** The walkway kept between neighbouring habitats, and either side of the path. */
+const WALKWAY = 2;
+const PATH_HALF = 1.1;
+
+/** The garden path through the habitats: in at the wing's gap, winding east and back. */
+export const MUSEUM_PATH: readonly Point[] = [
+  { x: WING_END, z: -1 },
+  { x: 6, z: -5 },
+  { x: 12, z: -11 },
+  { x: 21, z: -13 },
+  { x: 30, z: -11 },
+  { x: 37, z: -5 },
+  { x: 37, z: 3 },
+  { x: 30, z: 8 },
+  { x: 21, z: 6 },
+  { x: 13, z: 4 },
+  { x: 7, z: 9 },
+  { x: 3, z: 14 },
+];
 
 /** Where a relic's plinth stands: its gallery's double row, and its place along it. */
 export function plinthAt(gallery: number, index: number): Point {
@@ -636,24 +665,155 @@ export function plinthAt(gallery: number, index: number): Point {
   };
 }
 
-/** Where a habitat lies and how big it is: bosses along the back, the rest in rows before. */
-export function penAt(boss: boolean, index: number): Box {
-  if (boss) {
-    return {
-      x: HALL_X + LANE + BOSS_PEN.w / 2 + index * (BOSS_PEN.w + LANE),
-      z: -MUSEUM.d / 2 + 0.6 + BOSS_PEN.d / 2,
-      w: BOSS_PEN.w,
-      d: BOSS_PEN.d,
-    };
+/** A habitat: its middle and its half-widths (an oval). */
+export interface HabitatPlot {
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+}
+
+/** The nearest point of the path to a spot. */
+function nearestOnPath(x: number, z: number): Point {
+  let best = MUSEUM_PATH[0];
+  let bestDist = Infinity;
+  for (let i = 1; i < MUSEUM_PATH.length; i++) {
+    const a = MUSEUM_PATH[i - 1];
+    const b = MUSEUM_PATH[i];
+    const lx = b.x - a.x;
+    const lz = b.z - a.z;
+    const t = Math.max(0, Math.min(1, ((x - a.x) * lx + (z - a.z) * lz) / (lx * lx + lz * lz)));
+    const px = a.x + lx * t;
+    const pz = a.z + lz * t;
+    const dist = Math.hypot(x - px, z - pz);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = { x: px, z: pz };
+    }
   }
-  const col = index % 3;
-  const row = Math.floor(index / 3);
-  return {
-    x: HALL_X + LANE + PEN.w / 2 + col * (PEN.w + LANE),
-    z: -MUSEUM.d / 2 + 0.6 + BOSS_PEN.d + LANE + PEN.d / 2 + row * (PEN.d + LANE),
-    w: PEN.w,
-    d: PEN.d,
+  return best;
+}
+
+/** The point a share of the way along the path, and the way it runs there. */
+function alongPath(share: number): { x: number; z: number; dx: number; dz: number } {
+  const lengths = MUSEUM_PATH.slice(1).map((b, i) =>
+    Math.hypot(b.x - MUSEUM_PATH[i].x, b.z - MUSEUM_PATH[i].z),
+  );
+  let left = lengths.reduce((sum, l) => sum + l, 0) * share;
+  for (let i = 0; i < lengths.length; i++) {
+    if (left <= lengths[i] || i === lengths.length - 1) {
+      const a = MUSEUM_PATH[i];
+      const b = MUSEUM_PATH[i + 1];
+      const t = Math.min(1, left / lengths[i]);
+      return {
+        x: a.x + (b.x - a.x) * t,
+        z: a.z + (b.z - a.z) * t,
+        dx: (b.x - a.x) / lengths[i],
+        dz: (b.z - a.z) / lengths[i],
+      };
+    }
+    left -= lengths[i];
+  }
+  return { x: 0, z: 0, dx: 1, dz: 0 };
+}
+
+/**
+ * The habitats' places: each set beside the path at its turn along it, alternately left and
+ * right, then eased apart until there is a walkway between every two and the path runs clear.
+ * The same every visit, and organic rather than ranked.
+ */
+export function habitatLayout(
+  beasts: readonly { kind: EnemyKind; boss: boolean }[],
+): HabitatPlot[] {
+  const n = beasts.length;
+  const plots = beasts.map((beast, i) => {
+    const size = ENEMY_SPECS[beast.kind].radius || 1;
+    const rx = beast.boss ? 3.7 : Math.min(2.9, 1.9 + size * 0.4 + (i % 3) * 0.25);
+    const rz = beast.boss ? 3 : rx * (0.7 + ((i * 7) % 5) * 0.04);
+    const on = alongPath((i + 0.5) / n);
+    const side = i % 2 === 0 ? 1 : -1;
+    // Out from the path, square to it.
+    const out = PATH_HALF + Math.max(rx, rz) * 0.9 + 0.4;
+    return { x: on.x - on.dz * side * out, z: on.z + on.dx * side * out, rx, rz };
+  });
+  const minX = WING_END + 1;
+  const maxX = MUSEUM.w / 2 - 1;
+  const minZ = -MUSEUM.d / 2 + 1;
+  const maxZ = MUSEUM.d / 2 - FOYER;
+  for (let round = 0; round < 120; round++) {
+    for (let i = 0; i < n; i++) {
+      const a = plots[i];
+      for (let j = i + 1; j < n; j++) {
+        const b = plots[j];
+        const ox = a.rx + b.rx + WALKWAY - Math.abs(a.x - b.x);
+        const oz = a.rz + b.rz + WALKWAY - Math.abs(a.z - b.z);
+        if (ox <= 0 || oz <= 0) continue;
+        // Apart along whichever way is the shorter step.
+        if (ox < oz) {
+          const push = (ox / 2) * Math.sign(a.x - b.x || 1);
+          a.x += push;
+          b.x -= push;
+        } else {
+          const push = (oz / 2) * Math.sign(a.z - b.z || 1);
+          a.z += push;
+          b.z -= push;
+        }
+      }
+      // Off the path: an oval with a margin round it must not reach it.
+      const near = nearestOnPath(a.x, a.z);
+      const ex = (a.x - near.x) / (a.rx + PATH_HALF + 0.3);
+      const ez = (a.z - near.z) / (a.rz + PATH_HALF + 0.3);
+      const inside = Math.hypot(ex, ez);
+      if (inside < 1) {
+        const dx = a.x - near.x;
+        const dz = a.z - near.z;
+        const len = Math.hypot(dx, dz) || 1;
+        a.x += (dx / len) * (1 - inside) * 1.5;
+        a.z += (dz / len) * (1 - inside) * 1.5;
+      }
+      a.x = Math.min(maxX - a.rx, Math.max(minX + a.rx, a.x));
+      a.z = Math.min(maxZ - a.rz, Math.max(minZ + a.rz, a.z));
+    }
+  }
+  return plots;
+}
+
+/**
+ * Shrubs and small trees in the garden's open ground, where they leave the path, the habitats
+ * and the walkways round them clear: the same every visit.
+ */
+function plantGarden(f: Fitter, plots: readonly HabitatPlot[]): void {
+  let s = 4243;
+  const rand = () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
   };
+  for (let x = WING_END + 2.5; x < MUSEUM.w / 2 - 1.5; x += 3.2) {
+    for (let z = -MUSEUM.d / 2 + 1.5; z < MUSEUM.d / 2 - FOYER - 1; z += 3.2) {
+      const px = x + (rand() - 0.5) * 2;
+      const pz = z + (rand() - 0.5) * 2;
+      const path = nearestOnPath(px, pz);
+      if (Math.hypot(px - path.x, pz - path.z) < PATH_HALF + 1.8) continue;
+      const clear = plots.every(
+        (p) => ((px - p.x) / (p.rx + 2.2)) ** 2 + ((pz - p.z) / (p.rz + 2.2)) ** 2 > 1,
+      );
+      if (!clear || rand() < 0.35) continue;
+      f.put('shrub', px, pz, { seed: Math.floor(rand() * 1000) });
+    }
+  }
+}
+
+/** Where a habitat's placard stands: at its edge on the side of the path, a step out. */
+export function placardAt(plot: HabitatPlot): Point {
+  const near = nearestOnPath(plot.x, plot.z);
+  let dx = near.x - plot.x;
+  let dz = near.z - plot.z;
+  const len = Math.hypot(dx, dz) || 1;
+  dx /= len;
+  dz /= len;
+  // The oval's reach that way, and a little over.
+  const reach = 1 / Math.hypot(dx / plot.rx, dz / plot.rz);
+  return { x: plot.x + dx * (reach + 0.8), z: plot.z + dz * (reach + 0.8) };
 }
 
 function museum(f: Fitter, state: CampaignState): void {
@@ -691,29 +851,56 @@ function museum(f: Fitter, state: CampaignState): void {
     if (z > -3 && z < 1) continue;
     f.put('partition', WING_END, z + 0.5, { turned: true });
   }
+  // The habitats: bosses spaced among the rest along the path, rather than kept apart.
   const beasts = specimens(state);
-  let bosses = 0;
-  let others = 0;
-  for (const specimen of beasts) {
-    const pen = penAt(specimen.boss, specimen.boss ? bosses++ : others++);
-    f.put('pen', pen.x, pen.z, {
-      w: pen.w,
-      d: pen.d,
+  const small = beasts.filter((b) => !b.boss);
+  const big = beasts.filter((b) => b.boss);
+  const order: typeof beasts = [];
+  const every = Math.max(1, Math.round(small.length / Math.max(1, big.length)));
+  small.forEach((beast, i) => {
+    order.push(beast);
+    if ((i + 1) % every === 0 && big.length > 0) order.push(big.shift() as (typeof beasts)[number]);
+  });
+  order.push(...big);
+  // The garden's ground, under everything in the east hall.
+  const east = MUSEUM.w / 2 - WING_END;
+  f.put('lawn', WING_END + east / 2, -FOYER / 2 + 0.5, {
+    w: east - 0.4,
+    d: MUSEUM.d - FOYER - 0.4,
+  });
+  // The path, a stretch at a time, with a round stone at every bend.
+  MUSEUM_PATH.forEach((at, i) => {
+    if (i > 0)
+      f.put('pathway', at.x, at.z, { w: PATH_HALF * 2, d: PATH_HALF * 2, colour: 'round' });
+  });
+  MUSEUM_PATH.slice(1).forEach((b, i) => {
+    const a = MUSEUM_PATH[i];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    f.put('pathway', (a.x + b.x) / 2, (a.z + b.z) / 2, {
+      w: len + PATH_HALF * 2,
+      d: PATH_HALF * 2,
+      angle: -Math.atan2(b.z - a.z, b.x - a.x),
+    });
+  });
+  habitatLayout(order).forEach((plot, i) => {
+    const specimen = order[i];
+    f.put('pen', plot.x, plot.z, {
+      w: plot.rx * 2,
+      d: plot.rz * 2,
       creature: specimen.kind,
       home: specimen.home,
+      seed: i * 37 + specimen.kind.length,
     });
-    // The placard on the lane in front of the pen.
-    f.station(
-      pen.x,
-      pen.z + pen.d / 2 + 0.7,
-      specimen.name,
-      { kind: 'creature', creature: specimen.kind },
-      true,
-    );
-  }
-  f.put('desk', -6, 15);
-  f.look(-6, 16.4, 'The visitors’ book', ...museumSummary(state));
-  f.put('rug', 0, 16.5, { colour: '#7a2a3a' });
+    // Solid as a cross of two boxes, close to the oval: no invisible corners to snag on.
+    f.put('void', plot.x, plot.z, { w: plot.rx * 1.85, d: plot.rz * 1.1 });
+    f.put('void', plot.x, plot.z, { w: plot.rx * 1.1, d: plot.rz * 1.85 });
+    const sign = placardAt(plot);
+    f.station(sign.x, sign.z, specimen.name, { kind: 'creature', creature: specimen.kind }, true);
+  });
+  plantGarden(f, habitatLayout(order));
+  f.put('desk', -6, MUSEUM.d / 2 - 5);
+  f.look(-6, MUSEUM.d / 2 - 3.6, 'The visitors’ book', ...museumSummary(state));
+  f.put('rug', 0, MUSEUM.d / 2 - 3.5, { colour: '#7a2a3a' });
 }
 
 /** What the visitors' book says: the collection in a few lines. */

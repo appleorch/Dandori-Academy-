@@ -37,7 +37,7 @@ type V3 = [number, number, number];
 function PropMesh({ prop }: { prop: Prop }): ReactNode {
   const { w, d } = prop;
   const c = prop.colour;
-  const turn = prop.turned ? Math.PI / 2 : 0;
+  const turn = prop.angle ?? (prop.turned ? Math.PI / 2 : 0);
   // Pieces are drawn along x; a turned prop is rotated, its footprint already swapped.
   const len = prop.turned ? d : w;
   const dep = prop.turned ? w : d;
@@ -536,7 +536,51 @@ function PropMesh({ prop }: { prop: Prop }): ReactNode {
           </>
         );
       case 'pen':
-        return <PenMesh w={len} d={dep} home={prop.home ?? 'quad'} />;
+        return <PenMesh w={len} d={dep} home={prop.home ?? 'quad'} seed={prop.seed ?? 0} />;
+      case 'lawn':
+        return (
+          <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[len, dep]} />
+            <meshStandardMaterial color="#6f9a52" roughness={1} />
+          </mesh>
+        );
+      case 'shrub': {
+        const tall = (prop.seed ?? 0) % 3 === 0;
+        return tall ? (
+          <>
+            <Post at={[0, 0, 0]} radius={0.1} height={1.3} colour="#6a4a2a" sides={6} />
+            <mesh position={[0, 1.7, 0]} castShadow>
+              <icosahedronGeometry args={[0.75, 0]} />
+              <meshStandardMaterial color="#3f7a3a" roughness={1} flatShading />
+            </mesh>
+          </>
+        ) : (
+          <mesh position={[0, 0.35, 0]} scale={[0.55, 0.42, 0.5]} castShadow>
+            <icosahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial
+              color={(prop.seed ?? 0) % 2 ? '#4f8a3e' : '#5d9a48'}
+              roughness={1}
+              flatShading
+            />
+          </mesh>
+        );
+      }
+      case 'pathway':
+        if (c === 'round')
+          return (
+            <mesh position={[0, 0.051, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <circleGeometry args={[len / 2, 20]} />
+              <meshStandardMaterial color="#c8b48a" roughness={1} />
+            </mesh>
+          );
+        return (
+          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[len, dep]} />
+            <meshStandardMaterial color="#c8b48a" roughness={1} />
+          </mesh>
+        );
+      case 'void':
+        return null;
       case 'pedestal':
         return (
           <>
