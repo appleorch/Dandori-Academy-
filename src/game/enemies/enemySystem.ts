@@ -1,4 +1,5 @@
 import type { Box } from '../navigation/NavGrid';
+import { ecologyStep, gateAhead, onlyGateBetween, RAM_GATE_DAMAGE } from './ecology';
 import { hurtWardensNear } from '../captain/captainSystem';
 import { HARD } from '../core/difficulty';
 import type { Entity } from '../core/ecs';
@@ -211,6 +212,18 @@ function charge(
   hurtWardensNear(sim, at.x, at.z, enemy.radius + 0.5, at.x, at.z);
   enemy.timer -= dt;
   if (blocked) {
+    // In the story a Ramhorn that runs into a gate breaks it, or near enough: lure one at it.
+    if (sim.story && enemy.kind === 'ramhorn') {
+      const gate = gateAhead(
+        sim,
+        at.x + enemy.aimX * (enemy.radius + 0.8),
+        at.z + enemy.aimZ * (enemy.radius + 0.8),
+      );
+      if (gate) {
+        gate.enemy.hp -= RAM_GATE_DAMAGE;
+        sim.emit('slam', at.x, at.z);
+      }
+    }
     crackPillar(
       sim,
       at.x + enemy.aimX * (enemy.radius + 0.8),
@@ -343,7 +356,14 @@ function defeat(sim: Simulation, entity: Entity, enemy: Enemy, at: Transform): v
 }
 
 /** Decides what an idle enemy does next: start its attack, close in, or wander. */
-function roam(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform, dt: number): void {
+function roam(
+  sim: Simulation,
+  entity: Entity,
+  enemy: Enemy,
+  spec: EnemySpec,
+  at: Transform,
+  dt: number,
+): void {
   if (spec.attack === 'spit' && spec.speed === 0) {
     // A rooted lobber aims at the biggest crowd in range.
     const target = densestCluster(sim, at, spec.aggroRange);
@@ -354,6 +374,8 @@ function roam(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform, dt:
   const prey = pickPrey(sim, enemy, spec, at);
   enemy.alert = prey !== null;
   if (!prey) {
+    // With nothing to hunt, a beast may be about its own business with the others (story).
+    if (ecologyStep(sim, entity, enemy, at, dt)) return;
     if (spec.speed > 0) wander(sim, enemy, at, dt);
     return;
   }
@@ -365,7 +387,13 @@ function roam(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform, dt:
       beginWindup(enemy, at, windupOf(sim, spec), prey.x, prey.z);
     else walk(sim, enemy, at, prey.x, prey.z, spec.speed, dt);
   } else if (spec.attack === 'charge') {
-    if (sim.nav.lineOfSight(at.x, at.z, prey.x, prey.z)) {
+    if (
+      sim.nav.lineOfSight(at.x, at.z, prey.x, prey.z) ||
+      (sim.story &&
+        enemy.kind === 'ramhorn' &&
+        dist < spec.aggroRange &&
+        onlyGateBetween(sim, at.x, at.z, prey.x, prey.z))
+    ) {
       beginWindup(enemy, at, windupOf(sim, spec), prey.x, prey.z);
       aimCharge(enemy, at, prey.x, prey.z);
       enemy.charges = 0;
@@ -569,7 +597,7 @@ export function updateEnemies(sim: Simulation, dt: number): void {
     if (own) {
       // Decided above.
     } else if (enemy.state === 'roam') {
-      roam(sim, enemy, spec, at, dt);
+      roam(sim, entity, enemy, spec, at, dt);
     } else if (enemy.state === 'charge') {
       const ended = charge(sim, enemy, spec, at, dt);
       if (ended) endCharge(sim, enemy, spec, at, ended);
