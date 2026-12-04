@@ -11,6 +11,7 @@ import { useGameStore } from '../core/gameStore';
 import { useModelParts } from '../rendering/models/modelParts';
 import { KitMeshes } from '../rendering/KitMeshes';
 import { Terrain } from '../rendering/Terrain';
+import { Resident } from './Residents';
 import type { SproutKind } from '../workers/sprouts';
 import { Block, BuildingMesh, KIND_TINT, Post } from './BuildingMesh';
 import { Decor } from './Decor';
@@ -307,48 +308,6 @@ function Banners({ states }: { states: readonly ('raised' | 'furled' | 'locked')
           )}
         </group>
       ))}
-    </group>
-  );
-}
-
-/** Someone who lives here: a small figure in a coat and hat, turning to face the Warden. */
-function Resident({
-  id,
-  warden,
-}: {
-  id: ResidentId;
-  warden: MutableRefObject<{ x: number; z: number }>;
-}) {
-  const body = useRef<Group>(null);
-  const spot = RESIDENTS[id];
-  useFrame(({ clock }) => {
-    const node = body.current;
-    if (!node) return;
-    node.position.y = Math.abs(Math.sin(clock.elapsedTime * 1.6 + spot.x)) * 0.05;
-    const want = Math.atan2(warden.current.x - spot.x, warden.current.z - spot.z);
-    node.rotation.y +=
-      Math.atan2(Math.sin(want - node.rotation.y), Math.cos(want - node.rotation.y)) * 0.08;
-  });
-  const hat = id === 'tindle' ? '#3a2a1a' : id === 'ashwick' ? '#2a3a4a' : '#7a3a1a';
-  return (
-    <group position={[spot.x, 0, spot.z]}>
-      <group ref={body}>
-        <Post at={[0, 0, 0]} radius={0.42} top={0.3} height={1.1} colour={spot.colour} />
-        <mesh position={[0, 1.4, 0]} castShadow>
-          <sphereGeometry args={[0.32, 14, 10]} />
-          <meshStandardMaterial color="#f0d0b0" />
-        </mesh>
-        <Post at={[0, 1.62, 0]} radius={0.42} height={0.06} colour={hat} />
-        <Post at={[0, 1.66, 0]} radius={0.24} height={0.32} colour={hat} />
-        <mesh position={[0.1, 1.45, 0.28]}>
-          <sphereGeometry args={[0.05, 6, 4]} />
-          <meshStandardMaterial color="#2a1a10" />
-        </mesh>
-        <mesh position={[-0.1, 1.45, 0.28]}>
-          <sphereGeometry args={[0.05, 6, 4]} />
-          <meshStandardMaterial color="#2a1a10" />
-        </mesh>
-      </group>
     </group>
   );
 }
