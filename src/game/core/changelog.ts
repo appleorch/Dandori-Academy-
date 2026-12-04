@@ -8,6 +8,13 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.75.0',
+    date: '2026-12-04',
+    changes: [
+      'A new beast: the Duskprowler, a lean, dark hunter with glowing amber eyes. It preys on the other beasts of its patch, the grazers, beetles, Snatchwhiskers and Mossbacks, and leaves what it brings down as a carcass to haul home. It leaves the squad alone until struck, then bites like any beast and doesn’t forget. One stalks the Wilds’ Deer Park, one the Observatory’s Mossback ground. With it the five new kinds of beast (a scavenger, a grazer, a pollinator, a hauler and a predator) are all in the field and the field guide.',
+    ],
+  },
+  {
     version: '0.74.0',
     date: '2026-12-04',
     changes: [

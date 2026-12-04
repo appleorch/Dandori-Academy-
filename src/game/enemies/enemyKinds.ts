@@ -28,7 +28,8 @@ export type EnemyKind =
   | 'snatcher'
   | 'grazer'
   | 'bumble'
-  | 'lugbeetle';
+  | 'lugbeetle'
+  | 'prowler';
 
 /**
  * How an enemy attacks. `slam` rears up over a ring on the ground; `none` is for
@@ -416,6 +417,25 @@ export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> = {
     recover: 1.2,
     shakeInterval: 4,
     carcassWeight: 4,
+    carcassYield: 5,
+  },
+  /**
+   * A predator (D2): it hunts the other beasts of its patch and leaves them as carcasses. It
+   * leaves the squad alone until struck, then bites like any beast.
+   */
+  prowler: {
+    ...BASE,
+    name: 'Duskprowler',
+    attack: 'bite',
+    hp: 130,
+    radius: 1,
+    speed: 4,
+    aggroRange: 9,
+    territory: 30,
+    windup: 0.7,
+    recover: 1.4,
+    shakeInterval: 2.6,
+    carcassWeight: 3,
     carcassYield: 5,
   },
   /** Spines hurt whoever clings on, unless it is curled up: after a charge, or knocked by a Stoneling. */

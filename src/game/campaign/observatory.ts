@@ -425,6 +425,8 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     // New (0.73): Glowbumbles by two of the Glowcap spots.
     { x: 14, z: 54, kind: 'bumble' },
     { x: -164, z: 114, kind: 'bumble' },
+    // New (0.75): a Duskprowler on the Mossback's ground.
+    { x: -104, z: -74, kind: 'prowler' },
   ],
 };
 

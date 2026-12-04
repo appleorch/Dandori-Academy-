@@ -826,6 +826,79 @@ function lugbeetle(
   sim.emit('grab', at.x, at.z);
 }
 
+/** The Duskprowler's ways (D2). */
+export const PROWL = {
+  /** The beasts it hunts. */
+  prey: ['grazer', 'lugbeetle', 'snatcher', 'skitter', 'mossback', 'grub', 'slug'] as EnemyKind[],
+  /** Each bite on a beast it hunts. */
+  bite: 25,
+  /** Seconds between bites. */
+  every: 1.1,
+  /** Its pace on the hunt. */
+  pace: 4.2,
+} as const;
+const prowlDir = { x: 0, z: 0 };
+
+/**
+ * The Duskprowler: a lean, dark hunter that preys on the other beasts of its patch (never on
+ * Sproutlings or the Warden, unless they strike it first: then it turns on them like any beast).
+ * What it brings down is left as a carcass, for whoever hauls it home. True when it is hunting
+ * a beast this step.
+ */
+function prowler(
+  sim: Simulation,
+  entity: Entity,
+  enemy: Enemy,
+  spec: EnemySpec,
+  at: Transform,
+  dt: number,
+): boolean {
+  // Struck, it fights back the usual way, for good.
+  if (enemy.hp < enemy.maxHp || enemy.latched.length > 0) return false;
+  enemy.specialTimer = Math.max(0, enemy.specialTimer - dt);
+  let best: Entity = NO_ENTITY;
+  let bestDist: number = spec.aggroRange * 2;
+  for (const [other, beast] of sim.enemies.entries()) {
+    if (other === entity || beast.hp <= 0 || !PROWL.prey.includes(beast.kind)) continue;
+    const where = sim.transforms.require(other);
+    if (Math.hypot(where.x - enemy.homeX, where.z - enemy.homeZ) > spec.territory) continue;
+    const dist = Math.hypot(where.x - at.x, where.z - at.z);
+    if (dist < bestDist) {
+      best = other;
+      bestDist = dist;
+    }
+  }
+  if (best === NO_ENTITY) {
+    enemy.alert = false;
+    if (Math.hypot(enemy.homeX - at.x, enemy.homeZ - at.z) > 2) {
+      steerTo(sim.nav, enemy.mover, at, enemy.homeX, enemy.homeZ, dt, prowlDir);
+      moveAgent(
+        sim.nav,
+        at,
+        prowlDir.x * spec.speed * 0.5 * dt,
+        prowlDir.z * spec.speed * 0.5 * dt,
+      );
+      if (prowlDir.x !== 0 || prowlDir.z !== 0) at.facing = Math.atan2(prowlDir.x, prowlDir.z);
+    }
+    return true;
+  }
+  enemy.alert = true;
+  const quarry = sim.enemies.require(best);
+  const where = sim.transforms.require(best);
+  if (bestDist > enemy.radius + quarry.radius + 0.6) {
+    steerTo(sim.nav, enemy.mover, at, where.x, where.z, dt, prowlDir);
+    moveAgent(sim.nav, at, prowlDir.x * PROWL.pace * dt, prowlDir.z * PROWL.pace * dt);
+    if (prowlDir.x !== 0 || prowlDir.z !== 0) at.facing = Math.atan2(prowlDir.x, prowlDir.z);
+    return true;
+  }
+  at.facing = Math.atan2(where.x - at.x, where.z - at.z);
+  if (enemy.specialTimer > 0) return true;
+  enemy.specialTimer = PROWL.every;
+  quarry.hp -= PROWL.bite;
+  sim.emit('bite', where.x, where.z);
+  return true;
+}
+
 /**
  * Runs a beast's own rule. True when it has decided what the beast does this step, so the usual
  * hunting and attacking is skipped; false to let the usual rule run (perhaps after a tweak).
@@ -877,6 +950,8 @@ export function beastBrain(
     case 'lugbeetle':
       lugbeetle(sim, enemy, spec, at, dt);
       return true;
+    case 'prowler':
+      return prowler(sim, entity, enemy, spec, at, dt);
     default:
       return false;
   }

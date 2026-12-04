@@ -296,3 +296,33 @@ describe('Lugbeetle', () => {
     expect(beast(sim).enemy.special).toBe(0);
   });
 });
+
+describe('Duskprowler', () => {
+  it('hunts down a grazer in its patch and leaves it as a carcass', () => {
+    const sim = field('prowler', {
+      enemies: [
+        { x: 0, z: 0, kind: 'prowler' },
+        { x: 6, z: 3, kind: 'grazer' },
+      ],
+    });
+    const near = worker(sim, -20, 10);
+    steps(sim, 12);
+    const kinds = [...sim.enemies.entries()].map(([, e]) => e.kind);
+    expect(kinds).toEqual(['prowler']);
+    expect([...sim.carryables.entries()].some(([, c]) => c.kind === 'carcass')).toBe(true);
+    expect(sim.workers.get(near)).toBeDefined();
+  });
+
+  it('turns on the squad once struck', () => {
+    const sim = field('prowler');
+    worker(sim, 3, 0);
+    worker(sim, -20, 10);
+    steps(sim, 0.5);
+    const { enemy } = beast(sim);
+    enemy.hp -= 10;
+    steps(sim, 4);
+    expect(enemy.state === 'windup' || enemy.state === 'recover' || sim.workers.size < 2).toBe(
+      true,
+    );
+  });
+});

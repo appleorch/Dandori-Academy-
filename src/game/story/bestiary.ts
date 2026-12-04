@@ -109,6 +109,11 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     note: 'Never fights. Bring it a berry, carried to it or set down by it, and it eats it, then carries the nearest loose hauls home to the Kiln by itself: three for one berry. Sproutlings lifting its load take it over.',
   },
   {
+    kind: 'prowler',
+    note: 'Hunts the other beasts of its patch, the grazers and beetles above all, and leaves what it brings down as a carcass to haul. Leaves the squad alone until struck; then it bites like any beast, and does not forget.',
+    warden: 'Let it work. Haul what it leaves, and keep the Mossgrazers away from it.',
+  },
+  {
     kind: 'mirelord',
     note: 'Boss. Swims, and spits waves of pond water that only Dewlings swim through. Later every spit brings a wave round it; then it calls Pike Newts.',
     warden: 'Dewlings in the water, everyone else on the bank, and nobody standing still.',
