@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.76.1',
+    date: '2026-12-04',
+    changes: [
+      'The new beasts are placed where they have work: the Quad’s Snatchwhisker now prowls by two of the Bowling Green’s finds, the Foundry’s Lugbeetles wait by its berry bushes (they had been set down by the old map and had nothing near), and the Deer Park’s Duskprowler hunts anywhere in its patch, so it finds its quarry.',
+      'The Lugbeetle’s back is a proper oval load bed set into its shell (it stuck out like a board), and the Mossgrazer’s moss grows in clumps rather than one flat mat.',
+    ],
+  },
+  {
     version: '0.76.0',
     date: '2026-12-04',
     changes: [

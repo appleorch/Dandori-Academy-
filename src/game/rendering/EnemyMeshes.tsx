@@ -1250,8 +1250,9 @@ function LugbeetleBody({ r, gait }: { r: number; gait: Gait }) {
         <sphereGeometry args={[1, 18, 12]} />
         <meshStandardMaterial color="#2f6a66" roughness={0.35} metalness={0.2} />
       </mesh>
-      <mesh position={[0, r * 0.92, -r * 0.05]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[r * 1.1, r * 1.4]} />
+      {/* The flat top it carries loads on: an oval bed set into the shell. */}
+      <mesh position={[0, r * 0.88, -r * 0.03]} scale={[r * 0.58, r * 0.05, r * 0.78]}>
+        <cylinderGeometry args={[1, 1, 1, 20]} />
         <meshStandardMaterial color="#3e807a" roughness={0.5} />
       </mesh>
       <mesh position={[0, r * 0.62, 0]} scale={[r * 0.79, r * 0.39, r * 0.04]}>
@@ -1259,7 +1260,7 @@ function LugbeetleBody({ r, gait }: { r: number; gait: Gait }) {
         <meshStandardMaterial color="#1a3a38" roughness={0.6} />
       </mesh>
       {[-0.3, 0.3].map((z) => (
-        <mesh key={z} position={[0, r * 0.95, z * r]} scale={[r * 0.82, r * 0.05, r * 0.12]}>
+        <mesh key={z} position={[0, r * 0.9, z * r]} scale={[r * 1.12, r * 0.05, r * 0.12]}>
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial color="#b08a4e" roughness={0.95} />
         </mesh>
@@ -1396,18 +1397,34 @@ function GrazerBody({ r, gait }: { r: number; gait: Gait }) {
         <sphereGeometry args={[1, 18, 14]} />
         <meshStandardMaterial color="#8a5a3a" roughness={1} />
       </mesh>
-      <mesh position={[0, r * 1.38, -r * 0.05]} scale={[r * 0.5, r * 0.22, r * 0.8]}>
-        <sphereGeometry args={[1, 16, 10]} />
-        <meshStandardMaterial color="#5f8a3e" roughness={1} />
-      </mesh>
+      {/* Moss grown over its back in clumps of different greens. */}
+      {(
+        [
+          [0, 1.38, -0.1, 0.42, '#5f8a3e'],
+          [-0.22, 1.3, 0.35, 0.28, '#6f9a44'],
+          [0.24, 1.32, 0.2, 0.26, '#4f7a36'],
+          [0.18, 1.3, -0.5, 0.3, '#6f9a44'],
+          [-0.2, 1.32, -0.45, 0.27, '#557f3a'],
+          [0.02, 1.28, 0.6, 0.22, '#7aa84a'],
+        ] as const
+      ).map(([x, y, z, size, color], i) => (
+        <mesh
+          key={i}
+          position={[x * r, y * r, z * r]}
+          scale={[size * r, size * r * 0.55, size * r]}
+        >
+          <sphereGeometry args={[1, 10, 8]} />
+          <meshStandardMaterial color={color} roughness={1} flatShading />
+        </mesh>
+      ))}
       {[-0.4, 0, 0.35].map((along, i) => (
         <mesh
           key={along}
           position={[(i - 1) * r * 0.12, r * 1.55, along * r]}
           rotation={[0.2 * (i - 1), 0, 0.3 * (1 - i)]}
         >
-          <coneGeometry args={[r * 0.08, r * 0.3, 5]} />
-          <meshStandardMaterial color="#7aa84a" roughness={0.9} />
+          <coneGeometry args={[r * 0.1, r * 0.42, 5]} />
+          <meshStandardMaterial color="#8ab854" roughness={0.9} />
         </mesh>
       ))}
       <group ref={head} position={[0, r * 1.2, r * 0.9]}>

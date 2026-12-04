@@ -6,6 +6,7 @@ import { LEVELS } from '../world/level';
 import { mergePhotos, readPhotos } from './photoGoals';
 import { photoTarget, takePhoto, PHOTO } from './photos';
 import { NO_ENTITY } from '../core/ecs';
+import { NO_INPUT } from '../commands/input';
 
 beforeAll(async () => {
   await initPhysics();
@@ -43,6 +44,12 @@ describe('the field camera', () => {
     expect(takePhoto(sim)).toBeNull();
     sim.photoReadyAt = sim.elapsed - PHOTO.wind;
     expect(takePhoto(sim)?.goals).toEqual([]);
+  });
+
+  it('an in-action photo of a beast busy at its ways: a grazer shying from the Warden', () => {
+    const sim = field({ x: -3, z: 0 });
+    sim.step({ ...NO_INPUT, cursorX: -3, cursorZ: 0 });
+    expect(takePhoto(sim)?.goals).toEqual(['portrait', 'close', 'action']);
   });
 
   it('keeps photos across days on the story, read back safely', () => {
