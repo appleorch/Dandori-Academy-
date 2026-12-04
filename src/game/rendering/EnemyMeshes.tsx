@@ -1156,6 +1156,73 @@ function CrystalGateBody({ box }: { box: Box }) {
 }
 
 /**
+ * The Glowbumble (D2): a round, fuzzy pollinator, honey-gold with soft brown bands and a tail that
+ * glows like a Glowcap, on a blur of four small wings, with a bob as it hums.
+ */
+function BumbleBody({ r }: { r: number }) {
+  const body = useRef<Group>(null);
+  const wings = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (body.current) body.current.position.y = Math.sin(t * 3) * r * 0.12;
+    if (wings.current)
+      wings.current.children.forEach((wing, i) => {
+        wing.rotation.z = (i % 2 === 0 ? 1 : -1) * (0.3 + Math.sin(t * 40) * 0.35);
+      });
+  });
+  return (
+    <group ref={body}>
+      <mesh position={[0, r * 0.7, 0]} scale={[r * 0.6, r * 0.55, r * 0.72]} castShadow>
+        <sphereGeometry args={[1, 18, 14]} />
+        <meshStandardMaterial color="#e8b43a" roughness={1} />
+      </mesh>
+      {[-0.15, 0.2].map((z) => (
+        <mesh key={z} position={[0, r * 0.7, z * r]} scale={[r * 0.61, r * 0.56, r * 0.12]}>
+          <sphereGeometry args={[1, 16, 8]} />
+          <meshStandardMaterial color="#5a3a22" roughness={1} />
+        </mesh>
+      ))}
+      <mesh position={[0, r * 0.65, -r * 0.6]}>
+        <sphereGeometry args={[r * 0.3, 14, 10]} />
+        <meshStandardMaterial color="#d8ff9a" emissive="#b8f070" emissiveIntensity={1.2} />
+      </mesh>
+      <group position={[0, r * 0.78, r * 0.62]}>
+        <mesh scale={[r * 0.34, r * 0.32, r * 0.28]}>
+          <sphereGeometry args={[1, 14, 10]} />
+          <meshStandardMaterial color="#5a3a22" roughness={1} />
+        </mesh>
+        <Eye x={-r * 0.15} y={r * 0.06} z={r * 0.2} size={r * 0.09} />
+        <Eye x={r * 0.15} y={r * 0.06} z={r * 0.2} size={r * 0.09} />
+        {[-1, 1].map((side) => (
+          <mesh
+            key={side}
+            position={[side * r * 0.12, r * 0.38, r * 0.12]}
+            rotation={[0.5, 0, side * -0.4]}
+          >
+            <cylinderGeometry args={[r * 0.015, r * 0.015, r * 0.35, 4]} />
+            <meshStandardMaterial color="#3a2a1a" />
+          </mesh>
+        ))}
+      </group>
+      <group ref={wings} position={[0, r * 1.15, r * 0.05]}>
+        {[-1, 1].flatMap((side) =>
+          [0.15, -0.2].map((z) => (
+            <mesh
+              key={`${side}${z}`}
+              position={[side * r * 0.35, 0, z * r]}
+              scale={[r * 0.45, r * 0.03, r * 0.22]}
+            >
+              <sphereGeometry args={[1, 10, 6]} />
+              <meshStandardMaterial color="#eef8ff" transparent opacity={0.55} roughness={0.2} />
+            </mesh>
+          )),
+        )}
+      </group>
+    </group>
+  );
+}
+
+/**
  * The Mossgrazer (D2): a big, mild, long-legged grazer with a shaggy russet coat, a back grown
  * over with moss and little ferns, a broad pale muzzle and two short, curling horns. Its head
  * dips to the grass while it grazes.
@@ -2216,6 +2283,7 @@ const BAR_HEIGHT: Record<EnemyKind, number> = {
   skitter: 1.3,
   snatcher: 1.4,
   grazer: 2.6,
+  bumble: 2.6,
   snuffer: 2.4,
   moth: 2.6,
   grub: 1.6,
@@ -2475,6 +2543,7 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
         {enemy.kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
         {enemy.kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
         {enemy.kind === 'grazer' && <GrazerBody r={r} gait={gait} />}
+        {enemy.kind === 'bumble' && <BumbleBody r={r} />}
         {enemy.kind === 'snuffer' && (
           <SnufferBody r={r} gait={gait} belly={belly} model={creatures} />
         )}
@@ -2680,6 +2749,7 @@ export function CreatureStatue({
       {kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
       {kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
       {kind === 'grazer' && <GrazerBody r={r} gait={gait} />}
+      {kind === 'bumble' && <BumbleBody r={r} />}
       {kind === 'snuffer' && <SnufferBody r={r} gait={gait} belly={belly} model={creatures} />}
       {kind === 'moth' && <MothBody r={r} wings={wings} model={creatures} />}
       {kind === 'grub' && <GrubBody r={r} model={creatures} />}

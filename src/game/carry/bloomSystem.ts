@@ -19,6 +19,7 @@ export function updateBlooms(sim: Simulation): void {
     for (const worker of [...carryable.claimed]) setIdle(sim, worker, sim.workers.require(worker));
     const at = sim.transforms.require(entity);
     sim.emit('wilt', at.x, at.z);
+    sim.wilted.push({ x: at.x, z: at.z, weight: carryable.weight });
     sim.ecs.destroy(entity);
     sim.entityVersion++;
   }

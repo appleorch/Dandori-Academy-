@@ -661,6 +661,9 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     // New (0.71): Snatchwhiskers, one in the Cider Press yard and one on the marsh.
     { x: -40, z: -76, kind: 'snatcher' },
     { x: 96, z: 30, kind: 'snatcher' },
+    // New (0.73): Glowbumbles by two of the Glowcap spots.
+    { x: -64, z: -64, kind: 'bumble' },
+    { x: 144, z: 46, kind: 'bumble' },
   ],
 };
 

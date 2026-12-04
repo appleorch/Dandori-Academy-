@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.73.0',
+    date: '2026-12-04',
+    changes: [
+      'A new beast: the Glowbumble, a round, fuzzy pollinator with a glowing tail that never stings. Where a Glowcap wilted before anyone lifted it, a Glowbumble nearby settles on the spot until the Glowcap grows back, a few times a day. Two hum about the Orchard and two the Observatory.',
+      'The vault’s habitats sit a little snugger as more kinds of beast arrive, so every one still fits the garden.',
+    ],
+  },
+  {
     version: '0.72.0',
     date: '2026-12-04',
     changes: [

@@ -563,7 +563,7 @@ function snuff(sim: Simulation, at: Transform): void {
 
 /** Runs enemy behaviour: hunt, attack, shake off attackers, change phase, die or wither. */
 /** Beasts that never attack but still have ways of their own each step (see beasts.ts). */
-const OWN_WAYS: ReadonlySet<EnemyKind> = new Set(['waspnest', 'snatcher', 'grazer']);
+const OWN_WAYS: ReadonlySet<EnemyKind> = new Set(['waspnest', 'snatcher', 'grazer', 'bumble']);
 
 export function updateEnemies(sim: Simulation, dt: number): void {
   for (const [entity, enemy] of sim.enemies.entries()) {

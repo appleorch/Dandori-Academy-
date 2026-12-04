@@ -738,9 +738,11 @@ export function habitatLayout(
   beasts: readonly { kind: EnemyKind; boss: boolean }[],
 ): HabitatPlot[] {
   const n = beasts.length;
+  // The more kinds there are, the snugger the small habitats, so all still fit the hall.
+  const crowd = Math.min(1, Math.sqrt(12 / n));
   const plots = beasts.map((beast, i) => {
     const size = ENEMY_SPECS[beast.kind].radius || 1;
-    const rx = beast.boss ? 3.7 : Math.min(2.9, 1.9 + size * 0.4 + (i % 3) * 0.25);
+    const rx = beast.boss ? 3.7 : Math.min(2.9, 1.9 + size * 0.4 + (i % 3) * 0.25) * crowd;
     const rz = beast.boss ? 3 : rx * (0.7 + ((i * 7) % 5) * 0.04);
     const on = alongPath((i + 0.5) / n);
     // Left and right in turn, with the turn skipping a beat every fourth, so a kind that comes
@@ -754,7 +756,7 @@ export function habitatLayout(
   const maxX = MUSEUM.w / 2 - 1;
   const minZ = -MUSEUM.d / 2 + 1;
   const maxZ = MUSEUM.d / 2 - FOYER;
-  for (let round = 0; round < 120; round++) {
+  for (let round = 0; round < 240; round++) {
     for (let i = 0; i < n; i++) {
       const a = plots[i];
       for (let j = i + 1; j < n; j++) {

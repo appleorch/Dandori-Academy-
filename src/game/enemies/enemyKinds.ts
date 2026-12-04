@@ -26,7 +26,8 @@ export type EnemyKind =
   | 'mirelord'
   | 'hollowwarden'
   | 'snatcher'
-  | 'grazer';
+  | 'grazer'
+  | 'bumble';
 
 /**
  * How an enemy attacks. `slam` rears up over a ring on the ground; `none` is for
@@ -376,7 +377,26 @@ export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> = {
     recover: 1.2,
     shakeInterval: 4,
     carcassWeight: 4,
-    carcassYield: 4,
+    carcassYield: 5,
+  },
+  /**
+   * A pollinator (D2): a fuzzy, humming flier that never fights. Where a Glowcap wilted unlifted,
+   * it settles on the spot and the Glowcap grows back.
+   */
+  bumble: {
+    ...BASE,
+    name: 'Glowbumble',
+    attack: 'none',
+    hp: 30,
+    radius: 0.6,
+    speed: 3,
+    aggroRange: 0,
+    territory: 24,
+    windup: 1,
+    recover: 1.2,
+    shakeInterval: 2,
+    carcassWeight: 1,
+    carcassYield: 2,
   },
   /** Spines hurt whoever clings on, unless it is curled up: after a charge, or knocked by a Stoneling. */
   hedgehog: {

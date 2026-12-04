@@ -73,6 +73,7 @@ export const BEAST_KINDS: readonly EnemyKind[] = [
 export function flightHeight(enemy: Enemy): number {
   if (enemy.kind === 'moth') return MOTH.height;
   if (enemy.kind === 'sparkwasp') return 0.8;
+  if (enemy.kind === 'bumble') return POLLEN.height;
   if (enemy.kind === 'galewing') return enemy.special === GALE_LANDED ? 0 : 3;
   return 0;
 }
@@ -638,6 +639,65 @@ function grazer(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform, d
   sim.emit('bloom', spot.x, spot.z, 1);
 }
 
+/** The Glowbumble's ways (D2). */
+export const POLLEN = {
+  /** Height it hums along at. */
+  height: 1.6,
+  /** Its flight. */
+  speed: 3,
+  /** Seconds it tends a wilted Glowcap's spot before the Glowcap comes back. */
+  tend: 3,
+  /** How long a Glowcap it brings back lasts. */
+  lifetime: 60,
+  /** Glowcaps one Glowbumble brings back in a day, at most. */
+  most: 4,
+} as const;
+
+/**
+ * The Glowbumble: a round, fuzzy pollinator that never fights. It hums about its patch, and where
+ * a Glowcap wilted unlifted, it settles on the spot a while and the Glowcap grows back.
+ */
+function bumble(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform, dt: number): void {
+  let best = -1;
+  let bestDist: number = spec.territory;
+  if (enemy.charges < POLLEN.most) {
+    sim.wilted.forEach((spot, i) => {
+      if (Math.hypot(spot.x - enemy.homeX, spot.z - enemy.homeZ) > spec.territory) return;
+      const dist = Math.hypot(spot.x - at.x, spot.z - at.z);
+      if (dist < bestDist) {
+        best = i;
+        bestDist = dist;
+      }
+    });
+  }
+  enemy.alert = best >= 0;
+  if (best < 0) {
+    // Idling: a lazy loop round home.
+    const t = sim.elapsed * 0.4 + enemy.homeX;
+    glide(sim, at, enemy.homeX + Math.sin(t) * 3, enemy.homeZ + Math.sin(t * 2) * 1.5, 1.5, dt);
+    enemy.specialTimer = POLLEN.tend;
+    return;
+  }
+  const spot = sim.wilted[best];
+  if (bestDist > 0.4) {
+    glide(sim, at, spot.x, spot.z, POLLEN.speed, dt);
+    enemy.specialTimer = POLLEN.tend;
+    return;
+  }
+  enemy.specialTimer -= dt;
+  if (enemy.specialTimer > 0) return;
+  sim.wilted.splice(best, 1);
+  const tag = `pollen-${enemy.charges}-${sim.tick}`;
+  spawnBloom(
+    sim,
+    { x: spot.x, z: spot.z, weight: spot.weight, at: sim.elapsed, lifetime: POLLEN.lifetime },
+    tag,
+  );
+  enemy.charges++;
+  enemy.specialTimer = POLLEN.tend;
+  sim.emit('bloom', spot.x, spot.z, spot.weight);
+}
+
 /**
  * Runs a beast's own rule. True when it has decided what the beast does this step, so the usual
  * hunting and attacking is skipped; false to let the usual rule run (perhaps after a tweak).
@@ -682,6 +742,9 @@ export function beastBrain(
       return true;
     case 'grazer':
       grazer(sim, enemy, spec, at, dt);
+      return true;
+    case 'bumble':
+      bumble(sim, enemy, spec, at, dt);
       return true;
     default:
       return false;

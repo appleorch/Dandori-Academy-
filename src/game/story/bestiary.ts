@@ -101,6 +101,10 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     note: 'Never fights back. Shies from the Warden, so walking at it herds it, and it settles wherever it is driven. On the pasture round the Kiln it leaves a Glowcap behind every so often as it grazes.',
   },
   {
+    kind: 'bumble',
+    note: 'Never stings. Hums about its patch, and where a Glowcap wilted before anyone lifted it, settles on the spot until the Glowcap grows back. A few a day.',
+  },
+  {
     kind: 'mirelord',
     note: 'Boss. Swims, and spits waves of pond water that only Dewlings swim through. Later every spit brings a wave round it; then it calls Pike Newts.',
     warden: 'Dewlings in the water, everyone else on the bank, and nobody standing still.',

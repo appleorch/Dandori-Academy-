@@ -422,6 +422,9 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     { x: 100, z: 80, kind: 'hedgehog' },
     { x: 170, z: 100, kind: 'mound', drop: 3 },
     { x: -20, z: 60, kind: 'moth' },
+    // New (0.73): Glowbumbles by two of the Glowcap spots.
+    { x: 14, z: 54, kind: 'bumble' },
+    { x: -164, z: 114, kind: 'bumble' },
   ],
 };
 

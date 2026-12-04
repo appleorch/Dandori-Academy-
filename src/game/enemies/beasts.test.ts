@@ -256,3 +256,20 @@ describe('Mossgrazer', () => {
     expect(blooms(out)).toBe(0);
   });
 });
+
+describe('Glowbumble', () => {
+  const blooms = (sim: Simulation) =>
+    [...sim.carryables.entries()].filter(([, c]) => c.kind === 'bloom').map(([, c]) => c.id);
+
+  it('brings back a Glowcap that wilted unlifted in its patch', () => {
+    const sim = field('bumble', { blooms: [{ x: 6, z: 2, weight: 2, at: 0.5, lifetime: 2 }] });
+    worker(sim, -20, 10);
+    steps(sim, 3);
+    expect(blooms(sim)).toEqual([]);
+    expect(sim.wilted.length).toBe(1);
+    steps(sim, 10);
+    expect(blooms(sim).length).toBe(1);
+    expect(sim.wilted.length).toBe(0);
+    expect(sim.workers.size).toBe(1);
+  });
+});
