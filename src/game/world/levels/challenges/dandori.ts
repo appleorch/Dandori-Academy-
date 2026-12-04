@@ -20,7 +20,7 @@ const PACE: Record<string, number> = {
   'chasm-garden': 141,
   'bailey-and-keep': 289,
   'the-clockworks': 111,
-  'grand-bazaar': 110,
+  'grand-bazaar': 124,
 };
 
 /** A river down the middle, two bridges to build: send carriers one way while builders work. */

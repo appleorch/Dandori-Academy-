@@ -430,7 +430,9 @@ function Coils({ sim }: { sim: Simulation }) {
     coils.forEach((coil, i) => {
       const phase = phaseOf(sim, coil.period, coil.offset);
       const flight = HAZARDS.arc.flight;
-      const arcing = phase >= flight && phase < flight + 0.35;
+      // A line whose fuse box is broken is dead: no glow, no arc.
+      const live = sim.coilLive[i] !== false;
+      const arcing = live && phase >= flight && phase < flight + 0.35;
       const arc = arcs.current[i];
       if (arc) {
         arc.visible = arcing;
@@ -441,7 +443,12 @@ function Coils({ sim }: { sim: Simulation }) {
       }
       for (const end of [0, 1]) {
         const top = tops.current[i * 2 + end];
-        if (top) top.opacity = phase >= 0 && phase < flight ? 0.4 + (phase / flight) * 0.6 : 0.25;
+        if (top)
+          top.opacity = !live
+            ? 0.04
+            : phase >= 0 && phase < flight
+              ? 0.4 + (phase / flight) * 0.6
+              : 0.25;
       }
     });
   });

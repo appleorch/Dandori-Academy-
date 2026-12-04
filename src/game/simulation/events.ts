@@ -25,6 +25,7 @@ export type SimEventType =
   | 'stomp'
   | 'phase'
   | 'gateBroken'
+  | 'sparksOut'
   | 'shieldDown'
   | 'regrow'
   | 'bloom'

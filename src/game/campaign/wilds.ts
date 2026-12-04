@@ -1,4 +1,5 @@
-import { cornerLedge, terrace, terraces } from '../world/course';
+import { cornerLedge } from '../world/course';
+import type { TerrainFeature } from '../world/terrain';
 import type { LevelSpec } from '../world/levelTypes';
 
 /**
@@ -26,16 +27,49 @@ export const WILDS_DEPTH = 300;
 
 const WILDS_LEDGE = cornerLedge(WILDS_WIDTH, WILDS_DEPTH, 'SE');
 
-const RIDGE = terraces(
-  terrace([-170, -130, -100, -90], 4, [
-    { side: 'e', from: -120, to: -112, kind: 'ramp' },
-    { side: 's', from: -160, to: -152, kind: 'ledge' },
-  ]),
-  terrace([-90, -140, -60, -110], 3, [
-    { side: 's', from: -80, to: -72, kind: 'ramp' },
-    { side: 'w', from: -134, to: -126, kind: 'ledge' },
-  ]),
-);
+/**
+ * The Ridge, rebuilt on terrain (C4): real cliffs rather than walled boxes. Anyone may step off
+ * it (a long fall costs the Warden a heart, so there is a step down at its south-west); only a
+ * path on each climbs it, and the Grapple Vine climbs any face. The waterfall pours off its
+ * south face into the pool at its foot, and behind the falling water there is a dry alcove.
+ */
+const RIDGE_TERRAIN: TerrainFeature[] = [
+  // The waterfall pool, hard under the cliff, and the alcove cut into the rock behind the falls.
+  {
+    type: 'valley',
+    path: [
+      { x: -130, z: -83 },
+      { x: -110, z: -83 },
+    ],
+    width: 14,
+    depth: 2,
+    edge: 5,
+  },
+  // The high ridge, a sheer block, and the path up its east face.
+  { type: 'mesa', x: -135, z: -110, w: 70, d: 40, height: 4 },
+  { type: 'slope', x: -96, z: -116, w: 8, d: 8, from: 0, to: 4, dx: -1, dz: 0 },
+  // A step half-way down its south-west corner: two safe drops instead of one long one.
+  { type: 'flat', x: -156, z: -87, w: 8, d: 6, height: 2.2 },
+  // The alcove behind the falls: a notch in the cliff at the pool's level.
+  { type: 'flat', x: -120, z: -92.5, w: 6, d: 5, height: -0.5 },
+  // The lower ridge, and its path up from the south.
+  { type: 'mesa', x: -75, z: -125, w: 30, d: 30, height: 3 },
+  { type: 'slope', x: -76, z: -106, w: 8, d: 8, from: 0, to: 3, dx: 0, dz: -1 },
+];
+
+/**
+ * The ha-ha (C4), as the old gardeners built it: a ditch along the Deer Park with a sheer wall on
+ * the garden's side and a grassy slope on the park's. From the garden you drop in and walk up into
+ * the park; from the park there is no climbing out, so the park's finds go home the long way
+ * round, by its ends (or a Sproutling is thrown across). The Grapple Vine climbs the wall.
+ */
+const HA_HA: TerrainFeature[] = [
+  { type: 'flat', x: 96, z: 50, w: 6, d: 180, height: -2 },
+  { type: 'slope', x: 102, z: 50, w: 6, d: 180, from: -2, to: 0, dx: 1, dz: 0 },
+];
+
+/** Crow's Rock on the Leaf Drifts: a sheer stone a Sparkling can be thrown onto, or the Vine climb. */
+const CROWS_ROCK: TerrainFeature = { type: 'mesa', x: -100, z: 20, w: 10, d: 10, height: 4 };
 
 /** The hedge maze: an outer ring, an inner ring and a core, their gaps on different sides. */
 const MAZE = [
@@ -88,7 +122,6 @@ export const AUTUMN_WILDS: LevelSpec = {
   descent: { x: 115, z: -112, to: 'campaign-wilds-crypt' },
   obstacles: [
     ...WILDS_LEDGE.walls,
-    ...RIDGE.walls,
     ...MAZE,
     // The secret glade's wall, in the north-west corner.
     { x: -168, z: -145, w: 2, d: 10 },
@@ -105,8 +138,6 @@ export const AUTUMN_WILDS: LevelSpec = {
       { x, z: -120, w: 3, d: 3 },
       { x, z: -95, w: 3, d: 3 },
     ]),
-    // The ha-ha: a sunk wall along the Deer Park, thrown over but never walked; round its ends.
-    { x: 96, z: 50, w: 4, d: 180, look: 'pit' as const },
     // Medlar trees on the Leaf Drifts, and oaks in the Deer Park.
     ...[-20, 20, 60].flatMap((x) => [
       { x, z: 70, w: 4, d: 4 },
@@ -119,9 +150,9 @@ export const AUTUMN_WILDS: LevelSpec = {
     { x: -150, z: -60, w: 4, d: 4 },
     { x: -80, z: -80, w: 4, d: 4 },
   ],
-  plateaus: [...WILDS_LEDGE.plateaus, ...RIDGE.plateaus],
-  ramps: [...WILDS_LEDGE.ramps, ...RIDGE.ramps],
-  ledges: [...WILDS_LEDGE.ledges, ...RIDGE.ledges],
+  plateaus: [...WILDS_LEDGE.plateaus],
+  ramps: [...WILDS_LEDGE.ramps],
+  ledges: [...WILDS_LEDGE.ledges],
   gates: [
     // The chapel's door, bramble-grown.
     { x: 118, z: -80, w: 16, d: 2, hp: 300 },
@@ -147,16 +178,11 @@ export const AUTUMN_WILDS: LevelSpec = {
     },
     { type: 'flat', x: -60, z: 66, w: 10, d: 8, height: -0.5, edge: 2 },
     { type: 'flat', x: -60, z: 104, w: 8, d: 8, height: -0.26 },
-    {
-      type: 'valley',
-      path: [
-        { x: -128, z: -70 },
-        { x: -112, z: -70 },
-      ],
-      width: 14,
-      depth: 2,
-      edge: 5,
-    },
+    ...RIDGE_TERRAIN,
+    ...HA_HA,
+    CROWS_ROCK,
+    // The hedge maze's heart, a low mound with the gazebo on it: a look over the hedges.
+    { type: 'hill', x: 0, z: 0, radius: 9, height: 1.2 },
     {
       type: 'valley',
       path: [
@@ -170,7 +196,7 @@ export const AUTUMN_WILDS: LevelSpec = {
   ],
   lakes: [
     { x: -60, z: 106, w: 12, d: 96, surface: -0.2 },
-    { x: -120, z: -70, w: 34, d: 20, surface: -0.2 },
+    { x: -120, z: -80, w: 34, d: 26, surface: -0.2 },
     { x: 20, z: 110, w: 44, d: 24, surface: -0.2 },
   ],
   bridges: [{ x: -60, z: 104, w: 6, d: 8, bank: { x: -66, z: 104 }, needs: 3 }],
@@ -188,7 +214,7 @@ export const AUTUMN_WILDS: LevelSpec = {
   ],
   // Spray off the waterfall over the pool's find, and a dripping branch on the Ridge (0.66).
   drips: [
-    { x: -115, z: -72, period: 4, offset: 0 },
+    { x: -116, z: -86, period: 4, offset: 0 },
     { x: -147, z: -97, period: 3, offset: 2 },
   ],
   coils: [{ a: { x: 100, z: -110 }, b: { x: 110, z: -110 }, period: 4, offset: 1 }],
@@ -242,7 +268,7 @@ export const AUTUMN_WILDS: LevelSpec = {
     // The Ridge, and its pool.
     { id: 'relic-13', x: -140, z: -120, weight: 3 },
     { id: 'relic-14', x: -75, z: -130, weight: 2 },
-    { id: 'relic-15', x: -120, z: -70, weight: 2 },
+    { id: 'relic-15', x: -118, z: -84, weight: 2 },
     { id: 'relic-16', x: -150, z: -100, weight: 3, variant: 'lodestone' },
     { id: 'relic-17', x: -60, z: -60, weight: 2 },
     // The Ruined Chapel.
@@ -259,7 +285,12 @@ export const AUTUMN_WILDS: LevelSpec = {
     // Along the north.
     { id: 'relic-27', x: -20, z: -130, weight: 2 },
     { id: 'relic-28', x: 30, z: -110, weight: 3 },
+    // New (C4): behind the waterfall, and up on Crow's Rock.
+    { id: 'relic-29', x: -120, z: -93, weight: 2 },
+    { id: 'relic-30', x: -100, z: 20, weight: 3 },
   ],
+  // The waterfall off the Ridge's south face into its pool (drawn, C4).
+  falls: [{ x: -120, z: -90, w: 6, dx: 0, dz: 1 }],
   pods: [
     { x: -140, z: 100 },
     { x: -120, z: 140 },

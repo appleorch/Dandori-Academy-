@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newCampaign, switchSection, type CampaignState } from './campaign';
 import { compass, dayLead } from './dayLead';
+import { FROSTGLASS_OBSERVATORY } from './observatory';
 import { SUNKEN_ORCHARD } from './orchard';
 
 const stocked = (state: CampaignState): CampaignState => ({
@@ -29,5 +30,14 @@ describe('the day’s lead', () => {
       .map((gate, i) => (gate.drains ? `gate:${i}` : ''))
       .filter(Boolean);
     expect(dayLead({ ...orchard, done: sluices }).key).toBe('lead.part');
+  });
+
+  it('points at a fuse box still feeding spark lines in the Observatory', () => {
+    const observatory = stocked(switchSection(newCampaign(), 'observatory'));
+    expect(dayLead(observatory).key).toBe('lead.fuse');
+    const fuses = (FROSTGLASS_OBSERVATORY.gates ?? [])
+      .map((gate, i) => (gate.cuts ? `gate:${i}` : ''))
+      .filter(Boolean);
+    expect(dayLead({ ...observatory, done: fuses }).key).not.toBe('lead.fuse');
   });
 });

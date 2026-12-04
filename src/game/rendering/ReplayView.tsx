@@ -27,6 +27,7 @@ import { Scenery } from './Scenery';
 import { SkyLight } from './SkyLight';
 import { Terrain } from './Terrain';
 import { WaterAndBridges } from './WaterAndBridges';
+import { Waterfalls } from './Waterfalls';
 import { WorkerInstances } from './WorkerInstances';
 
 /** Playback speeds offered, slowest first. */
@@ -265,6 +266,7 @@ export function ReplayView({ log, title }: { log: DayLog; title: string }) {
               <CarryableMeshes sim={sim} />
               <EnemyMeshes sim={sim} />
               <WaterAndBridges sim={sim} />
+              <Waterfalls sim={sim} />
               <Beacons sim={sim} />
               <HazardMeshes sim={sim} />
               <ParticleField particles={fx.particles} />

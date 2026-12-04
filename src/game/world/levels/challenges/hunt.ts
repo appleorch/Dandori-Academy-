@@ -11,9 +11,9 @@ import { challengeFields } from './field';
 const PACE: Record<string, number> = {
   'picnic-blanket': 162,
   'the-sundial': 99,
-  'stepping-stones': 271,
-  'the-reading-room': 512,
-  'flowerpot-terraces': 238,
+  'stepping-stones': 273,
+  'the-reading-room': 423,
+  'flowerpot-terraces': 255,
   'the-scullery': 172,
   'hedge-maze': 248,
   'drip-grotto': 159,

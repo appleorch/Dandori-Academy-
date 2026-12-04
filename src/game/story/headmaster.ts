@@ -75,6 +75,9 @@ const EVENT_LINES: Partial<Record<SimEvent['type'], readonly Line[]>> = {
   gateBroken: [
     { text: 'Through the gate! Somebody fetch a broom. And a gardener.', mood: 'cheer' },
   ],
+  sparksOut: [
+    { text: 'The sparks are out along there! Walk where you like. Carefully.', mood: 'cheer' },
+  ],
   beaconLit: [{ text: 'A light in the old place! Hauls nearby can stop there now.', mood: 'muse' }],
   shieldDown: [{ text: 'Its shield is down! Now, now, NOW!', mood: 'alarm' }],
   phase: [{ text: 'It’s angry now. I would also be angry. Stay out of the rings!', mood: 'alarm' }],

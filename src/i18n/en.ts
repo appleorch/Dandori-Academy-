@@ -387,6 +387,8 @@ export const EN = {
     'Water is still held back by a sluice {dir} of the Kiln, about {paces} paces out. Break it and see what lies under.',
   'lead.jam':
     'A belt still stands jammed {dir} of the Kiln, about {paces} paces out. Break its cog free and it runs again.',
+  'lead.fuse':
+    'A fuse box still feeds spark lines {dir} of the Kiln, about {paces} paces out. Break it open and they go dark.',
   'lead.part': 'A Clock part lies {dir} of the Kiln, about {paces} paces out.',
   'lead.boss': '{boss} still roams {dir} of the Kiln, and it carries the {gear}.',
   'lead.gift': 'One part waits on a gift from the Clock: {gift}.',

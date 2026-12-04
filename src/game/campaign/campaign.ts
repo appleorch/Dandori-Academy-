@@ -587,6 +587,12 @@ export function dayField(state: CampaignState): DayField {
         ? { ...belt, stopped: false }
         : belt,
     ),
+    // A fuse box broken on an earlier day keeps its spark lines dark.
+    coils: base.coils?.map((coil, index) =>
+      (base.gates ?? []).some((gate, i) => gate.cuts?.includes(index) && done.has(`gate:${i}`))
+        ? { ...coil, off: true }
+        : coil,
+    ),
     // Once the telescope has been looked through, what it showed is simply there.
     telescope: done.has('telescope') ? undefined : base.telescope,
     beacons: (base.beacons ?? []).map((beacon, index) => ({

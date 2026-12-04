@@ -967,6 +967,63 @@ function JamBody({ box }: { box: Box }) {
   );
 }
 
+/**
+ * A fuse box: a brass cabinet on iron legs, its glass fuses fizzing, thick cables running off to
+ * the spark lines it feeds. Break it open and those lines go dark.
+ */
+function FuseBody({ box }: { box: Box }) {
+  const glow = useRef<MeshBasicMaterial>(null);
+  useFrame(({ clock }) => {
+    if (glow.current)
+      glow.current.opacity = 0.55 + 0.45 * Math.abs(Math.sin(clock.elapsedTime * 9));
+  });
+  const w = Math.max(box.w, box.d);
+  const across = box.w >= box.d;
+  return (
+    <group rotation={[0, across ? 0 : Math.PI / 2, 0]}>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * w * 0.35, 0.5, 0]} castShadow>
+          <boxGeometry args={[0.3, 1, 0.3]} />
+          <meshStandardMaterial color="#3e3a36" roughness={0.6} metalness={0.6} />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.9, 0]} castShadow>
+        <boxGeometry args={[w * 0.85, 1.9, Math.min(box.w, box.d) * 0.8 + 0.4]} />
+        <meshStandardMaterial color="#b08a48" roughness={0.4} metalness={0.75} />
+      </mesh>
+      {[-0.3, 0, 0.3].map((t) => (
+        <group key={t} position={[t * w * 0.8, 1.95, Math.min(box.w, box.d) * 0.4 + 0.22]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.18, 0.18, 0.12, 10]} />
+            <meshStandardMaterial color="#5a4a3a" metalness={0.5} />
+          </mesh>
+          <mesh position={[0, 0, 0.08]}>
+            <sphereGeometry args={[0.15, 10, 8]} />
+            <meshBasicMaterial
+              ref={t === 0 ? glow : undefined}
+              color="#fff27a"
+              transparent
+              opacity={0.8}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+      ))}
+      {/* A warning stripe and the cables out of its top. */}
+      <mesh position={[0, 2.95, 0]}>
+        <boxGeometry args={[w * 0.9, 0.18, Math.min(box.w, box.d) * 0.8 + 0.5]} />
+        <meshStandardMaterial color="#d8b020" roughness={0.6} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * w * 0.3, 3.3, 0]} rotation={[0, 0, side * 0.5]}>
+          <cylinderGeometry args={[0.09, 0.09, 0.9, 6]} />
+          <meshStandardMaterial color="#c8642a" metalness={0.6} roughness={0.4} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /** Buried treasure's tell: a faint star that glints over the mound every few seconds. */
 function BuriedSparkle({ r, seed }: { r: number; seed: number }) {
   const star = useRef<Mesh>(null);
@@ -2730,6 +2787,8 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
             <CrystalGateBody box={enemy.shape} />
           ) : (enemy.shape as GateSpawn).style === 'jam' ? (
             <JamBody box={enemy.shape} />
+          ) : (enemy.shape as GateSpawn).style === 'fuse' ? (
+            <FuseBody box={enemy.shape} />
           ) : (enemy.shape as GateSpawn).style === 'pillar' ? (
             <PillarBody box={enemy.shape} cracked={enemy.hp < enemy.maxHp} />
           ) : (enemy.shape as GateSpawn).style === 'fence' ||

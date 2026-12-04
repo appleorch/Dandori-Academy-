@@ -6276,6 +6276,47 @@ html.reduced-motion .front {
   height: min(38vh, 320px);
   touch-action: none;
 }
+/* Back (and Again) always in reach: pinned to the panel's foot while the rest scrolls. */
+.range-game .menu-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--space-5));
+  margin: var(--space-2) calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  padding: var(--space-3) var(--space-5);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+/* On a phone the mini-games take the screen under the top bar, and the ring fits what is left. */
+@media (max-width: 640px) {
+  .hub-panel.range-game {
+    top: 56px;
+    bottom: var(--space-2);
+    left: var(--space-2);
+    right: var(--space-2);
+    max-height: none;
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+  }
+  .range-game h2 {
+    font-size: var(--text-lg);
+    margin-bottom: var(--space-1);
+  }
+  .range-game .note {
+    margin: 0;
+    font-size: 0.85rem;
+  }
+  .range-game .practice-canvas {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 180px;
+    aspect-ratio: auto;
+  }
+  .range-game .menu-actions {
+    bottom: calc(-1 * var(--space-4));
+    margin: var(--space-2) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+    padding: var(--space-3) var(--space-4);
+  }
+}
 .practice-slow {
   font-size: 0.85rem;
   display: inline-flex;

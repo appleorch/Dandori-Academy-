@@ -295,6 +295,9 @@ function breakGate(sim: Simulation, enemy: Enemy): void {
   // A jam broken free sets its belts running.
   const starts = (box as GateSpawn).starts;
   if (starts) sim.startBelts(starts);
+  // A fuse box broken open puts its spark lines out.
+  const cuts = (box as GateSpawn).cuts;
+  if (cuts) sim.cutCoils(cuts);
 }
 
 /** A root-knot withers instead of dying, and grows back after a while. */

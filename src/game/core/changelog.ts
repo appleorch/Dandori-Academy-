@@ -8,6 +8,18 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.78.0',
+    date: '2026-12-04',
+    changes: [
+      'The Frostglass Observatory rebuilt (C3). Fuse boxes feed its spark lines: break one open and the lines it feeds go dark for good. One stands at the end of the dome’s new gantry, one by the Orrery’s rings. Sparklings, or a Warden in the Insulated Boots, can get past live lines to reach them first.',
+      'Under the dome, a brass gantry runs along the great instruments, two and a half above the floor, with a stair at each end and a step off into the ring. The Heart of the Clock waits up there, over the Hollow Warden. The telescope stands on a deck of its own, up a stair, and the Orrery Lawn is sunk like a bowl so its rings are seen whole.',
+      'The Autumn Wilds rebuilt (C4). The Ridge has real cliffs: step off anywhere (a long fall costs a heart; there is a step down at its south-west), climb it by its paths, or climb any face with the Grapple Vine. A waterfall pours off it into the pool at its foot, and behind the falling water there is a find.',
+      'The ha-ha is built as the old gardeners built it: a sheer wall on the garden side, a grassy slope on the park side. Drop in from the garden and walk up into the Deer Park, but there is no climbing out (except with the Vine), so the park’s finds still go home the long way round. A low mound lifts the maze’s gazebo, and Crow’s Rock on the Leaf Drifts holds a find for a Sparkling’s throw.',
+      'In the dodge practice and the throwing range on a phone, the Back button now stays on screen, and the ring fills the space above it.',
+      'Lesson and challenge Platinum times are re-measured. A recent speed-up changed how stragglers find their way back to the Warden, and some lessons’ times had drifted: seven lessons and nine challenges have new times, faster or slower. Leaderboard runs on those fields stand as they were.',
+    ],
+  },
+  {
     version: '0.77.0',
     date: '2026-12-04',
     changes: [

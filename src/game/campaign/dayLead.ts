@@ -53,13 +53,16 @@ export function dayLead(state: CampaignState): DayLead {
   });
   if (state.finished !== null) return { key: 'lead.finished', vars: { section: section.name } };
   if (stockTotal(state.stock) < THIN_KILN) return { key: 'lead.thin', vars: {} };
-  // Water held back, or a belt jammed: one break changes the field for good.
+  // Water held back, a belt jammed, or spark lines fed: one break changes the field for good.
   const held = (level.gates ?? []).findIndex(
-    (gate, i) => (gate.drains || gate.starts) && !done.has(`gate:${i}`),
+    (gate, i) => (gate.drains || gate.starts || gate.cuts) && !done.has(`gate:${i}`),
   );
   if (held >= 0) {
     const gate = level.gates?.[held];
-    if (gate) return { key: gate.drains ? 'lead.sluice' : 'lead.jam', vars: where(gate.x, gate.z) };
+    if (gate) {
+      const key = gate.drains ? 'lead.sluice' : gate.starts ? 'lead.jam' : 'lead.fuse';
+      return { key, vars: where(gate.x, gate.z) };
+    }
   }
   // The nearest Clock part still out, and within reach.
   const out = partsOutOfReach(state);

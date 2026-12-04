@@ -42,6 +42,7 @@ export type SoundName =
   | 'stomp'
   | 'phase'
   | 'gateBroken'
+  | 'sparksOut'
   | 'shieldDown'
   | 'regrow'
   | 'bloom'
@@ -841,6 +842,11 @@ class AudioManager {
         this.burst(out, 0.5, 1200, 0.55);
         this.burst(out, 0.2, 3000, 0.2, 0.1, 'highpass');
         this.notes(out, [392, 494, 587], 0.06, 0.12, 0.16);
+        break;
+      case 'sparksOut':
+        // A last fizz, then the hum winding down to nothing.
+        this.burst(out, 0.25, 4000, 0.25, 0, 'highpass');
+        this.tone(out, 240, 40, 0.9, 'sawtooth', 0.12, 0.05);
         break;
       case 'shieldDown':
         [1047, 784, 1319, 1568].forEach((hz, i) => this.bell(out, hz, 0.5, 0.18, i * 0.08));

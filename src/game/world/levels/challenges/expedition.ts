@@ -18,11 +18,11 @@ const PACE: Record<string, number> = {
   'sunken-library': 21,
   'the-pump-house': 17,
   'glowcap-grotto': 21,
-  'the-clock-pit': 22,
+  'the-clock-pit': 23,
   'ant-hill': 28,
   'crystal-caverns': 20,
   'the-flooded-vault': 30,
-  'the-deep-garden': 29,
+  'the-deep-garden': 28,
 };
 
 /** A cave floor's frame: 56 by 44 unless said, the stair and Kiln on the west side. */

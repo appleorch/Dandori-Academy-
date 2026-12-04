@@ -237,6 +237,8 @@ const MOVED: Record<
 const MOVED_BEASTS: Record<number, { x: number; z: number }> = {
   3: { x: -100, z: 60 },
   14: { x: 110, z: 120 },
+  // The Hollow Warden, off the gantry's foot into the middle of the dome floor (C3).
+  18: { x: 148, z: -60 },
 };
 
 /** How far the old Observatory moved when it grew: to its north-east corner. */
@@ -258,6 +260,36 @@ const FROST = terraces(
     { side: 'n', from: 130, to: 138, kind: 'ledge' },
   ]),
 );
+
+/**
+ * The dome's gantry (C3): a catwalk of brass along the dome's east side, two and a half above its
+ * floor, where the great instruments stand. A stair at each end; halfway along, a step off into
+ * the ring where the Hollow Warden waits, and the Heart of the Clock up behind it.
+ */
+const GANTRY = terraces(
+  terrace(
+    [166, -104, 182, -16],
+    6.5,
+    [
+      { side: 'n', from: 170, to: 176, kind: 'ramp' },
+      { side: 's', from: 170, to: 176, kind: 'ramp' },
+      { side: 'w', from: -64, to: -56, kind: 'ledge' },
+    ],
+    4,
+  ),
+);
+
+/** The telescope's deck in the middle hall: a stair up to the eyepiece, over the hall's floor. */
+const DECK = terraces(
+  terrace([52, -68, 68, -52], 3, [{ side: 'w', from: -64, to: -56, kind: 'ramp' }]),
+);
+
+/** Spark lines added in the rebuild (C3), after the others: indexes 11 and 12. */
+const GANTRY_LINES = [
+  // Across the gantry, either side of the Heart of the Clock.
+  { a: { x: 167, z: -76 }, b: { x: 181, z: -76 }, period: 4, offset: 0 },
+  { a: { x: 167, z: -44 }, b: { x: 181, z: -44 }, period: 4, offset: 2 },
+];
 
 /** The Orrery Lawn's rings: an outer square and an inner one, their gaps on different sides. */
 const ORRERY = [
@@ -304,24 +336,38 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     { x: -26, z: 22, w: 48, d: 2 },
     { x: 46, z: 22, w: 68, d: 2 },
     { x: 140, z: 22, w: 56, d: 2 },
+    ...GANTRY.walls,
+    ...DECK.walls,
     // Snow drifts.
     { x: -150, z: 30, w: 8, d: 4 },
     { x: -70, z: 110, w: 10, d: 4 },
     { x: 180, z: 90, w: 6, d: 6 },
   ],
-  plateaus: [...OBS_LEDGE.plateaus, ...(was.plateaus ?? []), ...FROST.plateaus],
-  ramps: [...OBS_LEDGE.ramps, ...(was.ramps ?? []), ...FROST.ramps],
-  ledges: [...OBS_LEDGE.ledges, ...(was.ledges ?? []), ...FROST.ledges],
+  plateaus: [
+    ...OBS_LEDGE.plateaus,
+    ...(was.plateaus ?? []),
+    ...FROST.plateaus,
+    ...GANTRY.plateaus,
+    ...DECK.plateaus,
+  ],
+  ramps: [...OBS_LEDGE.ramps, ...(was.ramps ?? []), ...FROST.ramps, ...GANTRY.ramps, ...DECK.ramps],
+  ledges: [...OBS_LEDGE.ledges, ...(was.ledges ?? []), ...FROST.ledges, ...GANTRY.ledges],
   gates: [
     ...was.gates,
     // New (0.53): the west wall's bramble gate, and the south wall's crystal gate.
     { x: -52, z: 0, w: 2, d: 16, hp: 260 },
     { x: 100, z: 22, w: 24, d: 2, hp: 260, style: 'crystal' },
+    // New (C3): fuse boxes. The dome's, at the gantry's north end, feeds the gantry's lines and
+    // the one across the dome floor; the orrery's, by its east ring, feeds the orbit tracks.
+    { x: 177, z: -99, w: 3, d: 2, hp: 220, style: 'fuse', cuts: [6, 11, 12] },
+    { x: -74, z: -60, w: 2, d: 3, hp: 200, style: 'fuse', cuts: [7, 8, 9] },
   ],
   // The skating pond and the comet pond, on the ground's own terms (0.66): shallow at the
   // margins, deep in the middle.
   water: [],
   terrain: [
+    // The Orrery Lawn, sunk like a bowl in the hill so its rings are seen whole from the rim.
+    { type: 'flat', x: -121, z: -40, w: 96, d: 96, height: -1.2, edge: 8 },
     {
       type: 'valley',
       path: [
@@ -365,6 +411,7 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     { a: { x: -126, z: -46 }, b: { x: -126, z: -34 }, period: 5, offset: 1 },
     // A broken star lamp on the terraces.
     { a: { x: 124, z: 20 }, b: { x: 136, z: 20 }, period: 4, offset: 3 },
+    ...GANTRY_LINES,
   ],
   // Each drip over a find (0.66).
   drips: [
@@ -374,7 +421,8 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
   ],
   beacons: [...(was.beacons ?? []), { x: -100, z: 40 }, { x: 60, z: 36 }, { x: 116, z: 82 }],
   blooms: [
-    ...(was.blooms ?? []),
+    // (The dome's Glowcap moved off the gantry's foot.)
+    ...(was.blooms ?? []).map((bloom, i) => (i === 2 ? { ...bloom, x: 158, z: -90 } : bloom)),
     { x: -170, z: 120, weight: 2, at: 120, lifetime: 80 },
     { x: 20, z: 60, weight: 3, at: 300, lifetime: 80 },
   ],

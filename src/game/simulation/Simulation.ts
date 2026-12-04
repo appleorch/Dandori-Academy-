@@ -260,6 +260,8 @@ export class Simulation {
   frozen = false;
   /** Whether each conveyor belt is running (see `startBelts`). */
   beltRunning: boolean[] = [];
+  /** Whether each spark line is live (see `cutCoils`). */
+  coilLive: boolean[] = [];
   /** Each lake's surface level now (see `setLakeLevel`). */
   readonly lakeLevels: number[];
   /** Per cell: the water's depth band (0 dry, 1 shallow, 2 deep) and its surface, or null. */
@@ -415,6 +417,7 @@ export class Simulation {
     this.frozen = level.thawAt !== undefined && (level.lakes ?? []).length > 0;
     this.refreshWater();
     this.beltRunning = (level.conveyors ?? []).map((belt) => !belt.stopped);
+    this.coilLive = (level.coils ?? []).map((coil) => !coil.off);
     this.nav.setBelts(this.runningBelts());
     this.wadeNav.setBelts(this.runningBelts());
     this.wadeKilnField = new FlowField(this.wadeNav, true);
@@ -934,6 +937,16 @@ export class Simulation {
   /** The belts running now (a jammed one carries nothing). */
   runningBelts(): Conveyor[] {
     return (this.level.conveyors ?? []).filter((_, i) => this.beltRunning[i]);
+  }
+
+  /** Puts spark lines out for good (their fuse box broken open). */
+  cutCoils(indexes: readonly number[]): void {
+    for (const i of indexes) {
+      if (i < 0 || i >= this.coilLive.length || !this.coilLive[i]) continue;
+      this.coilLive[i] = false;
+      const coil = this.level.coils?.[i];
+      if (coil) this.emit('sparksOut', (coil.a.x + coil.b.x) / 2, (coil.a.z + coil.b.z) / 2);
+    }
   }
 
   /** Sets jammed belts running (a jam broken free): everything reroutes along them. */

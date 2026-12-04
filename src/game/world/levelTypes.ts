@@ -42,6 +42,8 @@ export interface CoilSpawn {
   offset: number;
   /** What arcs: two coil pylons (the default), a snapped lamp-wire between lamp posts, or a fence wire. */
   source?: 'pylon' | 'lampWire' | 'fence';
+  /** Dead: its fuse box broken on an earlier day of the story (see GateSpawn's `cuts`). */
+  off?: boolean;
 }
 
 /** The look and sound of a lesson's setting. It changes nothing about the rules. */
@@ -168,13 +170,16 @@ export interface GateSpawn extends Box {
   /** `hidden`: a weak wall that looks like any other, but for a crack: a secret way in. */
   /** `sluice`: wooden boards holding a lake back; broken open, the lake drains (see `drains`). */
   /** `jam`: a cog wedged in a belt's drive; broken free, the belts it `starts` run again. */
-  style?: 'bramble' | 'crystal' | 'hidden' | 'fence' | 'pillar' | 'sluice' | 'jam';
+  /** `fuse`: a fuse box feeding spark lines; broken open, the lines it `cuts` go dark. */
+  style?: 'bramble' | 'crystal' | 'hidden' | 'fence' | 'pillar' | 'sluice' | 'jam' | 'fuse';
   /** Health it has left, when worn down on an earlier day of the story; `hp` otherwise. */
   left?: number;
   /** Broken open, it lowers a lake (an index into `lakes`) to this surface level, for good. */
   drains?: { lake: number; to: number };
   /** Broken open, it sets these conveyor belts (indexes into `conveyors`) running, for good. */
   starts?: readonly number[];
+  /** Broken open, it puts out these spark lines (indexes into `coils`), for good. */
+  cuts?: readonly number[];
 }
 
 /** A spot where a dewdrop falls every `period` seconds, starting `offset` seconds in. */
@@ -273,6 +278,11 @@ export interface LevelDefinition {
    * treasure hidden until then: the treasures listed in `reveals`.
    */
   telescope?: Point & { reveals: string[] };
+  /**
+   * Waterfalls, drawn only (the pool below is a lake): each pours off a cliff's lip at (x, z),
+   * `w` wide, falling in direction (dx, dz) from the ground above to the water below.
+   */
+  falls?: readonly (Point & { w: number; dx: number; dz: number })[];
   /** Spark coils: a pair of pylons that arc across the gap between them now and then. Only Sparklings are safe. */
   coils?: CoilSpawn[];
   enemies: EnemySpawn[];

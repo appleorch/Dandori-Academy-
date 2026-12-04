@@ -16,7 +16,7 @@ const PACE: Record<string, number> = {
   'sleeping-giants': 6,
   'drip-hall': 0,
   'bridge-watch': 4,
-  'skitter-warren': 2,
+  'skitter-warren': 0,
   'the-crucible': 0,
   'shellback-shallows': 3,
   'wasp-grove': 2,

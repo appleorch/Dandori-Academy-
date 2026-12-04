@@ -102,6 +102,7 @@ const REACTIONS: Partial<Record<SimEventType, Reaction>> = {
   stomp: { height: 0.2, burst: style(40, DUST, 8, 3, 0.7, 0.24), shake: 0.9 },
   phase: { height: 2, burst: style(30, EMBER, 5, 6, 0.8, 0.18), shake: 0.5 },
   gateBroken: { height: 1, burst: style(40, THORN, 6, 5, 0.9, 0.2), shake: 0.45 },
+  sparksOut: { height: 1.7, burst: style(20, GLOW, 3, 3, 0.7, 0.1) },
   shieldDown: { height: 2.5, burst: style(30, GOLD, 4, 6, 1, 0.16), shake: 0.3 },
   regrow: { height: 0.6, burst: style(12, THORN, 2, 4, 0.6, 0.12) },
   bloom: { height: 0.8, burst: style(24, GLOW, 2.5, 4, 1.2, 0.12, -0.1) },

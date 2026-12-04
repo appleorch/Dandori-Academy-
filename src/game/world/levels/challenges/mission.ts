@@ -15,12 +15,12 @@ const PACE: Record<string, number> = {
   'shellback-shore': 134,
   'moth-lanterns': 93,
   'spitter-ridge': 217,
-  'the-burrow': 260,
+  'the-burrow': 285,
   'mimic-bazaar': 146,
   'bellwether-pasture': 283,
   'root-cellar': 279,
   'snuffers-hall': 113,
-  'gravel-summit': 299,
+  'gravel-summit': 289,
 };
 
 /** Four fenced pens, each with its herd and its gate on a different side. */

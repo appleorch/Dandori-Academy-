@@ -25,8 +25,8 @@ export function updateVents(sim: Simulation): void {
   for (const vent of sim.level.vents ?? []) {
     if (due(sim, vent.period, vent.offset)) spawnHazard(sim, 'flame', vent, vent);
   }
-  for (const coil of sim.level.coils ?? []) {
-    if (!due(sim, coil.period, coil.offset)) continue;
+  for (const [index, coil] of (sim.level.coils ?? []).entries()) {
+    if (sim.coilLive[index] === false || !due(sim, coil.period, coil.offset)) continue;
     const length = Math.hypot(coil.b.x - coil.a.x, coil.b.z - coil.a.z);
     const pieces = Math.max(1, Math.round(length / ARC_SPACING));
     for (let i = 0; i <= pieces; i++) {
