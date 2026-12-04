@@ -1,5 +1,6 @@
 import { cornerLedge, terrace, terraces } from '../world/course';
 import type { LevelSpec } from '../world/levelTypes';
+import type { TerrainFeature } from '../world/terrain';
 import { shiftBy } from './grow';
 
 /**
@@ -256,6 +257,27 @@ const HEAPS = terraces(
 );
 
 /**
+ * The Foundry's rebuild (0.65, ROADMAP C2):
+ *
+ * - **The flues.** A brick partition runs across the Bell Hall with three gaps, two flues in
+ *   each, firing in turn from west to east: a wave to time a run through. The west door is the
+ *   long way round them.
+ * - **The belts restarted.** The mine-cart belt home along the Coal Yard and the Bell Hall's
+ *   casting belt are jammed, each by a great cog wedged in its drive. Break the cog free and the
+ *   belt runs again, for good.
+ * - Every vent has a purpose: the rest guard finds.
+ * - Slag rises in the Coal Yard.
+ */
+const FOUNDRY_TERRAIN: TerrainFeature[] = [
+  { type: 'hill', x: -150, z: -60, radius: 14, height: 2.5 },
+  { type: 'hill', x: -88, z: -92, radius: 12, height: 2 },
+];
+
+/** The flues' gaps in the Bell Hall's partition, west to east, and how long a flue's turn is. */
+const FLUE_GAPS = [60, 95, 130];
+const FLUE_PERIOD = 4.5;
+
+/**
  * The Clockwork Foundry, grown (0.53). The old Foundry is whole in the south-east (its casting
  * floor, pattern loft and tower top); beyond it:
  *
@@ -295,10 +317,16 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
       { x, z: -122, w: 3, d: 3 },
       { x, z: -88, w: 3, d: 3 },
     ]),
+    // New (0.65): the Bell Hall's partition, with a gap for each pair of flues.
+    { x: 49, z: -106, w: 16, d: 2 },
+    { x: 77.5, z: -106, w: 29, d: 2 },
+    { x: 112.5, z: -106, w: 29, d: 2 },
+    { x: 141, z: -106, w: 16, d: 2 },
     // Slag lumps in the Coal Yard.
     { x: -120, z: 50, w: 6, d: 6 },
     { x: -70, z: -20, w: 5, d: 5 },
   ],
+  terrain: FOUNDRY_TERRAIN,
   plateaus: [...FOUNDRY_LEDGE.plateaus, ...(was.plateaus ?? []), ...HEAPS.plateaus],
   ramps: [...FOUNDRY_LEDGE.ramps, ...(was.ramps ?? []), ...HEAPS.ramps],
   ledges: [...FOUNDRY_LEDGE.ledges, ...(was.ledges ?? []), ...HEAPS.ledges],
@@ -308,22 +336,43 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
     { x: -32, z: 35, w: 2, d: 10, hp: 260 },
     // The crystal gate in the yard wall, in front of the Bell Hall.
     { x: 120, z: -52, w: 20, d: 2, hp: 240, style: 'crystal' },
+    // New (0.65): the jammed cogs. The first holds the mine-cart belt home (belt 3), the second
+    // the Bell Hall's casting belt (belt 4).
+    { x: -42, z: 122, w: 6, d: 3, hp: 150, style: 'jam', starts: [3] },
+    { x: 95, z: -131, w: 6, d: 3, hp: 180, style: 'jam', starts: [4] },
   ],
   conveyors: [
     ...(was.conveyors ?? []),
-    // The mine-cart belt home along the yard's south, east towards the Kiln.
-    { x: -100, z: 130, w: 120, d: 6, dx: 1, dz: 0 },
-    // Castings carried out of the Bell Hall's south door.
-    { x: 95, z: -98, w: 6, d: 50, dx: 0, dz: 1 },
+    // The mine-cart belt home along the yard's south, east towards the Kiln: jammed (0.65).
+    { x: -100, z: 130, w: 120, d: 6, dx: 1, dz: 0, stopped: true },
+    // Castings carried out of the Bell Hall's south door: jammed (0.65).
+    { x: 95, z: -98, w: 6, d: 50, dx: 0, dz: 1, stopped: true },
   ],
+  // Every vent with a purpose (0.65): the old casting floor's that lie on its ways home stay,
+  // the rest moved beside finds, and the Bell Hall's flues fire in turn across its partition.
   vents: [
-    ...(was.vents ?? []),
-    { x: -130, z: 60, period: 4, offset: 0 },
-    { x: -110, z: 84, period: 5, offset: 2 },
-    { x: -80, z: 20, period: 4, offset: 1 },
-    { x: -60, z: -34, period: 3, offset: 2 },
-    { x: 70, z: -105, period: 4, offset: 3 },
-    { x: 122, z: -105, period: 4, offset: 1 },
+    { x: 22, z: 97, period: 4, offset: 0 },
+    { x: 50, z: 80, period: 4, offset: 2 },
+    { x: 92, z: 73, period: 4, offset: 1 },
+    { x: 108, z: 67, period: 5, offset: 3 },
+    { x: 60, z: 104, period: 4, offset: 2 },
+    { x: 80, z: 110, period: 4, offset: 0 },
+    { x: 150, z: 66, period: 3, offset: 1 },
+    { x: 88, z: 27, period: 4, offset: 1 },
+    { x: 147, z: 22, period: 5, offset: 2 },
+    { x: 130, z: -10, period: 4, offset: 3 },
+    { x: -157, z: 43, period: 4, offset: 0 },
+    { x: -84, z: 81, period: 5, offset: 2 },
+    { x: -62, z: 13, period: 4, offset: 1 },
+    { x: -97, z: -37, period: 3, offset: 2 },
+    ...FLUE_GAPS.flatMap((x, i) =>
+      [-1.5, 1.5].map((dx) => ({
+        x: x + dx,
+        z: -106,
+        period: FLUE_PERIOD,
+        offset: (i * FLUE_PERIOD) / 3,
+      })),
+    ),
   ],
   beacons: [...(was.beacons ?? []), { x: -100, z: 40 }, { x: -130, z: 112 }, { x: 104, z: -112 }],
   blooms: [

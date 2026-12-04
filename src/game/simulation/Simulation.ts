@@ -4,7 +4,7 @@ import { DEEP, heightFieldOf, waterCells, type HeightField } from '../world/terr
 import { updateCarrying } from '../carry/carrySystem';
 import { NO_INPUT, type InputState } from '../commands/input';
 import { CAPTAIN, KILN, SIM_DT, WORKER } from '../core/config';
-import type { GateSpawn, TreasureSpawn } from '../world/levelTypes';
+import type { Conveyor, GateSpawn, TreasureSpawn } from '../world/levelTypes';
 import { HARD } from '../core/difficulty';
 import { EcsWorld, type Entity, type Store } from '../core/ecs';
 import { Rng } from '../core/rng';
@@ -250,6 +250,8 @@ export class Simulation {
   readonly wadeNav: NavGrid;
   /** The level's terrain with depth, if it has one (see `terrain.ts`). */
   readonly terrain: HeightField | null;
+  /** Whether each conveyor belt is running (see `startBelts`). */
+  beltRunning: boolean[] = [];
   /** Each lake's surface level now (see `setLakeLevel`). */
   readonly lakeLevels: number[];
   /** Per cell: the water's depth band (0 dry, 1 shallow, 2 deep) and its surface, or null. */
@@ -403,8 +405,9 @@ export class Simulation {
     // Water with depth: lakes over the terrain, at the levels the story left them (or their own).
     this.lakeLevels = (level.lakes ?? []).map((lake, i) => options.lakeLevels?.[i] ?? lake.surface);
     this.refreshWater();
-    this.nav.setBelts(level.conveyors ?? []);
-    this.wadeNav.setBelts(level.conveyors ?? []);
+    this.beltRunning = (level.conveyors ?? []).map((belt) => !belt.stopped);
+    this.nav.setBelts(this.runningBelts());
+    this.wadeNav.setBelts(this.runningBelts());
     this.wadeKilnField = new FlowField(this.wadeNav, true);
     this.wadeKilnField.compute(this.wadeNav.cellIndexAt(level.kiln.x, level.kiln.z));
     this.physics = new PhysicsWorld(level.width, level.depth, this.walls, level.captain, SIM_DT);
@@ -914,6 +917,31 @@ export class Simulation {
     this.navVersion++;
     for (const site of this.bridges) site.refresh();
     for (const beacon of this.beacons) beacon.refresh();
+  }
+
+  /** The belts running now (a jammed one carries nothing). */
+  runningBelts(): Conveyor[] {
+    return (this.level.conveyors ?? []).filter((_, i) => this.beltRunning[i]);
+  }
+
+  /** Sets jammed belts running (a jam broken free): everything reroutes along them. */
+  startBelts(indexes: readonly number[]): void {
+    let changed = false;
+    for (const i of indexes) {
+      if (i >= 0 && i < this.beltRunning.length && !this.beltRunning[i]) {
+        this.beltRunning[i] = true;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    this.nav.setBelts(this.runningBelts());
+    this.wadeNav.setBelts(this.runningBelts());
+    this.kilnField.invalidate();
+    this.kilnField.compute(this.nav.cellIndexAt(this.level.kiln.x, this.level.kiln.z));
+    this.wadeKilnField.invalidate();
+    this.wadeKilnField.compute(this.wadeNav.cellIndexAt(this.level.kiln.x, this.level.kiln.z));
+    this.squadField.invalidate();
+    this.navVersion++;
   }
 
   /** Works out the water over the terrain from the lakes' levels, for both grids. */

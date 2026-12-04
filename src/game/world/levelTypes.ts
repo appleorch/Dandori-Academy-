@@ -157,6 +157,8 @@ export interface EnemySpawn extends Point {
 export interface Conveyor extends Box {
   dx: number;
   dz: number;
+  /** Jammed at the start: it carries nothing until a gate that `starts` it is broken. */
+  stopped?: boolean;
 }
 
 /** A bramble wall across a path, with the health it takes to break. */
@@ -165,11 +167,14 @@ export interface GateSpawn extends Box {
   /** Bramble by default; crystal gates are the Academy's own, grown over the old doorways. */
   /** `hidden`: a weak wall that looks like any other, but for a crack: a secret way in. */
   /** `sluice`: wooden boards holding a lake back; broken open, the lake drains (see `drains`). */
-  style?: 'bramble' | 'crystal' | 'hidden' | 'fence' | 'pillar' | 'sluice';
+  /** `jam`: a cog wedged in a belt's drive; broken free, the belts it `starts` run again. */
+  style?: 'bramble' | 'crystal' | 'hidden' | 'fence' | 'pillar' | 'sluice' | 'jam';
   /** Health it has left, when worn down on an earlier day of the story; `hp` otherwise. */
   left?: number;
   /** Broken open, it lowers a lake (an index into `lakes`) to this surface level, for good. */
   drains?: { lake: number; to: number };
+  /** Broken open, it sets these conveyor belts (indexes into `conveyors`) running, for good. */
+  starts?: readonly number[];
 }
 
 /** A spot where a dewdrop falls every `period` seconds, starting `offset` seconds in. */

@@ -926,6 +926,47 @@ function PillarBody({ box, cracked }: { box: Box; cracked: boolean }) {
   );
 }
 
+/** A jam: a great cog wedged crooked in a belt's drive, its frame of iron round it. */
+function JamBody({ box }: { box: Box }) {
+  const radius = Math.min(Math.max(box.w, box.d) * 0.42, 3.2);
+  const across = box.w >= box.d;
+  return (
+    <group rotation={[0, across ? 0 : Math.PI / 2, 0]}>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * Math.max(box.w, box.d) * 0.48, 1.4, 0]} castShadow>
+          <boxGeometry args={[0.35, 2.8, 0.6]} />
+          <meshStandardMaterial color="#3e3a36" roughness={0.6} metalness={0.5} />
+        </mesh>
+      ))}
+      <group position={[0, radius * 0.9, 0]} rotation={[0, 0, 0.35]}>
+        <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[radius, radius, 0.45, 18]} />
+          <meshStandardMaterial color="#b5843a" roughness={0.45} metalness={0.7} />
+        </mesh>
+        {Array.from({ length: 10 }, (_, i) => (
+          <mesh
+            key={i}
+            position={[
+              Math.cos((i / 10) * Math.PI * 2) * radius,
+              Math.sin((i / 10) * Math.PI * 2) * radius,
+              0,
+            ]}
+            rotation={[0, 0, (i / 10) * Math.PI * 2]}
+            castShadow
+          >
+            <boxGeometry args={[0.55, 0.4, 0.45]} />
+            <meshStandardMaterial color="#9a6e2e" roughness={0.5} metalness={0.7} />
+          </mesh>
+        ))}
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[radius * 0.25, radius * 0.25, 0.6, 10]} />
+          <meshStandardMaterial color="#5a4a3a" roughness={0.7} metalness={0.4} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 /** Buried treasure's tell: a faint star that glints over the mound every few seconds. */
 function BuriedSparkle({ r, seed }: { r: number; seed: number }) {
   const star = useRef<Mesh>(null);
@@ -2283,6 +2324,8 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
         {enemy.shape &&
           ((enemy.shape as GateSpawn).style === 'crystal' ? (
             <CrystalGateBody box={enemy.shape} />
+          ) : (enemy.shape as GateSpawn).style === 'jam' ? (
+            <JamBody box={enemy.shape} />
           ) : (enemy.shape as GateSpawn).style === 'pillar' ? (
             <PillarBody box={enemy.shape} cracked={enemy.hp < enemy.maxHp} />
           ) : (enemy.shape as GateSpawn).style === 'fence' ||

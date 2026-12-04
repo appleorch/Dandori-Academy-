@@ -576,6 +576,13 @@ export function dayField(state: CampaignState): DayField {
       const to = sluice >= 0 ? base.gates?.[sluice].drains?.to : undefined;
       return to === undefined ? lake : { ...lake, surface: to };
     }),
+    // A jam broken free on an earlier day keeps its belts running.
+    conveyors: base.conveyors?.map((belt, index) =>
+      belt.stopped &&
+      (base.gates ?? []).some((gate, i) => gate.starts?.includes(index) && done.has(`gate:${i}`))
+        ? { ...belt, stopped: false }
+        : belt,
+    ),
     // Once the telescope has been looked through, what it showed is simply there.
     telescope: done.has('telescope') ? undefined : base.telescope,
     beacons: (base.beacons ?? []).map((beacon, index) => ({

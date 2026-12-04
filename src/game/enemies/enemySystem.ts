@@ -292,6 +292,9 @@ function breakGate(sim: Simulation, enemy: Enemy): void {
   // A sluice broken open lets its lake down.
   const drains = (box as GateSpawn).drains;
   if (drains) sim.setLakeLevel(drains.lake, drains.to);
+  // A jam broken free sets its belts running.
+  const starts = (box as GateSpawn).starts;
+  if (starts) sim.startBelts(starts);
 }
 
 /** A root-knot withers instead of dying, and grows back after a while. */

@@ -8,6 +8,15 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.65.0',
+    date: '2026-12-04',
+    changes: [
+      'The Clockwork Foundry, reworked: a brick partition now runs across the Bell Hall with three gaps, two flues in each, firing in turn from west to east. Time the wave, or take the long way round by the west door.',
+      'The belts have stopped: the mine-cart belt home along the Coal Yard and the Bell Hall’s casting belt are each jammed by a great cog wedged in the drive. Break the cog free and the belt runs again, for good.',
+      'Every vent in the Foundry now has a purpose: the stray ones stand beside finds. Slag rises roll across the Coal Yard.',
+    ],
+  },
+  {
     version: '0.64.0',
     date: '2026-12-04',
     changes: [

@@ -44,7 +44,8 @@ export function Conveyors({ sim }: { sim: Simulation }) {
   useEffect(() => () => textures.forEach((t: Texture | null) => t?.dispose()), [textures]);
   useFrame((_, delta) => {
     textures.forEach((texture, i) => {
-      if (texture) texture.offset.y -= (delta * CONVEYOR_SPEED) / 2;
+      // A jammed belt stands still until its jam is broken free.
+      if (texture && sim.beltRunning[i]) texture.offset.y -= (delta * CONVEYOR_SPEED) / 2;
       void belts[i];
     });
   });

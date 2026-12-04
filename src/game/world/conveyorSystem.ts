@@ -10,8 +10,8 @@ export const CONVEYOR_SPEED = 3;
  * clinging to a beast, or a sprout in the ground; the Warden keeps their feet.
  */
 export function updateConveyors(sim: Simulation, dt: number): void {
-  const belts = sim.level.conveyors;
-  if (!belts || belts.length === 0) return;
+  const belts = sim.runningBelts();
+  if (belts.length === 0) return;
   const on = (x: number, z: number) =>
     belts.find((belt) => Math.abs(x - belt.x) <= belt.w / 2 && Math.abs(z - belt.z) <= belt.d / 2);
   for (const [entity] of sim.carryables.entries()) {

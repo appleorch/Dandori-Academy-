@@ -13,7 +13,6 @@ const PENDING_REBUILD: Readonly<Record<string, number>> = {
   'campaign-quad-icehouse': 2,
   'campaign-orchard-roots': 1,
   'campaign-orchard-deep': 1,
-  'campaign-foundry': 12,
   'campaign-foundry-flue': 1,
   'campaign-observatory': 12,
   'campaign-observatory-vault': 1,
