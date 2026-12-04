@@ -318,19 +318,59 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     { x: -52, z: 0, w: 2, d: 16, hp: 260 },
     { x: 100, z: 22, w: 24, d: 2, hp: 260, style: 'crystal' },
   ],
-  water: [
-    // The skating pond and the comet pond.
-    { x: -120, z: 90, w: 40, d: 24 },
-    { x: 40, z: 115, w: 40, d: 20 },
+  // The skating pond and the comet pond, on the ground's own terms (0.66): shallow at the
+  // margins, deep in the middle.
+  water: [],
+  terrain: [
+    {
+      type: 'valley',
+      path: [
+        { x: -132, z: 90 },
+        { x: -108, z: 90 },
+      ],
+      width: 22,
+      depth: 1.8,
+      edge: 6,
+    },
+    {
+      type: 'valley',
+      path: [
+        { x: 30, z: 115 },
+        { x: 50, z: 115 },
+      ],
+      width: 18,
+      depth: 1.8,
+      edge: 5,
+    },
   ],
+  lakes: [
+    { x: -120, z: 90, w: 46, d: 28, surface: -0.2 },
+    { x: 40, z: 115, w: 44, d: 24, surface: -0.2 },
+  ],
+  // Spark lines strung between instruments' pylons, each one guarding a find (0.66).
   coils: [
-    ...(was.coils ?? []),
+    // By the suspension spring, and over the old lamp-post by the south door.
+    { a: { x: 30, z: -90 }, b: { x: 30, z: -78 }, period: 4, offset: 0 },
+    { a: { x: 18, z: 2 }, b: { x: 30, z: 2 }, period: 4, offset: 2 },
+    // The old Observatory's that already stood on a way home.
+    { a: { x: 50, z: -90 }, b: { x: 62, z: -90 }, period: 5, offset: 1 },
+    { a: { x: 50, z: -30 }, b: { x: 62, z: -30 }, period: 5, offset: 3 },
+    // Across the dome's instruments: by the transit circle, the equation cam and the quadrant.
+    { a: { x: 105, z: -80 }, b: { x: 105, z: -68 }, period: 4, offset: 1 },
+    { a: { x: 104, z: -105 }, b: { x: 116, z: -105 }, period: 3, offset: 0 },
+    { a: { x: 140, z: -35 }, b: { x: 152, z: -35 }, period: 3, offset: 2 },
     // The orrery's orbit tracks.
-    { a: { x: -152, z: -70 }, b: { x: -140, z: -70 }, period: 4, offset: 0 },
-    { a: { x: -100, z: -10 }, b: { x: -88, z: -10 }, period: 4, offset: 2 },
-    { a: { x: -131, z: -50 }, b: { x: -131, z: -38 }, period: 5, offset: 1 },
+    { a: { x: -156, z: -14 }, b: { x: -144, z: -14 }, period: 4, offset: 0 },
+    { a: { x: -96, z: -105 }, b: { x: -84, z: -105 }, period: 4, offset: 2 },
+    { a: { x: -126, z: -46 }, b: { x: -126, z: -34 }, period: 5, offset: 1 },
     // A broken star lamp on the terraces.
-    { a: { x: 100, z: 40 }, b: { x: 112, z: 40 }, period: 4, offset: 3 },
+    { a: { x: 124, z: 20 }, b: { x: 136, z: 20 }, period: 4, offset: 3 },
+  ],
+  // Each drip over a find (0.66).
+  drips: [
+    { x: -18, z: -87, period: 4, offset: 0 },
+    { x: 62, z: -127, period: 3, offset: 1 },
+    { x: 67, z: -7, period: 4, offset: 2 },
   ],
   beacons: [...(was.beacons ?? []), { x: -100, z: 40 }, { x: 60, z: 36 }, { x: 116, z: 82 }],
   blooms: [
@@ -408,7 +448,7 @@ export const OBSERVATORY_VAULT: LevelSpec = {
     { x: 22, z: 10, w: 3, d: 18 },
   ],
   coils: [
-    { a: { x: -6, z: -16 }, b: { x: 2, z: -16 }, period: 4, offset: 0 },
+    { a: { x: -18, z: -21 }, b: { x: -18, z: -11 }, period: 4, offset: 0 },
     { a: { x: 12, z: 16 }, b: { x: 18, z: 16 }, period: 3, offset: 1 },
   ],
   beacons: [{ x: 14, z: 0 }],

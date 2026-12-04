@@ -130,13 +130,48 @@ export const AUTUMN_WILDS: LevelSpec = {
     // A weak stretch of wall, cracked: the way into the secret glade.
     { x: -174, z: -138, w: 12, d: 2, hp: 140, style: 'hidden' },
   ],
-  water: [
-    // The stream past the gatehouse, split round its bridge site; the ford is at its north end.
-    { x: -60, z: 82, w: 6, d: 36 },
-    { x: -60, z: 129, w: 6, d: 42 },
-    // The waterfall pool under the Ridge, and the pond on the Leaf Drifts.
-    { x: -120, z: -70, w: 30, d: 14 },
-    { x: 20, z: 110, w: 40, d: 20 },
+  // The water on the ground's own terms (0.66): the stream past the gatehouse in a real bed,
+  // deep but for its ford at the north end and its bridge site; the waterfall pool under the
+  // Ridge and the pond on the Leaf Drifts, shallow at the margins and deep in the middle.
+  water: [],
+  terrain: [
+    {
+      type: 'valley',
+      path: [
+        { x: -60, z: 60 },
+        { x: -60, z: 152 },
+      ],
+      width: 8,
+      depth: 1.5,
+      edge: 2.5,
+    },
+    { type: 'flat', x: -60, z: 66, w: 10, d: 8, height: -0.5, edge: 2 },
+    { type: 'flat', x: -60, z: 104, w: 8, d: 8, height: -0.26 },
+    {
+      type: 'valley',
+      path: [
+        { x: -128, z: -70 },
+        { x: -112, z: -70 },
+      ],
+      width: 14,
+      depth: 2,
+      edge: 5,
+    },
+    {
+      type: 'valley',
+      path: [
+        { x: 10, z: 110 },
+        { x: 30, z: 110 },
+      ],
+      width: 18,
+      depth: 1.6,
+      edge: 5,
+    },
+  ],
+  lakes: [
+    { x: -60, z: 106, w: 12, d: 96, surface: -0.2 },
+    { x: -120, z: -70, w: 34, d: 20, surface: -0.2 },
+    { x: 20, z: 110, w: 44, d: 24, surface: -0.2 },
   ],
   bridges: [{ x: -60, z: 104, w: 6, d: 8, bank: { x: -66, z: 104 }, needs: 3 }],
   logs: [
@@ -151,12 +186,13 @@ export const AUTUMN_WILDS: LevelSpec = {
     { x: 20, z: 80 },
     { x: -100, z: -40 },
   ],
+  // Spray off the waterfall over the pool's find, and a dripping branch on the Ridge (0.66).
   drips: [
-    { x: -110, z: -76, period: 4, offset: 0 },
-    { x: -130, z: -64, period: 3, offset: 2 },
+    { x: -115, z: -72, period: 4, offset: 0 },
+    { x: -147, z: -97, period: 3, offset: 2 },
   ],
   coils: [{ a: { x: 100, z: -110 }, b: { x: 110, z: -110 }, period: 4, offset: 1 }],
-  vents: [{ x: -40, z: 120, period: 5, offset: 2 }],
+  vents: [{ x: -34, z: 118, period: 5, offset: 2 }],
   blooms: [
     { x: -90, z: 110, weight: 2, at: 60, lifetime: 80 },
     { x: 40, z: 90, weight: 3, at: 200, lifetime: 80 },
@@ -288,7 +324,7 @@ export const WILDS_CRYPT: LevelSpec = {
     { x: 6, z: 12, w: 3, d: 20 },
     { x: 22, z: -8, w: 3, d: 18 },
   ],
-  drips: [{ x: -2, z: 14, period: 4, offset: 0 }],
+  drips: [{ x: -17, z: 15, period: 4, offset: 0 }],
   beacons: [{ x: 14, z: 0 }],
   treasures: [
     { id: 'crypt-1', x: -20, z: 16, weight: 2 },

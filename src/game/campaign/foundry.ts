@@ -457,7 +457,7 @@ export const FOUNDRY_FLUE: LevelSpec = {
     { x: 22, z: -8, w: 3, d: 18 },
   ],
   vents: [
-    { x: -4, z: -14, period: 4, offset: 0 },
+    { x: 10, z: -15, period: 4, offset: 0 },
     { x: 14, z: 2, period: 3, offset: 1 },
   ],
   conveyors: [{ x: 0, z: -18, w: 30, d: 4, dx: -1, dz: 0 }],

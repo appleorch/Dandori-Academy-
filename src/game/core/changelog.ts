@@ -8,6 +8,15 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.66.0',
+    date: '2026-12-04',
+    changes: [
+      'The Frostglass Observatory’s spark lines are strung between instruments beside the finds they guard, and its skating pond and comet pond lie on real ground: shallow at the margins, deep in the middle.',
+      'The Autumn Wilds’ stream runs in a real bed, deep but for the ford upstream (shallow enough to wade) and its bridge; the waterfall pool and the Leaf Drifts pond have shallows and deeps too.',
+      'Every hazard in the story, in every section and cave, now guards a find, lies on a way home, or closes a passage.',
+    ],
+  },
+  {
     version: '0.65.0',
     date: '2026-12-04',
     changes: [

@@ -552,8 +552,8 @@ export const QUAD_ICEHOUSE: LevelSpec = {
   ],
   water: [{ x: 26, z: 14, w: 14, d: 10 }],
   drips: [
-    { x: -6, z: 16, period: 4, offset: 0 },
-    { x: 10, z: -16, period: 3, offset: 2 },
+    { x: -19, z: 16, period: 4, offset: 0 },
+    { x: 1, z: -16, period: 3, offset: 2 },
   ],
   beacons: [{ x: 8, z: -2 }],
   treasures: [

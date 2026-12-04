@@ -688,7 +688,7 @@ export const ORCHARD_ROOTS: LevelSpec = {
   water: [{ x: 0, z: 18, w: 14, d: 8 }],
   drips: [
     { x: -4, z: -16, period: 4, offset: 0 },
-    { x: 16, z: 4, period: 3, offset: 1 },
+    { x: 17, z: -12, period: 3, offset: 1 },
   ],
   beacons: [{ x: 4, z: -4 }],
   treasures: [
@@ -728,7 +728,7 @@ export const ORCHARD_DEEP: LevelSpec = {
   ],
   water: [{ x: 4, z: 12, w: 10, d: 12 }],
   beacons: [{ x: 0, z: 0 }],
-  drips: [{ x: 8, z: -10, period: 4, offset: 1 }],
+  drips: [{ x: 19, z: -10, period: 4, offset: 1 }],
   treasures: [
     { id: 'part-centre-arbor', x: 22, z: -10, weight: 4 },
     { id: 'relic-30', x: 4, z: 14, weight: 2 },
