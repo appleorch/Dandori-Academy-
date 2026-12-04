@@ -1,6 +1,7 @@
 import { cornerLedge, terrace, terraces } from '../world/course';
 import { shiftBy } from './grow';
 import type { LevelSpec } from '../world/levelTypes';
+import type { Lake, TerrainFeature } from '../world/terrain';
 
 /**
  * The Sunken Orchard: an old fruit orchard half drowned by a burst cistern, the story's second
@@ -284,6 +285,201 @@ const BEDS = terraces(
 );
 
 /**
+ * The Orchard's ground (0.64, ROADMAP C1): the land itself, which the rules read. Absolute
+ * coordinates.
+ *
+ * - The landing meadow, with a knoll by the Kiln to look out over the water from.
+ * - Watering Can Island: raised in the middle of its ring, a real channel deep enough that only
+ *   Dewlings cross it until the bridges are built.
+ * - The drains in the Crate Yard and along the south road: narrow deep slots.
+ * - The Cistern in the Cider Press yard: the burst cistern that sank the orchard, a deep basin
+ *   held back by a sluice on its west side. Break the sluice and the water really falls, into the
+ *   millrace, uncovering the old orchard floor (the signature moment).
+ * - The Mire Lord's pond: shallows round a deep middle, with a sluice to the south. Break it
+ *   before the fight and the pond falls to a small deep pool, so the Mire Lord can only reach
+ *   whoever comes close to it.
+ * - The millrace: a real race from the north edge down to the orchard wall.
+ * - The overflow channel through the marsh hedge: shallow enough to wade, slowly.
+ * - The Willow Marsh: ponds with shallow margins and deep middles.
+ */
+const ORCHARD_TERRAIN: TerrainFeature[] = [
+  // The Kiln's knoll and a rise on the south road.
+  { type: 'hill', x: -146, z: 84, radius: 11, height: 2.2 },
+  { type: 'hill', x: -150, z: 0, radius: 10, height: 1.4 },
+  // Watering Can Island, and the ring of water round it.
+  { type: 'hill', x: -64, z: 55, radius: 20, height: 1.4, edge: 14 },
+  {
+    type: 'valley',
+    path: [
+      { x: -95, z: 28 },
+      { x: -33, z: 28 },
+      { x: -33, z: 82 },
+      { x: -95, z: 82 },
+      { x: -95, z: 28 },
+    ],
+    width: 10,
+    depth: 2.2,
+    edge: 3.5,
+  },
+  // Under the island's bridge sites: level with the water, so a built bridge stands on dry ground.
+  { type: 'flat', x: -95, z: 55, w: 10, d: 8, height: -0.26 },
+  { type: 'flat', x: -33, z: 55, w: 10, d: 8, height: -0.26 },
+  // The drains.
+  {
+    type: 'valley',
+    path: [
+      { x: -122, z: -18 },
+      { x: -90, z: -18 },
+    ],
+    width: 6,
+    depth: 1.8,
+    edge: 1.5,
+  },
+  {
+    type: 'valley',
+    path: [
+      { x: -70, z: 118 },
+      { x: -34, z: 118 },
+    ],
+    width: 6,
+    depth: 1.8,
+    edge: 1.5,
+  },
+  // The millrace, its bridge site, and the Cistern with its channel down to the race.
+  {
+    type: 'valley',
+    path: [
+      { x: -95, z: -132 },
+      { x: -95, z: -34 },
+    ],
+    width: 8,
+    depth: 2,
+    edge: 2.5,
+  },
+  { type: 'flat', x: -95, z: -90, w: 10, d: 8, height: -0.26 },
+  { type: 'basin', x: -66, z: -100, radius: 14, depth: 2.4, edge: 7 },
+  {
+    type: 'valley',
+    path: [
+      { x: -83, z: -100 },
+      { x: -95, z: -100 },
+    ],
+    width: 5,
+    depth: 1.1,
+    edge: 2,
+  },
+  // The Mire Lord's pond, a hummock on its west shore to stand on, and its sluice's channel.
+  { type: 'basin', x: 16, z: 92, radius: 15, depth: 2.4, edge: 8 },
+  { type: 'hill', x: -6, z: 84, radius: 6, height: 1.2 },
+  {
+    type: 'valley',
+    path: [
+      { x: 16, z: 109 },
+      { x: 16, z: 132 },
+    ],
+    width: 5,
+    depth: 1.1,
+    edge: 2,
+  },
+  // The Kitchen Garden's well: narrow and deep.
+  { type: 'basin', x: 70, z: -86, radius: 5, depth: 2, edge: 3 },
+  // The overflow channel through the hedge, and its bridge site.
+  {
+    type: 'valley',
+    path: [
+      { x: 42, z: -3 },
+      { x: 42, z: 17 },
+    ],
+    width: 10,
+    depth: 0.7,
+    edge: 2.5,
+  },
+  { type: 'flat', x: 42, z: 7, w: 10, d: 8, height: -0.26 },
+  // The Willow Marsh's ponds.
+  {
+    type: 'valley',
+    path: [
+      { x: 74, z: 10 },
+      { x: 86, z: 10 },
+    ],
+    width: 20,
+    depth: 1.8,
+    edge: 6,
+  },
+  {
+    type: 'valley',
+    path: [
+      { x: 135, z: -12 },
+      { x: 145, z: -12 },
+    ],
+    width: 14,
+    depth: 1.6,
+    edge: 5,
+  },
+  {
+    type: 'valley',
+    path: [
+      { x: 98, z: 56 },
+      { x: 122, z: 56 },
+    ],
+    width: 24,
+    depth: 2,
+    edge: 7,
+  },
+  {
+    type: 'valley',
+    path: [
+      { x: 64, z: 96 },
+      { x: 76, z: 96 },
+    ],
+    width: 18,
+    depth: 1.8,
+    edge: 6,
+  },
+  {
+    type: 'valley',
+    path: [
+      { x: 124, z: 100 },
+      { x: 136, z: 100 },
+    ],
+    width: 16,
+    depth: 1.6,
+    edge: 5,
+  },
+  // The willows' islands, dry ground in the ponds.
+  { type: 'hill', x: 110, z: 24, radius: 4, height: 0.4 },
+];
+
+/** The Orchard's water, by index (the sluices name theirs). */
+const ORCHARD_LAKES: Lake[] = [
+  // 0: the island's ring.
+  { x: -64, z: 55, w: 78, d: 70, surface: -0.2 },
+  // 1, 2: the drains.
+  { x: -106, z: -18, w: 40, d: 8, surface: -0.3 },
+  { x: -52, z: 118, w: 44, d: 8, surface: -0.3 },
+  // 3: the millrace.
+  { x: -95, z: -84, w: 12, d: 100, surface: -0.2 },
+  // 4: the Cistern.
+  { x: -66, z: -100, w: 32, d: 30, surface: -0.15 },
+  // 5: the Mire Lord's pond.
+  { x: 16, z: 92, w: 32, d: 32, surface: -0.15 },
+  // 6: the well.
+  { x: 70, z: -86, w: 12, d: 12, surface: -0.3 },
+  // 7: the overflow channel.
+  { x: 42, z: 7, w: 12, d: 22, surface: -0.15 },
+  // 8-12: the marsh's ponds.
+  { x: 80, z: 10, w: 36, d: 24, surface: -0.2 },
+  { x: 140, z: -12, w: 28, d: 18, surface: -0.2 },
+  { x: 110, z: 56, w: 50, d: 30, surface: -0.2 },
+  { x: 70, z: 96, w: 32, d: 22, surface: -0.2 },
+  { x: 130, z: 100, w: 30, d: 20, surface: -0.2 },
+];
+
+/** Which lake each sluice lets down, and to where. */
+export const CISTERN_LAKE = 4;
+export const MIRE_LAKE = 5;
+
+/**
  * The Sunken Orchard, grown (0.53). The old Orchard is whole in the south-west; beyond it:
  *
  * - **The Cider Press** (north-west, behind the orchard's north wall): the press house with the
@@ -355,26 +551,30 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { x: -60, z: -32, w: 12, d: 2, hp: 260 },
     // The Kitchen Garden's west door.
     { x: 0, z: -86, w: 2, d: 20, hp: 220 },
+    // New (0.64): the Cistern's sluice, and the Mire Lord's pond's.
+    {
+      x: -81.5,
+      z: -100,
+      w: 2,
+      d: 8,
+      hp: 200,
+      style: 'sluice',
+      drains: { lake: CISTERN_LAKE, to: -2.1 },
+    },
+    {
+      x: 16,
+      z: 108.5,
+      w: 8,
+      d: 2,
+      hp: 180,
+      style: 'sluice',
+      drains: { lake: MIRE_LAKE, to: -1.3 },
+    },
   ],
-  water: [
-    ...was.water,
-    // The millrace, split round its bridge site.
-    { x: -95, z: -112, w: 8, d: 36 },
-    { x: -95, z: -60, w: 8, d: 52 },
-    // The mill pond.
-    { x: -66, z: -100, w: 28, d: 20 },
-    // The Kitchen Garden's well.
-    { x: 70, z: -86, w: 8, d: 8 },
-    // The overflow channel through the hedge, split round its bridge site.
-    { x: 42, z: 0.5, w: 10, d: 5 },
-    { x: 42, z: 13.5, w: 10, d: 5 },
-    // The Willow Marsh's ponds.
-    { x: 80, z: 10, w: 30, d: 20 },
-    { x: 140, z: -12, w: 24, d: 14 },
-    { x: 110, z: 56, w: 40, d: 24 },
-    { x: 70, z: 96, w: 26, d: 18 },
-    { x: 130, z: 100, w: 24, d: 16 },
-  ],
+  // The flat water of old is now the ground's own (0.64): see ORCHARD_TERRAIN.
+  water: [],
+  terrain: ORCHARD_TERRAIN,
+  lakes: ORCHARD_LAKES,
   bridges: [
     ...was.bridges,
     { x: -95, z: -90, w: 8, d: 8, bank: { x: -103, z: -90 }, needs: 2 },
@@ -394,11 +594,15 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { x: 100, z: -22 },
     { x: 150, z: 86 },
   ],
+  // Every drip over a find, a reason to time the walk in (0.64).
   drips: [
-    ...was.drips,
-    { x: 30, z: -70, period: 4, offset: 1 },
-    { x: 110, z: -80, period: 3, offset: 2 },
-    { x: 100, z: 30, period: 4, offset: 0 },
+    { x: -168, z: 17, period: 4, offset: 0 },
+    { x: -108, z: 97, period: 3, offset: 1 },
+    { x: -88, z: 103, period: 4, offset: 2 },
+    { x: 3, z: 17, period: 3, offset: 0 },
+    { x: 12, z: -107, period: 4, offset: 1 },
+    { x: 118, z: -72, period: 3, offset: 2 },
+    { x: 128, z: 27, period: 4, offset: 0 },
   ],
   blooms: [
     ...was.blooms,
@@ -426,6 +630,9 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { id: 'relic-37', x: 100, z: 120, weight: 2 },
     { id: 'relic-38', x: -66, z: -100, weight: 2 },
     { id: 'relic-39', x: 70, z: -86, weight: 2 },
+    // New (0.64): on the old orchard floor under the Cistern: a Dewling's dive, or anyone's walk
+    // once the sluice is broken.
+    { id: 'relic-40', x: -62, z: -97, weight: 3 },
   ],
   pods: [
     ...was.pods,

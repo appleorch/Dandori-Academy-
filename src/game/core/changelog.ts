@@ -8,6 +8,16 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.64.0',
+    date: '2026-12-04',
+    changes: [
+      'The Sunken Orchard is rebuilt on real ground. Watering Can Island rises out of a deep ring channel; the drains are narrow deep slots; the millrace is a real race; the marsh ponds have shallow margins you can wade and deep middles only Dewlings swim; the overflow channel through the hedge is shallow enough for anyone to wade, slowly.',
+      'The burst Cistern in the Cider Press yard is held back by a sluice. Break it and the water falls into the millrace, uncovering the old orchard floor and a find that lay under it.',
+      'The Mire Lord’s pond has shallows round a deep middle, a hummock on the west shore to stand on, and a sluice to the south: break it before the fight and the pond falls to a small deep pool, so the Mire Lord can only reach whoever comes close.',
+      'Every drip in the Orchard now hangs over a find. Lakes over the ground burble again, in the Quad as well as the Orchard.',
+    ],
+  },
+  {
     version: '0.63.0',
     date: '2026-12-04',
     changes: [

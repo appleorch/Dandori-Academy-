@@ -11,7 +11,6 @@ import type { LevelDefinition } from './levelTypes';
  */
 const PENDING_REBUILD: Readonly<Record<string, number>> = {
   'campaign-quad-icehouse': 2,
-  'campaign-orchard': 7,
   'campaign-orchard-roots': 1,
   'campaign-orchard-deep': 1,
   'campaign-foundry': 12,

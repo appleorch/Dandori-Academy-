@@ -25,7 +25,9 @@ export const MAX_EMITTERS = 14;
  */
 export function ambientEmitters(level: LevelDefinition): Emitter[] {
   const out: Emitter[] = [];
-  for (const water of level.water ?? []) {
+  // Lakes over the terrain burble like the flat water of old (a ring's middle may be dry ground,
+  // but it is never far from the water).
+  for (const water of [...(level.water ?? []), ...(level.lakes ?? [])]) {
     // A stream every 20 units along a long stretch of water, one in the middle of a pond.
     const long = Math.max(water.w, water.d);
     const count = Math.max(1, Math.round(long / 20));
