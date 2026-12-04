@@ -1,4 +1,5 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { hubZoom, zoomed } from './hubZoom';
 import { useMemo, useRef, type MutableRefObject } from 'react';
 import { Vector3, type Group, type Mesh } from 'three';
 import type { CampaignState } from '../campaign/campaign';
@@ -35,6 +36,16 @@ import type { HubWalker } from './walk';
 
 /** Colours for each section's banner. */
 const SECTION_COLOURS = ['#4f9a46', '#c86a3a', '#8a5a3a', '#6a8ad8', '#d8902a'];
+
+/** What the camera looks at instead of the Warden; `zoomable` lets the player's zoom apply. */
+export interface HubFocus {
+  x: number;
+  y: number;
+  z: number;
+  back: number;
+  up: number;
+  zoomable?: boolean;
+}
 
 /** Where the camera sits from what it watches, and how high. */
 const CAMERA_BACK = 21;
@@ -540,7 +551,7 @@ function FollowCamera({
   focus,
 }: {
   warden: MutableRefObject<{ x: number; z: number }>;
-  focus: MutableRefObject<{ x: number; y: number; z: number; back: number; up: number } | null>;
+  focus: MutableRefObject<HubFocus | null>;
 }) {
   const { camera } = useThree();
   const look = useRef(new Vector3(warden.current.x, 0, warden.current.z));
@@ -549,8 +560,9 @@ function FollowCamera({
     const tx = f ? f.x : warden.current.x;
     const ty = f ? f.y : 0.8;
     const tz = f ? f.z : warden.current.z;
-    const back = f ? f.back : CAMERA_BACK;
-    const up = f ? f.up : CAMERA_UP;
+    // Following the Warden (outdoors or in a room) the player's zoom applies; set views keep theirs.
+    const { back, up } =
+      !f || f.zoomable ? zoomed(f ? f.back : CAMERA_BACK, f ? f.up : CAMERA_UP) : f;
     // A long way to go (into a room, or out of one) is a cut, not a flight over the grounds.
     const ease =
       Math.hypot(tx - look.current.x, tz - look.current.z) > 80 ? 1 : Math.min(1, delta * 3.2);
@@ -570,7 +582,7 @@ export interface HubWorldProps {
   walker: MutableRefObject<HubWalker | null>;
   /** The Warden's position for the rig and the camera, refreshed every frame by the screen. */
   warden: MutableRefObject<{ x: number; z: number; facing: number }>;
-  focus: MutableRefObject<{ x: number; y: number; z: number; back: number; up: number } | null>;
+  focus: MutableRefObject<HubFocus | null>;
   near: HubTarget | null;
   installed: ReadonlySet<string>;
   flying: string | null;
@@ -601,6 +613,7 @@ export function HubWorld(props: HubWorldProps) {
     onShip,
     onSpot,
   } = props;
+  const lastDrag = useRef(0);
   const pick = (kind: 'clock' | 'vault' | 'cottage' | 'board') => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     onSpot(kind);
@@ -643,8 +656,15 @@ export function HubWorld(props: HubWorldProps) {
           rotation={[-Math.PI / 2, 0, 0]}
           position={[0, 0.02, 0]}
           onPointerDown={(e) => {
-            if (e.button !== 0) return;
+            if (e.button !== 0 || hubZoom.pinching) return;
             e.stopPropagation();
+            onGround(e.point.x, e.point.z);
+          }}
+          // Held down and dragged, the Warden follows the finger (or the mouse).
+          onPointerMove={(e) => {
+            if ((e.buttons & 1) === 0 || hubZoom.pinching || !e.nativeEvent.isPrimary) return;
+            if (performance.now() - lastDrag.current < 90) return;
+            lastDrag.current = performance.now();
             onGround(e.point.x, e.point.z);
           }}
           visible={false}

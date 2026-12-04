@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { HubFocus } from '../../game/hub/HubWorld';
 import { allPartsHome, stockTotal, totalParts } from '../../game/campaign/campaign';
 import { BUILDINGS, rankName, type BuildingId } from '../../game/campaign/homeBase';
 import { audio } from '../../game/audio/audioManager';
@@ -50,7 +51,7 @@ import {
 
 const HubCanvas = lazy(() => import('./HubCanvas'));
 
-type Focus = { x: number; y: number; z: number; back: number; up: number };
+type Focus = HubFocus;
 
 /** The whole grounds from high above, for finding the way. */
 const OVERVIEW: Focus = { x: 0, y: 0, z: 4, back: 62, up: 108 };
@@ -408,7 +409,13 @@ export function HubScreen() {
         warden.current.x = INTERIOR_AT.x + w.x;
         warden.current.z = INTERIOR_AT.z + w.z;
         warden.current.facing = w.facing;
-        focus.current = { x: warden.current.x, y: 0.8, z: warden.current.z, ...ROOM_CAMERA };
+        focus.current = {
+          x: warden.current.x,
+          y: 0.8,
+          z: warden.current.z,
+          ...ROOM_CAMERA,
+          zoomable: true,
+        };
         const station = stationNear(inRoom, w.x, w.z);
         if (station !== roomNearRef.current) {
           roomNearRef.current = station;

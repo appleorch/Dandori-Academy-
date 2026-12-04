@@ -11,6 +11,7 @@ import { galleries, specimens } from './museum';
 import { DOOR_WIDTH, type Prop, type Room, type RoomSprout, type Station } from './rooms';
 import { useSproutFigures } from './sproutFigure';
 import { Habitat, PenMesh } from './Habitat';
+import { hubZoom } from './hubZoom';
 
 /** Where the rooms are built: well away from the grounds, out of sight. */
 export const INTERIOR_AT = { x: 0, z: 400 } as const;
@@ -807,6 +808,7 @@ export function Interior({
   onFloor: (x: number, z: number) => void;
 }) {
   const figures = useSproutFigures();
+  const lastDrag = useRef(0);
   const { w, d, look } = room;
   const side = (w - DOOR_WIDTH) / 2;
   const museum = room.props.some((p) => p.kind === 'plinth' || p.kind === 'pen');
@@ -828,8 +830,14 @@ export function Interior({
         position={[0, 0, 0]}
         receiveShadow
         onPointerDown={(e) => {
-          if (e.button !== 0) return;
+          if (e.button !== 0 || hubZoom.pinching) return;
           e.stopPropagation();
+          onFloor(e.point.x - INTERIOR_AT.x, e.point.z - INTERIOR_AT.z);
+        }}
+        onPointerMove={(e) => {
+          if ((e.buttons & 1) === 0 || hubZoom.pinching || !e.nativeEvent.isPrimary) return;
+          if (performance.now() - lastDrag.current < 90) return;
+          lastDrag.current = performance.now();
           onFloor(e.point.x - INTERIOR_AT.x, e.point.z - INTERIOR_AT.z);
         }}
       >

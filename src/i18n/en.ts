@@ -880,7 +880,7 @@ export const EN = {
   'hub.parts': 'Clock {parts}/{of}',
   'hub.kilnChip': 'Kiln {count}',
   'hub.firstHint':
-    'Walk with the arrow keys, WASD or a stick, or tap the ground. The ship is at the pier, north, whenever you are ready.',
+    'Walk with the arrow keys, WASD or a stick, or tap the ground (hold and drag to steer). Pinch or scroll to zoom. The ship is at the pier, north, whenever you are ready.',
   'hub.verb.enter': 'Go into the {name}',
   'hub.verb.board': 'Board the ship',
   'hub.verb.talk': 'Talk to {name}',

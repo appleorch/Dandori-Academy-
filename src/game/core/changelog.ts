@@ -12,6 +12,8 @@ export const CHANGELOG: readonly Release[] = [
     date: '2026-12-03',
     changes: [
       'The vault’s Hall of Beasts is a menagerie now: every kind of beast has its own fenced habitat, dressed after the place it comes from (a lawn, a marsh with a pool, the foundry floor, frost, autumn leaves), and the beasts you have beaten live in it, wandering, pausing and turning to watch you go by. Bosses have the big pens along the back.',
+      'The home base camera zooms: pinch on a phone, scroll on a desktop. Closer in it drops low and looks along the paths; further out it rises over the town. Indoors too.',
+      'Hold a finger (or the mouse) on the ground and drag: the Warden follows it, at home and inside every building.',
       'The leaderboard runs without a server of its own, and the game is hosted on GitHub Pages only.',
     ],
   },

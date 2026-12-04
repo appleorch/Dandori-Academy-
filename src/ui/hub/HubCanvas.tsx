@@ -1,4 +1,6 @@
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useEffect } from 'react';
+import { hubZoom, zoomBy } from '../../game/hub/hubZoom';
 import type { MutableRefObject } from 'react';
 import { ACESFilmicToneMapping } from 'three';
 import { HubWorld, type HubWorldProps } from '../../game/hub/HubWorld';
@@ -29,6 +31,62 @@ const touchScreen = (): boolean => {
     return false;
   }
 };
+
+/**
+ * Zoom by gesture: two fingers pinched in or out on a phone, the wheel or a trackpad pinch on a
+ * desktop. Taps made while pinching neither walk nor pick (see `hubZoom.pinching`).
+ */
+function ZoomGestures() {
+  const { gl } = useThree();
+  useEffect(() => {
+    const el = gl.domElement;
+    const touches = new Map<number, { x: number; y: number }>();
+    let spread = 0;
+    const gap = () => {
+      const [a, b] = [...touches.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2) {
+        hubZoom.pinching = true;
+        spread = gap();
+      }
+    };
+    const move = (e: PointerEvent) => {
+      if (!touches.has(e.pointerId)) return;
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size < 2 || spread <= 0) return;
+      const now = gap();
+      if (now > 0) zoomBy(spread / now);
+      spread = now;
+    };
+    const up = (e: PointerEvent) => {
+      touches.delete(e.pointerId);
+      if (touches.size < 2) spread = 0;
+      // The pinch ends with the last finger, so the one left behind does not walk.
+      if (touches.size === 0) hubZoom.pinching = false;
+    };
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      zoomBy(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0012)));
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      el.removeEventListener('wheel', wheel);
+    };
+  }, [gl]);
+  return null;
+}
 
 /** Runs the screen's own step every frame, inside the canvas. */
 function Loop({ onFrame }: { onFrame: (dt: number) => void }) {
@@ -78,6 +136,7 @@ export default function HubCanvas({
       }}
     >
       <Loop onFrame={onFrame} />
+      <ZoomGestures />
       <AdaptiveResolution min={min} max={max} />
       <HubWorld {...world} />
       {inside && <Interior state={world.state} {...inside} />}
