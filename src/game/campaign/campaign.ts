@@ -1,5 +1,6 @@
 import { WORKER } from '../core/config';
 import { weatherFor, withWeather } from './weather';
+import { mergePhotos, readPhotos } from '../story/photoGoals';
 import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, type Squad, type SproutKind } from '../workers/sprouts';
 import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/level';
@@ -161,6 +162,8 @@ export interface CampaignState {
    * that plot was laid out for. Missing means its own plot.
    */
   layout?: Partial<Record<BuildingId, BuildingId>>;
+  /** The field camera's photos (E4): for each kind of beast, the photo goals met. */
+  photos?: Record<string, string[]>;
   /** Supplies bought at the Trading Post and not yet used, by id. */
   supplies: Partial<Record<SupplyId, number>>;
   /** Supplies packed for the day being played, used up when it is settled. */
@@ -886,6 +889,7 @@ export function settleDay(
     owned: state.owned,
     looks: state.looks,
     ...(state.layout ? { layout: state.layout } : {}),
+    ...withPhotos(mergePhotos(state.photos ?? {}, sim.photos)),
     homecoming: {
       day,
       parts: newParts,
@@ -1417,6 +1421,7 @@ function parseBase(
   | 'supplies'
   | 'packed'
   | 'layout'
+  | 'photos'
 > {
   const strings = (list: unknown) =>
     Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
@@ -1490,7 +1495,13 @@ function parseBase(
         typeof id === 'string' && (SUPPLY_IDS as readonly string[]).includes(id),
     ),
     ...parseLayout(raw.layout),
+    ...withPhotos(readPhotos(raw.photos)),
   };
+}
+
+/** Photos kept on a story, left out altogether while there are none. */
+function withPhotos(photos: Record<string, string[]>): Pick<CampaignState, 'photos'> {
+  return Object.keys(photos).length > 0 ? { photos } : {};
 }
 
 /** A stored layout, kept only if every building has a plot of its own. */

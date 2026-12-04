@@ -233,6 +233,10 @@ export class Simulation {
   readonly hatchAt: Point;
   /** Seconds of Sap left; while positive every haul moves faster. */
   sapTimer = 0;
+  /** Story only: photos taken today, each kind's goals met (see story/photos.ts). */
+  readonly photos: Record<string, string[]> = {};
+  /** When the field camera has wound on for the next photo. */
+  photoReadyAt = 0;
   /** Where Glowcaps wilted unlifted today: a Glowbumble can bring one back (see beasts.ts). */
   readonly wilted: { x: number; z: number; weight: number }[] = [];
   /** Deliveries in the current chain, and when the last one arrived. */

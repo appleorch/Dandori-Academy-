@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.76.0',
+    date: '2026-12-04',
+    changes: [
+      'The field camera: on a story day, when a beast is in view a camera button appears (U on a keyboard). Each kind of beast has three photos worth taking, a portrait, a close-up and one of it in action, and they fill its panel in the vault and its page in the field guide.',
+      'A photo counts as meeting a beast: the gentle ones you would rather not fight (the Mossgrazer, the Glowbumble, the Lugbeetle) get their habitat in the vault and their page in the field guide from a photo alone.',
+    ],
+  },
+  {
     version: '0.75.0',
     date: '2026-12-04',
     changes: [

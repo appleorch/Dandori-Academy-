@@ -1,3 +1,4 @@
+import { ENEMY_SPECS, type EnemyKind } from '../game/enemies/enemyKinds';
 import { t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/en';
 import { useEffect } from 'react';
@@ -152,6 +153,7 @@ export function Hud({
   const nearSprouts = useGameStore((state) => state.nearSprouts);
   const orderKiln = useGameStore((state) => state.orderKiln);
   const nearTelescope = useGameStore((state) => state.nearTelescope);
+  const nearPhoto = useGameStore((state) => state.nearPhoto);
   const bossIntro = useGameStore((state) => state.bossIntro);
   const showBossIntro = useGameStore((state) => state.showBossIntro);
   const openPoker = useGameStore((state) => state.openPoker);
@@ -498,6 +500,12 @@ export function Hud({
               )}
               {hud.brew > 0 && <span> {t('hud.brewed', { seconds: Math.ceil(hud.brew) })}</span>}
             </p>
+          )}
+          {nearPhoto && !inScene && (
+            <button type="button" className="chip knock photo" onClick={() => input?.queuePhoto()}>
+              📷 {t('hud.photo', { name: ENEMY_SPECS[nearPhoto as EnemyKind]?.name ?? nearPhoto })}{' '}
+              {!touch && <ActionPrompt action="photo" />}
+            </button>
           )}
           {nearTelescope && (
             <button type="button" className="chip knock" onClick={() => input?.queueInteract()}>

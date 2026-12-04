@@ -33,6 +33,10 @@ export interface Specimen {
   boss: boolean;
   /** The section it lives in first: its habitat is built in that section's style. */
   home: string;
+  /** The field camera's photo goals met for it (E4). */
+  photos: string[];
+  /** Beaten or photographed: known well enough for its habitat and its page. */
+  met: boolean;
 }
 
 /** How a habitat is dressed, after the beast's home section. */
@@ -95,12 +99,15 @@ export function specimens(state: CampaignState): Specimen[] {
         places: [],
         boss: spec.boss,
         home: section.id,
+        photos: state.photos?.[enemy.kind] ?? [],
+        met: false,
       };
       entry.total++;
       if (done.has(`enemy:${index}`)) {
         entry.beaten++;
         if (!entry.places.includes(section.name)) entry.places.push(section.name);
       }
+      entry.met = entry.beaten > 0 || entry.photos.length > 0;
       out.set(enemy.kind, entry);
     });
   }

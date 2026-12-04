@@ -1,3 +1,4 @@
+import { PhotoStrip } from './PhotoStrip';
 import { t } from '../i18n/i18n';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
@@ -59,10 +60,13 @@ function Turntable({ relic, found }: { relic: Relic; found: boolean }) {
  * The Academy Field Guide: every Relic of Harmony, recovered or not. A recovered relic shows
  * its model, its name, what it is and where else it turns up; the rest are silhouettes.
  */
+const NO_PHOTOS: Record<string, string[]> = {};
+
 export function FieldGuide() {
   const collected = useGameStore((state) => state.save.treasuresCollected);
   const beatenList = useGameStore((state) => state.save.beastsBeaten);
   const beaten = useMemo(() => new Set<string>(beatenList), [beatenList]);
+  const photos = useGameStore((state) => state.save.campaign?.photos) ?? NO_PHOTOS;
   const found = useMemo(() => recoveredRelics(collected), [collected]);
   const [chosen, setChosen] = useState<Relic>(
     () => RELICS.find((r) => found.has(r.id)) ?? RELICS[0],
@@ -109,10 +113,11 @@ export function FieldGuide() {
           <h2>{t('ui.fieldGuide.beasts')}</h2>
           <ul className="roster">
             {BESTIARY.map(({ kind, note, warden, sprocket }) =>
-              beaten.has(kind) ? (
+              beaten.has(kind) || (photos[kind]?.length ?? 0) > 0 ? (
                 <li key={kind}>
                   <strong>{ENEMY_SPECS[kind].name}</strong>
                   <small>{note}</small>
+                  {photos[kind] && <PhotoStrip photos={photos[kind]} />}
                   {warden && (
                     <small>
                       {t('ui.fieldGuide.wardenSNote')} {warden}

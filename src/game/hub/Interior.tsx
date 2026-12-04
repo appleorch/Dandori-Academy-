@@ -991,12 +991,12 @@ function Exhibits({
           const at = { x: prop.x, z: prop.z };
           return (
             <group key={i} position={[prop.x, 0, prop.z]}>
-              {beaten > 0 ? (
+              {beast?.met ? (
                 <Habitat
                   kind={prop.creature}
                   w={prop.w}
                   d={prop.d}
-                  count={beaten}
+                  count={Math.max(1, beaten)}
                   boss={beast?.boss ?? false}
                   watch={() => ({ x: local.current.x - at.x, z: local.current.z - at.z })}
                 />
@@ -1012,7 +1012,7 @@ function Exhibits({
         }
         if (prop.kind === 'pedestal' && prop.creature) {
           const beast = beasts.get(prop.creature);
-          const shown = (beast?.beaten ?? 0) > 0;
+          const shown = beast?.met ?? false;
           return (
             <group key={i} position={[prop.x, 0.8, prop.z]}>
               {shown ? (

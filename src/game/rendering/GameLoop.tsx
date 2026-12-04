@@ -13,6 +13,10 @@ import { PartnerPad } from '../commands/partner';
 import { battleHash } from '../net/lockstep';
 import { splitKey } from '../save/saveManager';
 import { ENEMY_SPECS, type EnemyKind } from '../enemies/enemyKinds';
+import { PHOTO_GOALS, photoTarget, takePhoto } from '../story/photos';
+import { t as tr } from '../../i18n/i18n';
+import { NO_ENTITY } from '../core/ecs';
+import type { MessageKey } from '../../i18n/en';
 import type { Battle, BattleOutcome } from '../modes/battle';
 import type { Expedition } from '../simulation/expedition';
 import type { Simulation } from '../simulation/Simulation';
@@ -637,6 +641,30 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       if (input.take('splitSquad')) {
         const sent = sim.splitSquad();
         if (sent > 0) fx.popup(`${sent} sent to the other Warden`, spot.x, spot.z, '#bfe6ff');
+      }
+      // The field camera: what it would photograph, and a photo when asked.
+      if (sim.tick % 10 === 0) {
+        // Offered only while that kind still has photos worth taking.
+        const target = photoTarget(sim);
+        const kind = target === NO_ENTITY ? null : sim.enemies.require(target).kind;
+        const got = kind
+          ? [...(store.save.campaign?.photos?.[kind] ?? []), ...(sim.photos[kind] ?? [])]
+          : [];
+        store.setNearPhoto(kind && PHOTO_GOALS.some((goal) => !got.includes(goal)) ? kind : null);
+      }
+      if (input.take('photo')) {
+        const shot = takePhoto(sim);
+        if (shot) {
+          audio.play('select');
+          const name = ENEMY_SPECS[shot.kind].name;
+          const met = shot.goals.map((goal) => tr(`photo.goal.${goal}` as MessageKey)).join(', ');
+          fx.popup(
+            met ? tr('photo.new', { name, goals: met }) : tr('photo.again', { name }),
+            spot.x,
+            spot.z,
+            '#fff2c8',
+          );
+        }
       }
     }
     // Sorting the squad by kind: noted for the replay, as it is not an input.

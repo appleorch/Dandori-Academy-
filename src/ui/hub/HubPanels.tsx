@@ -1,3 +1,4 @@
+import { PhotoStrip } from '../PhotoStrip';
 import { useState, type ReactNode } from 'react';
 import {
   allPartsHome,
@@ -425,30 +426,32 @@ export function RoomPlacard({
   } else if (act.kind === 'creature') {
     const beast = specimens(state).find((b) => b.kind === act.creature);
     if (!beast) return null;
-    body =
-      beast.beaten > 0 ? (
-        <>
-          <p className="eyebrow">{beast.boss ? t('hub.beast.boss') : t('hub.beast.eyebrow')}</p>
-          <h2>{beast.name}</h2>
-          <p>{t('hub.beast.count', { beaten: beast.beaten, total: beast.total })}</p>
+    body = beast.met ? (
+      <>
+        <p className="eyebrow">{beast.boss ? t('hub.beast.boss') : t('hub.beast.eyebrow')}</p>
+        <h2>{beast.name}</h2>
+        <p>{t('hub.beast.count', { beaten: beast.beaten, total: beast.total })}</p>
+        {beast.places.length > 0 && (
           <p className="note">{t('hub.beast.places', { places: beast.places.join(', ') })}</p>
-          {onPractice && canPractise(beast.kind) && (
-            <button
-              type="button"
-              className="secondary small placard-next"
-              onClick={() => onPractice(beast.kind)}
-            >
-              {t('hub.practice.button')}
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          <p className="eyebrow">{t('hub.beast.eyebrow')}</p>
-          <h2>{t('hub.beast.unknown')}</h2>
-          <p>{t('hub.beast.unmet', { total: beast.total })}</p>
-        </>
-      );
+        )}
+        <PhotoStrip photos={beast.photos} />
+        {onPractice && beast.beaten > 0 && canPractise(beast.kind) && (
+          <button
+            type="button"
+            className="secondary small placard-next"
+            onClick={() => onPractice(beast.kind)}
+          >
+            {t('hub.practice.button')}
+          </button>
+        )}
+      </>
+    ) : (
+      <>
+        <p className="eyebrow">{t('hub.beast.eyebrow')}</p>
+        <h2>{t('hub.beast.unknown')}</h2>
+        <p>{t('hub.beast.unmet', { total: beast.total })}</p>
+      </>
+    );
   } else if (act.kind === 'look') {
     const more = line < act.lines.length - 1;
     body = (

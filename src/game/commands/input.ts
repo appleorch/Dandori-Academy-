@@ -67,6 +67,7 @@ const ONE_SHOTS = [
   'emberbrew',
   'stillwater',
   'sortSquad',
+  'photo',
 ] as const;
 type OneShot = (typeof ONE_SHOTS)[number];
 const KIND_ACTIONS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4'];
@@ -176,13 +177,20 @@ export class InputController {
     return this.padFrame?.held.has(action) ?? false;
   }
 
+  /** The on-screen counterpart of the camera key. */
+  queuePhoto(): void {
+    this.queued.add('photo');
+  }
+
   /** The on-screen counterpart of the interact key: knock, go down or come back up. */
   queueInteract(): void {
     this.queued.add('interact');
   }
 
   /** True once per press of a story action (switch Warden, split, a spray). */
-  take(action: 'switchWarden' | 'splitSquad' | 'emberbrew' | 'stillwater' | 'sortSquad'): boolean {
+  take(
+    action: 'switchWarden' | 'splitSquad' | 'emberbrew' | 'stillwater' | 'sortSquad' | 'photo',
+  ): boolean {
     const queued = this.queued.has(action);
     this.queued.delete(action);
     return queued;

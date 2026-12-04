@@ -288,6 +288,9 @@ interface GameStore {
   /** Story: sprouts in the ground within the Warden's reach, to be plucked. */
   nearSprouts: number;
   setNearSprouts: (count: number) => void;
+  /** Story: the kind of beast the field camera would photograph now, or null. */
+  nearPhoto: string | null;
+  setNearPhoto: (kind: string | null) => void;
   /** Story: orders given at the Kiln from the HUD, for the loop to carry out on its next frame. */
   kilnOrders: KilnOrder[];
   orderKiln: (order: KilnOrder) => void;
@@ -588,6 +591,10 @@ export const useGameStore = create<GameStore>((set, get) => {
     nearSecret: false,
     nearKiln: false,
     nearSprouts: 0,
+    nearPhoto: null,
+    setNearPhoto: (kind) => {
+      if (kind !== get().nearPhoto) set({ nearPhoto: kind });
+    },
     setNearSprouts: (count) => {
       if (count !== get().nearSprouts) set({ nearSprouts: count });
     },
@@ -720,6 +727,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         nearSecret: false,
         nearKiln: false,
         nearSprouts: 0,
+        nearPhoto: null,
         bossIntro: null,
         scene: null,
         nearDescent: null,
@@ -1086,6 +1094,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         nearSecret: false,
         nearKiln: false,
         nearSprouts: 0,
+        nearPhoto: null,
         bossIntro: null,
         scene: null,
         nearDescent: null,

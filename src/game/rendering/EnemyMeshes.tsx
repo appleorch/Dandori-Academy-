@@ -1170,9 +1170,9 @@ function ProwlerBody({ r, gait, jaw }: { r: number; gait: Gait; jaw: React.Ref<G
             gait={gait}
             x={side * r * 0.3}
             z={along * r}
-            length={r * 0.7}
-            radius={r * 0.08}
-            color="#2a2a34"
+            length={r * 0.62}
+            radius={r * 0.12}
+            color="#34343f"
             offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
           />
         )),

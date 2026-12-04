@@ -40,6 +40,7 @@ export const ACTIONS = [
   'kindWheel',
   'kindAny',
   'sortSquad',
+  'photo',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -74,6 +75,7 @@ export const ACTION_INFO: Record<Action, { label: string; group: 'move' | 'squad
   map: { label: 'Hold for the full map', group: 'view' },
   kindAny: { label: 'Throw any kind: whoever stands nearest', group: 'squad' },
   sortSquad: { label: 'Sort the squad by kind (press again to mix them)', group: 'squad' },
+  photo: { label: 'Story: photograph the nearest beast', group: 'squad' },
   kindWheel: {
     label: 'Hold for the kind wheel; point the mouse or right stick, let go to choose',
     group: 'squad',
@@ -162,6 +164,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     kindWheel: ['KeyZ', null],
     kindAny: ['Digit5', null],
     sortSquad: ['KeyY', null],
+    photo: ['KeyU', null],
   },
   pad: {
     moveUp: null,
@@ -194,6 +197,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     kindWheel: PAD.right,
     kindAny: null,
     sortSquad: null,
+    photo: null,
   },
 };
 
