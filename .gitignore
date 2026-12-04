@@ -12,3 +12,4 @@ release/
 # Blender (bpy) virtualenv for art/scripts
 .venv-art/
 __pycache__/
+expert-paces.jsonl

@@ -93,7 +93,7 @@ export function TouchControls({ input }: { input: InputController }) {
         className="touch-button map"
         aria-label={t('ui.touchControls.tacticalView')}
         onPointerDown={() => {
-          input.tactical = !input.tactical;
+          input.toggleMap();
         }}
       >
         {t('ui.touchControls.map')}

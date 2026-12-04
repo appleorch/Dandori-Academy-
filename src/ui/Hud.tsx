@@ -159,6 +159,7 @@ export function Hud({
   const openPoker = useGameStore((state) => state.openPoker);
   const nearDescent = useGameStore((state) => state.nearDescent);
   const nearAscent = useGameStore((state) => state.nearAscent);
+  const mapView = useGameStore((state) => state.mapView);
   // A way down may lead to a lesson's cave, a story cave or an Expedition's next floor: the
   // button shows whichever it is, and shows even when the place has no name to give.
   const below = nearDescent ? { name: placeName(nearDescent, level) } : undefined;
@@ -539,6 +540,11 @@ export function Hud({
               {t('hud.goDown', { place: below.name })}{' '}
               {!touch && <ActionPrompt action="interact" />}
             </button>
+          )}
+          {mapView && (
+            <div className="chip map-hint" role="status">
+              {t(touch ? 'hud.mapHint.touch' : 'hud.mapHint.keys')}
+            </div>
           )}
           {nearAscent && (
             <button

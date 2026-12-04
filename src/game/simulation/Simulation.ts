@@ -4,6 +4,7 @@ import { DEEP, heightFieldOf, waterCells, type HeightField } from '../world/terr
 import { updateCarrying } from '../carry/carrySystem';
 import { NO_INPUT, type InputState } from '../commands/input';
 import { CAPTAIN, KILN, SIM_DT, WORKER } from '../core/config';
+import { createMover, moveAgent, steerTo } from '../navigation/steering';
 import type { Conveyor, GateSpawn, TreasureSpawn } from '../world/levelTypes';
 import { HARD } from '../core/difficulty';
 import { EcsWorld, type Entity, type Store } from '../core/ecs';
@@ -329,6 +330,13 @@ export class Simulation {
    * which is every day outside the story: nothing below changes anything then.
    */
   otherWarden: { x: number; z: number } | null = null;
+  /**
+   * Where the Warden not in play is walking by themself (sent from the map before the switch),
+   * with their squad behind them; null while they stand.
+   */
+  otherGoal: { x: number; z: number } | null = null;
+  private readonly otherMover = createMover();
+  private readonly otherDir = { x: 0, z: 0 };
   activeWarden = 0;
   /** Story only: sprays in hand today, and seconds left of an Emberbrew. */
   readonly items = { emberbrew: 0, stillwater: 0 };
@@ -793,6 +801,7 @@ export class Simulation {
     this.tick++;
     this.events.length = 0;
     this.wardenPhase(input, dt);
+    if (this.otherWarden && this.otherGoal && !this.coop) this.walkOther(dt);
     // Local co-op: the second player's Warden takes their turn, then the first is put back.
     if (this.coop && this.otherWarden) {
       this.swapSides();
@@ -1014,6 +1023,24 @@ export class Simulation {
     this.events.push(kind ? { type, x, z, amount, kind } : { type, x, z, amount });
   }
 
+  /** The Warden not in play walks on toward where they were sent, and stops there. */
+  private walkOther(dt: number): void {
+    const at = this.otherWarden;
+    const goal = this.otherGoal;
+    if (!at || !goal) return;
+    if (Math.hypot(goal.x - at.x, goal.z - at.z) < 1.2) {
+      this.otherGoal = null;
+      return;
+    }
+    steerTo(this.nav, this.otherMover, at, goal.x, goal.z, dt, this.otherDir);
+    moveAgent(
+      this.nav,
+      at,
+      this.otherDir.x * CAPTAIN.speed * dt,
+      this.otherDir.z * CAPTAIN.speed * dt,
+    );
+  }
+
   /**
    * Switches to the other Warden: the camera and the controls go to them, and the Warden just
    * left stands where they are with their squad.
@@ -1028,6 +1055,8 @@ export class Simulation {
     this.captainTransform.z = other.z;
     this.otherWarden = here;
     this.activeWarden = 1 - this.activeWarden;
+    this.otherMover.path.length = 0;
+    this.otherMover.goalCell = -1;
     this.emit('select', other.x, other.z);
     return true;
   }

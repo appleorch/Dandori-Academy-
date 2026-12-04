@@ -29,6 +29,7 @@ import { Feedback } from './feedback';
 import { GameLoop } from './GameLoop';
 import { HazardMeshes } from './HazardMeshes';
 import { Minimap } from './Minimap';
+import { WalkMarkers } from './WalkMarkers';
 import { SafeRings } from './SafeRings';
 import { PhotoCamera, PhotoShot } from './PhotoMode';
 import { ParticleField } from './ParticleField';
@@ -367,6 +368,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             <Waterfalls sim={sim} />
             <Beacons sim={sim} />
             <SafeRings sim={sim} />
+            <WalkMarkers sim={sim} input={input} />
             <Minimap sim={sim} mapHeld={() => input.held('map')} />
             {battle && <Minimap sim={battle.rival} rival={RIVAL_NAMES[battle.rivalLevel]} />}
             <HazardMeshes sim={sim} />

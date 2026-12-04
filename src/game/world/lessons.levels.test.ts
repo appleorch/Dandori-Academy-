@@ -4,7 +4,7 @@ import { initPhysics } from '../simulation/physics';
 import { Simulation } from '../simulation/Simulation';
 import { penaltyPerLoss } from '../core/difficulty';
 import { forDifficulty, LEVELS } from './level';
-import { BOT_STYLES, playGreedy } from './testBot';
+import { BOT_STYLES, paceStyle, playGreedy } from './testBot';
 
 /** Time allowed for tests that play whole days, the longest lessons up to three times. */
 const LONG_TEST_MS = 300_000;
@@ -62,10 +62,11 @@ describe.each(LEVELS)('$name on Hard', (base) => {
 
 describe.each(LEVELS)('$name', (level) => {
   it(
-    'has a Platinum time set at a simple greedy player’s clear time',
+    'has a Platinum time set at the test player’s best clear (C8)',
     () => {
+      // The style that cleared fastest when the paces were measured (`npm run paces:expert`).
       const sim = new Simulation(level);
-      playGreedy(sim);
+      playGreedy(sim, undefined, paceStyle(level.id));
       const score = evaluateDay(
         {
           treasureValue: sim.stats.treasureValue,
@@ -80,11 +81,12 @@ describe.each(LEVELS)('$name', (level) => {
       );
       expect(sim.ended).toBe('allCollected');
       // Platinum times are set from this bot's clear time, rounded up to the next second: it
-      // must keep making them, and they must not drift slack. Its losses can cost it Platinum,
-      // but never so many that it falls below Gold; and Diamond is always beyond it.
+      // must keep making them, and they must not drift slack. Its losses (or a twin pair or
+      // Dewglass it spoilt) can cost it Platinum, and since Gold asks for a clear well inside the
+      // pace with nothing spoilt (C8) even Gold, but never Silver; Diamond is always beyond it.
       expect(sim.elapsed).toBeLessThanOrEqual(level.platinumTime);
       expect(sim.elapsed).toBeGreaterThan(level.platinumTime - PLATINUM_SLACK);
-      expect(rankValue(score.rank)).toBeGreaterThanOrEqual(rankValue('Gold'));
+      expect(rankValue(score.rank)).toBeGreaterThanOrEqual(rankValue('Silver'));
       expect(score.rank).not.toBe('Diamond');
       sim.dispose();
     },

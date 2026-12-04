@@ -124,8 +124,24 @@ export class InputController {
   aimOffset: { x: number; z: number } | null = null;
   /** True while the on-screen fast-forward button is held. */
   fastButton = false;
-  /** The tactical view: the camera pulls right out to show the whole course. */
+  /**
+   * The map view (the tactical view): the camera pulls out over the field and moves on its own.
+   * The Warden's controls rest; movement pans the map, a drag pans it, a pinch or the wheel
+   * zooms it, and a tap or click sends the Warden walking there by themself (see `walkTo`).
+   */
   tactical = false;
+  /** Where the map view looks, and how far out (0: fit the whole field). Set by the camera. */
+  mapPan: { x: number; z: number } | null = null;
+  mapZoom = 0;
+  /**
+   * Where the Warden is walking by themself, from a tap on the map; null when they are not.
+   * Any push of the movement controls outside the map takes over again.
+   */
+  walkTo: { x: number; z: number } | null = null;
+  /** A drag on the map not yet turned into panning, in screen pixels. */
+  private mapDrag = { x: 0, y: 0 };
+  /** A tap on the map, waiting for the game loop to find the ground under the pointer. */
+  private mapTapped = false;
   /** The player's bindings, from the settings. */
   bindings: Bindings = DEFAULT_BINDINGS;
   /** Press once to start whistling or fast-forwarding and again to stop, instead of holding. */
@@ -259,9 +275,50 @@ export class InputController {
     const kind = KIND_ACTIONS.indexOf(action);
     if (kind >= 0) this.selectQueued = SPROUT_KINDS[kind];
     if (action === 'kindAny') this.selectQueued = 'any';
-    if (action === 'tactical') this.tactical = !this.tactical;
+    if (action === 'tactical') this.toggleMap();
     if (action === 'whistle' && this.whistleToggle) this.whistleLatched = !this.whistleLatched;
     if (action === 'fastForward' && this.fastToggle) this.fastLatched = !this.fastLatched;
+  }
+
+  /** Opens or closes the map view; it opens fitted to the whole field, round the Warden. */
+  toggleMap(): void {
+    this.tactical = !this.tactical;
+    this.mapPan = null;
+    this.mapZoom = 0;
+    this.mapDrag = { x: 0, y: 0 };
+    this.mapTapped = false;
+    this.touchDown = false;
+  }
+
+  /** The movement controls as they are held now, each axis from -1 to 1: they pan the map. */
+  panAxis(): { x: number; z: number } {
+    const stick = Math.hypot(this.stickX, this.stickZ) > STICK_DEADZONE ? 1 : 0;
+    const pad = this.padFrame?.move ?? { x: 0, z: 0 };
+    const x = (this.held('moveRight') ? 1 : 0) - (this.held('moveLeft') ? 1 : 0);
+    const z = (this.held('moveDown') ? 1 : 0) - (this.held('moveUp') ? 1 : 0);
+    return {
+      x: clamp(x + this.stickX * stick + pad.x, -1, 1),
+      z: clamp(z + this.stickZ * stick + pad.z, -1, 1),
+    };
+  }
+
+  /** The drag on the map since last asked, in screen pixels. */
+  takeDrag(): { x: number; y: number } {
+    const drag = this.mapDrag;
+    this.mapDrag = { x: 0, y: 0 };
+    return drag;
+  }
+
+  /** True once per tap or click on the map. */
+  takeTap(): boolean {
+    const tapped = this.mapTapped;
+    this.mapTapped = false;
+    return tapped;
+  }
+
+  private zoomMap(factor: number): void {
+    // The camera clamps it to the field; 0 means fitted, so start from a real distance.
+    if (this.mapZoom > 0) this.mapZoom *= factor;
   }
 
   private pressCode(code: string): void {
@@ -339,7 +396,9 @@ export class InputController {
       this.wheelPick = null;
     }
     const zoom = (this.held('zoomOut') ? 1 : 0) - (this.held('zoomIn') ? 1 : 0);
-    if (zoom !== 0 && this.live) {
+    if (zoom !== 0 && this.live && this.tactical) {
+      this.zoomMap(1 + zoom * dt * 1.2);
+    } else if (zoom !== 0 && this.live) {
       this.zoom = clamp(this.zoom + zoom * ZOOM_KEY_RATE * dt * this.zoomSpeed, MIN_ZOOM, MAX_ZOOM);
     }
   }
@@ -350,6 +409,30 @@ export class InputController {
     let pinching = false;
     let pinchDistance = 1;
     let pinchZoom = this.zoom;
+    /** On the map: where the press began and whether it has moved far enough to be a drag. */
+    const press = { x: 0, y: 0, lastX: 0, lastY: 0, down: false, dragged: false };
+    const DRAG_START = 12;
+    const mapPress = (event: PointerEvent): void => {
+      press.x = press.lastX = event.clientX;
+      press.y = press.lastY = event.clientY;
+      press.down = true;
+      press.dragged = false;
+    };
+    const mapMove = (event: PointerEvent): void => {
+      if (!press.down) return;
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > DRAG_START)
+        press.dragged = true;
+      if (press.dragged) {
+        this.mapDrag.x += event.clientX - press.lastX;
+        this.mapDrag.y += event.clientY - press.lastY;
+      }
+      press.lastX = event.clientX;
+      press.lastY = event.clientY;
+    };
+    const mapRelease = (): void => {
+      if (press.down && !press.dragged && this.tactical && this.live) this.mapTapped = true;
+      press.down = false;
+    };
     const touchSpread = (): number => {
       const [a, b] = [...touches.values()];
       return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
@@ -384,6 +467,7 @@ export class InputController {
       if (event.pointerType !== 'touch') {
         if (event.movementX !== 0 || event.movementY !== 0) mouseAims();
         aimAt(event);
+        if (this.tactical) mapMove(event);
         return;
       }
       const touch = touches.get(event.pointerId);
@@ -391,9 +475,14 @@ export class InputController {
       touch.x = event.clientX;
       touch.y = event.clientY;
       if (touches.size >= 2) {
-        this.zoom = clamp((pinchZoom * pinchDistance) / touchSpread(), MIN_ZOOM, MAX_ZOOM);
+        if (this.tactical) {
+          if (this.mapZoom > 0) this.mapZoom = (pinchZoom * pinchDistance) / touchSpread();
+        } else {
+          this.zoom = clamp((pinchZoom * pinchDistance) / touchSpread(), MIN_ZOOM, MAX_ZOOM);
+        }
       } else if (!pinching) {
         aimAt(event);
+        if (this.tactical) mapMove(event);
       }
     };
     const onPointerDown = (event: PointerEvent): void => {
@@ -403,18 +492,22 @@ export class InputController {
         touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
         if (touches.size === 1) {
           aimAt(event);
-          this.touchDown = true;
+          // On the map a finger drags the view or taps a place to walk to; it never throws.
+          if (this.tactical) mapPress(event);
+          else this.touchDown = true;
         } else if (touches.size === 2) {
           // A second finger turns the gesture into a pinch and stops the throwing.
           this.touchDown = false;
           pinching = true;
+          press.down = false;
           pinchDistance = touchSpread();
-          pinchZoom = this.zoom;
+          pinchZoom = this.tactical ? this.mapZoom : this.zoom;
         }
         return;
       }
       mouseAims();
       aimAt(event);
+      if (this.tactical && event.button === 0) mapPress(event);
       const code = `Mouse${event.button}`;
       // The middle button would otherwise start the browser's autoscroll.
       if (event.button === 1) event.preventDefault();
@@ -425,12 +518,18 @@ export class InputController {
       if (event.pointerType === 'touch') {
         if (!touches.delete(event.pointerId)) return;
         this.touchDown = false;
+        if (touches.size === 0 && !pinching) mapRelease();
         if (touches.size === 0) pinching = false;
         return;
       }
+      if (event.button === 0) mapRelease();
       this.keys.delete(`Mouse${event.button}`);
     };
     const onWheel = (event: WheelEvent): void => {
+      if (this.tactical) {
+        this.zoomMap(1 + event.deltaY * 0.001 * this.zoomSpeed);
+        return;
+      }
       this.zoom = clamp(this.zoom + event.deltaY * 0.02 * this.zoomSpeed, MIN_ZOOM, MAX_ZOOM);
     };
     const onContextMenu = (event: Event): void => event.preventDefault();
@@ -479,9 +578,27 @@ export class InputController {
     };
     const selectKind = this.selectQueued;
     this.selectQueued = null;
+    // On the map the Warden's own controls rest: movement pans the view instead, and they
+    // walk only where a tap sent them (the game loop steers them there).
+    if (this.tactical) {
+      take('dismiss');
+      take('charge');
+      return {
+        ...NO_INPUT,
+        cursorX,
+        cursorZ,
+        cycleKind: take('nextKind'),
+        cycleBack: take('prevKind'),
+        selectKind,
+      };
+    }
+    const moveX = clamp(right - left + this.stickX * stick + padMove.x, -1, 1);
+    const moveZ = clamp(down - up + this.stickZ * stick + padMove.z, -1, 1);
+    // Taking the controls back stops a walk sent from the map.
+    if (moveX !== 0 || moveZ !== 0) this.walkTo = null;
     return {
-      moveX: clamp(right - left + this.stickX * stick + padMove.x, -1, 1),
-      moveZ: clamp(down - up + this.stickZ * stick + padMove.z, -1, 1),
+      moveX,
+      moveZ,
       cursorX,
       cursorZ,
       throwHeld: this.held('throw') || this.touchDown,

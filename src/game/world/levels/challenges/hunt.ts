@@ -9,18 +9,18 @@ import { challengeFields } from './field';
 
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
-  'picnic-blanket': 162,
+  'picnic-blanket': 143,
   'the-sundial': 99,
-  'stepping-stones': 273,
-  'the-reading-room': 423,
-  'flowerpot-terraces': 255,
-  'the-scullery': 172,
-  'hedge-maze': 248,
-  'drip-grotto': 159,
-  'island-keep': 298,
-  'the-spiral': 344,
+  'stepping-stones': 238,
+  'the-reading-room': 341,
+  'flowerpot-terraces': 238,
+  'the-scullery': 143,
+  'hedge-maze': 208,
+  'drip-grotto': 116,
+  'island-keep': 273,
+  'the-spiral': 267,
   'night-market': 119,
-  'clock-face': 296,
+  'clock-face': 280,
 };
 
 /** A picnic blanket's tiled cross splits the lawn in four, each quarter open at a different place. */

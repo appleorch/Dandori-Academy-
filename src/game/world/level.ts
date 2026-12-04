@@ -7,7 +7,7 @@ import {
 } from '../core/config';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import { HARD, type Difficulty } from '../core/difficulty';
-import { POINTS_PER_SECOND, POINTS_PER_WORKER } from '../dandori/scoring';
+import { pacedRanks, POINTS_PER_SECOND, POINTS_PER_WORKER } from '../dandori/scoring';
 import type { LevelDefinition, LevelSpec, LevelTheme } from './levelTypes';
 import { CURRICULUM } from './levels/curriculum';
 import { DEPTHS } from './levels/depths';
@@ -156,10 +156,12 @@ function withPar(spec: LevelSpec, difficulty: Difficulty = 'normal'): LevelDefin
   const base =
     treasureTotal(spec) + rankedBonusTotal(spec) + spec.startingWorkers * POINTS_PER_WORKER;
   const diamondTime = Math.floor(spec.platinumTime * DIAMOND_SHARE);
+  const clearBy = (time: number) => base + Math.max(0, spec.dayLength - time) * POINTS_PER_SECOND;
   return {
     ...spec,
     theme: spec.theme ?? themeOf(spec.stage),
     difficulty,
+    ...pacedRanks(base, spec.platinumTime, clearBy),
     parScore: base + (spec.dayLength - spec.platinumTime) * POINTS_PER_SECOND,
     diamondTime,
     diamondScore: base + (spec.dayLength - diamondTime) * POINTS_PER_SECOND,

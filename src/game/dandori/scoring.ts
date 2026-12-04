@@ -6,8 +6,23 @@ export type Rank = (typeof RANKS)[number];
 
 export const POINTS_PER_SECOND = 10;
 export const POINTS_PER_WORKER = 5;
-/** Share of the par score each rank below Platinum needs. Copper needs nothing. */
+/**
+ * Share of the par score each rank below Platinum needs, where a field gives no score of its own
+ * for them (see `Par`). Copper needs nothing.
+ */
 const SHARES: Partial<Record<Rank, number>> = { Bronze: 0.35, Silver: 0.55, Gold: 0.75 };
+
+/**
+ * The ranks below Platinum on a timed day (C8). Platinum is the best the expert test player can
+ * do; Gold a clear within GOLD_PACE of it (a fair test for an experienced player), Silver within
+ * SILVER_PACE (or nearly everything home, if the day is too short for that), and Bronze half the
+ * treasure home with the squad alive (a light first goal for a new player).
+ */
+export const GOLD_PACE = 1.3;
+export const SILVER_PACE = 1.8;
+/** Silver never asks for more than this share of a perfect clear's score without the clock. */
+export const SILVER_CAP = 0.9;
+export const BRONZE_SHARE = 0.5;
 /** Ranks that also need every Sunshard home, whatever the score. */
 const NEEDS_CLEAR: readonly Rank[] = ['Platinum', 'Diamond'];
 
@@ -18,6 +33,28 @@ const NEEDS_CLEAR: readonly Rank[] = ['Platinum', 'Diamond'];
 export interface Par {
   parScore: number;
   diamondScore: number;
+  /** Scores for the ranks below Platinum, where they are not simply shares of par. */
+  goldScore?: number;
+  silverScore?: number;
+  bronzeScore?: number;
+}
+
+/**
+ * Bronze, Silver and Gold for a timed day: `base` is a perfect clear's score without the clock,
+ * and `clearBy(t)` the score of that clear finished `t` seconds into the day.
+ */
+export function pacedRanks(
+  base: number,
+  platinumTime: number,
+  clearBy: (time: number) => number,
+): Required<Pick<Par, 'goldScore' | 'silverScore' | 'bronzeScore'>> {
+  const bronzeScore = Math.ceil(base * BRONZE_SHARE);
+  const silverScore = Math.max(
+    bronzeScore,
+    Math.min(clearBy(Math.ceil(platinumTime * SILVER_PACE)), Math.ceil(base * SILVER_CAP)),
+  );
+  const goldScore = Math.max(silverScore, clearBy(Math.ceil(platinumTime * GOLD_PACE)));
+  return { goldScore, silverScore, bronzeScore };
 }
 
 export interface DayStats {
@@ -53,6 +90,15 @@ export interface ScoreBreakdown {
 export function rankScore(rank: Rank, par: Par): number {
   if (rank === 'Diamond') return par.diamondScore;
   if (rank === 'Platinum') return par.parScore;
+  const own =
+    rank === 'Gold'
+      ? par.goldScore
+      : rank === 'Silver'
+        ? par.silverScore
+        : rank === 'Bronze'
+          ? par.bronzeScore
+          : undefined;
+  if (own !== undefined) return Math.min(own, par.parScore);
   return Math.ceil(par.parScore * (SHARES[rank] ?? 0));
 }
 

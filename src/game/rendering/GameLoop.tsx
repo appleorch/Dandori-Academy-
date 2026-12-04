@@ -21,6 +21,10 @@ import type { Battle, BattleOutcome } from '../modes/battle';
 import type { Expedition } from '../simulation/expedition';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
+import { createMover, steerTo } from '../navigation/steering';
+
+/** How near a place tapped on the map the Warden stops walking. */
+const WALK_ARRIVE = 1.2;
 import { Coach, spokenKey, type CoachControls } from '../story/coach';
 import { padName } from '../commands/bindings';
 import { useInputDevice } from '../commands/device';
@@ -223,6 +227,9 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
   });
   const [partnerPad] = useState(() => new PartnerPad());
   const stalled = useRef(0);
+  /** The Warden's own way to a place tapped on the map (see InputController.walkTo). */
+  const walker = useRef(createMover());
+  const walkDir = useRef({ x: 0, z: 0 });
   // The guided morning (undefined until the day's first look), kinds already met, a new
   // kind's first try, and the first day's sunset warning.
   const guide = useRef<GuideProgress | null | undefined>(undefined);
@@ -346,6 +353,15 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     const aim = input.aimOffset;
     let cursorX = aim ? sim.captainTransform.x + aim.x : camera.position.x + probe.x * t;
     let cursorZ = aim ? sim.captainTransform.z + aim.z : camera.position.z + probe.z * t;
+    // A tap on the map sends the Warden walking to the ground under it.
+    if (input.takeTap()) {
+      const spot = sim.nav.nearestWalkable(
+        camera.position.x + probe.x * t,
+        camera.position.z + probe.z * t,
+      );
+      input.walkTo = spot;
+      walker.current = createMover();
+    }
     if (input.padOwnsAim && input.aimAssist && live) {
       const from = sim.captainTransform;
       const snapped = assistAim(
@@ -450,6 +466,22 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     const stepStart = performance.now();
     for (let i = 0; i < steps && !sim.ended; i++) {
       const sample = input.sample(cursorX, cursorZ);
+      // Walking by themself to a place tapped on the map, until there or taken over.
+      const goal = input.walkTo;
+      if (goal) {
+        const from = sim.captainTransform;
+        if (Math.hypot(goal.x - from.x, goal.z - from.z) < WALK_ARRIVE) {
+          input.walkTo = null;
+        } else {
+          steerTo(sim.nav, walker.current, sim.anchor, goal.x, goal.z, SIM_DT, walkDir.current);
+          sample.moveX = walkDir.current.x;
+          sample.moveZ = walkDir.current.z;
+          if (input.tactical) {
+            sample.cursorX = from.x + walkDir.current.x * 3;
+            sample.cursorZ = from.z + walkDir.current.z * 3;
+          }
+        }
+      }
       const online = store.online;
       if (online && battle && sim === surface) {
         // Online: this side's input is decided a few steps ahead and sent; a step is played
@@ -635,9 +667,20 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     if (atStair && store.nearDescent === null) audio.play('beaconLit');
     store.setNearDescent(atStair && descent ? descent.to : null);
     store.setNearAscent(atAscent);
+    store.setMapView(input.tactical);
     // The story's own actions: switch Warden, split the squad, spray.
     if (sim.story) {
-      if (input.take('switchWarden') && sim.switchWarden()) audio.play('select');
+      if (input.take('switchWarden')) {
+        // A Warden sent walking from the map keeps going when the other is taken up.
+        const leaving = input.walkTo;
+        const arriving = sim.otherGoal;
+        if (sim.switchWarden()) {
+          audio.play('select');
+          sim.otherGoal = leaving;
+          input.walkTo = arriving;
+          walker.current = createMover();
+        }
+      }
       if (input.take('splitSquad')) {
         const sent = sim.splitSquad();
         if (sent > 0) fx.popup(`${sent} sent to the other Warden`, spot.x, spot.z, '#bfe6ff');

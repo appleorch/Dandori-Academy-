@@ -9,18 +9,18 @@ import { challengeFields } from './field';
 
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
-  'split-shift': 173,
-  'the-sap-works': 155,
-  'gate-ring': 122,
-  'herd-and-harvest': 185,
-  'twin-kitchens': 138,
+  'split-shift': 164,
+  'the-sap-works': 129,
+  'gate-ring': 119,
+  'herd-and-harvest': 154,
+  'twin-kitchens': 108,
   'mound-field': 144,
-  'the-waterworks': 164,
-  'beacon-chain': 134,
-  'chasm-garden': 141,
-  'bailey-and-keep': 289,
-  'the-clockworks': 111,
-  'grand-bazaar': 124,
+  'the-waterworks': 121,
+  'beacon-chain': 104,
+  'chasm-garden': 108,
+  'bailey-and-keep': 257,
+  'the-clockworks': 94,
+  'grand-bazaar': 113,
 };
 
 /** A river down the middle, two bridges to build: send carriers one way while builders work. */

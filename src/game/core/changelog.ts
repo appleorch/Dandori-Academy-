@@ -8,6 +8,17 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.79.0',
+    date: '2026-12-04',
+    changes: [
+      'Ranks re-tiered (C8). A new expert test player throws on the move from full range and sends full crews (twice a haul’s weight carries it nearly twice as fast). Every lesson and timed challenge is measured with it and the old player, eight styles in all, and Platinum is now the fastest clear among them: about where Diamond used to be. Diamond asks for 85% of that, beyond any of the bots.',
+      'The ranks below Platinum are spread out. Gold is a clear within 1.3 times the Platinum time, Silver a clear within 1.8 times it (or nearly everything home on a short day), and Bronze half the treasure home with the squad alive: a first goal for a new player, a fair test for an experienced one, and a real fight at the top.',
+      'The Lean Squad Trial is about the squad: every field’s squad is cut to about three-fifths and locked (nothing grows), and beasts guard the way, a few more on every field. There is no countdown: the clock counts up, and the board shows losses first and time second, so speedrunners can still race. Medals go by losses all the way down: Silver for every Sunshard home, Gold for a few more losses than Platinum allows, Platinum for the test player’s losses, and Diamond for nobody lost.',
+      'The map view (V, or the Map button) is a map of its own. It opens fitted to the whole field on any screen, the Warden stands still while it is open, and movement, a drag or the stick look round it while the wheel, a pinch or the zoom keys go in and out. Tap or click a place and the Warden walks there by themself, a gold ring marking where. With two Wardens, switch while one is walking and they keep going, their squad behind them (a blue ring), so you can play the other in the meantime.',
+      'The leaderboard is wiped where the re-tier calls for it: runs ranked by the old targets, including the twelve kept from 0.17.0, are retired.',
+    ],
+  },
+  {
     version: '0.78.0',
     date: '2026-12-04',
     changes: [

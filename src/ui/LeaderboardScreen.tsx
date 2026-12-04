@@ -148,10 +148,11 @@ let cached: {
 function timeText(run: RunEntry): string {
   if (run.mode === 'lessons') return `${run.time.toFixed(2)}s`;
   if (run.mode === 'growing') return `${run.alive} at sunset`;
-  // A Trial on its own field has no clock: what it is judged by is who was lost.
+  // A Trial on its own field has no countdown: what it is judged by is who was lost.
   if (run.mode === 'trial' && levelById(run.level)?.untimed) {
+    // Losses first; the clock that counted up breaks a tie.
     return run.shards === run.shardsTotal
-      ? `${run.lost} lost`
+      ? `${run.lost} lost, ${run.time.toFixed(1)}s`
       : `${run.shards}/${run.shardsTotal} shards`;
   }
   if (run.mode === 'mission' || run.mode === 'dandori' || run.mode === 'trial') {

@@ -38,6 +38,10 @@ export const EN = {
   'hud.storyDay': 'Day {day} · {field}',
   'hud.clock.below': 'The day above waits until you come back up',
   'hud.clock.untimed': 'No clock today: time taken, for your own interest',
+  'hud.mapHint.touch':
+    'Map: drag to look round, pinch to zoom, tap to send the Warden walking there',
+  'hud.mapHint.keys':
+    'Map: move or drag to look round, wheel to zoom, click to send the Warden walking there',
   'hud.clock.story':
     'Daylight left. At sunset everyone away from the Kiln and the lit beacons is lost',
   'hud.sunset': 'Sunset: back to the Kiln or a lit beacon!',

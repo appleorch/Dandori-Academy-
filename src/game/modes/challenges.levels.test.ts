@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { initPhysics } from '../simulation/physics';
 import { CHALLENGE_LEVELS, type LevelDefinition } from '../world/level';
 import { playChallengeDay } from '../world/diveBot';
+import { paceStyle } from '../world/testBot';
 import { challengeFacts } from './facts';
 import { challengePar, scoreChallenge, type ChallengeId } from './modes';
 
@@ -16,7 +17,9 @@ beforeAll(async () => {
 
 /** Plays a field as its challenge's simulation would, to the end. */
 function play(level: LevelDefinition, mode: ChallengeId) {
-  const day = playChallengeDay(level, mode);
+  // A timed field's pace is the best clear over every style (C8); the rest use the greedy player.
+  const timed = mode !== 'growing' && mode !== 'expedition' && mode !== 'trial';
+  const day = playChallengeDay(level, mode, timed ? paceStyle(level.id) : undefined);
   const sim = day.surface;
   const facts = challengeFacts(sim);
   const result = { ended: sim.ended, elapsed: sim.elapsed, facts };

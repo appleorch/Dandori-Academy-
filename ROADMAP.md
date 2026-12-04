@@ -182,7 +182,12 @@ fog, hazards with sources, a signature moment, and a boss fight that uses the te
 - **C7. Boss arenas**: every boss fought on ground that matters (high ground, water, an arena that
   changes between phases).
 - **C8. Challenges and lessons through the new kit**: re-pace challenge fields and lessons that
-  gain terrain; keep medal times honest.
+  gain terrain; keep medal times honest. _Done in 0.79:_ an expert test player (throws on the
+  move, full crews) joins the greedy one; every lesson and timed challenge is paced at the best of
+  eight styles (`npm run paces:expert`, winning style kept in `paceStyles.ts`), Diamond at 85% of
+  it, Gold and Silver at 1.3 and 1.8 times it, Bronze half the haul. The Lean Squad Trial has
+  small locked squads, more beasts and medals by losses at every tier. Still open: a planner that
+  schedules jobs ahead (the bots react; a strong player plans), to tighten Diamond further.
 
 ---
 
@@ -265,6 +270,9 @@ still out marked on it.
 ## Phase H: Mobile, performance, release
 
 - **H1.** Mobile comfort: camera, touch targets, zoom and tap walking in the field and the hub.
+  _Started in 0.79:_ the field's map view fits the whole field on any screen, pans and zooms on
+  its own, rests the Warden's controls, and walks the Warden to a tapped place (the other Warden
+  keeps walking when switched away). Still open: tap walking outside the map, hub touch targets.
 - **H2.** Performance budgets re-checked after Phases A–E on low, medium and high.
 - **H3.** Release pass: changelog, store pages, desktop builds.
 

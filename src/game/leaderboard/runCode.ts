@@ -113,6 +113,9 @@ const NOT_PLAY = [
   'parScore',
   'diamondTime',
   'diamondScore',
+  'goldScore',
+  'silverScore',
+  'bronzeScore',
 ] as const satisfies readonly (keyof LevelDefinition)[];
 
 /**

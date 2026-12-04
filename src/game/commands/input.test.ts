@@ -130,6 +130,9 @@ describe('gamepad mapping', () => {
     expect(input.tactical).toBe(false);
     press(PAD.y);
     expect(input.tactical).toBe(true);
+    // The map view rests the throw and the whistle; Y again closes it.
+    press(PAD.y);
+    expect(input.tactical).toBe(false);
 
     input.pollPads([pad([PAD.rt, PAD.lt])], 1 / 60);
     expect(input.sample(0, 0)).toMatchObject({ throwHeld: true, whistleHeld: true });
@@ -436,5 +439,32 @@ describe('aim assist', () => {
     const aimed = { x: 6, z: 0 };
     expect(assistAim(from, aimed, [{ x: 30, z: 0 }], 10)).toBe(aimed);
     expect(assistAim(from, aimed, [{ x: 0.5, z: 0 }], 10)).toBe(aimed);
+  });
+});
+
+describe('the map view', () => {
+  it('rests the Warden’s controls while it is open, and the movement keys pan it instead', () => {
+    const input = new InputController();
+    input.live = true;
+    input.toggleMap();
+    expect(input.tactical).toBe(true);
+    input.stickX = 1;
+    const state = input.sample(3, 4);
+    expect(state.moveX).toBe(0);
+    expect(state.throwHeld).toBe(false);
+    expect(input.panAxis().x).toBe(1);
+    input.toggleMap();
+    expect(input.tactical).toBe(false);
+    expect(input.sample(0, 0).moveX).toBe(1);
+  });
+
+  it('lets a push of the controls take over from a walk sent from the map', () => {
+    const input = new InputController();
+    input.walkTo = { x: 5, z: 5 };
+    expect(input.sample(0, 0).moveX).toBe(0);
+    expect(input.walkTo).not.toBeNull();
+    input.stickZ = 1;
+    input.sample(0, 0);
+    expect(input.walkTo).toBeNull();
   });
 });

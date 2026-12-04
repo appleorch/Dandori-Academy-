@@ -2,24 +2,25 @@ import { byPace, Field } from './build';
 import { challengeFields } from './field';
 
 /**
- * Lean Squad Trial fields, each written by hand around what costs Sproutlings. There is no clock
- * and the Kiln grows nothing: the squad you start with is all you get, so every field asks you to
- * take each job with the right kind and the right numbers, and never to blunder.
+ * Lean Squad Trial fields, each written by hand around what costs Sproutlings. There is no
+ * countdown (the clock counts up, for the board) and the Kiln grows nothing: a small squad, locked,
+ * against a field full of beasts. Every field asks you to take each job with the right kind and
+ * the right numbers, to fight with the few you have, and never to blunder.
  */
 
 /** Measured by the test player (`npm run paces`): how many Sproutlings it lost, which is Platinum. */
 const PACE: Record<string, number> = {
-  tightrope: 3,
-  'ember-alcoves': 0,
+  tightrope: 1,
+  'ember-alcoves': 3,
   'spark-cloister': 0,
   'flooded-crypt': 0,
-  'sleeping-giants': 6,
-  'drip-hall': 0,
+  'sleeping-giants': 7,
+  'drip-hall': 1,
   'bridge-watch': 4,
   'skitter-warren': 0,
   'the-crucible': 0,
-  'shellback-shallows': 3,
-  'wasp-grove': 2,
+  'shellback-shallows': 6,
+  'wasp-grove': 3,
   'two-roads': 3,
 };
 
@@ -36,7 +37,7 @@ function tightrope() {
     depth: 64,
     dayLength: 0,
     seed: 1401,
-    squad: { ember: 8, stone: 6 },
+    squad: { ember: 5, stone: 4 },
     kiln: { x: -32, z: 0 },
   })
     .hline(-20, -24, 38, [[-24, -18]], 'pit', 4)
@@ -63,6 +64,8 @@ function tightrope() {
     .beast('skitter', 20, -13)
     .beast('skitter', 20, 13)
     .beast('skitter', 20, 26)
+    .beast('skitter', 4, 0)
+    .beast('skitter', 24, 0)
     .done(PACE.tightrope);
 }
 
@@ -79,7 +82,7 @@ function emberAlcoves() {
     depth: 60,
     dayLength: 0,
     seed: 1402,
-    squad: { ember: 8, stone: 6, spark: 4 },
+    squad: { ember: 5, stone: 3, spark: 2 },
     kiln: { x: -34, z: 18 },
   })
     .vline(-14, -30, -10)
@@ -111,6 +114,9 @@ function emberAlcoves() {
       2,
     )
     .beast('mossback', 22, 18)
+    .beast('skitter', 0, 10)
+    .beast('skitter', -16, 10)
+    .beast('skitter', 36, 14)
     .done(PACE['ember-alcoves']);
 }
 
@@ -127,7 +133,7 @@ function sparkCloister() {
     depth: 76,
     dayLength: 0,
     seed: 1403,
-    squad: { spark: 8, ember: 6, stone: 4 },
+    squad: { spark: 4, ember: 4, stone: 3 },
     kiln: { x: -30, z: 30 },
   })
     .pen([-14, -14, 14, 14], { n: [[-3, 3]], s: [[-3, 3]], e: [[-3, 3]], w: [[-3, 3]] })
@@ -154,6 +160,9 @@ function sparkCloister() {
       1,
     )
     .beast('hedgehog', 0, 0)
+    .beast('skitter', 0, -20)
+    .beast('skitter', 20, 0)
+    .beast('skitter', -20, 0)
     .done(PACE['spark-cloister']);
 }
 
@@ -170,7 +179,7 @@ function floodedCrypt() {
     depth: 64,
     dayLength: 0,
     seed: 1404,
-    squad: { dew: 8, stone: 6, ember: 4 },
+    squad: { dew: 5, stone: 3, ember: 3 },
     kiln: { x: -34, z: 0 },
   })
     .vline(-18, -32, 32, [[-3, 3]])
@@ -202,6 +211,8 @@ function floodedCrypt() {
     )
     .beast('skitter', 24, 20)
     .beast('skitter', 32, 12)
+    .beast('skitter', -6, 4)
+    .beast('skitter', 36, -24)
     .done(PACE['flooded-crypt']);
 }
 
@@ -218,7 +229,7 @@ function sleepingGiants() {
     depth: 64,
     dayLength: 0,
     seed: 1405,
-    squad: { stone: 10, ember: 8, spark: 4 },
+    squad: { stone: 6, ember: 5, spark: 3 },
     kiln: { x: -36, z: 0 },
   })
     .rock(-10, -18, 4)
@@ -227,6 +238,8 @@ function sleepingGiants() {
     .beast('mossback', -4, -24)
     .beast('ramhorn', 14, 22)
     .beast('mossback', 32, -14)
+    .beast('skitter', -14, 10)
+    .beast('skitter', 12, 4)
     .shard(2, -26, 4)
     .shard(20, 26, 4)
     .shard(38, -20, 4)
@@ -255,7 +268,7 @@ function dripHall() {
     depth: 56,
     dayLength: 0,
     seed: 1406,
-    squad: { ember: 8, stone: 6, dew: 4 },
+    squad: { ember: 5, stone: 3, dew: 3 },
     kiln: { x: -38, z: 0 },
   })
     .hline(-12, -28, 40, [
@@ -287,6 +300,8 @@ function dripHall() {
       1,
     )
     .beast('slug', 14, 22)
+    .beast('skitter', -4, 4)
+    .beast('skitter', 40, -18)
     .done(PACE['drip-hall']);
 }
 
@@ -303,7 +318,7 @@ function bridgeWatch() {
     depth: 64,
     dayLength: 0,
     seed: 1407,
-    squad: { ember: 8, stone: 8 },
+    squad: { ember: 5, stone: 4 },
     kiln: { x: -36, z: 0 },
   })
     .water([-4, -32, 2, -22])
@@ -319,6 +334,8 @@ function bridgeWatch() {
     ])
     .beast('spitter', 12, -20)
     .beast('spitter', 14, 20)
+    .beast('skitter', 26, 0)
+    .beast('skitter', 34, -14)
     .shards(
       [
         [22, -26],
@@ -353,7 +370,7 @@ function skitterWarren() {
     depth: 78,
     dayLength: 0,
     seed: 1408,
-    squad: { ember: 8, stone: 8, spark: 4 },
+    squad: { ember: 5, stone: 5, spark: 2 },
     kiln: { x: -28, z: 28 },
   })
     .vline(-13, -39, 39, [
@@ -382,6 +399,9 @@ function skitterWarren() {
     .beast('skitter', -26, -26)
     .beast('skitter', 26, 26)
     .beast('skitter', 0, -28)
+    .beast('skitter', -30, 4)
+    .beast('skitter', 4, 30)
+    .beast('skitter', 30, 28)
     .shards(
       [
         [-30, -30],
@@ -411,7 +431,7 @@ function theCrucible() {
     depth: 80,
     dayLength: 0,
     seed: 1409,
-    squad: { dew: 5, ember: 5, spark: 5, stone: 5 },
+    squad: { dew: 3, ember: 3, spark: 3, stone: 4 },
     kiln: { x: 0, z: 0 },
   })
     .pen([-36, -36, -10, -10], { e: [[-26, -20]] })
@@ -447,6 +467,9 @@ function theCrucible() {
       ],
       1,
     )
+    .beast('skitter', 0, -20)
+    .beast('skitter', 0, 20)
+    .beast('skitter', -20, 0)
     .done(PACE['the-crucible']);
 }
 
@@ -463,7 +486,7 @@ function shellbackShallows() {
     depth: 64,
     dayLength: 0,
     seed: 1410,
-    squad: { dew: 6, stone: 8, ember: 6 },
+    squad: { dew: 4, stone: 4, ember: 4 },
     kiln: { x: -36, z: -20 },
   })
     .water([-16, -10, -4, 4])
@@ -472,6 +495,9 @@ function shellbackShallows() {
     .beast('shellback', -10, 12)
     .beast('shellback', 14, -4)
     .beast('shellback', 30, 4)
+    .beast('skitter', -20, 16)
+    .beast('skitter', 2, -16)
+    .beast('skitter', 38, 14)
     .shards(
       [
         [-10, -3],
@@ -505,7 +531,7 @@ function waspGrove() {
     depth: 64,
     dayLength: 0,
     seed: 1411,
-    squad: { spark: 8, ember: 6, stone: 6 },
+    squad: { spark: 5, ember: 3, stone: 3 },
     kiln: { x: -34, z: 0 },
   })
     .rock(-14, -14, 4)
@@ -516,6 +542,8 @@ function waspGrove() {
     .beast('waspnest', -4, -20)
     .beast('waspnest', 14, 14)
     .beast('waspnest', 32, -8)
+    .beast('skitter', -20, 2)
+    .beast('skitter', 24, 0)
     .shards(
       [
         [-2, -24],
@@ -550,7 +578,7 @@ function twoRoads() {
       depth: 64,
       dayLength: 0,
       seed: 1412,
-      squad: { ember: 7, spark: 7, stone: 8 },
+      squad: { ember: 4, spark: 4, stone: 5 },
       kiln: { x: -42, z: 0 },
     })
       .hline(-6, -30, 30)
@@ -564,6 +592,8 @@ function twoRoads() {
       .shard(3, 29, 2)
       .beast('mossback', -6, 14)
       .beast('mossback', 18, 14)
+      .beast('skitter', -24, -24)
+      .beast('skitter', 10, 24)
       .pen([34, -18, 46, 18], { w: [[-3, 3]] })
       .shards(
         [

@@ -36,7 +36,6 @@ import {
   fingerprint,
   makeChallengeRun,
   makeRun,
-  playedOnThisLesson,
   playPrint,
   type BoardPost,
   type RunEntry,
@@ -188,7 +187,9 @@ describe('checkRun', () => {
     const run = sampleRun();
     expect(checkRun({ ...run, score: run.score + 10 })).toMatch(/score/);
     expect(checkRun({ ...run, treasure: run.treasure + 1, score: run.score + 1 })).toBeNull();
-    expect(checkRun({ ...run, rank: 'Diamond' })).toMatch(/rank/);
+    expect(checkRun({ ...run, rank: run.rank === 'Diamond' ? 'Copper' : 'Diamond' })).toMatch(
+      /rank/,
+    );
     expect(checkRun({ ...run, timeBonus: run.timeBonus + 10 })).toMatch(/time bonus/);
     expect(checkRun({ ...run, timeLeft: run.timeLeft + 5 })).toMatch(/clock/);
     expect(checkRun({ ...run, alive: run.alive + 1 })).toMatch(/survivor/);
@@ -419,29 +420,15 @@ describe('the board', () => {
 });
 
 describe('runs from 0.17.0', () => {
-  // One run on Rush Hour was dropped in 0.58, when its drip moved onto the way home.
-  // The board as it stood when Glowcaps stopped counting towards the rank: real runs, kept.
+  // The board as it stood when Glowcaps stopped counting towards the rank: real runs, kept until
+  // 0.79, when the ranks were re-tiered against the expert test player (C8). Their ranks were
+  // judged by the old targets, so they are retired from the board, as the leaderboard rule allows.
   const OLD_BOARD = parseBoardFile(JSON.stringify(oldBoard));
 
-  it('are all still accepted, with the ranks they were given', async () => {
+  it('are retired with the rank re-tier of 0.79', async () => {
     expect(OLD_BOARD.length).toBe(12);
     const entries = await checkPosts(OLD_BOARD);
-    expect(entries).toHaveLength(OLD_BOARD.length);
-    for (const entry of entries) {
-      expect(entry.glowcaps).toBeUndefined();
-      expect(playedOnThisLesson(entry)).toBe(true);
-    }
-    expect(entries.filter((entry) => entry.rank === 'Diamond').length).toBe(10);
-  });
-
-  it('are still refused if edited', async () => {
-    const [first] = await checkPosts(OLD_BOARD);
-    // The run itself, as the player's game posted it: checkRun looks at nothing else.
-    const run = first;
-    expect(checkRun(run)).toBeNull();
-    expect(checkRun({ ...run, score: run.score + 500 })).toMatch(/score/);
-    expect(checkRun({ ...run, rank: 'Copper' })).toMatch(/rank/);
-    expect(checkRun({ ...run, print: '0000000000000000' })).toMatch(/version/);
+    expect(entries.length).toBeLessThan(OLD_BOARD.length);
   });
 });
 

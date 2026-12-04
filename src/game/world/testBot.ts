@@ -11,6 +11,7 @@ import { SPROUT_KINDS, SPROUTS, type SproutKind } from '../workers/sprouts';
 import type { GateSpawn } from './levelTypes';
 import { heightAt } from './heightMap';
 import { FlowField } from '../pathfinding/flowField';
+import { PACE_STYLE } from './paceStyles';
 
 /**
  * The test player's own map of walking distance from the Warden, over the whole field (the
@@ -54,6 +55,16 @@ function wardenField(sim: Simulation): FlowField {
 export interface BotStyle {
   throwDistance: number;
   threatDistance: number;
+  /**
+   * Plays like a strong player (the expert, see EXPERT_STYLES): throws while still walking in,
+   * from as far as the throw reaches, rather than stopping first.
+   */
+  onTheMove?: boolean;
+  /**
+   * Sends a full crew (twice the weight, the fastest a haul goes) whenever the squad has the
+   * hands to spare, as a strong player does, instead of just enough to lift it.
+   */
+  fullCrews?: boolean;
 }
 
 export const BOT_STYLES: readonly BotStyle[] = [
@@ -61,6 +72,38 @@ export const BOT_STYLES: readonly BotStyle[] = [
   { throwDistance: 5, threatDistance: 8 },
   { throwDistance: 7.5, threatDistance: 5 },
 ];
+
+/**
+ * The expert player, used to measure the Diamond times (C8): throws on the move from long range.
+ * Its best day over these styles is what a very strong player can do.
+ */
+export const EXPERT_STYLES: readonly BotStyle[] = [
+  { throwDistance: 8.5, threatDistance: 6, onTheMove: true },
+  { throwDistance: 7, threatDistance: 6.5, onTheMove: true },
+  { throwDistance: 9.5, threatDistance: 5, onTheMove: true },
+  { throwDistance: 6, threatDistance: 6.5, onTheMove: true },
+  { throwDistance: 8.5, threatDistance: 6, onTheMove: true, fullCrews: true },
+  { throwDistance: 7, threatDistance: 6.5, onTheMove: true, fullCrews: true },
+  { throwDistance: 6, threatDistance: 6.5, onTheMove: true, fullCrews: true },
+];
+
+/**
+ * Every style a pace is measured with: the plain greedy player first, then the experts. A field's
+ * pace is the best clear among them (`npm run paces:expert`), and the style that made it is noted
+ * in PACE_STYLE so the slow tests replay just that one.
+ */
+export const PACE_STYLES: readonly BotStyle[] = [
+  { throwDistance: 6, threatDistance: 6.5 },
+  ...EXPERT_STYLES,
+];
+
+/** The style that set a field's pace (an index into PACE_STYLES). */
+export function paceStyle(id: string): BotStyle {
+  return PACE_STYLES[PACE_STYLE[id] ?? 0] ?? PACE_STYLES[0];
+}
+
+/** How close the expert walks in while throwing on the move. */
+const EXPERT_CLOSE = 3;
 
 const FULL_SQUAD = 6;
 const CHARGE_REACH = 19;
@@ -182,7 +225,21 @@ function guarded(sim: Simulation, x: number, z: number): boolean {
   return false;
 }
 
-function unfinished(sim: Simulation, job: Entity): boolean {
+/** Spare hands a full crew takes: only when the squad keeps this many over for the next job. */
+const FULL_CREW_SPARE = 4;
+
+/** More strength the expert would put on a haul already lifted, to carry it at full speed. */
+function extraCrew(sim: Simulation, job: Entity): number {
+  const carryable = sim.carryables.get(job);
+  if (!carryable) return 0;
+  const at = sim.transforms.require(job);
+  const room = carryable.maxCarriers - crewStrength(sim, carryable.claimed);
+  if (room <= 0) return 0;
+  return squadStrength(sim, requiredKind(sim, at.x, at.z)) >= room + FULL_CREW_SPARE ? room : 0;
+}
+
+function unfinished(sim: Simulation, job: Entity, style?: BotStyle): boolean {
+  if (style?.fullCrews && extraCrew(sim, job) > 0) return true;
   const enemy = sim.enemies.get(job);
   if (enemy)
     return enemy.hp > 0 && (worthFighting(sim, job, enemy) || ENEMY_SPECS[enemy.kind].boss);
@@ -672,7 +729,7 @@ export function greedyPlayer(
         switches++;
       }
     }
-    if (!unfinished(sim, job) || (squad === 0 && !bossFight(sim, job))) {
+    if (!unfinished(sim, job, style) || (squad === 0 && !bossFight(sim, job))) {
       job = chooseJob(sim, squad, total, prefer, skipped);
     }
     // An enemy this close is dealt with first: fought with a squad, avoided without one.
@@ -743,6 +800,12 @@ export function greedyPlayer(
         if (kind) {
           input.selectKind = kind;
           input.throwHeld = squadOf(sim, kind) > 0;
+        }
+        // The expert keeps walking in while it throws: the haul's way home is the way it came.
+        if (style.onTheMove && dist > EXPERT_CLOSE && !foe) {
+          steerTo(sim.nav, mover, sim.anchor, spot.x, spot.z, 1 / 60, dir);
+          input.moveX = dir.x;
+          input.moveZ = dir.z;
         }
       } else {
         // Tapping keeps the call circle small, so nearby carriers stay on the job.

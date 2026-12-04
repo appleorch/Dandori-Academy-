@@ -126,8 +126,9 @@ export function playDive(
   onStep?: (input: InputState) => InputState,
   onMove?: (move: 'down' | 'up') => void,
   limit = 60 * 1800,
+  style: BotStyle = BOT_STYLES[0],
 ): void {
-  const bot = diver(expedition);
+  const bot = diver(expedition, style);
   for (let tick = 0; tick < limit && !expedition.surface.ended; tick++) {
     const { input, move } = bot.step(tick);
     const sim = expedition.active;
@@ -145,13 +146,17 @@ export function playDive(
  * A challenge day played whole by the test player under its rules: an Expedition dived to the
  * bottom, any other field played through the same way. The caller disposes of the day.
  */
-export function playChallengeDay(level: LevelDefinition, mode: ModeId): Expedition {
+export function playChallengeDay(
+  level: LevelDefinition,
+  mode: ModeId,
+  style: BotStyle = BOT_STYLES[0],
+): Expedition {
   const rules = MODES[mode];
   const day = new Expedition(
     new Simulation(level, { endsWhen: rules.endsWhen, growth: rules.growth }),
   );
   // The diver is the greedy player wherever there are no stairs, with its sidestep for a Warden
   // pinned on a wall's corner, which hand-built walls make likely.
-  playDive(day);
+  playDive(day, undefined, undefined, undefined, style);
   return day;
 }

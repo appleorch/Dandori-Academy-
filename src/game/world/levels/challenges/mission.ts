@@ -9,18 +9,18 @@ import { challengeFields } from './field';
 
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
-  'the-pens': 137,
-  'ramhorn-run': 180,
-  'wasp-orchard': 145,
+  'the-pens': 134,
+  'ramhorn-run': 143,
+  'wasp-orchard': 143,
   'shellback-shore': 134,
-  'moth-lanterns': 93,
-  'spitter-ridge': 217,
-  'the-burrow': 285,
-  'mimic-bazaar': 146,
-  'bellwether-pasture': 283,
-  'root-cellar': 279,
-  'snuffers-hall': 113,
-  'gravel-summit': 289,
+  'moth-lanterns': 81,
+  'spitter-ridge': 184,
+  'the-burrow': 192,
+  'mimic-bazaar': 111,
+  'bellwether-pasture': 187,
+  'root-cellar': 249,
+  'snuffers-hall': 102,
+  'gravel-summit': 265,
 };
 
 /** Four fenced pens, each with its herd and its gate on a different side. */

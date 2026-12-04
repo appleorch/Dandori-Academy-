@@ -11,17 +11,17 @@ import { challengeFields } from './field';
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
   'garden-gate': 81,
-  'the-footbridge': 139,
+  'the-footbridge': 112,
   'flowerpot-steps': 99,
   'belt-run': 67,
-  'two-paths': 128,
+  'two-paths': 119,
   'the-crossroads': 147,
-  'lantern-way': 64,
-  'moat-crossing': 109,
+  'lantern-way': 63,
+  'moat-crossing': 107,
   'spitter-gauntlet': 107,
-  'burrow-road': 139,
+  'burrow-road': 126,
   'hedge-labyrinth': 65,
-  'the-long-haul': 207,
+  'the-long-haul': 206,
 };
 
 /** A walled yard with the relic behind a bramble gate, ambushes through the side gaps. */

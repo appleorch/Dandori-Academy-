@@ -20,6 +20,24 @@ const PUNCH = 0.12;
 /** Co-op: the zoom needed per unit between the Wardens to keep both in view, and its limit. */
 const COOP_FRAME = 0.95;
 const COOP_MAX_ZOOM = 70;
+/** The map view: the nearest it zooms in, and how far past fitting the field it zooms out. */
+const MAP_MIN_ZOOM = 20;
+const MAP_SLACK = 1.15;
+/** Map panning with the movement controls, in field widths of view per second. */
+const MAP_PAN_SPEED = 0.9;
+/** Half the camera's field of view, up and down (see GameCanvas). */
+const HALF_FOV = (42 / 2) * (Math.PI / 180);
+
+/**
+ * The zoom at which the map view shows the whole field on a screen of this shape. The camera sits
+ * 0.85 × zoom up and 0.6 × zoom back, so it sees about 0.98 × zoom of ground from top to bottom
+ * and 0.8 × zoom × aspect across.
+ */
+export function mapFit(width: number, depth: number, aspect: number): number {
+  const across = 2 * Math.hypot(0.85, 0.6) * Math.tan(HALF_FOV);
+  const along = across / Math.sin(Math.atan2(0.85, 0.6));
+  return Math.max(depth / along, width / (across * Math.max(0.3, aspect))) * 1.05;
+}
 
 /** Middle of the idle Emberlings, or the Kiln when nobody is idle: where Tab looks. */
 function idleSpot(sim: Simulation): { x: number; z: number } {
@@ -48,7 +66,7 @@ export function CameraRig({ sim, input, fx }: CameraRigProps): null {
   // Mounted mid-day means the Warden just went down or came back up: cut, do not pan across.
   const cut = useRef(!useGameStore.getState().briefing);
 
-  useFrame(({ camera, clock }, delta) => {
+  useFrame(({ camera, clock, size }, delta) => {
     const { level } = sim;
     // Photo mode has a camera of its own (PhotoCamera).
     if (useGameStore.getState().photo) return;
@@ -101,8 +119,29 @@ export function CameraRig({ sim, input, fx }: CameraRigProps): null {
     // The tactical view looks down on the middle of the course, between it and the Warden.
     // Co-op frames both Wardens: the point between them, drawn back far enough to see both.
     const partner = sim.partnerWarden;
+    // The map view has its own camera: panned by the movement controls or a drag, zoomed by
+    // the wheel, a pinch or the zoom buttons, between close in and the whole field.
+    let mapZoom = 0;
+    if (tactical) {
+      const fit = mapFit(level.width, level.depth, size.width / Math.max(1, size.height));
+      if (input.mapZoom <= 0) input.mapZoom = fit;
+      input.mapZoom = Math.min(fit * MAP_SLACK, Math.max(MAP_MIN_ZOOM, input.mapZoom));
+      mapZoom = input.mapZoom;
+      const pan = (input.mapPan ??= { x: captain.x * 0.35, z: captain.z * 0.35 });
+      const axis = input.panAxis();
+      const view = mapZoom * 0.8;
+      pan.x += axis.x * view * MAP_PAN_SPEED * delta;
+      pan.z += axis.z * view * MAP_PAN_SPEED * delta;
+      const drag = input.takeDrag();
+      // Ground per screen pixel at this distance (a little more front to back, for the tilt).
+      const perPixel = (mapZoom * 0.98) / Math.max(1, size.height);
+      pan.x -= drag.x * perPixel;
+      pan.z -= drag.y * perPixel * 1.2;
+      pan.x = Math.max(-level.width / 2, Math.min(level.width / 2, pan.x));
+      pan.z = Math.max(-level.depth / 2, Math.min(level.depth / 2, pan.z));
+    }
     const target = tactical
-      ? { x: captain.x * 0.35, z: captain.z * 0.35 }
+      ? (input.mapPan ?? captain)
       : peek
         ? idleSpot(sim)
         : partner && wardensApart(sim) <= SPLIT_AT
@@ -118,9 +157,14 @@ export function CameraRig({ sim, input, fx }: CameraRigProps): null {
 
     const ease = cut.current ? 1 : 1 - Math.exp(-delta * (tactical ? 3 : 6));
     cut.current = false;
-    const overview = Math.max(level.width * 0.5, level.depth * 0.75);
     const framed = Math.min(COOP_MAX_ZOOM, Math.max(input.zoom, apart * COOP_FRAME));
-    const zoom = (tactical ? overview : framed) * (1 - fx.punch * PUNCH);
+    const zoom = (tactical ? mapZoom : framed) * (1 - fx.punch * PUNCH);
+    // Drawn far out, the far plane goes with it so the field's far side is not cut off.
+    const far = Math.max(320, zoom * 1.04 + Math.max(level.width, level.depth) * 1.2);
+    if ('far' in camera && Math.abs(camera.far - far) > 20) {
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
     const x = target.x + lean.current.x;
     const z = target.z + lean.current.z;
     // The view rises with the ground under it, so a terrace never fills the screen.

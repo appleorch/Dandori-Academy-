@@ -305,6 +305,8 @@ interface GameStore {
   nearDescent: string | null;
   /** True while the Warden stands at the way back up out of a cave. */
   nearAscent: boolean;
+  /** True while the map view is open (see InputController.tactical). */
+  mapView: boolean;
   /** True while the back room is open, over whatever screen was showing. */
   pokerOpen: boolean;
   /** Lantern Hollow, found by catching the menus' moth: open over everything else. */
@@ -389,6 +391,7 @@ interface GameStore {
   /** The Warden is at a way down (or has left it): the side lesson is found for good. */
   setNearDescent: (levelId: string | null) => void;
   setNearAscent: (near: boolean) => void;
+  setMapView: (open: boolean) => void;
   openPoker: () => void;
   closePoker: () => void;
   /** Grants an achievement earned outside a day. Returns true if it is new. */
@@ -610,6 +613,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     scene: null,
     nearDescent: null,
     nearAscent: false,
+    mapView: false,
     pokerOpen: false,
     hollowOpen: false,
     // The day waits while the Warden is down in the hollow.
@@ -844,6 +848,10 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     setNearAscent: (near) => {
       if (near !== get().nearAscent) set({ nearAscent: near });
+    },
+
+    setMapView: (open) => {
+      if (open !== get().mapView) set({ mapView: open });
     },
 
     openPoker: () => {

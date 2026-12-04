@@ -1,5 +1,12 @@
 import { ENEMY, ENEMY_SPECS } from '../enemies/enemyKinds';
-import { rankFor, rankScore, type Par, type Rank } from '../dandori/scoring';
+import {
+  BRONZE_SHARE,
+  pacedRanks,
+  rankFor,
+  rankScore,
+  type Par,
+  type Rank,
+} from '../dandori/scoring';
 import {
   DIAMOND_SHARE,
   rankedBonusTotal,
@@ -163,12 +170,13 @@ export const MODES: Record<ModeId, ModeSpec> = {
     id: 'trial',
     name: 'Lean Squad Trial',
     summary:
-      'No clock and no Kiln: bring every Sunshard home and lose as few Sproutlings as you can.',
+      'A small squad, locked: no Kiln, beasts everywhere. Bring every Sunshard home and lose as few as you can.',
     rules: [
-      'There is no clock. Take as long as you need: only losses count.',
-      'The Kiln grows nothing: pods and carcasses add no Sproutlings. Every one lost is gone.',
+      'A small squad and no way to grow it: the Kiln grows nothing, and pods and carcasses add no Sproutlings. Every one lost is gone.',
+      'Beasts guard the field. Fight them with the few you have, or slip past.',
+      'There is no countdown: the clock counts up, and only losses decide the medal. On the board, the same losses go to the quicker run.',
       `Score: 10 for every point of Sunshard weight home, and once every Sunshard is home, ${TRIAL_POINTS_PER_SPROUTLING} for every Sproutling still alive. Beasts are worth nothing: fight only what stands in the way.`,
-      'Medals go by losses. Platinum and Diamond need every Sunshard home; Diamond needs nobody lost.',
+      'Medals go by losses: Bronze for half the Sunshards’ weight home, Silver for every Sunshard, Gold and Platinum for every Sunshard with few enough lost, Diamond for nobody lost.',
     ],
     kind: 'challenge',
     endsWhen: 'shards',
@@ -343,9 +351,18 @@ export function trialLosses(level: LevelDefinition): number {
 }
 
 /**
+ * Losses Gold allows on a Lean Squad Trial: Platinum's and a few more (a fifth of the squad, at
+ * least two). Silver needs every Sunshard home whoever is lost, and Bronze half their weight.
+ */
+export function trialGoldLosses(level: LevelDefinition): number {
+  return trialLosses(level) + Math.max(2, Math.ceil(level.startingWorkers * 0.2));
+}
+
+/**
  * Platinum and Diamond scores for a challenge on a field: a perfect day at the Platinum pace,
  * and at the Diamond pace. Glowcaps are left out, as they may sprout too late to take at pace;
- * they still add to the score, on top. Bronze, Silver and Gold are shares of Platinum.
+ * they still add to the score, on top. On a timed challenge Gold and Silver ask for a clear within
+ * a pace of Platinum's and Bronze for half the haul (see `pacedRanks`); elsewhere they are shares.
  */
 export function challengePar(mode: ChallengeId, level: LevelDefinition): Par {
   const { platinum, diamond } = challengeTimes(mode, level);
@@ -369,6 +386,11 @@ export function challengePar(mode: ChallengeId, level: LevelDefinition): Par {
     case 'escort': {
       const base = treasure + sproutlingsPossible(level) * HUNT_POINTS_PER_SPROUTLING;
       return {
+        ...pacedRanks(
+          base,
+          platinum,
+          (time) => base + Math.floor(Math.max(0, day - time) / HUNT_SECONDS_PER_POINT),
+        ),
         parScore: base + Math.floor((day - platinum) / HUNT_SECONDS_PER_POINT),
         diamondScore: base + Math.floor((day - diamond) / HUNT_SECONDS_PER_POINT),
       };
@@ -376,6 +398,11 @@ export function challengePar(mode: ChallengeId, level: LevelDefinition): Par {
     case 'mission': {
       const base = treasure + carcassWeight(level) * CARCASS_POINTS_PER_WEIGHT;
       return {
+        ...pacedRanks(
+          base,
+          platinum,
+          (time) => base + Math.max(0, day - time) * MISSION_POINTS_PER_SECOND,
+        ),
         parScore: base + (day - platinum) * MISSION_POINTS_PER_SECOND,
         diamondScore: base + (day - diamond) * MISSION_POINTS_PER_SECOND,
       };
@@ -396,13 +423,22 @@ export function challengePar(mode: ChallengeId, level: LevelDefinition): Par {
       if (lossTrial(mode, level)) {
         const base = shardWeight(level) * POINTS_PER_WEIGHT;
         const squad = level.startingWorkers;
+        const alive = (lost: number) =>
+          base + Math.max(1, squad - lost) * TRIAL_POINTS_PER_SPROUTLING;
         return {
-          parScore: base + (squad - trialLosses(level)) * TRIAL_POINTS_PER_SPROUTLING,
-          diamondScore: base + squad * TRIAL_POINTS_PER_SPROUTLING,
+          parScore: alive(trialLosses(level)),
+          diamondScore: alive(0),
+          goldScore: alive(trialGoldLosses(level)),
+          silverScore: base,
+          bronzeScore: Math.ceil(base * BRONZE_SHARE),
         };
       }
       const base = (shardWeight(level) + carcassWeight(level)) * POINTS_PER_WEIGHT;
-      return { parScore: base + (day - platinum), diamondScore: base + (day - diamond) };
+      return {
+        ...pacedRanks(base, platinum, (time) => base + Math.max(0, day - time)),
+        parScore: base + (day - platinum),
+        diamondScore: base + (day - diamond),
+      };
     }
   }
 }
@@ -608,6 +644,11 @@ export function medalTargets(mode: ChallengeId, level: LevelDefinition): MedalTa
   const { platinum, diamond } = challengeTimes(mode, level);
   const timed = challengeTimed(mode, level);
   const note = (rank: Rank): string | undefined => {
+    if (lossTrial(mode, level)) {
+      if (rank === 'Bronze') return 'Half the Sunshards’ weight home';
+      if (rank === 'Silver') return 'Every Sunshard home';
+      if (rank === 'Gold') return `Every Sunshard home, ${trialGoldLosses(level)} lost at most`;
+    }
     if (rank !== 'Platinum' && rank !== 'Diamond') return undefined;
     if (lossTrial(mode, level)) {
       const allowed = rank === 'Diamond' ? 0 : trialLosses(level);

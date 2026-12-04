@@ -215,9 +215,9 @@ export interface LevelDefinition {
   dayLength: number;
   /**
    * Seconds into the day by which every Sunshard must be home, with no Sproutlings
-   * lost, to earn Platinum. Set at the greedy test bot's own clear time, rounded up to
-   * the next second: Platinum means matching a player who knows the map perfectly, and
-   * losing fewer Sproutlings than it does. `npm run balance` measures every lesson into
+   * lost, to earn Platinum. Set at the test player's best clear over all its styles, greedy and
+   * expert (see EXPERT_STYLES), rounded up to the next second: Platinum means matching a strong
+   * player who knows the map, and losing fewer Sproutlings than it does. `npm run balance` measures every lesson into
    * BALANCE.md.
    */
   platinumTime: number;
@@ -227,6 +227,10 @@ export interface LevelDefinition {
   diamondTime: number;
   /** Score that earns Diamond. Derived from `diamondTime`; see `withPar`. */
   diamondScore: number;
+  /** Scores for Gold, Silver and Bronze, paced off Platinum (see `pacedRanks`). Derived. */
+  goldScore?: number;
+  silverScore?: number;
+  bronzeScore?: number;
   /** Normal, or Hard with the modifiers in core/difficulty. */
   difficulty: Difficulty;
   seed: number;
@@ -337,7 +341,14 @@ export interface LevelDefinition {
 /** A lesson as written, before its par score is derived. The theme defaults to its chapter's. */
 export type LevelSpec = Omit<
   LevelDefinition,
-  'parScore' | 'diamondTime' | 'diamondScore' | 'difficulty' | 'theme'
+  | 'parScore'
+  | 'diamondTime'
+  | 'diamondScore'
+  | 'goldScore'
+  | 'silverScore'
+  | 'bronzeScore'
+  | 'difficulty'
+  | 'theme'
 > & {
   theme?: LevelTheme;
 };
