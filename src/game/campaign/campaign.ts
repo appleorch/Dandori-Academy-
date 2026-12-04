@@ -2,7 +2,8 @@ import { WORKER } from '../core/config';
 import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, type Squad, type SproutKind } from '../workers/sprouts';
 import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/level';
-import type { GateSpawn } from '../world/levelTypes';
+import type { EnemySpawn, GateSpawn } from '../world/levelTypes';
+import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import type { Gear } from '../captain/gear';
 import { decodeFog, encodeFog, isSeen, mergeFog, reveal } from './fog';
 import { CAMPAIGN_SECTIONS, sectionById, type CampaignSection } from './sections';
@@ -438,12 +439,48 @@ export interface DayField {
   origin: { enemies: number[]; gates: number[]; pods: number[]; logs: number[]; saps: number[] };
 }
 
+/**
+ * Days before what was used up on a revisited field comes back: Sproutling pods regrow, and the
+ * small beasts wander back in (bosses, and beasts that carried gear, are gone for good). A cleared
+ * field is so a place to grow the squad back after a hard day.
+ */
+export const REGROW_DAYS = { pod: 2, enemy: 3 } as const;
+
+/** The wear key that remembers the day something was last used up, for its regrowth. */
+export const goneKey = (key: string): string => `gone:${key}`;
+
+/** Whether a thing beaten or used up on an earlier day is back on the field for `day`. */
+export function regrown(
+  state: Pick<CampaignState, 'wear'>,
+  key: string,
+  day: number,
+  wait: number,
+): boolean {
+  const gone = state.wear[goneKey(key)];
+  return gone !== undefined && day - gone >= wait;
+}
+
+/** Whether a beast comes back to a field it was beaten on. */
+export const returns = (enemy: EnemySpawn): boolean =>
+  !ENEMY_SPECS[enemy.kind].boss &&
+  !enemy.gear &&
+  enemy.kind !== 'mound' &&
+  enemy.kind !== 'gate' &&
+  // A beast with a shard to drop would bring its relic twice.
+  !(enemy.drop ?? 0) &&
+  ENEMY_SPECS[enemy.kind].speed > 0;
+
 /** The items of a list that are not done, each with its place in the full list. */
-function remaining<T>(items: readonly T[] | undefined, key: string, done: ReadonlySet<string>) {
+function remaining<T>(
+  items: readonly T[] | undefined,
+  key: string,
+  done: ReadonlySet<string>,
+  back: (item: T, index: number) => boolean = () => false,
+) {
   const kept: T[] = [];
   const origin: number[] = [];
   (items ?? []).forEach((item, index) => {
-    if (done.has(`${key}:${index}`)) return;
+    if (done.has(`${key}:${index}`) && !back(item, index)) return;
     kept.push(item);
     origin.push(index);
   });
@@ -460,9 +497,17 @@ export function dayField(state: CampaignState): DayField {
   const section = currentSection(state);
   const base = section.level;
   const done = new Set(state.done);
-  const enemies = remaining(base.enemies, 'enemy', done);
+  const next = state.day + 1;
+  const enemies = remaining(
+    base.enemies,
+    'enemy',
+    done,
+    (enemy, index) => returns(enemy) && regrown(state, `enemy:${index}`, next, REGROW_DAYS.enemy),
+  );
   const gates = remaining(base.gates, 'gate', done);
-  const pods = remaining(base.pods, 'pod', done);
+  const pods = remaining(base.pods, 'pod', done, (_, index) =>
+    regrown(state, `pod:${index}`, next, REGROW_DAYS.pod),
+  );
   const logs = remaining(base.logs, 'log', done);
   const saps = remaining(base.saps, 'sap', done);
   // The whole stock waits in the Kiln, every kind, to be called out as the day needs: there is
@@ -679,6 +724,7 @@ export function settleDay(
       relics++;
     }
     if (add(`enemy:${origin.enemies[index]}`) && enemy.kind !== 'mound') beasts++;
+    if (returns(enemy)) wear[goneKey(`enemy:${origin.enemies[index]}`)] = day;
   });
   let gates = 0;
   (field.level.gates ?? []).forEach((gate, index) => {
@@ -714,7 +760,10 @@ export function settleDay(
   for (const [, carryable] of sim.carryables.entries()) lying.add(carryable.id);
   const used = (list: string, ids: readonly number[]) =>
     ids.forEach((place, index) => {
-      if (!lying.has(`${list}-${index}`)) add(`${list}:${place}`);
+      if (lying.has(`${list}-${index}`)) return;
+      add(`${list}:${place}`);
+      // A pod grows back on its stalk in a few days.
+      if (list === 'pod') wear[goneKey(`pod:${place}`)] = day;
     });
   if (sim.telescopeAimed) add('telescope');
   used('pod', origin.pods);

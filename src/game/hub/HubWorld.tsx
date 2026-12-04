@@ -556,7 +556,7 @@ function FollowCamera({
   /** Something in reach: the camera comes in a little. */
   near: boolean;
 }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const look = useRef(new Vector3(warden.current.x, 0, warden.current.z));
   // How much the Warden is on the move (0 to 1, eased), where they were, and which way they go.
   const pace = useRef({
@@ -586,7 +586,10 @@ function FollowCamera({
     const tx = f ? f.x : warden.current.x + p.dx * ahead;
     const ty = f ? f.y : 0.8;
     const tz = f ? f.z : warden.current.z + p.dz * ahead;
-    const stretch = f ? 1 : 1 + 0.18 * p.moving - 0.14 * p.close;
+    // A tall phone screen sees little from side to side: the camera stands further back there.
+    const narrow =
+      !f || f.zoomable ? Math.max(1, size.height / Math.max(1, size.width)) ** 0.75 : 1;
+    const stretch = (f ? 1 : 1 + 0.18 * p.moving - 0.14 * p.close) * narrow;
     // Following the Warden (outdoors or in a room) the player's zoom applies; set views keep theirs.
     const framed = !f || f.zoomable ? zoomed(f ? f.back : CAMERA_BACK, f ? f.up : CAMERA_UP) : f;
     const back = framed.back * stretch;

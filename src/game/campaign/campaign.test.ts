@@ -6,6 +6,8 @@ import { emptySave, parseSave } from '../save/saveManager';
 import {
   dayField,
   dayParty,
+  goneKey,
+  returns,
   newCampaign,
   parseCampaign,
   SAFE_RADIUS,
@@ -195,5 +197,36 @@ describe('a story day', () => {
     const old = JSON.parse(JSON.stringify(emptySave())) as Record<string, unknown>;
     delete old.campaign;
     expect(parseSave(old)?.campaign).toEqual(newCampaign());
+  });
+});
+
+describe('a revisited field grows back', () => {
+  const base = CAMPAIGN_SECTIONS[0].level;
+  const beast = (base.enemies ?? []).findIndex((e) => returns(e));
+  const boss = (base.enemies ?? []).findIndex((e) => !returns(e) && e.kind !== 'mound');
+  const after = (today: number): CampaignState => ({
+    ...newCampaign(),
+    tutorial: 'done',
+    day: today,
+    done: ['pod:0', `enemy:${beast}`, `enemy:${boss}`],
+    wear: {
+      [goneKey('pod:0')]: 1,
+      [goneKey(`enemy:${beast}`)]: 1,
+    },
+  });
+  const has = (state: CampaignState, list: 'pods' | 'enemies', place: number) =>
+    dayField(state).origin[list].includes(place);
+
+  it('pods regrow after two days and small beasts wander back after three; bosses never', () => {
+    expect(beast).toBeGreaterThanOrEqual(0);
+    // The day after: all still gone.
+    expect(has(after(1), 'pods', 0)).toBe(false);
+    expect(has(after(1), 'enemies', beast)).toBe(false);
+    // Two days on: the pod is back, the beast not yet.
+    expect(has(after(2), 'pods', 0)).toBe(true);
+    expect(has(after(2), 'enemies', beast)).toBe(false);
+    // Three days on: the beast too.
+    expect(has(after(3), 'enemies', beast)).toBe(true);
+    if (boss >= 0) expect(has(after(30), 'enemies', boss)).toBe(false);
   });
 });

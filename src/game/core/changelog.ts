@@ -8,6 +8,18 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.61.0',
+    date: '2026-12-04',
+    changes: [
+      'Building is easy to find on a phone: an empty plot says “Build the … here” and opens its page straight away, and inside every building an Upgrade button shows what the next level costs.',
+      'The invisible wall round the Kiln is gone: it was much bigger than the Kiln itself. The benches round the plaza no longer snag either, and the notice board stands a step further out.',
+      'Zoom buttons at home and indoors, and the camera zooms out much further. On a tall phone screen the camera stands further back, and indoors it looks into the room rather than out of the door.',
+      'The story map view is clear: the haze keeps its distance as the camera rises, and the ground you have not explored yet lies under cloud.',
+      'Cleared fields grow back: Sproutling pods regrow two days after they are used, and the small beasts wander back after three (bosses never), so an old field is a place to rebuild the squad after a hard day.',
+      'Indoors the Sproutlings are alive: each kind’s hall has only its own kind, and every building has some wandering about, stopping to chat, taking breaks from their work, rolling over in their sleep, and hopping to greet the Warden. Each has its own size and pace.',
+    ],
+  },
+  {
     version: '0.60.0',
     date: '2026-12-04',
     changes: [

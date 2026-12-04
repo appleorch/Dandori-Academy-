@@ -37,6 +37,7 @@ import { PostFx } from './PostFx';
 import { Popups } from './Popups';
 import { Scenery } from './Scenery';
 import { SkyLight } from './SkyLight';
+import { FogOfWar } from './FogOfWar';
 import { Terrain } from './Terrain';
 import { WaterAndBridges } from './WaterAndBridges';
 import { Butterflies } from './Butterflies';
@@ -346,6 +347,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             {photo && <PhotoCamera sim={sim} />}
             <PhotoShot />
             <SkyLight sim={sim} shadowMapSize={quality.shadowMapSize} />
+            <FogOfWar sim={sim} />
             <Atmosphere sim={sim} />
             <Weather sim={sim} />
             <CaptainMesh sim={sim} />

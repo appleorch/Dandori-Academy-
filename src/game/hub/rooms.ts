@@ -104,8 +104,11 @@ export interface RoomSprout {
   x: number;
   z: number;
   turn: number;
-  /** Asleep in a bed, standing about, or busy at something (a bob and a sway). */
-  pose: 'sleep' | 'stand' | 'busy';
+  /**
+   * Asleep in a bed, standing about, busy at something (a bob and a sway, with breaks), or
+   * wandering the room: off to a spot, a look about or a chat with whoever is near, and on.
+   */
+  pose: 'sleep' | 'stand' | 'busy' | 'wander';
   /** Height it stands at: on a bunk, a bench. */
   y?: number;
 }
@@ -206,8 +209,36 @@ class Fitter {
   constructor(
     readonly w: number,
     readonly d: number,
-    private readonly kinds: readonly SproutKind[],
+    private kinds: readonly SproutKind[],
   ) {}
+
+  /** This room is one kind's own: only that kind about. */
+  only(kind: SproutKind): void {
+    this.kinds = [kind];
+    this.n = 0;
+  }
+
+  /**
+   * A few Sproutlings wandering the room, set down on open floor clear of the furniture, at
+   * spots that differ from room to room.
+   */
+  wanderers(count: number, seed: number): void {
+    let s = seed * 7919 + 13;
+    const rand = () => {
+      s = (s * 9301 + 49297) % 233280;
+      return s / 233280;
+    };
+    for (let placed = 0, tries = 0; placed < count && tries < 60; tries++) {
+      const x = this.left + 1.5 + rand() * (this.w - 3);
+      const z = this.back + 1.5 + rand() * (this.d - 3.5);
+      const clear = this.props.every(
+        (p) => !p.solid || Math.abs(p.x - x) > p.w / 2 + 0.7 || Math.abs(p.z - z) > p.d / 2 + 0.7,
+      );
+      if (!clear) continue;
+      this.sprout(x, z, 'wander', rand() * Math.PI * 2);
+      placed++;
+    }
+  }
 
   put(kind: PropKind, x: number, z: number, extra: Partial<Prop> = {}): Prop {
     const [fw, fd, solid] = FOOT[kind];
@@ -509,7 +540,10 @@ function hall(f: Fitter, kind: SproutKind): void {
   }
   const words = HALL_LOOKS[kind];
   f.look(0, 0.4, words[0], ...words.slice(1));
-  count(3).forEach((i) => f.sprout(-2 + i * 2, 1.6, 'busy', Math.PI + (i - 1) * 0.4));
+  // The hall is the kind's own: two at the work, the rest about the place.
+  f.only(kind);
+  f.sprout(-1.6, 1.4, 'busy', Math.PI - 0.3);
+  f.sprout(2.2, 0.6, 'busy', Math.PI + 0.5);
   desk(f, f.right - 2.6, f.front - 2.4, 'The hall’s register');
 }
 
@@ -747,6 +781,8 @@ export function roomFor(spot: HubSpot, state: CampaignState): Room {
     default:
       hall(f, spot.id.replace('Hall', '') as SproutKind);
   }
+  // Whoever is off duty wanders about: more as the building grows.
+  f.wanderers(1 + Math.min(3, level), spot.id.length * 31 + level);
   return finish(f, LOOKS[spot.id] ?? PLAIN);
 }
 

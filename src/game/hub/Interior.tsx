@@ -593,30 +593,165 @@ function PropMesh({ prop }: { prop: Prop }): ReactNode {
   );
 }
 
-/** A Sproutling at home: asleep, standing about, or busy with a bob and a sway. */
+/** Whether a spot on a room's floor is clear of its walls and solid furniture. */
+function openFloor(room: Room, x: number, z: number): boolean {
+  if (Math.abs(x) > room.w / 2 - 0.8 || z < -room.d / 2 + 0.8 || z > room.d / 2 - 1.6) return false;
+  return room.props.every(
+    (p) => !p.solid || Math.abs(p.x - x) > p.w / 2 + 0.45 || Math.abs(p.z - z) > p.d / 2 + 0.45,
+  );
+}
+
+/** Turns a heading toward another by at most a share of the way. */
+const turnToward = (from: number, to: number, share: number) =>
+  from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, share);
+
+/**
+ * A Sproutling at home, each with its own size, pace and rhythm. Asleep it breathes and now and
+ * then rolls over; busy it works with a bob and a sway, stopping for a stretch every so often;
+ * wandering it walks to a spot, looks about or turns to chat with whoever is near, and goes on.
+ * Any awake one turns and hops to greet the Warden coming close.
+ */
 function RoomSproutling({
   sprout,
   figure,
   seed,
+  room,
+  local,
+  others,
 }: {
   sprout: RoomSprout;
   figure: ReturnType<typeof useSproutFigures>;
   seed: number;
+  room: Room;
+  local: MutableRefObject<{ x: number; z: number }>;
+  /** Everyone's current places, shared, so a wanderer can find someone to chat to. */
+  others: { x: number; z: number }[];
 }) {
   const ref = useRef<Group>(null);
   const y = sprout.y ?? 0;
-  useFrame(({ clock }) => {
+  const me = useMemo(() => {
+    let r = seed * 4111 + sprout.kind.length * 97 + 7;
+    const rand = () => {
+      r = (r * 9301 + 49297) % 233280;
+      return r / 233280;
+    };
+    return {
+      rand,
+      x: sprout.x,
+      z: sprout.z,
+      tx: sprout.x,
+      tz: sprout.z,
+      facing: sprout.turn,
+      wait: 0.5 + rand() * 3,
+      size: 0.88 + rand() * 0.24,
+      pace: 0.8 + rand() * 0.7,
+      beat: 4 + rand() * 2.5,
+      // Seconds to the next break in the work, and how long one lasts.
+      work: 4 + rand() * 8,
+      rest: 0,
+      greet: 0,
+      greeted: -99,
+      chat: -1,
+      roll: 0,
+    };
+  }, [seed, sprout]);
+  useFrame(({ clock }, delta) => {
     const g = ref.current;
     if (!g) return;
+    const dt = Math.min(delta, 0.1);
     const t = clock.elapsedTime + seed * 1.7;
-    if (sprout.pose === 'busy') {
-      g.position.y = y + Math.abs(Math.sin(t * 5)) * 0.1;
-      g.rotation.y = sprout.turn + Math.sin(t * 1.3) * 0.5;
-    } else if (sprout.pose === 'sleep') {
-      g.scale.y = 1 + Math.sin(t * 1.4) * 0.04;
-    } else {
-      g.rotation.y = sprout.turn + Math.sin(t * 0.5) * 0.3;
+    const m = me;
+    if (sprout.pose === 'sleep') {
+      g.scale.set(m.size, m.size * (1 + Math.sin(t * 1.4) * 0.04), m.size);
+      // Now and then a roll over in its sleep.
+      m.roll -= dt;
+      if (m.roll < -12 - (seed % 5) * 3) m.roll = 1.2;
+      g.rotation.y = sprout.turn + (m.roll > 0 ? Math.sin((m.roll / 1.2) * Math.PI) * 0.6 : 0);
+      return;
     }
+    // A greeting: the Warden comes close, and it turns and gives two little hops.
+    const wx = local.current.x;
+    const wz = local.current.z;
+    const toWarden = Math.hypot(wx - m.x, wz - m.z);
+    if (toWarden < 1.9 && t - m.greeted > 9) {
+      m.greeted = t;
+      m.greet = 1.1;
+    }
+    let hop = 0;
+    let moving = false;
+    if (m.greet > 0) {
+      m.greet -= dt;
+      m.facing = turnToward(m.facing, Math.atan2(wx - m.x, wz - m.z), dt * 8);
+      hop = Math.abs(Math.sin(m.greet * Math.PI * 1.8)) * 0.28;
+    } else if (sprout.pose === 'wander') {
+      if (m.wait > 0) {
+        m.wait -= dt;
+        // A chat with a neighbour: face them and bob along.
+        const mate = m.chat >= 0 ? others[m.chat] : undefined;
+        if (mate) {
+          m.facing = turnToward(m.facing, Math.atan2(mate.x - m.x, mate.z - m.z), dt * 4);
+          hop = Math.abs(Math.sin(t * 3.2)) * 0.05;
+        } else {
+          m.facing += Math.sin(t * 0.7) * dt * 0.4;
+        }
+        if (m.wait <= 0) {
+          m.chat = -1;
+          for (let i = 0; i < 8; i++) {
+            const a = m.rand() * Math.PI * 2;
+            const r = 1.5 + m.rand() * 4;
+            const x = m.x + Math.sin(a) * r;
+            const z = m.z + Math.cos(a) * r;
+            if (openFloor(room, x, z) && openFloor(room, (x + m.x) / 2, (z + m.z) / 2)) {
+              m.tx = x;
+              m.tz = z;
+              break;
+            }
+          }
+        }
+      } else {
+        const dx = m.tx - m.x;
+        const dz = m.tz - m.z;
+        const dist = Math.hypot(dx, dz);
+        const step = Math.min(dist, m.pace * dt);
+        const nx = m.x + (dx / Math.max(dist, 1e-3)) * step;
+        const nz = m.z + (dz / Math.max(dist, 1e-3)) * step;
+        if (dist < 0.08 || !openFloor(room, nx, nz)) {
+          m.wait = 1.5 + m.rand() * 4;
+          // Someone close by? Then this pause is a chat.
+          m.chat = -1;
+          others.forEach((o, i) => {
+            if (i !== seed && Math.hypot(o.x - m.x, o.z - m.z) < 2.6 && m.rand() < 0.7) m.chat = i;
+          });
+        } else {
+          m.x = nx;
+          m.z = nz;
+          m.facing = turnToward(m.facing, Math.atan2(dx, dz), dt * 7);
+          moving = true;
+          hop = Math.abs(Math.sin(t * 9 * m.pace)) * 0.07;
+        }
+      }
+    } else if (sprout.pose === 'busy') {
+      m.work -= dt;
+      if (m.work < 0 && m.rest <= 0) m.rest = 2 + m.rand() * 2;
+      if (m.rest > 0) {
+        // A break: a stretch, a look round, a hop.
+        m.rest -= dt;
+        m.facing = turnToward(m.facing, sprout.turn + Math.PI * 0.8, dt * 2);
+        hop = m.rest > 1.2 ? 0 : Math.abs(Math.sin(m.rest * 6)) * 0.12;
+        if (m.rest <= 0) m.work = 5 + m.rand() * 9;
+      } else {
+        m.facing = turnToward(m.facing, sprout.turn + Math.sin(t * 1.3) * 0.5, dt * 6);
+        hop = Math.abs(Math.sin(t * m.beat)) * 0.1;
+      }
+    } else {
+      m.facing = turnToward(m.facing, sprout.turn + Math.sin(t * 0.5) * 0.3, dt * 3);
+    }
+    others[seed] = { x: m.x, z: m.z };
+    g.position.set(m.x, y + hop, m.z);
+    g.rotation.y = m.facing;
+    // A lean into the walk.
+    g.rotation.x = moving ? 0.12 : 0;
+    g.scale.setScalar(m.size);
   });
   const geometry = figure?.get(sprout.kind);
   const lying = sprout.pose === 'sleep';
@@ -809,6 +944,8 @@ export function Interior({
 }) {
   const figures = useSproutFigures();
   const lastDrag = useRef(0);
+  // Where each Sproutling in the room is, shared among them (for chats).
+  const places = useMemo(() => room.sprouts.map((sp) => ({ x: sp.x, z: sp.z })), [room]);
   const { w, d, look } = room;
   const side = (w - DOOR_WIDTH) / 2;
   const museum = room.props.some((p) => p.kind === 'plinth' || p.kind === 'pen');
@@ -935,7 +1072,15 @@ export function Interior({
       </Baked>
       {museum && <Exhibits room={room} state={state} local={local} near={near} />}
       {room.sprouts.map((sprout, i) => (
-        <RoomSproutling key={i} sprout={sprout} figure={figures} seed={i} />
+        <RoomSproutling
+          key={i}
+          sprout={sprout}
+          figure={figures}
+          seed={i}
+          room={room}
+          local={local}
+          others={places}
+        />
       ))}
       <StationRing station={near} />
     </group>

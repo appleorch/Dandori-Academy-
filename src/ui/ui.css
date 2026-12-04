@@ -5312,6 +5312,25 @@ button.chip.any-kind.chosen {
   padding-left: var(--space-3);
 }
 .hub-relics,
+.hub-zoom {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 7.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  z-index: 3;
+}
+
+.hub-zoom button {
+  width: 2.8rem;
+  height: 2.8rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
 .hub-travel {
   display: flex;
   flex-wrap: wrap;
@@ -5421,6 +5440,9 @@ button.chip.any-kind.chosen {
     border-left: none;
     border-top: 1px solid var(--line);
   }
+}
+.hub-prompt.in-room {
+  bottom: calc(var(--space-6) + 4.2rem);
 }
 .hub-prompt {
   width: auto;
@@ -6151,8 +6173,14 @@ html.reduced-motion .front {
 }
 .hub-room-bar {
   position: absolute;
-  top: calc(var(--space-4) + 56px);
-  left: var(--space-4);
+  /* At the foot of the screen, clear of the town's buttons along the top (they wrap on a phone). */
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 2 * var(--space-4) - 3.6rem);
+  flex-wrap: wrap;
+  justify-content: center;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: var(--space-3);

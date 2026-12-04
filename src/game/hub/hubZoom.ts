@@ -3,7 +3,7 @@
  * camera in and out, between a close, low look along the paths and a high view over the town.
  * One home base is shown at a time, so this is plain shared state.
  */
-export const HUB_ZOOM = { min: 0.42, max: 1.5 } as const;
+export const HUB_ZOOM = { min: 0.42, max: 2.6 } as const;
 
 export const hubZoom = {
   /** 1 is the usual distance; less is closer. */

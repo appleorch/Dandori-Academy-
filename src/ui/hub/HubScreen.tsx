@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HubFocus } from '../../game/hub/HubWorld';
 import { allPartsHome, stockTotal, totalParts } from '../../game/campaign/campaign';
-import { BUILDINGS, rankName, type BuildingId } from '../../game/campaign/homeBase';
+import { BUILDINGS, levelOf, rankName, type BuildingId } from '../../game/campaign/homeBase';
 import { audio } from '../../game/audio/audioManager';
 import { useGameStore } from '../../game/core/gameStore';
 import { hasInterior, INTERIOR_AT, ROOM_CAMERA } from '../../game/hub/Interior';
@@ -28,6 +28,7 @@ import {
   type HubSpot,
   type HubTarget,
 } from '../../game/hub/layout';
+import { zoomBy } from '../../game/hub/hubZoom';
 import { HubWalker } from '../../game/hub/walk';
 import { SPROUT_KINDS, type SproutKind } from '../../game/workers/sprouts';
 import type { MessageKey } from '../../i18n/en';
@@ -85,11 +86,19 @@ const KEYS: Record<string, [number, number]> = {
 };
 
 /** The verb on the prompt for each kind of place. */
-function verbFor(spot: HubSpot): MessageKey {
+function verbFor(spot: HubSpot, state: { buildings: Parameters<typeof levelOf>[0] }): MessageKey {
+  if (spot.kind === 'building' && levelOf(state.buildings, spot.id) === 0) return 'hub.verb.build';
   if (spot.kind === 'ship') return 'hub.verb.board';
   if (spot.kind === 'resident') return 'hub.verb.talk';
   if (hasInterior(spot)) return 'hub.verb.enter';
   return 'hub.verb.look';
+}
+
+/** The room bar's way to the building's page: what raising it costs, or that it is done. */
+function upgradeLabel(state: { buildings: Parameters<typeof levelOf>[0] }, id: BuildingId): string {
+  const level = levelOf(state.buildings, id);
+  const next = BUILDINGS[id].levels[level];
+  return next ? t('hub.upgrade', { cost: next.cost }) : t('hub.buildingPage');
 }
 
 /**
@@ -184,7 +193,9 @@ export function HubScreen() {
         return;
       }
       setOverview(false);
-      if (hasInterior(target.spot)) {
+      const empty =
+        target.spot.kind === 'building' && levelOf(state.buildings, target.spot.id) === 0;
+      if (hasInterior(target.spot) && !empty) {
         // In through the door: the Warden appears just inside, facing into the room.
         const inside = roomFor(target.spot, state);
         local.current = { ...inside.entry };
@@ -429,7 +440,8 @@ export function HubScreen() {
         focus.current = {
           x: warden.current.x,
           y: 0.8,
-          z: warden.current.z,
+          // Near the door the camera still looks into the room, not out at the dark beyond it.
+          z: INTERIOR_AT.z + Math.min(w.z, inRoom.d / 2 - 4),
           ...ROOM_CAMERA,
           zoomable: true,
         };
@@ -576,11 +588,11 @@ export function HubScreen() {
       </header>
       {near && !busy && !room && (
         <button type="button" className="hub-prompt" onClick={() => enter(near)}>
-          <kbd>E</kbd> {t(verbFor(near.spot), { name: near.name })}
+          <kbd>E</kbd> {t(verbFor(near.spot, state), { name: near.name })}
         </button>
       )}
       {room && !busy && !looking && roomNear && !roomNear.auto && (
-        <button type="button" className="hub-prompt" onClick={() => operate(roomNear)}>
+        <button type="button" className="hub-prompt in-room" onClick={() => operate(roomNear)}>
           <kbd>E</kbd>{' '}
           {t(roomNear.act.kind === 'look' ? 'hub.verb.look' : 'hub.verb.use', {
             // “Look at the stove”, “Use your field notes”: the name runs on from the verb.
@@ -588,9 +600,41 @@ export function HubScreen() {
           })}
         </button>
       )}
+      {!busy && !playing && (
+        <div className="hub-zoom" aria-label={t('hub.zoom')}>
+          <button
+            type="button"
+            className="secondary"
+            aria-label={t('hub.zoomIn')}
+            onClick={() => zoomBy(1 / 1.35)}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            aria-label={t('hub.zoomOut')}
+            onClick={() => zoomBy(1.35)}
+          >
+            −
+          </button>
+        </div>
+      )}
       {room && insideSpot && !busy && (
         <div className="hub-room-bar">
           <strong>{spotTitle(insideSpot)}</strong>
+          {insideSpot.kind === 'building' && (
+            <button
+              type="button"
+              className="primary small"
+              onClick={() => {
+                audio.play('select');
+                setPanel(insideSpot);
+              }}
+            >
+              {upgradeLabel(state, insideSpot.id)}
+            </button>
+          )}
           <button type="button" className="secondary small" onClick={leaveRoom}>
             {t('hub.leave')}
           </button>

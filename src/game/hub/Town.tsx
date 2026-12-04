@@ -104,12 +104,12 @@ function Piece({ piece }: { piece: TownPiece }): ReactNode {
       case 'bench':
         return (
           <>
-            <Block at={[0, 0.45, 0]} size={[w, 0.08, 0.45]} colour="#8a5a32" />
-            <Block at={[0, 0.8, -0.22]} size={[w, 0.45, 0.06]} colour="#8a5a32" />
+            <Block at={[0, 0.45, 0]} size={[1.8, 0.08, 0.45]} colour="#8a5a32" />
+            <Block at={[0, 0.8, -0.22]} size={[1.8, 0.45, 0.06]} colour="#8a5a32" />
             {[-1, 1].map((sx) => (
               <Block
                 key={sx}
-                at={[(sx * w) / 2.4, 0.22, 0]}
+                at={[(sx * 1.8) / 2.4, 0.22, 0]}
                 size={[0.08, 0.44, 0.45]}
                 colour="#3a3434"
               />

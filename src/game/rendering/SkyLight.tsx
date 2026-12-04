@@ -99,7 +99,7 @@ export function SkyLight({ sim, shadowMapSize }: SkyLightProps) {
     };
   }, [gl, scene, look]);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     if (!sun.current || !hemi.current) return;
     const day = dayPhase(sim, story);
     let index = 0;
@@ -114,7 +114,15 @@ export function SkyLight({ sim, shadowMapSize }: SkyLightProps) {
     hemi.current.intensity =
       (from.skyPower + (to.skyPower - from.skyPower) * t) * (lantern ? LANTERN_LIGHT : 1);
     air.lerpColors(from.air, to.air, t);
-    if (scene.fog instanceof Fog) scene.fog.color.copy(air);
+    if (scene.fog instanceof Fog) {
+      scene.fog.color.copy(air);
+      // The haze keeps its distance from the camera: drawn out to see the whole field (the map
+      // view, or a pinch out), the ground stays clear and only the far horizon hazes over.
+      const above = Math.max(0, camera.position.y - sim.captainTransform.y);
+      const extra = Math.max(0, above * 1.35 - 30);
+      scene.fog.near = look.fog[0] + extra;
+      scene.fog.far = look.fog[1] + extra * 1.6;
+    }
     // Evening draws in: the even light of the sky fades and the whole picture darkens a touch, so
     // the orange of the low sun is what the eye reads (otherwise the green turf swamps it).
     const dusk = Math.min(1, Math.max(0, (day - SUNSET_STOP) / (1 - SUNSET_STOP)));

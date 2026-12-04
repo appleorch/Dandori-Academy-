@@ -88,8 +88,8 @@ export const LANDMARKS = {
   clock: { x: 0, z: -24, w: 9, d: 9 },
   vault: { x: 20, z: -26, w: 9, d: 7 },
   cottage: { x: -22, z: -26, w: 8, d: 7 },
-  kiln: { x: 0, z: -2, w: 8, d: 8 },
-  board: { x: -9, z: 4, w: 3, d: 1 },
+  kiln: { x: 0, z: -2, w: 3.4, d: 3.4 },
+  board: { x: -11, z: 4, w: 3, d: 1 },
   ship: { x: 9.5, z: -49, w: 7, d: 13 },
   pier: { x: 0, z: -45.5, w: 6, d: 9 },
 } as const satisfies Record<string, Box>;
@@ -117,7 +117,8 @@ const piece = (
 const ROUND = [0.25, 0.75, 1.25, 1.75].map((f) => f * Math.PI);
 export const TOWN: readonly TownPiece[] = [
   ...ROUND.map((a) =>
-    piece('bench', PLAZA.x + Math.sin(a) * 8.3, PLAZA.z + Math.cos(a) * 8.3, 1.8, 0.7, {
+    // Drawn turned on the diagonal: solid only through the middle, so nobody snags on a corner.
+    piece('bench', PLAZA.x + Math.sin(a) * 8.3, PLAZA.z + Math.cos(a) * 8.3, 1.1, 1.1, {
       turn: a,
     }),
   ),
