@@ -7,7 +7,7 @@ import { Baked } from '../rendering/Baked';
 import { RelicModel } from '../rendering/models/RelicModel';
 import { Block, KIND_TINT, Post } from './BuildingMesh';
 import type { HubSpot } from './layout';
-import { galleries, specimens } from './museum';
+import { galleries, habitatLook, specimens } from './museum';
 import { DOOR_WIDTH, type Prop, type Room, type RoomSprout, type Station } from './rooms';
 import { useSproutFigures } from './sproutFigure';
 import { Habitat, PenMesh } from './Habitat';
@@ -845,6 +845,67 @@ function RoomSproutling({
   );
 }
 
+/**
+ * A relic's diorama (ROADMAP E3): a disc of the ground it was found on, dressed after its
+ * section (a puddle in the Orchard, a cog in the Foundry, a frost crystal at the Observatory, a
+ * fallen leaf in the Wilds, a tuft of lawn on the Quad), under a little rock arch if it came up
+ * from a cave. It stands on the plinth's top, under the turning relic.
+ */
+function Diorama({ home, cave }: { home: string; cave: boolean }) {
+  const look = habitatLook(home);
+  return (
+    <group position={[0, -0.36, 0]}>
+      <mesh receiveShadow>
+        <cylinderGeometry args={[0.34, 0.36, 0.05, 18]} />
+        <meshStandardMaterial color={look.floor} roughness={1} />
+      </mesh>
+      {[0, 1, 2].map((i) => (
+        <mesh
+          key={i}
+          position={[Math.cos(i * 2.3 + 0.4) * 0.24, 0.06, Math.sin(i * 2.3 + 0.4) * 0.24]}
+        >
+          <coneGeometry args={[0.035, 0.1, 5]} />
+          <meshStandardMaterial color={look.accent} roughness={1} />
+        </mesh>
+      ))}
+      {home === 'orchard' && (
+        <mesh position={[0.12, 0.03, 0.1]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.1, 14]} />
+          <meshStandardMaterial color="#4a8ab0" roughness={0.2} metalness={0.2} />
+        </mesh>
+      )}
+      {home === 'foundry' && (
+        <mesh position={[-0.16, 0.06, 0.08]} rotation={[0.3, 0, 1.2]}>
+          <torusGeometry args={[0.07, 0.025, 6, 10]} />
+          <meshStandardMaterial color="#b5843a" roughness={0.45} metalness={0.7} />
+        </mesh>
+      )}
+      {home === 'observatory' && (
+        <mesh position={[-0.15, 0.09, -0.1]}>
+          <octahedronGeometry args={[0.07, 0]} />
+          <meshStandardMaterial color="#dff0ff" roughness={0.1} transparent opacity={0.85} />
+        </mesh>
+      )}
+      {home === 'wilds' && (
+        <mesh
+          position={[0.14, 0.035, -0.12]}
+          rotation={[-Math.PI / 2, 0, 0.7]}
+          scale={[1, 0.55, 1]}
+        >
+          <circleGeometry args={[0.08, 6]} />
+          <meshStandardMaterial color="#d9702a" roughness={1} side={2} />
+        </mesh>
+      )}
+      {cave && (
+        <mesh position={[0, 0.02, -0.2]} rotation={[0, 0, 0]}>
+          <torusGeometry args={[0.2, 0.045, 6, 12, Math.PI]} />
+          <meshStandardMaterial color="#5a5248" roughness={1} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
 /** A relic turning slowly on its plinth. */
 function Showpiece({ children, lit }: { children: ReactNode; lit: boolean }) {
   const turn = useRef<Group>(null);
@@ -895,6 +956,12 @@ function Exhibits({
           const close = Math.hypot(prop.x - cell.x * 4, prop.z - cell.z * 4) < RELIC_SHOW;
           return (
             <group key={i} position={[prop.x, 1.3, prop.z]}>
+              {exhibit.found && close && (
+                <Diorama
+                  home={halls[prop.gallery].section.id}
+                  cave={exhibit.where !== halls[prop.gallery].section.name}
+                />
+              )}
               {exhibit.found ? (
                 <Showpiece lit={lit}>
                   {close ? (

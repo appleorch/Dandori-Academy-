@@ -8,6 +8,13 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.69.0',
+    date: '2026-12-04',
+    changes: [
+      'Every relic in the vault stands on a little diorama of where it was found: a disc of its section’s ground with a puddle from the Orchard, a cog from the Foundry, a frost crystal from the Observatory, a fallen leaf from the Wilds, and a rock arch over the ones that came up from a cave.',
+    ],
+  },
+  {
     version: '0.68.0',
     date: '2026-12-04',
     changes: [
