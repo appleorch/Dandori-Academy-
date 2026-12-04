@@ -5,6 +5,7 @@ import { killWorker, setIdle } from '../workers/squad';
 import type { SproutKind } from '../workers/sprouts';
 import { spawnEnemy, spawnHazard } from '../world/spawn';
 import { ENEMY_SPECS, type EnemyKind, type EnemySpec } from './enemyKinds';
+import { moveAgent, steerTo } from '../navigation/steering';
 
 /**
  * The beasts with a rule of their own. Each asks the player a different question:
@@ -447,6 +448,117 @@ function nest(sim: Simulation, entity: Entity, enemy: Enemy, at: Transform, dt: 
   sim.emit('spit', at.x, at.z);
 }
 
+/** The Snatchwhisker's ways (D2). */
+export const SNATCH = {
+  /** How near a haul it must be to grab it. */
+  reach: 0.9,
+  /** Its pace while dragging a haul home, as a share of its own. */
+  dragPace: 0.55,
+  /** A haul this near the Kiln is safe from it. */
+  kilnSafe: 10,
+  /** How long carriers stay dazed after it chases them off. */
+  scatter: 0.8,
+  /** How long it keeps off hauls after being made to drop one. */
+  shy: 3,
+} as const;
+const SNATCH_PROWL = 0;
+const SNATCH_HOLDING = 1;
+const snatchDir = { x: 0, z: 0 };
+
+function snatchWalk(
+  sim: Simulation,
+  enemy: Enemy,
+  at: Transform,
+  x: number,
+  z: number,
+  speed: number,
+  dt: number,
+) {
+  steerTo(sim.nav, enemy.mover, at, x, z, dt, snatchDir);
+  moveAgent(sim.nav, at, snatchDir.x * speed * dt, snatchDir.z * speed * dt);
+  if (snatchDir.x !== 0 || snatchDir.z !== 0) at.facing = Math.atan2(snatchDir.x, snatchDir.z);
+}
+
+/** It lets the haul go where it stands. */
+function letGo(sim: Simulation, enemy: Enemy): void {
+  const where = sim.transforms.get(enemy.prey);
+  if (where) {
+    const spot = sim.nav.nearestWalkable(where.x, where.z);
+    where.x = spot.x;
+    where.z = spot.z;
+    sim.emit('land', where.x, where.z);
+  }
+  enemy.prey = NO_ENTITY;
+  enemy.special = SNATCH_PROWL;
+  enemy.specialTimer = SNATCH.shy;
+  enemy.alert = false;
+}
+
+/**
+ * The Snatchwhisker: it never bites. It sniffs out the nearest haul in its patch (lying, or on
+ * the move, but not by the Kiln), chases off whoever carries it and runs it back to its den.
+ * Sproutlings grabbing the haul back, or any blow struck on it, make it let go.
+ */
+function snatcher(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform, dt: number): void {
+  if (enemy.special === SNATCH_HOLDING) {
+    const haul = sim.carryables.get(enemy.prey);
+    const where = sim.transforms.get(enemy.prey);
+    if (!haul || !where || haul.carriers.length > 0 || enemy.hp < enemy.grabHp) {
+      letGo(sim, enemy);
+      return;
+    }
+    if (Math.hypot(enemy.homeX - at.x, enemy.homeZ - at.z) > 1)
+      snatchWalk(sim, enemy, at, enemy.homeX, enemy.homeZ, spec.speed * SNATCH.dragPace, dt);
+    where.x = at.x + Math.sin(at.facing) * (enemy.radius + 0.3);
+    where.z = at.z + Math.cos(at.facing) * (enemy.radius + 0.3);
+    return;
+  }
+  // Made to drop a haul, it slinks home for a while before trying again.
+  if (enemy.specialTimer > 0) {
+    enemy.specialTimer -= dt;
+    if (Math.hypot(enemy.homeX - at.x, enemy.homeZ - at.z) > 1)
+      snatchWalk(sim, enemy, at, enemy.homeX, enemy.homeZ, spec.speed, dt);
+    return;
+  }
+  const kiln = sim.level.kiln;
+  let best: Entity = NO_ENTITY;
+  let bestDist: number = spec.aggroRange;
+  for (const [entity, haul] of sim.carryables.entries()) {
+    const where = sim.transforms.get(entity);
+    if (!where || haul.weight > 6) continue;
+    if (Math.hypot(where.x - kiln.x, where.z - kiln.z) < SNATCH.kilnSafe) continue;
+    if (Math.hypot(where.x - enemy.homeX, where.z - enemy.homeZ) > spec.territory) continue;
+    const dist = Math.hypot(where.x - at.x, where.z - at.z);
+    if (dist < bestDist) {
+      best = entity;
+      bestDist = dist;
+    }
+  }
+  enemy.alert = best !== NO_ENTITY;
+  if (best === NO_ENTITY) {
+    if (Math.hypot(enemy.homeX - at.x, enemy.homeZ - at.z) > 2)
+      snatchWalk(sim, enemy, at, enemy.homeX, enemy.homeZ, spec.speed * 0.4, dt);
+    return;
+  }
+  const where = sim.transforms.require(best);
+  const haul = sim.carryables.require(best);
+  if (bestDist > enemy.radius + haul.radius + SNATCH.reach) {
+    snatchWalk(sim, enemy, at, where.x, where.z, spec.speed, dt);
+    return;
+  }
+  // Snatched: the carriers scatter, dazed for a moment.
+  for (const carrier of [...haul.carriers, ...haul.claimed]) {
+    const worker = sim.workers.get(carrier);
+    if (!worker) continue;
+    setIdle(sim, carrier, worker, SNATCH.scatter);
+    worker.stun = Math.max(worker.stun, SNATCH.scatter);
+  }
+  enemy.prey = best;
+  enemy.grabHp = enemy.hp;
+  enemy.special = SNATCH_HOLDING;
+  sim.emit('grab', at.x, at.z);
+}
+
 /**
  * Runs a beast's own rule. True when it has decided what the beast does this step, so the usual
  * hunting and attacking is skipped; false to let the usual rule run (perhaps after a tweak).
@@ -485,6 +597,9 @@ export function beastBrain(
       return true;
     case 'galewing':
       galewing(sim, enemy, spec, at, dt);
+      return true;
+    case 'snatcher':
+      snatcher(sim, enemy, spec, at, dt);
       return true;
     default:
       return false;
@@ -570,4 +685,5 @@ function galewing(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform,
 /** A moth that dies with someone in its grip drops them. */
 export function onBeastDefeated(sim: Simulation, enemy: Enemy, at: Transform): void {
   if (enemy.kind === 'moth' && enemy.prey !== NO_ENTITY) dropCatch(sim, enemy, at);
+  if (enemy.kind === 'snatcher' && enemy.prey !== NO_ENTITY) letGo(sim, enemy);
 }

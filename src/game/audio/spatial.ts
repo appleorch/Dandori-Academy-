@@ -94,6 +94,7 @@ export const CREATURE_VOICES: Record<EnemyKind, CreatureVoice> = {
   rootknot: { pitch: 140, wave: 'triangle', formants: [400, 1000], tell: [1, 1, 0.1] },
   bellwether: { pitch: 70, wave: 'sawtooth', formants: [300, 800], tell: [1, 1.05, 1] },
   skitter: { pitch: 420, wave: 'square', formants: [1500, 3200], tell: [1.6, 1.2, 0.25] },
+  snatcher: { pitch: 520, wave: 'triangle', formants: [1800, 3600], tell: [1.8, 1.4, 0.2] },
   snuffer: { pitch: 55, wave: 'sawtooth', formants: [220, 520], tell: [0.6, 1.3, 1.1] },
   moth: { pitch: 300, wave: 'triangle', formants: [900, 2400], tell: [1.8, 0.9, 0.7] },
   grub: { pitch: 95, wave: 'sawtooth', formants: [300, 650], tell: [0.6, 0.9, 1.1] },

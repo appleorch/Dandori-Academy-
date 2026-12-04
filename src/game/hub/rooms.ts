@@ -649,6 +649,8 @@ const FOYER = 8;
 /** The walkway kept between neighbouring habitats, and either side of the path. */
 const WALKWAY = 2;
 const PATH_HALF = 1.1;
+/** How far the garden's long edges curve in at the hall's ends. */
+const CORNER_BOW = 2;
 
 /** The garden path through the habitats: in at the wing's gap, winding east and back. */
 export const MUSEUM_PATH: readonly Point[] = [
@@ -741,7 +743,9 @@ export function habitatLayout(
     const rx = beast.boss ? 3.7 : Math.min(2.9, 1.9 + size * 0.4 + (i % 3) * 0.25);
     const rz = beast.boss ? 3 : rx * (0.7 + ((i * 7) % 5) * 0.04);
     const on = alongPath((i + 0.5) / n);
-    const side = i % 2 === 0 ? 1 : -1;
+    // Left and right in turn, with the turn skipping a beat every fourth, so a kind that comes
+    // round at a steady count (the bosses do) isn't always on one side.
+    const side = (i % 2 === 0) !== i % 8 >= 4 ? 1 : -1;
     // Out from the path, square to it.
     const out = PATH_HALF + Math.max(rx, rz) * 0.9 + 0.4;
     return { x: on.x - on.dz * side * out, z: on.z + on.dx * side * out, rx, rz };
@@ -781,8 +785,12 @@ export function habitatLayout(
         a.x += (dx / len) * (1 - inside) * 1.5;
         a.z += (dz / len) * (1 - inside) * 1.5;
       }
+      // Kept in the hall, whose garden is rounded at its corners: the long walls curve in toward
+      // each end, so habitats pressed against one don't line up along it.
+      const across = (2 * (a.x - (minX + maxX) / 2)) / (maxX - minX);
+      const bow = CORNER_BOW * across * across;
       a.x = Math.min(maxX - a.rx, Math.max(minX + a.rx, a.x));
-      a.z = Math.min(maxZ - a.rz, Math.max(minZ + a.rz, a.z));
+      a.z = Math.min(maxZ - a.rz - bow, Math.max(minZ + a.rz + bow, a.z));
     }
   }
   return plots;

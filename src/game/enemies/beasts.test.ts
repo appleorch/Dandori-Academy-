@@ -188,3 +188,45 @@ describe('Spark Wasp Nest', () => {
     expect(sim.workers.has(ember)).toBe(false);
   });
 });
+
+describe('Snatchwhisker', () => {
+  const haulAt = (sim: Simulation, id: string) => {
+    for (const [entity, haul] of sim.carryables.entries())
+      if (haul.id === id) return { entity, haul, at: sim.transforms.require(entity) };
+    throw new Error(id);
+  };
+
+  it('runs off with a haul lying in its patch, and never bites', () => {
+    const sim = field('snatcher', { treasures: [{ id: 'loot', x: 8, z: 0, weight: 1 }] });
+    const near = worker(sim, -20, 10);
+    steps(sim, 2);
+    const { enemy } = beast(sim);
+    const loot = haulAt(sim, 'loot');
+    expect(enemy.prey).toBe(loot.entity);
+    steps(sim, 6);
+    // Dragged back to its den, at the field's middle.
+    expect(Math.hypot(loot.at.x, loot.at.z)).toBeLessThan(3);
+    expect(sim.workers.get(near)).toBeDefined();
+  });
+
+  it('lets go when a Sproutling grabs the haul back, or when struck', () => {
+    const sim = field('snatcher', { treasures: [{ id: 'loot', x: 6, z: 0, weight: 1 }] });
+    worker(sim, -20, 10);
+    steps(sim, 2);
+    const { enemy } = beast(sim);
+    expect(enemy.special).toBe(1);
+    enemy.hp -= 5;
+    steps(sim, 0.1);
+    expect(enemy.special).toBe(0);
+  });
+
+  it('leaves hauls by the Kiln alone', () => {
+    const sim = field('snatcher', {
+      kiln: { x: 4, z: 0 },
+      treasures: [{ id: 'safe', x: 6, z: 2, weight: 1 }],
+    });
+    worker(sim, -20, 10);
+    steps(sim, 3);
+    expect(beast(sim).enemy.special).toBe(0);
+  });
+});

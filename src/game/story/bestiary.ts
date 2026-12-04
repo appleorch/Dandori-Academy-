@@ -93,6 +93,10 @@ export const BESTIARY: readonly BestiaryEntry[] = [
       'It nested on the bell tower the summer the Clock stopped. The bells have been very quiet.',
   },
   {
+    kind: 'snatcher',
+    note: 'Never bites. Sniffs out a haul in its patch, chases the carriers off and drags it back to its den. Grab the haul back, or land one blow, and it lets go. Hauls by the Kiln are safe.',
+  },
+  {
     kind: 'mirelord',
     note: 'Boss. Swims, and spits waves of pond water that only Dewlings swim through. Later every spit brings a wave round it; then it calls Pike Newts.',
     warden: 'Dewlings in the water, everyone else on the bank, and nobody standing still.',

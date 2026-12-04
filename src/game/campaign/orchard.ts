@@ -658,6 +658,9 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { x: 98, z: 115, kind: 'skitter' },
     { x: 60, z: 60, kind: 'slug' },
     { x: 140, z: 20, kind: 'hedgehog' },
+    // New (0.71): Snatchwhiskers, one in the Cider Press yard and one on the marsh.
+    { x: -40, z: -76, kind: 'snatcher' },
+    { x: 96, z: 30, kind: 'snatcher' },
   ],
 };
 

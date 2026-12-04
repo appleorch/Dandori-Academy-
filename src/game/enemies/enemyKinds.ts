@@ -24,7 +24,8 @@ export type EnemyKind =
   | 'sparkwasp'
   | 'galewing'
   | 'mirelord'
-  | 'hollowwarden';
+  | 'hollowwarden'
+  | 'snatcher';
 
 /**
  * How an enemy attacks. `slam` rears up over a ring on the ground; `none` is for
@@ -337,6 +338,25 @@ export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> = {
     carcassWeight: 3,
     carcassYield: 4,
     biteVictims: 2,
+  },
+  /**
+   * A scavenger (D2): it never bites, but sniffs out a haul, chases its carriers off and runs it
+   * back to its den. Sproutlings grabbing the haul back, or a blow struck, make it let go.
+   */
+  snatcher: {
+    ...BASE,
+    name: 'Snatchwhisker',
+    attack: 'none',
+    hp: 50,
+    radius: 0.7,
+    speed: 5,
+    aggroRange: 14,
+    territory: 26,
+    windup: 1,
+    recover: 1.2,
+    shakeInterval: 2.5,
+    carcassWeight: 1,
+    carcassYield: 2,
   },
   /** Spines hurt whoever clings on, unless it is curled up: after a charge, or knocked by a Stoneling. */
   hedgehog: {

@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.71.0',
+    date: '2026-12-04',
+    changes: [
+      'A new beast: the Snatchwhisker, a scavenger that never bites. It sniffs out any haul lying or carried in its patch (but never one close to the Kiln), chases the carriers off and drags the find back to its den. Grab the haul back with Sproutlings, or strike it, and it lets go and slinks off for a moment. Two prowl the Orchard and one the Wild Quad, and it has a habitat in the vault once beaten.',
+      'The vault’s habitat garden curves in at its corners, so the habitats along its walls sit less in a line.',
+    ],
+  },
+  {
     version: '0.70.0',
     date: '2026-12-04',
     changes: [

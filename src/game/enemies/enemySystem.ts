@@ -584,7 +584,7 @@ export function updateEnemies(sim: Simulation, dt: number): void {
       defeat(sim, entity, enemy, at);
       continue;
     }
-    if (spec.attack === 'none' && enemy.kind !== 'waspnest') continue;
+    if (spec.attack === 'none' && enemy.kind !== 'waspnest' && enemy.kind !== 'snatcher') continue;
     updatePhase(sim, enemy, spec, at);
     // Beasts with a rule of their own may decide this step themselves (see beasts.ts).
     const own = beastBrain(sim, entity, enemy, spec, at, dt);

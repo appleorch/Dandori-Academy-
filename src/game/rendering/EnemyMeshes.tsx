@@ -1156,6 +1156,83 @@ function CrystalGateBody({ box }: { box: Box }) {
 }
 
 /** Cave vermin: a low, glossy carapace on six quick legs, with eyes that shine in the dark. */
+/**
+ * The Snatchwhisker (D2): a quick, long-tailed scavenger, grey-brown with a pale belly, round
+ * ears, a dark bandit's mask over bright eyes, and long whiskers.
+ */
+function SnatcherBody({ r, gait }: { r: number; gait: Gait }) {
+  const tail = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    if (tail.current) tail.current.rotation.y = Math.sin(clock.elapsedTime * 3 + gait.phase) * 0.35;
+  });
+  return (
+    <>
+      {[-0.45, 0.45].flatMap((along, i) =>
+        [-1, 1].map((side) => (
+          <Leg
+            key={`${along}:${side}`}
+            gait={gait}
+            x={side * r * 0.42}
+            z={along * r}
+            length={r * 0.42}
+            radius={r * 0.1}
+            color="#5a4a3e"
+            offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+          />
+        )),
+      )}
+      <mesh position={[0, r * 0.75, 0]} scale={[r * 0.62, r * 0.5, r * 0.95]} castShadow>
+        <sphereGeometry args={[1, 16, 12]} />
+        <meshStandardMaterial color="#8a7a6a" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, r * 0.55, r * 0.1]} scale={[r * 0.48, r * 0.3, r * 0.75]}>
+        <sphereGeometry args={[1, 14, 10]} />
+        <meshStandardMaterial color="#e8dcc8" roughness={0.95} />
+      </mesh>
+      <group position={[0, r * 0.95, r * 0.95]}>
+        <mesh scale={[r * 0.42, r * 0.36, r * 0.5]} castShadow>
+          <sphereGeometry args={[1, 14, 10]} />
+          <meshStandardMaterial color="#8a7a6a" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, r * 0.06, r * 0.2]} scale={[r * 0.4, r * 0.12, r * 0.3]}>
+          <sphereGeometry args={[1, 12, 8]} />
+          <meshStandardMaterial color="#2a2420" roughness={0.8} />
+        </mesh>
+        <Eye x={-r * 0.16} y={r * 0.08} z={r * 0.36} size={r * 0.08} glow="#ffd84a" />
+        <Eye x={r * 0.16} y={r * 0.08} z={r * 0.36} size={r * 0.08} glow="#ffd84a" />
+        <mesh position={[0, -r * 0.04, r * 0.5]}>
+          <sphereGeometry args={[r * 0.07, 8, 6]} />
+          <meshStandardMaterial color="#d87a8a" roughness={0.6} />
+        </mesh>
+        {[-1, 1].map((side) => (
+          <mesh key={side} position={[side * r * 0.26, r * 0.34, -r * 0.05]} rotation={[0, 0, side * -0.3]}>
+            <cylinderGeometry args={[r * 0.17, r * 0.17, r * 0.05, 14]} />
+            <meshStandardMaterial color="#c89a8a" roughness={0.8} />
+          </mesh>
+        ))}
+        {[-1, 1].flatMap((side) =>
+          [-0.05, 0.05].map((tilt) => (
+            <mesh
+              key={`${side}${tilt}`}
+              position={[side * r * 0.25, -r * 0.02, r * 0.45]}
+              rotation={[0, side * 0.3, Math.PI / 2 + tilt * 4]}
+            >
+              <cylinderGeometry args={[r * 0.006, r * 0.006, r * 0.5, 3]} />
+              <meshBasicMaterial color="#f4ecd8" />
+            </mesh>
+          )),
+        )}
+      </group>
+      <group ref={tail} position={[0, r * 0.7, -r * 0.9]}>
+        <mesh position={[0, r * 0.1, -r * 0.6]} rotation={[-1.2, 0, 0]}>
+          <cylinderGeometry args={[r * 0.05, r * 0.11, r * 1.3, 8]} />
+          <meshStandardMaterial color="#6a5a4a" roughness={0.9} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
 function SkitterBody({
   r,
   gait,
@@ -2045,6 +2122,7 @@ const BAR_HEIGHT: Record<EnemyKind, number> = {
   rootknot: 1.6,
   bellwether: 2.6,
   skitter: 1.3,
+  snatcher: 1.4,
   snuffer: 2.4,
   moth: 2.6,
   grub: 1.6,
@@ -2302,6 +2380,7 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
           <BellwetherBody r={r} bell={bell} gait={gait} model={creatures} />
         )}
         {enemy.kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
+        {enemy.kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
         {enemy.kind === 'snuffer' && (
           <SnufferBody r={r} gait={gait} belly={belly} model={creatures} />
         )}
@@ -2505,6 +2584,7 @@ export function CreatureStatue({
       {kind === 'lanternroot' && <LanternrootBody r={r} model={creatures} />}
       {kind === 'bellwether' && <BellwetherBody r={r} bell={bell} gait={gait} model={creatures} />}
       {kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
+      {kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
       {kind === 'snuffer' && <SnufferBody r={r} gait={gait} belly={belly} model={creatures} />}
       {kind === 'moth' && <MothBody r={r} wings={wings} model={creatures} />}
       {kind === 'grub' && <GrubBody r={r} model={creatures} />}
