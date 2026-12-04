@@ -37,6 +37,8 @@ import { EndingScreen } from '../EndingScreen';
 import { useHomecoming } from '../Homecoming';
 import { FieldNotes } from './FieldNotes';
 import { RangeGame } from './RangeGame';
+import { PracticeGame } from './PracticeGame';
+import type { EnemyKind } from '../../game/enemies/enemyKinds';
 import { GlobePanel } from './GlobePanel';
 import { hubPad } from '../usePadNavigation';
 import {
@@ -156,6 +158,7 @@ export function HubScreen() {
   const [overview, setOverview] = useState(false);
   const [notes, setNotes] = useState(false);
   const [range, setRange] = useState(false);
+  const [practice, setPractice] = useState<EnemyKind | null>(null);
   const layoutRef = useRef(state.layout);
   layoutRef.current = state.layout;
 
@@ -185,7 +188,8 @@ export function HubScreen() {
   const lookingRef = useRef(looking);
   lookingRef.current = looking;
 
-  const busy = panel !== null || globe || notes || range || playing || tour.length > 0;
+  const busy =
+    panel !== null || globe || notes || range || practice !== null || playing || tour.length > 0;
   const busyRef = useRef(busy);
   busyRef.current = busy;
 
@@ -654,6 +658,7 @@ export function HubScreen() {
           station={looking?.station ?? (roomNear as Station)}
           line={looking?.line ?? 0}
           onNext={advanceLook}
+          onPractice={setPractice}
         />
       )}
       {!busy && !near && !room && state.day === 0 && (
@@ -735,6 +740,7 @@ export function HubScreen() {
       )}
       {notes && <FieldNotes state={state} onClose={() => setNotes(false)} />}
       {range && <RangeGame state={state} onClose={() => setRange(false)} />}
+      {practice && <PracticeGame kind={practice} onClose={() => setPractice(null)} />}
       {globe && <GlobePanel state={state} onClose={() => setGlobe(false)} />}
     </main>
   );

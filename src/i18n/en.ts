@@ -901,6 +901,23 @@ export const EN = {
   'hub.range.how':
     'Tap the range to throw a Sproutling there. It takes a moment to land, longer the further it goes: lead the targets. The red middle scores three, the pale ring one, and the far targets count double and triple.',
   'hub.range.throws': '{left} throws left',
+  'hub.practice.button': 'Practise dodging',
+  'hub.practice.title': 'Practise: {name}',
+  'hub.practice.how.bite':
+    'It closes in and snaps at where you stand: the red ring is its bite. Tap or hold where the Warden should walk, and be out of the ring when it closes.',
+  'hub.practice.how.charge':
+    'It lowers its head and charges down the marked lane. Step sideways out of the lane, not back along it.',
+  'hub.practice.how.spit':
+    'It lobs at where you stand now: the ring marks where it lands. Keep moving and be out of the ring when it fills.',
+  'hub.practice.how.slam':
+    'It closes in, rears up and slams the ground all round itself. Get clear of the whole ring before it falls.',
+  'hub.practice.left': '{left} to come',
+  'hub.practice.score': 'Dodged {dodged} of {count}',
+  'hub.practice.slow': 'Slow motion',
+  'hub.practice.dodged': 'Dodged!',
+  'hub.practice.hit': 'Caught',
+  'hub.practice.done': 'Dodged {dodged} of {count}. Again, until the tell is second nature.',
+  'hub.practice.perfect': 'Every one dodged. You know this one’s tells.',
   'hub.range.score': 'Score {score}',
   'hub.range.best': 'Best {best}',
   'hub.range.miss': 'miss',

@@ -8,6 +8,13 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.68.0',
+    date: '2026-12-04',
+    changes: [
+      'Practise dodging in the vault: stand by any beast you have beaten and tap “Practise dodging”. It winds up its own attack at you, with its real tell and timing (a bite’s ring, a charge’s lane, a spit’s landing spot, a slam all round), and you step clear before it lands. Eight at a time, with slow motion while you learn the tells.',
+    ],
+  },
+  {
     version: '0.67.0',
     date: '2026-12-04',
     changes: [

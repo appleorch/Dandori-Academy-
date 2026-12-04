@@ -6255,3 +6255,15 @@ html.reduced-motion .front {
   border: 1px solid rgba(255, 220, 150, 0.35);
   line-height: 1.4;
 }
+
+/* Telegraph practice (E3): a square ring, sized to the screen. */
+.practice-canvas {
+  height: min(38vh, 320px);
+  touch-action: none;
+}
+.practice-slow {
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}

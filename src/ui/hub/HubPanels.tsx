@@ -45,6 +45,8 @@ import {
 import type { MessageKey } from '../../i18n/en';
 import { t } from '../../i18n/i18n';
 import { galleries, specimens } from '../../game/hub/museum';
+import { canPractise } from '../../game/hub/practice';
+import type { EnemyKind } from '../../game/enemies/enemyKinds';
 import type { Station } from '../../game/hub/rooms';
 import { kindPlural, relicDescription, relicName, sectionName } from '../../i18n/gameText';
 import { KindGlyph } from '../KindGlyph';
@@ -388,11 +390,14 @@ export function RoomPlacard({
   station,
   line,
   onNext,
+  onPractice,
 }: {
   state: CampaignState;
   station: Station;
   line: number;
   onNext: () => void;
+  /** Opens telegraph practice against a beast already beaten. */
+  onPractice?: (kind: EnemyKind) => void;
 }) {
   const act = station.act;
   let body: ReactNode = null;
@@ -427,6 +432,15 @@ export function RoomPlacard({
           <h2>{beast.name}</h2>
           <p>{t('hub.beast.count', { beaten: beast.beaten, total: beast.total })}</p>
           <p className="note">{t('hub.beast.places', { places: beast.places.join(', ') })}</p>
+          {onPractice && canPractise(beast.kind) && (
+            <button
+              type="button"
+              className="secondary small placard-next"
+              onClick={() => onPractice(beast.kind)}
+            >
+              {t('hub.practice.button')}
+            </button>
+          )}
         </>
       ) : (
         <>
