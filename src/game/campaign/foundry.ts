@@ -431,8 +431,8 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
     { x: 0, z: -100, kind: 'moth' },
     { x: 160, z: -70, kind: 'waspnest' },
     // New (0.74): Lugbeetles by two of the berry bushes.
-    { x: -10, z: 16, kind: 'lugbeetle' },
-    { x: 56, z: -24, kind: 'lugbeetle' },
+    { x: 0, z: 110, kind: 'lugbeetle' },
+    { x: 58, z: 64, kind: 'lugbeetle' },
   ],
 };
 

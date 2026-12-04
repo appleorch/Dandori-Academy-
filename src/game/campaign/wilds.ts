@@ -306,7 +306,7 @@ export const AUTUMN_WILDS: LevelSpec = {
     // New (0.74): a Lugbeetle by the Hedge Maze's Stillberries.
     { x: 6, z: -64, kind: 'lugbeetle' },
     // New (0.75): a Duskprowler stalking the Deer Park's grazer.
-    { x: 168, z: 74, kind: 'prowler' },
+    { x: 160, z: 84, kind: 'prowler' },
   ],
 };
 

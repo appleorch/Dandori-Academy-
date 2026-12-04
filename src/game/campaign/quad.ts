@@ -524,8 +524,8 @@ export const WILD_QUAD: LevelSpec = {
     { x: -140, z: 96, kind: 'mound', reveals: 'pod' },
     // Guarding the narrow gap in the garden wall.
     { x: -62, z: 34, kind: 'ramhorn' },
-    // New (0.71): a Snatchwhisker on the Bowling Green.
-    { x: 40, z: 70, kind: 'snatcher' },
+    // New (0.71): a Snatchwhisker on the Bowling Green, by two of its finds.
+    { x: 2, z: 72, kind: 'snatcher' },
     // New (0.72): a Mossgrazer in the middle field, a walk from the Kiln's pasture.
     { ...at(-50, 12), kind: 'grazer' },
   ],

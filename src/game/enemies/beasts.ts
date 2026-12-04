@@ -857,7 +857,8 @@ function prowler(
   if (enemy.hp < enemy.maxHp || enemy.latched.length > 0) return false;
   enemy.specialTimer = Math.max(0, enemy.specialTimer - dt);
   let best: Entity = NO_ENTITY;
-  let bestDist: number = spec.aggroRange * 2;
+  // It knows its whole patch: any quarry in it is hunted down.
+  let bestDist = Infinity;
   for (const [other, beast] of sim.enemies.entries()) {
     if (other === entity || beast.hp <= 0 || !PROWL.prey.includes(beast.kind)) continue;
     const where = sim.transforms.require(other);
