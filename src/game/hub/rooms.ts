@@ -649,8 +649,6 @@ const FOYER = 8;
 /** The walkway kept between neighbouring habitats, and either side of the path. */
 const WALKWAY = 2;
 const PATH_HALF = 1.1;
-/** How far the garden's long edges curve in at the hall's ends. */
-const CORNER_BOW = 2;
 
 /** The garden path through the habitats: in at the wing's gap, winding east and back. */
 export const MUSEUM_PATH: readonly Point[] = [
@@ -737,13 +735,100 @@ function alongPath(share: number): { x: number; z: number; dx: number; dz: numbe
 export function habitatLayout(
   beasts: readonly { kind: EnemyKind; boss: boolean }[],
 ): HabitatPlot[] {
+  // The more kinds there are, the snugger the small habitats: the roomiest arrangement that
+  // fits (a walkway between every two, and not lined up in rows) is the one used.
+  let last: HabitatPlot[] = [];
+  for (const room of [16, 14, 12, 11, 10, 9, 8, 7, 6]) {
+    for (const bow of [2, 1.5, 2.5, 1]) {
+      last = unalign(arrangeHabitats(beasts, Math.min(1, Math.sqrt(room / beasts.length)), bow));
+      if (habitatsFit(last)) return last;
+    }
+  }
+  return last;
+}
+
+/**
+ * Eases habitats that happen to share a row or a column with two others a step off it, so the
+ * garden never reads as a grid, wherever that keeps a walkway clear all round.
+ */
+function unalign(plots: HabitatPlot[]): HabitatPlot[] {
+  const apart = (a: HabitatPlot) => {
+    const near = nearestOnPath(a.x, a.z);
+    const clear =
+      Math.hypot(
+        (a.x - near.x) / (a.rx + PATH_HALF + 0.3),
+        (a.z - near.z) / (a.rz + PATH_HALF + 0.3),
+      ) >= 1;
+    const inside =
+      a.x - a.rx > WING_END + 1 &&
+      a.x + a.rx < MUSEUM.w / 2 - 1 &&
+      a.z - a.rz > -MUSEUM.d / 2 + 1 &&
+      a.z + a.rz < MUSEUM.d / 2 - FOYER;
+    return clear && inside && plots.every((b) => b === a || ovalsApart(a, b));
+  };
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    for (const axis of ['x', 'z'] as const) {
+      const lines = new Map<number, HabitatPlot[]>();
+      for (const p of plots) {
+        const key = Math.round(p[axis]);
+        lines.set(key, [...(lines.get(key) ?? []), p]);
+      }
+      for (const line of lines.values()) {
+        for (const p of line.slice(2)) {
+          const was = p[axis];
+          for (const step of [0.7, -0.7, 1.3, -1.3]) {
+            p[axis] = was + step;
+            if (apart(p)) break;
+            p[axis] = was;
+          }
+          moved ||= p[axis] !== was;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  return plots;
+}
+
+/** Whether two habitats have a walkway between them. */
+function ovalsApart(a: HabitatPlot, b: HabitatPlot): boolean {
+  for (let k = 0; k < 64; k++) {
+    const t = (k / 64) * Math.PI * 2;
+    const x = a.x + Math.cos(t) * (a.rx + 0.8);
+    const z = a.z + Math.sin(t) * (a.rz + 0.8);
+    if (((x - b.x) / (b.rx + 0.8)) ** 2 + ((z - b.z) / (b.rz + 0.8)) ** 2 < 1) return false;
+  }
+  return true;
+}
+
+/** Whether every two habitats have a walkway between them and no three share a row or column. */
+export function habitatsFit(plots: readonly HabitatPlot[]): boolean {
+  const rows = new Map<number, number>();
+  const cols = new Map<number, number>();
+  for (const [i, a] of plots.entries()) {
+    const row = (rows.get(Math.round(a.z)) ?? 0) + 1;
+    const col = (cols.get(Math.round(a.x)) ?? 0) + 1;
+    if (row > 2 || col > 2) return false;
+    rows.set(Math.round(a.z), row);
+    cols.set(Math.round(a.x), col);
+    for (const b of plots.slice(i + 1)) if (!ovalsApart(a, b)) return false;
+  }
+  return true;
+}
+
+function arrangeHabitats(
+  beasts: readonly { kind: EnemyKind; boss: boolean }[],
+  crowd: number,
+  cornerBow: number,
+): HabitatPlot[] {
   const n = beasts.length;
-  // The more kinds there are, the snugger the small habitats, so all still fit the hall.
-  const crowd = Math.min(1, Math.sqrt(12 / n));
   const plots = beasts.map((beast, i) => {
     const size = ENEMY_SPECS[beast.kind].radius || 1;
-    const rx = beast.boss ? 3.7 : Math.min(2.9, 1.9 + size * 0.4 + (i % 3) * 0.25) * crowd;
-    const rz = beast.boss ? 3 : rx * (0.7 + ((i * 7) % 5) * 0.04);
+    const rx = beast.boss
+      ? 3.7 * Math.sqrt(crowd)
+      : Math.min(2.9, 1.9 + size * 0.4 + (i % 3) * 0.25) * crowd;
+    const rz = beast.boss ? 3 * Math.sqrt(crowd) : rx * (0.7 + ((i * 7) % 5) * 0.04);
     const on = alongPath((i + 0.5) / n);
     // Left and right in turn, with the turn skipping a beat every fourth, so a kind that comes
     // round at a steady count (the bosses do) isn't always on one side.
@@ -790,7 +875,7 @@ export function habitatLayout(
       // Kept in the hall, whose garden is rounded at its corners: the long walls curve in toward
       // each end, so habitats pressed against one don't line up along it.
       const across = (2 * (a.x - (minX + maxX) / 2)) / (maxX - minX);
-      const bow = CORNER_BOW * across * across;
+      const bow = cornerBow * across * across;
       a.x = Math.min(maxX - a.rx, Math.max(minX + a.rx, a.x));
       a.z = Math.min(maxZ - a.rz - bow, Math.max(minZ + a.rz + bow, a.z));
     }

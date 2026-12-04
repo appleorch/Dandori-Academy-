@@ -4,7 +4,7 @@ import type { Entity } from '../core/ecs';
 import { initPhysics } from '../simulation/physics';
 import { Simulation } from '../simulation/Simulation';
 import { LEVELS, type LevelDefinition } from '../world/level';
-import { spawnWorker } from '../world/spawn';
+import { spawnBerry, spawnWorker } from '../world/spawn';
 import type { SproutKind } from '../workers/sprouts';
 import { canBeHit, onImpact } from './beasts';
 import { damageTaken, isTargetable } from './combat';
@@ -271,5 +271,28 @@ describe('Glowbumble', () => {
     expect(blooms(sim).length).toBe(1);
     expect(sim.wilted.length).toBe(0);
     expect(sim.workers.size).toBe(1);
+  });
+});
+
+describe('Lugbeetle', () => {
+  it('eats a berry set down by it, then carries a loose haul home by itself', () => {
+    const sim = field('lugbeetle', { treasures: [{ id: 'loot', x: 6, z: 0, weight: 3 }] });
+    spawnBerry(sim, { x: 1.8, z: 0 }, 0, 'ember');
+    worker(sim, -20, 10);
+    steps(sim, 1);
+    const { enemy } = beast(sim);
+    expect(enemy.special).toBe(1);
+    expect([...sim.carryables.entries()].some(([, c]) => c.kind === 'berry')).toBe(false);
+    steps(sim, 30);
+    expect(sim.stats.treasuresCollected).toContain('loot');
+    expect(enemy.charges).toBe(2);
+  });
+
+  it('does nothing for anyone while hungry', () => {
+    const sim = field('lugbeetle', { treasures: [{ id: 'loot', x: 4, z: 0, weight: 1 }] });
+    worker(sim, -20, 10);
+    steps(sim, 10);
+    expect(sim.stats.treasuresCollected).toEqual([]);
+    expect(beast(sim).enemy.special).toBe(0);
   });
 });

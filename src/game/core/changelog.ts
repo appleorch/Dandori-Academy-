@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.74.0',
+    date: '2026-12-04',
+    changes: [
+      'A new beast: the Lugbeetle, broad and slow with a back flat as a cart bed, that never fights. Bring it a berry, carried to it or set down beside it, and it eats it, then carries the nearest loose hauls home to the Kiln by itself, three for one berry. A berry spent on it is a spray you won’t have, so it is a choice. Two wait by the Foundry’s berry bushes and one by the Wilds’ Hedge Maze.',
+      'The vault’s habitat garden now arranges itself to fit however many kinds of beast you have met, roomiest first.',
+    ],
+  },
+  {
     version: '0.73.0',
     date: '2026-12-04',
     changes: [

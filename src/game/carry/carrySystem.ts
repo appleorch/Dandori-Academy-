@@ -318,6 +318,39 @@ function crossesBelt(nav: NavGrid, x0: number, z0: number, x1: number, z1: numbe
 }
 
 /** Moves every sufficiently staffed haul towards its destination and delivers arrivals. */
+/**
+ * Carries a haul one step home for someone other than the Sproutlings (a fed Lugbeetle): moves
+ * the haul's spot toward its destination at `speed`, and delivers it on arrival. True once
+ * delivered.
+ */
+export function haulHome(
+  sim: Simulation,
+  entity: Entity,
+  at: Transform,
+  speed: number,
+  dt: number,
+): boolean {
+  const carryable = sim.carryables.require(entity);
+  const to = destinationOf(sim, carryable, at);
+  const toX = to.x - at.x;
+  const toZ = to.z - at.z;
+  const dist = Math.hypot(toX, toZ);
+  if (dist <= CARRY.deliverRange + 1) {
+    deliver(sim, entity, carryable, to);
+    return true;
+  }
+  let dirX = toX / dist;
+  let dirZ = toZ / dist;
+  if (!to.nav.lineOfSight(at.x, at.z, to.x, to.z)) {
+    const cell = to.nav.cellIndexAt(at.x, at.z);
+    dirX = to.field.dirX[cell];
+    dirZ = to.field.dirZ[cell];
+  }
+  moveAgent(to.nav, at, dirX * speed * dt, dirZ * speed * dt);
+  if (dirX !== 0 || dirZ !== 0) at.facing = Math.atan2(dirX, dirZ);
+  return false;
+}
+
 export function updateCarrying(sim: Simulation, dt: number): void {
   sim.sapTimer = Math.max(0, sim.sapTimer - dt);
   for (const [entity, carryable] of sim.carryables.entries()) {

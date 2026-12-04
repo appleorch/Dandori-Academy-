@@ -27,7 +27,8 @@ export type EnemyKind =
   | 'hollowwarden'
   | 'snatcher'
   | 'grazer'
-  | 'bumble';
+  | 'bumble'
+  | 'lugbeetle';
 
 /**
  * How an enemy attacks. `slam` rears up over a ring on the ground; `none` is for
@@ -397,6 +398,25 @@ export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> = {
     shakeInterval: 2,
     carcassWeight: 1,
     carcassYield: 2,
+  },
+  /**
+   * A neutral hauler (D2): a broad, slow beetle. Bring it a berry and it eats it, then carries the
+   * nearest loose hauls home to the Kiln by itself, three of them.
+   */
+  lugbeetle: {
+    ...BASE,
+    name: 'Lugbeetle',
+    attack: 'none',
+    hp: 140,
+    radius: 1.1,
+    speed: 2.2,
+    aggroRange: 0,
+    territory: 40,
+    windup: 1,
+    recover: 1.2,
+    shakeInterval: 4,
+    carcassWeight: 4,
+    carcassYield: 5,
   },
   /** Spines hurt whoever clings on, unless it is curled up: after a charge, or knocked by a Stoneling. */
   hedgehog: {

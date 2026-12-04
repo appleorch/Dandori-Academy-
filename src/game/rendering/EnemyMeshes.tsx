@@ -1156,6 +1156,79 @@ function CrystalGateBody({ box }: { box: Box }) {
 }
 
 /**
+ * The Lugbeetle (D2): a broad, low beetle with a deep teal shell worn flat on top like a cart bed,
+ * a woven strap across it, six sturdy legs, a blunt head with stubby mandibles and two short
+ * feelers.
+ */
+function LugbeetleBody({ r, gait }: { r: number; gait: Gait }) {
+  return (
+    <>
+      {[-0.55, 0, 0.55].flatMap((along, i) =>
+        [-1, 1].map((side) => (
+          <Leg
+            key={`${along}:${side}`}
+            gait={gait}
+            x={side * r * 0.62}
+            z={along * r}
+            length={r * 0.5}
+            radius={r * 0.08}
+            color="#1e2a28"
+            offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+            splayed
+          />
+        )),
+      )}
+      <mesh position={[0, r * 0.62, 0]} scale={[r * 0.78, r * 0.38, r * 0.98]} castShadow>
+        <sphereGeometry args={[1, 18, 12]} />
+        <meshStandardMaterial color="#2f6a66" roughness={0.35} metalness={0.2} />
+      </mesh>
+      <mesh position={[0, r * 0.92, -r * 0.05]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[r * 1.1, r * 1.4]} />
+        <meshStandardMaterial color="#3e807a" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, r * 0.62, 0]} scale={[r * 0.79, r * 0.39, r * 0.04]}>
+        <sphereGeometry args={[1, 16, 6]} />
+        <meshStandardMaterial color="#1a3a38" roughness={0.6} />
+      </mesh>
+      {[-0.3, 0.3].map((z) => (
+        <mesh key={z} position={[0, r * 0.95, z * r]} scale={[r * 0.82, r * 0.05, r * 0.12]}>
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial color="#b08a4e" roughness={0.95} />
+        </mesh>
+      ))}
+      <group position={[0, r * 0.55, r * 0.95]}>
+        <mesh scale={[r * 0.38, r * 0.26, r * 0.3]} castShadow>
+          <sphereGeometry args={[1, 14, 10]} />
+          <meshStandardMaterial color="#1e2a28" roughness={0.5} />
+        </mesh>
+        <Eye x={-r * 0.2} y={r * 0.08} z={r * 0.2} size={r * 0.07} />
+        <Eye x={r * 0.2} y={r * 0.08} z={r * 0.2} size={r * 0.07} />
+        {[-1, 1].map((side) => (
+          <mesh
+            key={side}
+            position={[side * r * 0.12, -r * 0.06, r * 0.32]}
+            rotation={[Math.PI / 2, 0, side * 0.5]}
+          >
+            <coneGeometry args={[r * 0.05, r * 0.2, 6]} />
+            <meshStandardMaterial color="#4a3a2a" roughness={0.6} />
+          </mesh>
+        ))}
+        {[-1, 1].map((side) => (
+          <mesh
+            key={`f${side}`}
+            position={[side * r * 0.16, r * 0.25, r * 0.3]}
+            rotation={[0.9, 0, side * -0.5]}
+          >
+            <cylinderGeometry args={[r * 0.015, r * 0.015, r * 0.45, 4]} />
+            <meshStandardMaterial color="#1e2a28" />
+          </mesh>
+        ))}
+      </group>
+    </>
+  );
+}
+
+/**
  * The Glowbumble (D2): a round, fuzzy pollinator, honey-gold with soft brown bands and a tail that
  * glows like a Glowcap, on a blur of four small wings, with a bob as it hums.
  */
@@ -2284,6 +2357,7 @@ const BAR_HEIGHT: Record<EnemyKind, number> = {
   snatcher: 1.4,
   grazer: 2.6,
   bumble: 2.6,
+  lugbeetle: 2.2,
   snuffer: 2.4,
   moth: 2.6,
   grub: 1.6,
@@ -2544,6 +2618,7 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
         {enemy.kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
         {enemy.kind === 'grazer' && <GrazerBody r={r} gait={gait} />}
         {enemy.kind === 'bumble' && <BumbleBody r={r} />}
+        {enemy.kind === 'lugbeetle' && <LugbeetleBody r={r} gait={gait} />}
         {enemy.kind === 'snuffer' && (
           <SnufferBody r={r} gait={gait} belly={belly} model={creatures} />
         )}
@@ -2750,6 +2825,7 @@ export function CreatureStatue({
       {kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
       {kind === 'grazer' && <GrazerBody r={r} gait={gait} />}
       {kind === 'bumble' && <BumbleBody r={r} />}
+      {kind === 'lugbeetle' && <LugbeetleBody r={r} gait={gait} />}
       {kind === 'snuffer' && <SnufferBody r={r} gait={gait} belly={belly} model={creatures} />}
       {kind === 'moth' && <MothBody r={r} wings={wings} model={creatures} />}
       {kind === 'grub' && <GrubBody r={r} model={creatures} />}

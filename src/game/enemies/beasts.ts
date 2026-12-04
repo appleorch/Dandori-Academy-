@@ -6,6 +6,7 @@ import type { SproutKind } from '../workers/sprouts';
 import { spawnBloom, spawnEnemy, spawnHazard } from '../world/spawn';
 import { ENEMY_SPECS, type EnemyKind, type EnemySpec } from './enemyKinds';
 import { moveAgent, steerTo } from '../navigation/steering';
+import { haulHome } from '../carry/carrySystem';
 
 /**
  * The beasts with a rule of their own. Each asks the player a different question:
@@ -698,6 +699,133 @@ function bumble(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform, d
   sim.emit('bloom', spot.x, spot.z, spot.weight);
 }
 
+/** The Lugbeetle's ways (D2). */
+export const LUG = {
+  /** A berry this near its jaws (past its own size) is eaten. */
+  reach: 1.4,
+  /** Hauls it carries home for one berry. */
+  trips: 3,
+  /** The heaviest haul it will lift. */
+  most: 8,
+  /** How far it looks for a loose haul. */
+  look: 30,
+  /** Its pace, laden or not. */
+  pace: 2.2,
+} as const;
+const LUG_HUNGRY = 0;
+const LUG_FED = 1;
+const lugDir = { x: 0, z: 0 };
+
+function lugWalk(
+  sim: Simulation,
+  enemy: Enemy,
+  at: Transform,
+  x: number,
+  z: number,
+  speed: number,
+  dt: number,
+) {
+  steerTo(sim.nav, enemy.mover, at, x, z, dt, lugDir);
+  moveAgent(sim.nav, at, lugDir.x * speed * dt, lugDir.z * speed * dt);
+  if (lugDir.x !== 0 || lugDir.z !== 0) at.facing = Math.atan2(lugDir.x, lugDir.z);
+}
+
+/**
+ * The Lugbeetle: a broad, slow beetle with a flat back made for loads. Hungry, it ambles about
+ * its patch; bring it a berry (carry one to it, or set one down by it) and it eats it, then
+ * carries the nearest loose hauls home to the Kiln by itself, three of them, before it settles
+ * again where it ends up. Sproutlings lifting the haul it holds take it over.
+ */
+function lugbeetle(
+  sim: Simulation,
+  enemy: Enemy,
+  spec: EnemySpec,
+  at: Transform,
+  dt: number,
+): void {
+  if (enemy.special === LUG_HUNGRY) {
+    for (const [entity, haul] of sim.carryables.entries()) {
+      if (haul.kind !== 'berry') continue;
+      const where = sim.transforms.require(entity);
+      if (Math.hypot(where.x - at.x, where.z - at.z) > enemy.radius + LUG.reach) continue;
+      for (const worker of [...haul.claimed]) setIdle(sim, worker, sim.workers.require(worker));
+      sim.ecs.destroy(entity);
+      sim.entityVersion++;
+      enemy.special = LUG_FED;
+      enemy.charges = LUG.trips;
+      enemy.alert = true;
+      sim.emit('grab', at.x, at.z);
+      return;
+    }
+    enemy.alert = false;
+    enemy.wanderTimer -= dt;
+    if (enemy.wanderTimer <= 0) {
+      enemy.wanderTimer = sim.rng.range(3, 6);
+      const spot = sim.nav.nearestWalkable(
+        enemy.homeX + sim.rng.range(-3, 3),
+        enemy.homeZ + sim.rng.range(-3, 3),
+      );
+      enemy.wanderX = spot.x;
+      enemy.wanderZ = spot.z;
+    }
+    if (Math.hypot(enemy.wanderX - at.x, enemy.wanderZ - at.z) > 0.3)
+      lugWalk(sim, enemy, at, enemy.wanderX, enemy.wanderZ, spec.speed * 0.4, dt);
+    return;
+  }
+  // Fed: holding a haul, it carries it home.
+  if (enemy.prey !== NO_ENTITY) {
+    const haul = sim.carryables.get(enemy.prey);
+    const where = sim.transforms.get(enemy.prey);
+    if (!haul || !where || haul.carriers.length > 0) {
+      enemy.prey = NO_ENTITY;
+      return;
+    }
+    // The beetle walks with the haul on its back.
+    const home = haulHome(sim, enemy.prey, at, LUG.pace, dt);
+    if (home) {
+      enemy.prey = NO_ENTITY;
+      enemy.charges--;
+      sim.emit('land', at.x, at.z);
+      if (enemy.charges <= 0) {
+        enemy.special = LUG_HUNGRY;
+        enemy.homeX = at.x;
+        enemy.homeZ = at.z;
+        enemy.wanderX = at.x;
+        enemy.wanderZ = at.z;
+      }
+      return;
+    }
+    where.x = at.x;
+    where.z = at.z;
+    return;
+  }
+  // Fed, empty: off to the nearest loose haul.
+  let best: Entity = NO_ENTITY;
+  let bestDist: number = LUG.look;
+  for (const [entity, haul] of sim.carryables.entries()) {
+    if (haul.kind === 'berry' || haul.kind === 'log') continue;
+    if (haul.weight > LUG.most || haul.carriers.length > 0 || haul.claimed.length > 0) continue;
+    const where = sim.transforms.require(entity);
+    if (!Number.isFinite(sim.kilnField.dist[sim.nav.cellIndexAt(where.x, where.z)])) continue;
+    const dist = Math.hypot(where.x - at.x, where.z - at.z);
+    if (dist < bestDist) {
+      best = entity;
+      bestDist = dist;
+    }
+  }
+  if (best === NO_ENTITY) {
+    // Nothing loose about: it waits, fed, where it is.
+    return;
+  }
+  const where = sim.transforms.require(best);
+  if (bestDist > enemy.radius + 0.8) {
+    lugWalk(sim, enemy, at, where.x, where.z, LUG.pace, dt);
+    return;
+  }
+  enemy.prey = best;
+  sim.emit('grab', at.x, at.z);
+}
+
 /**
  * Runs a beast's own rule. True when it has decided what the beast does this step, so the usual
  * hunting and attacking is skipped; false to let the usual rule run (perhaps after a tweak).
@@ -745,6 +873,9 @@ export function beastBrain(
       return true;
     case 'bumble':
       bumble(sim, enemy, spec, at, dt);
+      return true;
+    case 'lugbeetle':
+      lugbeetle(sim, enemy, spec, at, dt);
       return true;
     default:
       return false;
@@ -831,4 +962,5 @@ function galewing(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform,
 export function onBeastDefeated(sim: Simulation, enemy: Enemy, at: Transform): void {
   if (enemy.kind === 'moth' && enemy.prey !== NO_ENTITY) dropCatch(sim, enemy, at);
   if (enemy.kind === 'snatcher' && enemy.prey !== NO_ENTITY) letGo(sim, enemy);
+  if (enemy.kind === 'lugbeetle') enemy.prey = NO_ENTITY;
 }

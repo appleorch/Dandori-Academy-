@@ -105,6 +105,10 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     note: 'Never stings. Hums about its patch, and where a Glowcap wilted before anyone lifted it, settles on the spot until the Glowcap grows back. A few a day.',
   },
   {
+    kind: 'lugbeetle',
+    note: 'Never fights. Bring it a berry, carried to it or set down by it, and it eats it, then carries the nearest loose hauls home to the Kiln by itself: three for one berry. Sproutlings lifting its load take it over.',
+  },
+  {
     kind: 'mirelord',
     note: 'Boss. Swims, and spits waves of pond water that only Dewlings swim through. Later every spit brings a wave round it; then it calls Pike Newts.',
     warden: 'Dewlings in the water, everyone else on the bank, and nobody standing still.',
