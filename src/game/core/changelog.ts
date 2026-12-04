@@ -15,6 +15,7 @@ export const CHANGELOG: readonly Release[] = [
       'A charging Ramhorn that runs into a bramble gate breaks it (story only): lure one to open a gate for you.',
       'Beasts only start these things near the Warden, where you can see them. Lessons and challenges are unchanged.',
       'Quick travel at home: the notice board lists every place in town; pick one to go straight to its door and in.',
+      'The residents talk about the day just gone, each in their own way: Tindle about the parts for the Clock, Proctor Ashwick about who came home, Headmaster Sprocket about coins and what went up.',
       'The home base camera pulls back and looks ahead while you walk the paths, and comes in close at a door or a resident.',
     ],
   },

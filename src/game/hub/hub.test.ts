@@ -17,6 +17,7 @@ import {
   plotLook,
   targetNear,
 } from './layout';
+import { lastDayLine, residentLines } from './talk';
 import { HubWalker } from './walk';
 
 const overlap = (a: Box, b: Box) =>
@@ -187,5 +188,33 @@ describe('a stored layout', () => {
     expect(parseCampaign(JSON.parse(JSON.stringify(moved)))?.layout).toEqual(moved.layout);
     const broken = { ...moved, layout: { nursery: 'carryYard', restWard: 'carryYard' } };
     expect(parseCampaign(JSON.parse(JSON.stringify(broken)))?.layout).toBeUndefined();
+  });
+});
+
+describe('residents on the day just gone', () => {
+  const after = (lost: number, parts: string[], coins: number): CampaignState => ({
+    ...newCampaign(),
+    day: 3,
+    form: [{ idle: 0.1, lost, hauls: 1 }],
+    homecoming: {
+      day: 3,
+      parts,
+      relics: [],
+      sprouts: { ember: 2, dew: 0, stone: 0, spark: 0, thorn: 0 },
+      coins,
+    },
+  });
+
+  it('each opens with their own take on it, first thing', () => {
+    const state = after(6, ['a', 'b'], 40);
+    expect(residentLines(state, 'tindle')[0]).toContain('2 parts');
+    expect(residentLines(state, 'ashwick')[0]).toContain('lost 6');
+    expect(residentLines(state, 'sprocket')[0]).toContain('40 coins');
+    expect(residentLines(after(0, [], 0), 'ashwick')[0]).toContain('Everyone home');
+  });
+
+  it('says nothing of it before the first day, or once a newer day has begun', () => {
+    expect(lastDayLine(newCampaign(), 'tindle')).toBeNull();
+    expect(lastDayLine({ ...after(0, [], 0), day: 4 }, 'tindle')).toBeNull();
   });
 });

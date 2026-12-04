@@ -27,6 +27,8 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
   const home = allPartsHome(state);
   const total = totalParts();
   const lines: string[] = [];
+  const said = lastDayLine(state, who);
+  if (said) lines.push(said);
   if (who === 'tindle') {
     lines.push(
       home === 0
@@ -111,4 +113,41 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
     );
   }
   return lines;
+}
+
+/**
+ * What a resident makes of the day just gone, from the homecoming and the day's form: each has
+ * their own concern (Tindle the Clock, Ashwick the crew, Sprocket the money and the building).
+ */
+export function lastDayLine(state: CampaignState, who: ResidentId): string | null {
+  const back = state.homecoming;
+  if (!back || back.day !== state.day) return null;
+  const form = state.form[state.form.length - 1];
+  const lost = form?.lost ?? 0;
+  const grown = Object.values(back.sprouts).reduce((sum, n) => sum + n, 0);
+  if (who === 'tindle') {
+    if (back.parts.length >= 2)
+      return `${back.parts.length} parts in one day! I had to sit down. Then I had to get up again, because they don’t fit themselves.`;
+    if (back.parts.length === 1)
+      return 'A part came home yesterday. I had it in before your boots were off. Listen: it’s already ticking.';
+    return back.relics.length > 0
+      ? 'No part yesterday, but the vault’s fuller. That counts for something. Not for the Clock, but for something.'
+      : 'Nothing for the Clock yesterday. That’s all right. Clocks are patient. I’m less patient, but I manage.';
+  }
+  if (who === 'ashwick') {
+    if (lost >= 5)
+      return `We lost ${lost} out there yesterday. I counted them off the ship and I counted them back. Mind the beasts, Warden, and mind the dark.`;
+    if (lost > 0)
+      return `${lost === 1 ? 'One' : lost} didn’t come back yesterday. It happens. It shouldn’t happen often.`;
+    return grown > 0
+      ? `Everyone home yesterday, and ${grown} new ones in the Kiln besides. A good day’s sailing.`
+      : 'Everyone home yesterday. That’s the first thing I check, and the last.';
+  }
+  if (back.built && back.built.length > 0) {
+    const first = BUILDINGS[back.built[0].id].name;
+    return `The ${first} went up while you were out! Have you seen it? Go and see it. I’ll wait. No, I won’t, I’ll come with you.`;
+  }
+  return back.coins > 0
+    ? `${back.coins} coins from yesterday’s haul! I’ve stacked them by size. Then by shine. Then by size again.`
+    : 'Not a coin yesterday. Never mind! Tomorrow’s haul is always the big one. I read that somewhere.';
 }
