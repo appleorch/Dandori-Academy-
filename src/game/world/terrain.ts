@@ -359,6 +359,8 @@ export function waterCells(
   field: HeightField,
   lakes: readonly Lake[],
   surfaces: readonly number[],
+  /** Rain: this much more depth over the water there is, without moving the shore. */
+  rise = 0,
 ): { depth: Uint8Array; surface: Float32Array } {
   const depth = new Uint8Array(field.cols * field.rows);
   const surface = new Float32Array(field.cols * field.rows).fill(Number.NaN);
@@ -373,7 +375,7 @@ export function waterCells(
         const index = cz * field.cols + cx;
         const under = level - field.cells[index];
         if (under <= 0.05) continue;
-        const band = under < SHALLOW_DEPTH ? SHALLOW : DEEP;
+        const band = under + rise < SHALLOW_DEPTH ? SHALLOW : DEEP;
         if (band > depth[index]) depth[index] = band;
         if (!(surface[index] >= level)) surface[index] = level;
       }

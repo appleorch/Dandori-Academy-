@@ -99,6 +99,9 @@ export function SkyLight({ sim, shadowMapSize }: SkyLightProps) {
     };
   }, [gl, scene, look]);
 
+  // The day's weather: rain and mist dull the sun and draw the haze in.
+  const overcast = sim.level.weather === 'rain' ? 1 : sim.level.weather === 'mist' ? 0.6 : 0;
+
   useFrame(({ camera }) => {
     if (!sun.current || !hemi.current) return;
     const day = dayPhase(sim, story);
@@ -108,7 +111,8 @@ export function SkyLight({ sim, shadowMapSize }: SkyLightProps) {
     const to = stops[index + 1];
     const t = Math.min(1, Math.max(0, (day - from.at) / (to.at - from.at)));
     sun.current.color.lerpColors(from.sun, to.sun, t);
-    sun.current.intensity = from.sunPower + (to.sunPower - from.sunPower) * t;
+    sun.current.intensity =
+      (from.sunPower + (to.sunPower - from.sunPower) * t) * (1 - overcast * 0.55);
     hemi.current.color.lerpColors(from.sky, to.sky, t);
     hemi.current.groundColor.lerpColors(from.bounce, to.bounce, t);
     hemi.current.intensity =
@@ -120,8 +124,8 @@ export function SkyLight({ sim, shadowMapSize }: SkyLightProps) {
       // view, or a pinch out), the ground stays clear and only the far horizon hazes over.
       const above = Math.max(0, camera.position.y - sim.captainTransform.y);
       const extra = Math.max(0, above * 1.35 - 30);
-      scene.fog.near = look.fog[0] + extra;
-      scene.fog.far = look.fog[1] + extra * 1.6;
+      scene.fog.near = look.fog[0] * (1 - overcast * 0.45) + extra;
+      scene.fog.far = look.fog[1] * (1 - overcast * 0.3) + extra * 1.6;
     }
     // Evening draws in: the even light of the sky fades and the whole picture darkens a touch, so
     // the orange of the low sun is what the eye reads (otherwise the green turf swamps it).

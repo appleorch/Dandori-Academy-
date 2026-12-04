@@ -6267,3 +6267,10 @@ html.reduced-motion .front {
   align-items: center;
   gap: 0.3rem;
 }
+
+/* The day's weather (D3): on the briefing, the globe and the end of the day. */
+.forecast {
+  margin: 0.5rem auto 0;
+  max-width: 34rem;
+  line-height: 1.4;
+}

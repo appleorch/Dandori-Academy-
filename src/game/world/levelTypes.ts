@@ -252,6 +252,12 @@ export interface LevelDefinition {
   terrain?: readonly TerrainFeature[];
   /** Water with depth over the terrain: lakes, ponds and rivers with a surface level. */
   lakes?: readonly Lake[];
+  /** Story only: the day's weather (see campaign/weather.ts). */
+  weather?: 'clear' | 'rain' | 'wind' | 'frost' | 'mist';
+  /** Rain: every lake this much deeper where it is wet (its shore stays where it is). */
+  waterRise?: number;
+  /** Frost: the ponds are frozen over (no one enters deep water) until this many seconds in. */
+  thawAt?: number;
   ramps?: Ramp[];
   ledges?: Ledge[];
   treasures: TreasureSpawn[];

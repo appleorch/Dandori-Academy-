@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.70.0',
+    date: '2026-12-04',
+    changes: [
+      'Weather in the story. Every day after the first has its own sky, told on the morning’s briefing, on the globe for each place, and the evening before at the end of the day. Rain runs the water deeper, so shallows you waded yesterday may be a Dewling’s alone today, and the drips fall faster; wind fans the Foundry’s vents into flaring more often; frost at the Observatory freezes the ponds over until midday, too thin to walk and too hard to swim; mist hangs low over the ground.',
+      'Rain falls and wind blows across the field, the sky dulls under rain and mist, and frozen ponds wear a sheet of ice that breaks up at the thaw.',
+    ],
+  },
+  {
     version: '0.69.0',
     date: '2026-12-04',
     changes: [

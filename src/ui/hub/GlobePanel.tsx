@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { weatherFor } from '../../game/campaign/weather';
 import {
   sectionCompletion,
   sectionOpen,
@@ -151,6 +152,11 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
           <p className="note warn">{t('hub.globe.locked', { count: section.opensAt ?? 0 })}</p>
         )}
         {!open || <p className="note">{sectionBrief(section)}</p>}
+        {open && (
+          <p className="note forecast">
+            {t(`weather.${weatherFor(section.id, state.day + 1)}` as MessageKey)}
+          </p>
+        )}
         <fieldset className="globe-pack">
           <legend>{t('hub.globe.hold', { slots })}</legend>
           {owned.length === 0 ? (

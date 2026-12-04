@@ -1,4 +1,5 @@
 import { t } from '../i18n/i18n';
+import type { MessageKey } from '../i18n/en';
 import { useGameStore } from '../game/core/gameStore';
 import { chapterOf, LESSON_STORY } from '../game/story/story';
 import type { LevelDefinition } from '../game/world/level';
@@ -45,6 +46,10 @@ export function Briefing({ level }: { level: LevelDefinition }) {
             </figure>
           )}
           <p className="brief">{section.brief}</p>
+          <p className="forecast">
+            <strong>{t('weather.title')}:</strong>{' '}
+            {t(`weather.${level.weather ?? 'clear'}` as MessageKey)}
+          </p>
           <p className="day-stats">
             {progress.partsTotal > 0 && (
               <>

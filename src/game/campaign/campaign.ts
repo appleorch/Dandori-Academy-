@@ -1,4 +1,5 @@
 import { WORKER } from '../core/config';
+import { weatherFor, withWeather } from './weather';
 import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, type Squad, type SproutKind } from '../workers/sprouts';
 import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/level';
@@ -590,7 +591,8 @@ export function dayField(state: CampaignState): DayField {
       lit: done.has(`beacon:${index}`),
     })),
   };
-  const level = defineLevel(spec);
+  // The day's weather, forecast the evening before (see weather.ts).
+  const level = defineLevel(withWeather(spec, weatherFor(state.section, state.day + 1)));
   return {
     // Hard: the beasts are tougher and the Warden more fragile, as in Time Attack's Hard.
     level: state.difficulty === 'hard' ? { ...level, difficulty: 'hard' } : level,

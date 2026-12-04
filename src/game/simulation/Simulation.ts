@@ -250,6 +250,8 @@ export class Simulation {
   readonly wadeNav: NavGrid;
   /** The level's terrain with depth, if it has one (see `terrain.ts`). */
   readonly terrain: HeightField | null;
+  /** Frost: the ponds are frozen over, and no one enters deep water, until the thaw. */
+  frozen = false;
   /** Whether each conveyor belt is running (see `startBelts`). */
   beltRunning: boolean[] = [];
   /** Each lake's surface level now (see `setLakeLevel`). */
@@ -404,6 +406,7 @@ export class Simulation {
     this.wadeNav.setTerrain(this.terrain);
     // Water with depth: lakes over the terrain, at the levels the story left them (or their own).
     this.lakeLevels = (level.lakes ?? []).map((lake, i) => options.lakeLevels?.[i] ?? lake.surface);
+    this.frozen = level.thawAt !== undefined && (level.lakes ?? []).length > 0;
     this.refreshWater();
     this.beltRunning = (level.conveyors ?? []).map((belt) => !belt.stopped);
     this.nav.setBelts(this.runningBelts());
@@ -794,6 +797,9 @@ export class Simulation {
       );
       this.swapSides();
     }
+    // Frost: the ponds thaw at their hour.
+    if (this.frozen && this.level.thawAt !== undefined && this.elapsed >= this.level.thawAt)
+      this.thaw();
     // Escort: the day's ambushes arrive on time.
     const ambushes = this.level.ambushes;
     while (
@@ -948,9 +954,25 @@ export class Simulation {
   private refreshWater(): void {
     const lakes = this.level.lakes ?? [];
     this.water =
-      this.terrain && lakes.length > 0 ? waterCells(this.terrain, lakes, this.lakeLevels) : null;
+      this.terrain && lakes.length > 0
+        ? waterCells(this.terrain, lakes, this.lakeLevels, this.level.waterRise ?? 0)
+        : null;
     this.nav.setWater(this.water?.depth ?? null, true);
-    this.wadeNav.setWater(this.water?.depth ?? null, false);
+    // Frozen over: the ice is too thin to walk and too hard to swim, for everyone.
+    this.wadeNav.setWater(this.water?.depth ?? null, this.frozen);
+  }
+
+  /** The frost thaws: the deep water is open to Dewlings again. */
+  private thaw(): void {
+    this.frozen = false;
+    this.refreshWater();
+    this.wadeKilnField.invalidate();
+    this.wadeKilnField.compute(this.wadeNav.cellIndexAt(this.level.kiln.x, this.level.kiln.z));
+    this.squadField.invalidate();
+    this.navVersion++;
+    for (const site of this.bridges) site.refresh();
+    for (const beacon of this.beacons) beacon.refresh();
+    this.emit('crack', this.captainTransform.x, this.captainTransform.z);
   }
 
   /** The water's surface at a point over a lake, or null where there is none. */

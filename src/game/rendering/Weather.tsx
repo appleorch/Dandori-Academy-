@@ -2,6 +2,9 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  LineBasicMaterial,
   CanvasTexture,
   DoubleSide,
   MeshBasicMaterial,
@@ -159,7 +162,88 @@ function LightShafts({ sim }: { sim: Simulation }) {
 }
 
 /** The weather a setting has, if any, on top of its motes. */
+/** How many streaks of rain (or gusts of wind) fall round the Warden at once. */
+const STREAKS = 700;
+const STREAK_BOX = 46;
+
+/**
+ * Rain falling round the Warden (or, in wind, streaks of air and leaf blown across): thin lines
+ * in a box that follows the Warden, each wrapping round when it leaves it.
+ */
+function Streaks({ sim, kind }: { sim: Simulation; kind: 'rain' | 'wind' }) {
+  const rain = kind === 'rain';
+  const geometry = useMemo(() => {
+    const rng = new Rng(sim.level.seed * 13 + (rain ? 1 : 2));
+    const drops = Array.from({ length: STREAKS }, () => [
+      rng.range(-STREAK_BOX / 2, STREAK_BOX / 2),
+      rng.range(0, 16),
+      rng.range(-STREAK_BOX / 2, STREAK_BOX / 2),
+    ]);
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(new Float32Array(STREAKS * 6), 3));
+    geo.userData.drops = drops;
+    return geo;
+  }, [sim.level.seed, rain]);
+  const material = useMemo(
+    () =>
+      new LineBasicMaterial({
+        color: rain ? '#cfe0f0' : '#f2ead0',
+        transparent: true,
+        opacity: rain ? 0.45 : 0.3,
+        depthWrite: false,
+      }),
+    [rain],
+  );
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+    },
+    [geometry, material],
+  );
+  useFrame((_, delta) => {
+    const drops = geometry.userData.drops as number[][];
+    const pos = geometry.getAttribute('position') as BufferAttribute;
+    const { x: cx, z: cz } = sim.captainTransform;
+    const step = Math.min(delta, 0.05);
+    // Rain falls steeply with a little drift; wind blows nearly flat, east to west.
+    const vx = rain ? -3 : -22;
+    const vy = rain ? -26 : -1.5;
+    const len = rain ? 0.05 : 0.06;
+    const wrap = (v: number, c: number) =>
+      c + ((((v - c + STREAK_BOX / 2) % STREAK_BOX) + STREAK_BOX) % STREAK_BOX) - STREAK_BOX / 2;
+    drops.forEach((d, i) => {
+      d[0] = wrap(d[0] + vx * step, cx);
+      d[2] = wrap(d[2], cz);
+      d[1] += vy * step;
+      if (d[1] < 0) d[1] += 16;
+      pos.setXYZ(i * 2, d[0], d[1], d[2]);
+      pos.setXYZ(i * 2 + 1, d[0] - vx * len, d[1] - vy * len, d[2]);
+    });
+    pos.needsUpdate = true;
+  });
+  return <lineSegments geometry={geometry} material={material} frustumCulled={false} />;
+}
+
 export function Weather({ sim }: { sim: Simulation }) {
+  // The day's weather (story days) comes first; the setting's own look below it.
+  switch (sim.level.weather) {
+    case 'rain':
+      return (
+        <>
+          <Streaks sim={sim} kind="rain" />
+          <Mist sim={sim} color="#c8d4dc" opacity={0.06} />
+        </>
+      );
+    case 'wind':
+      return <Streaks sim={sim} kind="wind" />;
+    case 'mist':
+      return <Mist sim={sim} color="#eef2f0" opacity={0.12} />;
+    case 'frost':
+      return <Mist sim={sim} color="#e8f2ff" opacity={0.06} />;
+    default:
+      break;
+  }
   switch (sim.level.theme) {
     case 'marsh':
       return <Mist sim={sim} color="#e6f0ea" opacity={0.07} />;

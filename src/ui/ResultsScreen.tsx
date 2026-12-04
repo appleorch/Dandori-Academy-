@@ -29,6 +29,7 @@ import { splitKey } from '../game/save/saveManager';
 import { SIM_DT } from '../game/core/config';
 import { awardFor, MedalCeremony, ShareCardButton } from './ResultCeremony';
 import { dayLead, type DayLead } from '../game/campaign/dayLead';
+import { weatherFor } from '../game/campaign/weather';
 
 const HEADLINES: Record<DayEnd, string> = {
   allCollected: 'Every Sunshard is home',
@@ -591,6 +592,10 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
       </p>
       <p className="day-lead">
         <strong>🧭 {t('lead.title')}:</strong> {leadText(lead)}
+      </p>
+      <p className="forecast">
+        <strong>{t('weather.tomorrow')}:</strong>{' '}
+        {t(`weather.${weatherFor(campaign.section, campaign.day + 1)}` as MessageKey)}
       </p>
     </>
   );

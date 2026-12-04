@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { MeshStandardMaterial, Vector4, type Group } from 'three';
+import { MeshStandardMaterial, Vector4, type Group, type Mesh } from 'three';
 import type { Box } from '../navigation/NavGrid';
 import type { Simulation } from '../simulation/Simulation';
 import { TextSprite } from './TextSprite';
@@ -177,10 +177,20 @@ function LakeSheet({
 }) {
   const lake = (sim.level.lakes ?? [])[index];
   const sheet = useRef<Group>(null);
+  const ice = useRef<Mesh>(null);
   useEffect(() => () => material.dispose(), [material]);
   useFrame((_, delta) => {
+    // Frost: a sheet of ice over the water, breaking up and fading at the thaw.
+    if (ice.current) {
+      const mat = ice.current.material as MeshStandardMaterial;
+      const want = sim.frozen ? 0.82 : 0;
+      mat.opacity += (want - mat.opacity) * Math.min(1, delta * 1.2);
+      ice.current.visible = mat.opacity > 0.01;
+    }
     if (!sheet.current) return;
-    const target = sim.lakeLevels[index] ?? lake.surface;
+    // Rain swells the water a touch, never over the bank.
+    const level = sim.lakeLevels[index] ?? lake.surface;
+    const target = level + Math.min(sim.level.waterRise ?? 0, Math.max(0, -0.05 - level));
     const y = sheet.current.position.y;
     sheet.current.position.y = y + (target - y) * Math.min(1, delta * 1.5);
   });
@@ -189,6 +199,19 @@ function LakeSheet({
       <mesh rotation={[-Math.PI / 2, 0, 0]} material={material} receiveShadow>
         <planeGeometry args={[lake.w, lake.d]} />
       </mesh>
+      {sim.level.thawAt !== undefined && (
+        <mesh ref={ice} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} receiveShadow>
+          <planeGeometry args={[lake.w, lake.d]} />
+          <meshStandardMaterial
+            color="#dcecf8"
+            roughness={0.15}
+            metalness={0.1}
+            transparent
+            opacity={0.82}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
     </group>
   );
 }

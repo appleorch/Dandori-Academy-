@@ -364,6 +364,14 @@ export const EN = {
   'gear.divingBell.name': 'Diving Bell',
   'gear.divingBell.text': 'The Warden can walk through deep water. The squad still cannot.',
   'lead.title': 'Tomorrow',
+  'weather.title': 'Weather',
+  'weather.tomorrow': 'Tomorrow’s sky here',
+  'weather.clear': '☀️ Clear skies.',
+  'weather.rain': '🌧️ Rain: the water is up, so the fords run deep, and the drips fall faster.',
+  'weather.wind': '🌬️ Wind: the vents flare more often.',
+  'weather.frost':
+    '❄️ Frost: the ponds are frozen over until midday, too thin to walk and too hard to swim.',
+  'weather.mist': '🌫️ Mist hangs low over the ground.',
   'lead.finished': 'Every part of {section} is home. The globe has other places waiting.',
   'lead.thin':
     'The Kiln is thin. An old field grows back after a few days, and the pod garden at home is slow but sure.',
