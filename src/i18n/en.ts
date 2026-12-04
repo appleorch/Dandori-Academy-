@@ -363,6 +363,20 @@ export const EN = {
     'Spark arcs no longer hurt the Warden. The squad still needs Sparklings.',
   'gear.divingBell.name': 'Diving Bell',
   'gear.divingBell.text': 'The Warden can walk through deep water. The squad still cannot.',
+  'lead.title': 'Tomorrow',
+  'lead.finished': 'Every part of {section} is home. The globe has other places waiting.',
+  'lead.thin':
+    'The Kiln is thin. An old field grows back after a few days, and the pod garden at home is slow but sure.',
+  'lead.sluice':
+    'Water is still held back by a sluice {dir} of the Kiln, about {paces} paces out. Break it and see what lies under.',
+  'lead.jam':
+    'A belt still stands jammed {dir} of the Kiln, about {paces} paces out. Break its cog free and it runs again.',
+  'lead.part': 'A Clock part lies {dir} of the Kiln, about {paces} paces out.',
+  'lead.boss': '{boss} still roams {dir} of the Kiln, and it carries the {gear}.',
+  'lead.gift': 'One part waits on a gift from the Clock: {gift}.',
+  'lead.unseen':
+    'There is ground {dir} of the Kiln, about {paces} paces out, that nobody has walked yet.',
+  'lead.rest': 'Nothing pressing. A good day to try the range, or tend the garden.',
   'gear.grappleVine.name': 'Grapple Vine',
   'gear.grappleVine.text':
     'The Warden climbs cliff faces and ledges that the squad must walk round.',
@@ -884,7 +898,8 @@ export const EN = {
   'hub.verb.enter': 'Go into the {name}',
   'hub.verb.board': 'Board the ship',
   'hub.range.title': 'The throwing range',
-  'hub.range.how': 'Tap the range to throw a Sproutling there. It takes a moment to land, longer the further it goes: lead the targets. The red middle scores three, the pale ring one, and the far targets count double and triple.',
+  'hub.range.how':
+    'Tap the range to throw a Sproutling there. It takes a moment to land, longer the further it goes: lead the targets. The red middle scores three, the pale ring one, and the far targets count double and triple.',
   'hub.range.throws': '{left} throws left',
   'hub.range.score': 'Score {score}',
   'hub.range.best': 'Best {best}',
@@ -911,7 +926,8 @@ export const EN = {
   'hub.spot.kiln': 'The Kiln',
   'hub.spot.board': 'The notice board',
   'hub.spot.garden': 'The pod garden',
-  'hub.garden.text': 'Plant a cutting from any kind in the Kiln. In {days} days it grows into a pod: pick it, and there is a new Sproutling of that kind in the Kiln.',
+  'hub.garden.text':
+    'Plant a cutting from any kind in the Kiln. In {days} days it grows into a pod: pick it, and there is a new Sproutling of that kind in the Kiln.',
   'hub.garden.empty': 'An empty bed. Plant:',
   'hub.garden.plant': 'Plant a cutting of {kind}',
   'hub.garden.pick': 'Pick the pod',

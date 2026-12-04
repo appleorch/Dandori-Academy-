@@ -8,6 +8,13 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.67.0',
+    date: '2026-12-04',
+    changes: [
+      'The end of every story day now gives a lead for tomorrow: a thin Kiln to fill, a sluice still holding water back or a belt still jammed, the nearest Clock part still out (which way from the Kiln, and how far), a boss still carrying its gear, or ground nobody has walked yet.',
+    ],
+  },
+  {
     version: '0.66.0',
     date: '2026-12-04',
     changes: [

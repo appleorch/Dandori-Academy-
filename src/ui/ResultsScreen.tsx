@@ -28,6 +28,7 @@ import { bestKey, getReplay, LAST_KEY } from '../game/replay/replayStore';
 import { splitKey } from '../game/save/saveManager';
 import { SIM_DT } from '../game/core/config';
 import { awardFor, MedalCeremony, ShareCardButton } from './ResultCeremony';
+import { dayLead, type DayLead } from '../game/campaign/dayLead';
 
 const HEADLINES: Record<DayEnd, string> = {
   allCollected: 'Every Sunshard is home',
@@ -454,9 +455,19 @@ function BattleBody({ result, level }: { result: DayResult; level: LevelDefiniti
 }
 
 /** A story day: what came home, who made it back by sunset, and how the expedition stands. */
+/** The day's lead, its names in words. */
+function leadText(lead: DayLead): string {
+  const vars = { ...lead.vars };
+  if (typeof vars.gear === 'string') vars.gear = t(`gear.${vars.gear}.name` as MessageKey);
+  if (typeof vars.gift === 'string') vars.gift = t(`gift.${vars.gift}.name` as MessageKey);
+  return t(lead.key, vars);
+}
+
 function CampaignBody({ result, level }: { result: DayResult; level: LevelDefinition }) {
   const report = result.campaign;
+  const campaign = useGameStore((state) => state.save.campaign);
   if (!report) return null;
+  const lead = dayLead(campaign);
   const home = SPROUT_KINDS.reduce((sum, kind) => sum + report.survivors[kind], 0);
   const stock = SPROUT_KINDS.reduce((sum, kind) => sum + report.stock[kind], 0);
   const done = [
@@ -577,6 +588,9 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
           .map((kind) => `${report.stock[kind]} ${SPROUTS[kind].plural}`)
           .join(', ') || 'nobody'}
         .
+      </p>
+      <p className="day-lead">
+        <strong>🧭 {t('lead.title')}:</strong> {leadText(lead)}
       </p>
     </>
   );
