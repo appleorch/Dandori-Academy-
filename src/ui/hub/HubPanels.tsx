@@ -48,6 +48,14 @@ import { galleries, specimens } from '../../game/hub/museum';
 import type { Station } from '../../game/hub/rooms';
 import { kindPlural, relicDescription, relicName, sectionName } from '../../i18n/gameText';
 import { KindGlyph } from '../KindGlyph';
+import {
+  cuttings,
+  GARDEN_DAYS,
+  gardenSize,
+  pickBed,
+  plantBed,
+  ripeness,
+} from '../../game/hub/garden';
 
 const giftName = (ability: Ability) => t(`gift.${ability}.name` as MessageKey);
 const giftText = (ability: Ability) => t(`gift.${ability}.text` as MessageKey);
@@ -609,4 +617,62 @@ export function spotTitle(spot: HubSpot): string {
     default:
       return t(`hub.spot.${spot.kind}` as MessageKey);
   }
+}
+
+/** The pod garden: plant a cutting in an empty bed, pick a ripe pod for a new Sproutling. */
+export function GardenPanel({ state }: { state: CampaignState }) {
+  const act = useChange();
+  const beds = gardenSize(state);
+  const kinds = cuttings(state);
+  return (
+    <section className="hub-garden">
+      <p>{t('hub.garden.text', { days: GARDEN_DAYS })}</p>
+      <ol className="garden-beds">
+        {Array.from({ length: beds }, (_, i) => {
+          const bed = state.garden[i] ?? null;
+          if (!bed)
+            return (
+              <li key={i}>
+                <span className="note">{t('hub.garden.empty')}</span>
+                <span className="garden-plant">
+                  {kinds.map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      className="secondary small"
+                      aria-label={t('hub.garden.plant', { kind: kindPlural(kind) })}
+                      onClick={() => act((s) => plantBed(s, i, kind))}
+                    >
+                      <KindGlyph kind={kind} />
+                    </button>
+                  ))}
+                </span>
+              </li>
+            );
+          const grown = ripeness(state, bed);
+          return (
+            <li key={i}>
+              <KindGlyph kind={bed.kind} />{' '}
+              {grown >= 1 ? (
+                <button
+                  type="button"
+                  className="primary small"
+                  onClick={() => act((s) => pickBed(s, i), 'logPlaced')}
+                >
+                  {t('hub.garden.pick')}
+                </button>
+              ) : (
+                <span className="note">
+                  {t('hub.garden.growing', {
+                    days: Math.max(1, GARDEN_DAYS - (state.day - bed.planted)),
+                  })}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="note">{t('hub.garden.more')}</p>
+    </section>
+  );
 }

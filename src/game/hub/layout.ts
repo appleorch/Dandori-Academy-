@@ -88,6 +88,7 @@ export const LANDMARKS = {
   clock: { x: 0, z: -24, w: 9, d: 9 },
   vault: { x: 20, z: -26, w: 9, d: 7 },
   cottage: { x: -22, z: -26, w: 8, d: 7 },
+  garden: { x: -32, z: -26, w: 7, d: 4 },
   kiln: { x: 0, z: -2, w: 3.4, d: 3.4 },
   board: { x: -11, z: 4, w: 3, d: 1 },
   ship: { x: 9.5, z: -49, w: 7, d: 13 },
@@ -261,8 +262,9 @@ export function hubSolids(state: CampaignState): Box[] {
 
 /** Everything solid on the grounds that never changes. */
 export function staticSolids(): Box[] {
-  const { kiln, clock, vault, cottage, board, ship } = LANDMARKS;
+  const { kiln, clock, vault, cottage, board, ship, garden } = LANDMARKS;
   return [
+    garden,
     ...WALLS,
     ...WATER,
     POND,
@@ -367,6 +369,7 @@ export type HubSpot =
   | { kind: 'cottage' }
   | { kind: 'kiln' }
   | { kind: 'board' }
+  | { kind: 'garden' }
   | { kind: 'ship' }
   | { kind: 'resident'; id: ResidentId };
 
@@ -389,7 +392,7 @@ export function hubTargets(state: CampaignState): HubTarget[] {
       at: door(plotFor(state, id)),
       name: BUILDINGS[id].name,
     }));
-  const { clock, vault, cottage, kiln, board } = LANDMARKS;
+  const { clock, vault, cottage, kiln, board, garden } = LANDMARKS;
   return [
     { spot: { kind: 'ship' }, at: { x: 1.5, z: -46 }, name: 'The ship' },
     { spot: { kind: 'clock' }, at: door(clock), name: 'The Great Clock' },
@@ -397,6 +400,7 @@ export function hubTargets(state: CampaignState): HubTarget[] {
     { spot: { kind: 'cottage' }, at: door(cottage), name: 'Your cottage' },
     { spot: { kind: 'kiln' }, at: door(kiln), name: 'The Kiln' },
     { spot: { kind: 'board' }, at: door(board), name: 'The notice board' },
+    { spot: { kind: 'garden' }, at: door(garden), name: 'The pod garden' },
     ...(Object.keys(RESIDENTS) as ResidentId[]).map((id) => ({
       spot: { kind: 'resident', id } as const,
       at: { x: RESIDENTS[id].x, z: RESIDENTS[id].z + 1.6 },

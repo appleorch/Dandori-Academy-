@@ -4,6 +4,7 @@ import { SPROUT_KINDS, type Squad, type SproutKind } from '../workers/sprouts';
 import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/level';
 import type { EnemySpawn, GateSpawn } from '../world/levelTypes';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
+import { parseGarden } from '../hub/garden';
 import type { Gear } from '../captain/gear';
 import { decodeFog, encodeFog, isSeen, mergeFog, reveal } from './fog';
 import { CAMPAIGN_SECTIONS, sectionById, type CampaignSection } from './sections';
@@ -139,6 +140,8 @@ export interface CampaignState {
   earned: number;
   /** The best score at the throwing range (hub/range.ts), for its medals. */
   rangeBest: number;
+  /** The pod garden's beds, empty or planted (hub/garden.ts). */
+  garden: ({ kind: SproutKind; planted: number } | null)[];
   /** The home base's buildings, by level (see homeBase.ts). */
   buildings: Buildings;
   /** Cosmetics and outfits bought at the Trading Post, by id. */
@@ -225,6 +228,7 @@ export function newCampaign(difficulty: StoryDifficulty = 'normal'): CampaignSta
     money: 0,
     earned: 0,
     rangeBest: 0,
+    garden: [],
     buildings: {},
     owned: [],
     looks: {},
@@ -868,6 +872,7 @@ export function settleDay(
     money: state.money + earnedToday,
     earned: state.earned + earnedToday,
     rangeBest: state.rangeBest,
+    garden: state.garden,
     buildings: state.buildings,
     owned: state.owned,
     looks: state.looks,
@@ -1394,6 +1399,7 @@ function parseBase(
   | 'money'
   | 'earned'
   | 'rangeBest'
+  | 'garden'
   | 'buildings'
   | 'owned'
   | 'looks'
@@ -1422,6 +1428,7 @@ function parseBase(
       money: grant,
       earned: grant,
       rangeBest: 0,
+      garden: [],
       buildings: {},
       owned: [],
       looks: {},
@@ -1453,6 +1460,7 @@ function parseBase(
     money: count(raw.money),
     earned: count(raw.earned),
     rangeBest: count(raw.rangeBest),
+    garden: parseGarden(raw.garden),
     buildings,
     owned,
     looks,

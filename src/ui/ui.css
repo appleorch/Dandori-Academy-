@@ -6226,3 +6226,21 @@ html.reduced-motion .front {
 .range-result {
   margin: var(--space-2) 0;
 }
+
+/* The pod garden. */
+.garden-beds {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.garden-beds li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.garden-plant {
+  display: flex;
+  gap: 0.3rem;
+}

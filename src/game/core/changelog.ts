@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.63.0',
+    date: '2026-12-04',
+    changes: [
+      'The pod garden beside your cottage: plant a cutting from any kind in the Kiln, and two days later pick the pod for a new Sproutling of that kind. Three beds, and one more for every level of the Nursery.',
+      'The town changes as the story goes: bunting after the first days out, a flower cart for the first Clock parts, a trophy board for ten beasts beaten, a market awning at 500 coins earned, lanterns round the plaza at ten parts, a picnic on the green after ten days, kites at half the Clock, and a statue by the Clock for every section restored.',
+    ],
+  },
+  {
     version: '0.62.0',
     date: '2026-12-04',
     changes: [

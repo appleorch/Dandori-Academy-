@@ -12,6 +12,8 @@ import { useModelParts } from '../rendering/models/modelParts';
 import { KitMeshes } from '../rendering/KitMeshes';
 import { Terrain } from '../rendering/Terrain';
 import { Resident } from './Residents';
+import { gardenSize, ripeness } from './garden';
+import { TownGrowth } from './TownGrowth';
 import type { SproutKind } from '../workers/sprouts';
 import { Block, BuildingMesh, KIND_TINT, Post } from './BuildingMesh';
 import { Decor } from './Decor';
@@ -248,6 +250,83 @@ function Landmark({
       </mesh>
       <Block at={[0, 1, box.d / 2 + 0.06]} size={[1.3, 2, 0.1]} colour={trim} />
       {children}
+    </group>
+  );
+}
+
+/**
+ * The pod garden by the cottage: a low fence round a row of beds, each empty, sprouting, or
+ * with a pod nodding on its stalk ready to pick, tinted by the kind it will be.
+ */
+function PodGarden({ state }: { state: CampaignState }) {
+  const { garden } = LANDMARKS;
+  const beds = gardenSize(state);
+  const pods = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    pods.current?.children.forEach((pod, i) => {
+      pod.rotation.z = Math.sin(clock.elapsedTime * 1.6 + i) * 0.12;
+    });
+  });
+  const width = garden.w - 0.6;
+  const step = width / beds;
+  return (
+    <group position={[garden.x, 0, garden.z]}>
+      {/* The fence. */}
+      {[-1, 1].map((side) => (
+        <Block
+          key={side}
+          at={[0, 0.35, (side * garden.d) / 2]}
+          size={[garden.w, 0.08, 0.06]}
+          colour="#8a6a42"
+        />
+      ))}
+      {[-1, 1].map((side) => (
+        <Block
+          key={side}
+          at={[(side * garden.w) / 2, 0.35, 0]}
+          size={[0.06, 0.08, garden.d]}
+          colour="#8a6a42"
+        />
+      ))}
+      {Array.from({ length: 6 }, (_, i) => (
+        <Post
+          key={i}
+          at={[-garden.w / 2 + (garden.w * i) / 5, 0, garden.d / 2]}
+          radius={0.05}
+          height={0.55}
+          colour="#8a6a42"
+        />
+      ))}
+      <group ref={pods}>
+        {Array.from({ length: beds }, (_, i) => {
+          const x = -width / 2 + step * (i + 0.5);
+          const bed = state.garden[i] ?? null;
+          const grown = bed ? ripeness(state, bed) : 0;
+          return (
+            <group key={i} position={[x, 0, 0]}>
+              <Block at={[0, 0.1, 0]} size={[step - 0.3, 0.2, garden.d - 0.8]} colour="#5a3e28" />
+              {bed && (
+                <>
+                  <Post
+                    at={[0, 0.2, 0]}
+                    radius={0.03}
+                    height={0.3 + grown * 0.6}
+                    colour="#3a6a2a"
+                  />
+                  <mesh position={[0, 0.3 + grown * 0.75, 0]} scale={0.12 + grown * 0.2}>
+                    <sphereGeometry args={[1, 12, 8]} />
+                    <meshStandardMaterial
+                      color={KIND_TINT[bed.kind]}
+                      emissive={grown >= 1 ? KIND_TINT[bed.kind] : '#000000'}
+                      emissiveIntensity={grown >= 1 ? 0.35 : 0}
+                    />
+                  </mesh>
+                </>
+              )}
+            </group>
+          );
+        })}
+      </group>
     </group>
   );
 }
@@ -581,7 +660,7 @@ export interface HubWorldProps {
   onBuilding: (id: BuildingId) => void;
   onShip: () => void;
   /** A landmark clicked or tapped. */
-  onSpot: (kind: 'clock' | 'vault' | 'cottage' | 'board') => void;
+  onSpot: (kind: 'clock' | 'vault' | 'cottage' | 'board' | 'garden') => void;
   /** Indoors: the grounds are not drawn (they are out of sight), only the Warden and camera. */
   away?: boolean;
   /** The homecoming playing, if any: its stage, relics and new Sproutlings by kind. */
@@ -604,10 +683,11 @@ export function HubWorld(props: HubWorldProps) {
     onSpot,
   } = props;
   const lastDrag = useRef(0);
-  const pick = (kind: 'clock' | 'vault' | 'cottage' | 'board') => (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
-    onSpot(kind);
-  };
+  const pick =
+    (kind: 'clock' | 'vault' | 'cottage' | 'board' | 'garden') => (e: ThreeEvent<MouseEvent>) => {
+      e.stopPropagation();
+      onSpot(kind);
+    };
   const roof = cosmeticById(state.looks.home);
   const source = useMemo<WardenSource>(
     () => ({
@@ -698,6 +778,10 @@ export function HubWorld(props: HubWorldProps) {
         <group onClick={pick('board')}>
           <NoticeBoard />
         </group>
+        <group onClick={pick('garden')}>
+          <PodGarden state={state} />
+        </group>
+        <TownGrowth state={state} />
         <Banners states={banners} />
         {(Object.keys(PLOTS) as BuildingId[]).map((id, i) => (
           <group

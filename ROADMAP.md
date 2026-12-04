@@ -270,18 +270,18 @@ still out marked on it.
 
 ## Order and status
 
-| Order | Chunk                                    | Depends on | Status                                                                                                                                             |
-| ----- | ---------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | A3 Warden can be hurt (damage half)      |            | done (0.57)                                                                                                                                        |
-| 2     | A1 Terrain with depth                    |            | done (0.57)                                                                                                                                        |
-| 3     | A2 Water with depth                      | A1         | done (0.57)                                                                                                                                        |
-| 4     | A4 Hazards with a source and a purpose   | A1         | done (0.58)                                                                                                                                        |
-| 5     | A3 Warden gear                           | A1, A2     | done (0.58)                                                                                                                                        |
-| 6     | B1 The Wild Quad rebuilt, B2 review      | A1–A4      | B1 done: owner approved the Quad (0.61)                                                                                                            |
-| 7     | E1–E3 Home base, things to do, museum    |            | E1 done (0.59–0.61); E2 throwing range (0.62), pod garden and town changes to do; E3 garden habitats (0.61), telegraph practice and dioramas to do |
-| 8     | C1–C4 Sections                           | B2         | to do                                                                                                                                              |
-| 9     | D1–D2 Ecology and new beasts             | A1         | D1 first pass (0.60), fields regrow on revisits (0.61); D2 to do                                                                                   |
-| 10    | C5–C8 Caves, new sections, bosses, modes | C1–C4      | to do                                                                                                                                              |
-| 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (0.61); rest to do                                                                                                |
-| 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (0.62); rest to do                                                                                               |
-| 13    | H1–H3 Mobile, performance, release       |            | to do                                                                                                                                              |
+| Order | Chunk                                    | Depends on | Status                                                                                                                                                     |
+| ----- | ---------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | A3 Warden can be hurt (damage half)      |            | done (0.57)                                                                                                                                                |
+| 2     | A1 Terrain with depth                    |            | done (0.57)                                                                                                                                                |
+| 3     | A2 Water with depth                      | A1         | done (0.57)                                                                                                                                                |
+| 4     | A4 Hazards with a source and a purpose   | A1         | done (0.58)                                                                                                                                                |
+| 5     | A3 Warden gear                           | A1, A2     | done (0.58)                                                                                                                                                |
+| 6     | B1 The Wild Quad rebuilt, B2 review      | A1–A4      | B1 done: owner approved the Quad (0.61)                                                                                                                    |
+| 7     | E1–E3 Home base, things to do, museum    |            | E1 done (0.59–0.61); E2 throwing range (0.62), pod garden and a town that changes (0.63); E3 garden habitats (0.61), telegraph practice and dioramas to do |
+| 8     | C1–C4 Sections                           | B2         | to do                                                                                                                                                      |
+| 9     | D1–D2 Ecology and new beasts             | A1         | D1 first pass (0.60), fields regrow on revisits (0.61); D2 to do                                                                                           |
+| 10    | C5–C8 Caves, new sections, bosses, modes | C1–C4      | to do                                                                                                                                                      |
+| 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (0.61); rest to do                                                                                                        |
+| 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (0.62); rest to do                                                                                                       |
+| 13    | H1–H3 Mobile, performance, release       |            | to do                                                                                                                                                      |

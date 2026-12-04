@@ -43,6 +43,7 @@ import {
   BoardPanel,
   BuildingPanel,
   ClockPanel,
+  GardenPanel,
   KilnPanel,
   ResidentPanel,
   RoomPlacard,
@@ -67,6 +68,8 @@ function focusFor(spot: HubSpot): Focus | null {
       return { x: LANDMARKS.kiln.x, y: 1.5, z: LANDMARKS.kiln.z, back: 8, up: 4 };
     case 'board':
       return { x: LANDMARKS.board.x, y: 1.6, z: LANDMARKS.board.z, back: 5, up: 1.5 };
+    case 'garden':
+      return { x: LANDMARKS.garden.x, y: 0.5, z: LANDMARKS.garden.z, back: 6, up: 4 };
     case 'resident':
       // From the side and a little above, clear of the lamp posts along the paths.
       return { x: RESIDENTS[spot.id].x, y: 1.3, z: RESIDENTS[spot.id].z, back: 4, up: 2.2 };
@@ -711,6 +714,7 @@ export function HubScreen() {
           {panel.kind === 'cottage' && <WardrobePanel state={state} />}
           {panel.kind === 'clock' && <ClockPanel state={state} />}
           {panel.kind === 'kiln' && <KilnPanel state={state} />}
+          {panel.kind === 'garden' && <GardenPanel state={state} />}
           {panel.kind === 'board' && (
             <BoardPanel
               state={state}
