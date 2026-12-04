@@ -230,3 +230,29 @@ describe('Snatchwhisker', () => {
     expect(beast(sim).enemy.special).toBe(0);
   });
 });
+
+describe('Mossgrazer', () => {
+  const blooms = (sim: Simulation) =>
+    [...sim.carryables.entries()].filter(([, c]) => c.kind === 'bloom').length;
+
+  it('shies away from the Warden and settles where it is driven', () => {
+    const sim = field('grazer', { captain: { x: -3, z: 0 } });
+    worker(sim, -20, 10);
+    steps(sim, 2);
+    const { enemy, at } = beast(sim);
+    expect(at.x).toBeGreaterThan(1.5);
+    expect(enemy.homeX).toBeCloseTo(at.x, 0);
+    expect(sim.workers.size).toBe(1);
+  });
+
+  it('leaves Glowcaps on the pasture round the Kiln, and none out in the field', () => {
+    const home = field('grazer', { kiln: { x: 6, z: 0 } });
+    worker(home, -20, 10);
+    steps(home, 45);
+    expect(blooms(home)).toBeGreaterThanOrEqual(2);
+    const out = field('grazer');
+    worker(out, -20, 10);
+    steps(out, 45);
+    expect(blooms(out)).toBe(0);
+  });
+});

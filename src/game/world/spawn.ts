@@ -227,7 +227,7 @@ export function spawnEnemy(
 }
 
 /** A Glowcap: a bonus haul worth more than its weight in score, which wilts if left too long. */
-export function spawnBloom(sim: Simulation, bloom: BloomSpawn, index: number): Entity {
+export function spawnBloom(sim: Simulation, bloom: BloomSpawn, index: number | string): Entity {
   return addCarryable(sim, bloom, {
     id: `bloom-${index}`,
     kind: 'bloom',

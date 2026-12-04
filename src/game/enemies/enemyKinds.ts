@@ -25,7 +25,8 @@ export type EnemyKind =
   | 'galewing'
   | 'mirelord'
   | 'hollowwarden'
-  | 'snatcher';
+  | 'snatcher'
+  | 'grazer';
 
 /**
  * How an enemy attacks. `slam` rears up over a ring on the ground; `none` is for
@@ -357,6 +358,25 @@ export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> = {
     shakeInterval: 2.5,
     carcassWeight: 1,
     carcassYield: 2,
+  },
+  /**
+   * A grazer (D2): big, mild and slow, it never fights back. Walking at it herds it; on the
+   * pasture round the Kiln it leaves Glowcaps where it grazes.
+   */
+  grazer: {
+    ...BASE,
+    name: 'Mossgrazer',
+    attack: 'none',
+    hp: 120,
+    radius: 1.2,
+    speed: 2,
+    aggroRange: 0,
+    territory: 40,
+    windup: 1,
+    recover: 1.2,
+    shakeInterval: 4,
+    carcassWeight: 4,
+    carcassYield: 4,
   },
   /** Spines hurt whoever clings on, unless it is curled up: after a charge, or knocked by a Stoneling. */
   hedgehog: {

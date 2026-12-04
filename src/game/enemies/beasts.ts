@@ -3,7 +3,7 @@ import type { Enemy, Transform } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
 import { killWorker, setIdle } from '../workers/squad';
 import type { SproutKind } from '../workers/sprouts';
-import { spawnEnemy, spawnHazard } from '../world/spawn';
+import { spawnBloom, spawnEnemy, spawnHazard } from '../world/spawn';
 import { ENEMY_SPECS, type EnemyKind, type EnemySpec } from './enemyKinds';
 import { moveAgent, steerTo } from '../navigation/steering';
 
@@ -559,6 +559,85 @@ function snatcher(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform,
   sim.emit('grab', at.x, at.z);
 }
 
+/** The Mossgrazer's ways (D2). */
+export const GRAZE = {
+  /** It shies from the Warden this near: walking at it herds it. */
+  shy: 5,
+  /** Its trot, herded. */
+  trot: 3.2,
+  /** Within this of the Kiln it is home pasture, and it leaves Glowcaps where it grazes. */
+  pasture: 14,
+  /** Seconds between Glowcaps on the home pasture. */
+  every: 20,
+  /** How long a Glowcap it leaves lasts before wilting. */
+  lifetime: 45,
+  /** Glowcaps one grazer leaves in a day, at most. */
+  most: 5,
+} as const;
+const grazeDir = { x: 0, z: 0 };
+
+/**
+ * The Mossgrazer: a big, mild wanderer that never fights back. It shies away from the Warden,
+ * so walking at it herds it; it settles wherever it ends up. Herded onto the pasture round the
+ * Kiln, it leaves a Glowcap where it grazes every so often.
+ */
+function grazer(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform, dt: number): void {
+  const warden = sim.captainTransform;
+  const away = Math.hypot(at.x - warden.x, at.z - warden.z);
+  if (away < GRAZE.shy && away > 1e-3) {
+    // Trot on, straight away from the Warden, sliding along whatever is in the way.
+    grazeDir.x = (at.x - warden.x) / away;
+    grazeDir.z = (at.z - warden.z) / away;
+    moveAgent(sim.nav, at, grazeDir.x * GRAZE.trot * dt, grazeDir.z * GRAZE.trot * dt);
+    at.facing = Math.atan2(grazeDir.x, grazeDir.z);
+    // It settles where it is driven to.
+    enemy.homeX = at.x;
+    enemy.homeZ = at.z;
+    enemy.wanderX = at.x;
+    enemy.wanderZ = at.z;
+    enemy.alert = true;
+    return;
+  }
+  enemy.alert = false;
+  // Grazing: an amble now and then round where it settled.
+  enemy.wanderTimer -= dt;
+  if (enemy.wanderTimer <= 0) {
+    enemy.wanderTimer = sim.rng.range(3, 7);
+    const spot = sim.nav.nearestWalkable(
+      enemy.homeX + sim.rng.range(-2, 2),
+      enemy.homeZ + sim.rng.range(-2, 2),
+    );
+    enemy.wanderX = spot.x;
+    enemy.wanderZ = spot.z;
+  }
+  if (Math.hypot(enemy.wanderX - at.x, enemy.wanderZ - at.z) > 0.3) {
+    steerTo(sim.nav, enemy.mover, at, enemy.wanderX, enemy.wanderZ, dt, grazeDir);
+    moveAgent(sim.nav, at, grazeDir.x * spec.speed * 0.4 * dt, grazeDir.z * spec.speed * 0.4 * dt);
+    if (grazeDir.x !== 0 || grazeDir.z !== 0) at.facing = Math.atan2(grazeDir.x, grazeDir.z);
+  }
+  // On the home pasture it leaves Glowcaps behind as it grazes.
+  const kiln = sim.level.kiln;
+  if (Math.hypot(at.x - kiln.x, at.z - kiln.z) > GRAZE.pasture || enemy.charges >= GRAZE.most) {
+    enemy.specialTimer = GRAZE.every;
+    return;
+  }
+  enemy.specialTimer -= dt;
+  if (enemy.specialTimer > 0) return;
+  enemy.specialTimer = GRAZE.every;
+  const spot = sim.nav.nearestWalkable(
+    at.x - Math.sin(at.facing) * (enemy.radius + 0.6),
+    at.z - Math.cos(at.facing) * (enemy.radius + 0.6),
+  );
+  const tag = `graze-${enemy.homeX.toFixed(0)}-${enemy.charges}-${sim.tick}`;
+  spawnBloom(
+    sim,
+    { x: spot.x, z: spot.z, weight: 1, at: sim.elapsed, lifetime: GRAZE.lifetime },
+    tag,
+  );
+  enemy.charges++;
+  sim.emit('bloom', spot.x, spot.z, 1);
+}
+
 /**
  * Runs a beast's own rule. True when it has decided what the beast does this step, so the usual
  * hunting and attacking is skipped; false to let the usual rule run (perhaps after a tweak).
@@ -600,6 +679,9 @@ export function beastBrain(
       return true;
     case 'snatcher':
       snatcher(sim, enemy, spec, at, dt);
+      return true;
+    case 'grazer':
+      grazer(sim, enemy, spec, at, dt);
       return true;
     default:
       return false;

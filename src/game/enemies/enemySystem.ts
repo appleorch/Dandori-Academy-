@@ -19,7 +19,7 @@ import {
 import { dropDewdrop } from '../workers/growth';
 import { SPROUTS } from '../workers/sprouts';
 import { beastBrain, flightHeight, nearWater, onBeastDefeated } from './beasts';
-import { ENEMY, ENEMY_SPECS, HAZARDS, type EnemySpec } from './enemyKinds';
+import { ENEMY, ENEMY_SPECS, HAZARDS, type EnemyKind, type EnemySpec } from './enemyKinds';
 
 const dir = { x: 0, z: 0 };
 /** The parent given to kin a boss calls to its side, which leave no carcass. */
@@ -562,6 +562,9 @@ function snuff(sim: Simulation, at: Transform): void {
 }
 
 /** Runs enemy behaviour: hunt, attack, shake off attackers, change phase, die or wither. */
+/** Beasts that never attack but still have ways of their own each step (see beasts.ts). */
+const OWN_WAYS: ReadonlySet<EnemyKind> = new Set(['waspnest', 'snatcher', 'grazer']);
+
 export function updateEnemies(sim: Simulation, dt: number): void {
   for (const [entity, enemy] of sim.enemies.entries()) {
     const at = sim.transforms.require(entity);
@@ -584,7 +587,7 @@ export function updateEnemies(sim: Simulation, dt: number): void {
       defeat(sim, entity, enemy, at);
       continue;
     }
-    if (spec.attack === 'none' && enemy.kind !== 'waspnest' && enemy.kind !== 'snatcher') continue;
+    if (spec.attack === 'none' && !OWN_WAYS.has(enemy.kind)) continue;
     updatePhase(sim, enemy, spec, at);
     // Beasts with a rule of their own may decide this step themselves (see beasts.ts).
     const own = beastBrain(sim, entity, enemy, spec, at, dt);

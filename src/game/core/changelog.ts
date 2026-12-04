@@ -8,6 +8,13 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.72.0',
+    date: '2026-12-04',
+    changes: [
+      'A new beast: the Mossgrazer, big, mild and mossy-backed, that never fights back. It shies away from the Warden, so walking at it herds it, and it settles wherever it is driven. Herd one onto the pasture round the Kiln and it leaves a Glowcap behind every so often as it grazes, for more Sproutlings. Two graze by the Wilds’ Gatehouse, one in the Deer Park and one in the Wild Quad’s middle field.',
+    ],
+  },
+  {
     version: '0.71.0',
     date: '2026-12-04',
     changes: [

@@ -526,6 +526,8 @@ export const WILD_QUAD: LevelSpec = {
     { x: -62, z: 34, kind: 'ramhorn' },
     // New (0.71): a Snatchwhisker on the Bowling Green.
     { x: 40, z: 70, kind: 'snatcher' },
+    // New (0.72): a Mossgrazer in the middle field, a walk from the Kiln's pasture.
+    { ...at(-50, 12), kind: 'grazer' },
   ],
 };
 

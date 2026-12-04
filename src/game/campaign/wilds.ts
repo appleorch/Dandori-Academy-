@@ -299,6 +299,10 @@ export const AUTUMN_WILDS: LevelSpec = {
     { x: 160, z: 120, kind: 'ramhorn' },
     { x: 120, z: 0, kind: 'grub' },
     { x: 170, z: -100, kind: 'moth' },
+    // New (0.72): Mossgrazers by the Gatehouse, and one in the Deer Park.
+    { x: -118, z: 96, kind: 'grazer' },
+    { x: -116, z: 146, kind: 'grazer' },
+    { x: 150, z: 96, kind: 'grazer' },
   ],
 };
 
