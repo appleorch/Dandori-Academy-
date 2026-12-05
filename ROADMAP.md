@@ -497,6 +497,97 @@ fewer buttons, less text, more done by touching the world itself.
   challenge. The story stays balanced so a casual player can finish it while experts excel by
   speed and by how much they get done each day.
 
+## Phase L: Critic's pass over the whole game (proposals, not agreed yet)
+
+A second review of everything, looking for what is not yet planned in Phases C to K.
+
+### The moment-to-moment loop
+
+- **L1. Send a crew in one gesture.**
+  - Double-tap (or double-click) a haul to send exactly the crew it needs.
+  - Press and hold on it to send a full crew (twice its weight: the fastest).
+  - The squad's nearest fitting kind goes. This is the biggest saving in taps on a phone, and
+    rewards planning over tapping fast. Single taps still throw one at a time.
+- **L2. Idle you can see.** An idle Sproutling sits down with a small "?" over it, visible from
+  the map zoom, instead of a HUD counter. Goes with K2's idle sound.
+- **L3. A throw with skill in it.**
+  - A quick tap throws flat and fast.
+  - Holding a moment before release lobs high: over a low wall or onto a ledge within the kind's
+    reach.
+  - Speedrunners get a skill to master, and nobody is forced to learn it.
+- **L4. Fights with a rhythm.**
+  - Every beast gets a moment when it is open: staggered after a hit to its weak point, flipped,
+    or winded. Throwing then does extra damage.
+  - A charge order sends the squad in a wedge.
+  - Fights become read-and-react rather than swarm-and-wait, without new buttons.
+
+### Planning (the heart of dandori)
+
+- **L5. Plan on the map.** In the zoomed-out map, the player can drop up to three pins (a number
+  in a circle) on the field as their own plan for the day: what first, what next. Pins show in
+  the field as faint markers and can be removed with a tap. This is a light planning layer
+  that rewards thinking ahead, and costs no buttons in play.
+- **L6. See your day afterwards.** On the day's card (F3), an optional fast-forward of the
+  Warden's path over the map (already recorded as `sim.track`), with deliveries flashing as
+  they land. Only on a tap: speedrunners study their route, and nobody else waits.
+
+### The story's pacing and freshness
+
+- **L7. Field events on revisits.** Now and then a section has an event for the day: a nectar
+  shower, a beast migration crossing the lawn, a visiting trader at the base, fog with
+  glowing finds. Days on a known section stay fresh without new maps.
+- **L8. A dusk run, by choice.** After some days, a short optional run at dusk: glowing beasts,
+  rare finds, high risk, and only the safe circles to retreat to. A tense change of pace that
+  plays on K3's "leave no one outside the circle".
+- **L9. After the Clock.** Once the Clock is whole: the sections remixed (beasts moved, new
+  finds, harder weather) as a second round, plus the last of the collectibles. This gives
+  players a reason to stay after the ending.
+- **L10. A twist at the middle.** The story needs a turn halfway: the Hollow Warden taking a
+  section back, or a rescued character revealing why the Clock stopped. The second half then
+  feels different from the first (talk over with F2).
+
+### Economy and collecting
+
+- **L11. One currency audit.** List every currency and token (coins, Clock parts, relics,
+  nectar, parts for the dock in I3) and give each one clear use and one clear source. Merge any
+  that overlap. Fewer, clearer numbers suit the calm-HUD goal (J3).
+- **L12. Rare sights.** Very rare variants to spot: a golden Sproutling, a beast with a
+  different coat. They are noted in the Field Guide. Small, delightful, no HUD.
+
+### Sound and look
+
+- **L13. A carry chant that grows.** Carriers hum as they go, louder and higher with a fuller
+  crew. Each treasure type has its own short jingle home. Sound that tells the player how a
+  haul is doing (with K2 and G1).
+- **L14. Readable at every zoom.** At the map zoom, crowds of Sproutlings and beasts draw as
+  clear coloured blobs and icons, not specks. This also makes those zooms cheaper to draw on
+  a phone (H2).
+- **L15. One art direction pass.** One palette per section, the same outline and lighting
+  rules, a golden-hour sunset that matches K3, and silhouettes that read at a glance.
+  Together with K6's style guide.
+
+### Playing together and racing
+
+- **L16. Two players in the story.** The story already has two Wardens: let a second player take
+  the second one (drop in, drop out), sharing the Kiln, each with their own squad. A natural
+  fit, and the best way to play with a friend.
+- **L17. Built for speedrunners.**
+  - Splits on the HUD only when switched on.
+  - Story categories (any% and 100%) on the board.
+  - Practice a single section's day from its start, without playing the story to get there.
+  - A friend's best run as a ghost in Time Attack, by choice. Bot ghosts stay dropped (J8),
+    but racing people is what speedrunners ask for.
+
+### Quality and tooling
+
+- **L18. The bots as a nightly health check.** After each change, the test players play every
+  lesson, challenge and story day. A short report flags any field whose clear time, losses or
+  ranks moved, and any field the bot can no longer finish. Balance drift is caught the day it
+  happens.
+- **L19. Phone checks in the pipeline.** Every build is screenshot at a phone's size for the
+  main screens (home, field, map zoom, menus). Buttons off screen, overlaps and text that
+  doesn't fit are flagged before the owner sees them.
+
 ---
 
 ## Order and status
@@ -519,3 +610,4 @@ fewer buttons, less text, more done by touching the world itself.
 | 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | to do (next week): I1, I4 and I5 (with I5a) first, then I2–I3, I6–I8                                                                                                                                                                                                                                          |
 | 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1, J1a, J2–J4 first                                                                                                                                                                                                                                                  |
 | 16    | K1–K9 Further proposals                  | J          | agreed: K1–K4, K6, K8 (K5, K7, K9 dropped)                                                                                                                                                                                                                                                                    |
+| 17    | L1–L19 Critic's pass                     |            | proposals to discuss                                                                                                                                                                                                                                                                                          |
