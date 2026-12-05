@@ -368,68 +368,98 @@ fewer buttons, less text, more done by touching the world itself.
 
 ---
 
-## Phase J: Whole-game review (0.79)
+## Phase J: Whole-game review (0.79), with the owner's answers
 
-A review of the whole game: what feels heavy and text-based and what players enjoy, with what
-to do about each. Talk over and order these next week.
-
-- **J1. The first ten minutes.** From pressing Play to the first throw should take under 30
-  seconds. Today the front menu has eight cards (Story, Time Attack, Challenges, Battles,
-  Players, Extras, Settings, Secrets) before any play.
-  - Make the story the front door: Continue goes straight into the field or home.
-  - Everything else becomes a place in the home base: a notice board for challenges, an arena
-    for battles, the range for practice, a trophy room for achievements and the leaderboard.
-    **The base is the menu.**
-- **J2. The camp screen is a page of text.** The pre-day "Base camp" screen has about 60
-  strings. Replace it with walking out of the gate. Choose the section on the globe (E5). The
-  Kiln's stock shows as Sproutlings waiting at the gate, and the day's lead (F3) is told by a
-  character, in one line.
-- **J3. A lighter HUD.** The field HUD has about 45 chips and buttons. Show things when they
-  change or matter, then let them fade:
-  - the shard count pulses on a delivery;
-  - money and score are hidden in the story;
-  - the clock is a sun arc;
-  - prompts merge into the one action button (I5).
-  - Aim: at most four things on screen in calm play.
-- **J4. Results as a ceremony, not a report.** The results screen is about 800 lines of UI.
-  - Five seconds: the medal lands, the best time and what beat it, one tip from the bot.
-  - Details are a tap away.
-  - Two big buttons: Again and Continue. Holding Restart in play restarts at once.
+- **J1. Front menu: three doors, not eight.**
+  - **Players:** no card of its own. The icons at the top right ("Press Start to join", B on
+    the second pad to leave) are enough.
+  - **In the story, not the menu:** Journal, Field Guide and Wardrobe become things in the home
+    base.
+  - **Credits:** removed entirely.
+  - **Settings:** cut down to three tabs: Controls, Graphics/Audio/Play, Accessibility. No full
+    changelog in it.
+  - **What's new:** tapping the version number on the title screen opens a small pop-up with
+    the latest version's main points only.
+  - **Challenges:** one card. It opens a set of identical-looking doors, one per challenge
+    type, with Battles and Time Attack among them. Each door opens a map picker in the manner
+    of Pikmin 3's challenge select. At the top, a blurb gives the type's rules, scoring and
+    limits.
+  - **Leaderboard:** shown on hover or select of each map in the picker (top times beside the
+    map), not as a full text screen of its own.
+- **J1a. Challenge types that are truly different, or merged.** Check each type against the
+  others.
+  - **Time Attack, Treasure Hunt, Mission and Dandori:** is each a different game, or the same
+    day with different scoring? If they can't be made truly different, merge them into one and
+    let the maps' variety be the excitement.
+  - **Escort, rebuilt:**
+    - The level starts with prep: the beasts are not out yet.
+    - Once the relic moves, beasts spawn in waves and the player defends the carriers. Drop the
+      relic and you lose.
+    - Scored by distance reached and time.
+    - Second form: escort a person from the story while they research, collect or travel.
+      Beasts spawn in, so the way can't be cleared ahead.
+  - **Expedition:** keep the cave diving, but make sure it plays differently from Time Attack
+    with caves (for example, resources carried between floors, a squad you can't replace below,
+    a choice of route down). Otherwise merge it.
+  - **Every challenge map** is rebuilt for its own type on the new kit, as the story sections
+    were.
+- **J2. A new game and a day's start that are played, not read.**
+  - A short opening scene, then into play.
+  - The pre-day camp screen goes. Players walk out of the gate.
+  - Each mechanic is explained when it opens up and is first needed, never all at once.
+  - **Graded hints, at the player's own pace:**
+    - first a highlight on the thing to do;
+    - if they still haven't done it after a while, a ghost hand doing the move;
+    - only then a one-line text.
+  - The moment the player does the thing, its highlight, hand or text goes away and never
+    lingers. A quick player never waits for a tutorial, and a new player is never left without
+    help.
+- **J3. A calm HUD that opens up when it matters.** Keep the information, but condense it and
+  show only what matters now.
+  - Changing the Sproutling kind shows each kind's count for a moment, then folds back to the
+    total.
+  - Similarly:
+    - the shard count opens on a delivery, then folds back;
+    - money shows when earned or spent;
+    - health shows when it changes or is low;
+    - the boss bar shows only in a fight;
+    - pace marks show only near a rank's time.
+  - The prompts merge into the one action button (I5).
+  - Ask the owner when something is unclear.
+- **J4. Ceremonies only for big moments.**
+  - Clock parts fly in quickly, and several can animate at once: a day can bring many home.
+  - Challenge results come up at once, so replaying for a better time is never slowed down.
+  - Full ceremonies are kept for the biggest events (a boss beaten, the Clock rebuilt, a new
+    area opened).
 - **J5. Game feel (juice).** Go through every action for a sound, a little squash and stretch,
   and a camera beat:
   - throws, landings, carry chants, deliveries, chain sounds, hits, losses;
-  - Sproutlings with small personalities: idle moves, cheering, and mourning a lost friend;
   - one consistent animation language, and a limit on screen shake.
-- **J6. Readable danger and readable losses.**
-  - The same warning language for every beast: colour, sound and shape.
-  - Danger shows on the zoomed-out map.
-  - A loss is explained where it happens: a small ghost with an icon of what got them.
-  - The day's card says what cost you, in icons.
-- **J7. A clear next goal at all times.** One next goal pinned (tap for more), with short,
-  middle and long goals in view. Medals and finds unlock decorations and outfits for the base
-  and the Wardens.
-- **J8. Learn from the bot.**
-  - The expert test player's Platinum run can be watched as a ghost replay ("Watch how"), and
-    raced as a ghost in Time Attack.
-  - A daily seeded challenge with its own board.
-  - This turns the C8 bot into a teacher.
-- **J9. Phones: short sessions.**
-  - Suspend and resume in the middle of a day, and pause when the app is switched away.
-  - Save at any point.
-  - A two-minute daily trial for a quick session.
-  - A 30 fps battery option and a check on heat.
-- **J10. Comfort and accessibility.**
-  - Kinds told apart by shape as well as colour, and text size settings.
-  - Hold or toggle for every hold.
-  - A one-handed, left-handed (mirrored) layout on phones.
-  - Reduced motion, and subtitles for voice sounds.
+  - **Sproutlings' cheers and mourning:** never a cutscene and never a pause. A blink-and-you-
+    miss-it moment, and rare: collecting and losing happen all day.
+- **J6. Losses you can read, without stopping.** Where a Sproutling is lost, a small icon of
+  what got it (fire, water, a beast's bite) floats up and fades in a second, in the field.
+  The player learns the cause without anything pausing. The day's card can tally causes in
+  icons. Danger also shows on the zoomed-out map. Nothing pauses the game, since losses are
+  frequent.
+- **J7. Goals the player picks.** The next goals can be pinned or unpinned by the player, so
+  they take only the room the player wants. Medals and finds unlock decorations and outfits
+  for the base and the Wardens.
+- **J8. (Dropped: watching the bot's run would spoil learning a map yourself.)** A daily
+  seeded challenge with its own board may still come later.
+- **J9. (Dropped: days are long by design and there is a pause; no saving in the middle of a
+  day.)**
+- **J10. More character in Sproutling models.** Extra colour and shape cues go in the
+  Accessibility settings, not on the HUD.
 - **J11. Menus that never get in the way.**
-  - Every screen within two taps, with the same Back on every device (the phone's back
-    gesture included).
+  - Every screen within two taps, with the same Back on every device.
   - No button that needs a scroll to reach.
   - Touch, pad and keyboard checked to work alike.
-- **J12. Story told by acting, not reading.** Short lines with portraits and voice sounds,
-  scenes acted on the field camera, always skippable, never more than two lines on screen.
+  - Goes with J1 (moving items into the story).
+- **J12. Story told by acting, not reading.**
+  - Lines appear as speech bubbles over the character, and walking away skips them.
+  - Short lines with voice sounds, at most two lines at a time.
+  - Text is removed wherever showing will do.
 - **J13. Sharing.** A photo card or a replay link to share, and co-op invites from a phone.
 
 ---
@@ -452,4 +482,4 @@ to do about each. Talk over and order these next week.
 | 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (0.62); F3 the day's lead for tomorrow (0.67); rest to do                                                                                                                                                                                                                   |
 | 13    | H1–H3 Mobile, performance, release       |            | H1 map view and tap walking started (0.79); rest to do                                                                                                                                                                                                                                                        |
 | 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | to do (next week): I1, I4 and I5 (with I5a) first, then I2–I3, I6–I8                                                                                                                                                                                                                                          |
-| 15    | J1–J13 Whole-game review                 | I          | to discuss and order                                                                                                                                                                                                                                                                                          |
+| 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1, J1a, J2–J4 first                                                                                                                                                                                                                                                  |
