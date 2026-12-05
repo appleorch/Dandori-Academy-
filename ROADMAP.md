@@ -278,6 +278,60 @@ still out marked on it.
 
 ---
 
+## Phase I: Feel and fewer buttons (owner's notes, 0.79 play test)
+
+What the owner found on a phone after 0.79, and ideas to talk over. The aim for this phase:
+fewer buttons, less text, more done by touching the world itself.
+
+- **I1. Upgrades at home that show.** Fixes first:
+  - On a phone the Upgrade button covers a building's other buttons.
+  - It stays live once an upgrade has started. Instead, it greys out and reads "Building…".
+  - Nothing shows the work. Add scaffolding, Sproutlings hammering and a crane or frame that
+    rises as it goes. The building pops into its new look when done, with a small fanfare.
+- **I2. Home base rebuilt as a place, not menus.** Building, laying out and moving buildings
+  feel like a browser game with text. The aim is free building like _Cult of the Lamb_, with as
+  little and as plain text as _Kirby and the Forgotten Land_. Like _Bastion_, each building has a
+  short, clear choice, its own look and animation, and something to do with it.
+  - Place a building by carrying a blueprint and setting down a ghost of it on the ground. It
+    snaps to a soft grid, can be turned, and turns red where it won't fit. Moving a building
+    works the same way: pick it up and set it down.
+  - Each building has one signature thing to do, shown and not written. Examples: the Forge
+    hammering gear, the Kiln's hatchery, the museum's dioramas, the throwing range.
+  - Building cards show icons and costs, and one line at most.
+- **I3. A home with a reason.** Like Pikmin 4's base, the place should have a story. Candidates,
+  to pick one:
+  - a walled garden on a hilltop above the fog that beasts can't climb, reached by a lift;
+  - an island in the Quad's pond, cut off by the water;
+  - the top of the old clock tower itself.
+    The base grows as the Clock is restored: new terraces open, and the view below changes.
+- **I4. Map by zooming out, no Map button.** On a phone the map view would not zoom or pan, and
+  normal play could zoom out further than the map, so the map adds nothing. Replace it:
+  - Pinch past the furthest play zoom and the camera snaps out to the map, with a clear jump and
+    a sound. In the map a tap walks the Warden there instead of throwing. Pinching back in
+    returns to play.
+  - Keep the 0.79 parts: the walk ring, the other Warden walking on, and drag to pan.
+  - Remove the Map button and the V key (a pad can keep Y as a shortcut).
+- **I5. Fewer buttons, more gestures** (proposals to discuss):
+  - **One action button** that changes with what is under the aim or near the Warden: throw,
+    knock, go down, open the Kiln, lift. It replaces separate prompt chips.
+  - **Whistle and dismiss on the Warden:** press and hold on the Warden to whistle (the circle
+    grows under the finger), and double-tap the Warden to dismiss.
+  - **Choose a kind by swiping on the throw button:** swipe up or down to change kind, or hold
+    for the kind wheel. This replaces the row of kind chips.
+  - **Panels open on a tap, not by walking near.** The Kiln panel today pops up whenever the
+    Warden stands by it, even over the map.
+  - **Switch Wardens by tapping the other one** on screen or at the screen's edge. Drag from one
+    Warden to the other to split the squad, replacing the split button.
+  - **Idle Sproutlings join the Warden on their own** when the Warden walks right past them,
+    so there's less whistling for stragglers.
+  - **Fast-forward** only when nothing needs the player (everyone busy), with a single tap.
+  - **Haptics** on a phone: a light buzz for a throw, a stronger one for a hit taken.
+- **I6. Less text everywhere.** Briefings, tutorials and results become icons, one short line
+  and showing by doing (a ghost finger that does the move once). Results show the medal with a
+  short animation and three numbers at most, with the rest a tap away.
+
+---
+
 ## Order and status
 
 | Order | Chunk                                    | Depends on | Status                                                                                                                                                                                                                                                                                                        |
@@ -291,7 +345,8 @@ still out marked on it.
 | 7     | E1–E3 Home base, things to do, museum    |            | E1 done (0.59–0.61); E2 throwing range (0.62), pod garden and a town that changes (0.63); E3 done: garden habitats (0.61), telegraph practice (0.68), relic dioramas (0.69)                                                                                                                                   |
 | 8     | C1–C4 Sections                           | B2         | C1 Orchard rebuilt on terrain, Cistern and Mire Lord sluices (0.64); C2 Foundry flues in sequence, jammed belts (0.65); C3 Observatory and C4 Wilds water on terrain, every story hazard with a purpose (0.66); C3 fuse boxes, dome gantry, telescope deck and C4 Ridge cliffs, waterfall, ha-ha (0.78): done |
 | 9     | D1–D2 Ecology and new beasts             | A1         | D1 first pass (0.60), fields regrow on revisits (0.61); D2 scavenger Snatchwhisker (0.71), grazer Mossgrazer (0.72), pollinator Glowbumble (0.73), hauler Lugbeetle (0.74), predator Duskprowler (0.75): done                                                                                                 |
-| 10    | C5–C8 Caves, new sections, bosses, modes | C1–C4      | to do                                                                                                                                                                                                                                                                                                         |
+| 10    | C5–C8 Caves, new sections, bosses, modes | C1–C4      | C8 ranks re-tiered on the expert bot, lean trials (0.79); rest to do                                                                                                                                                                                                                                          |
 | 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (0.61); D3 weather: rain, wind, frost, mist (0.70); E4 field camera with photo goals (0.76); E5 globe dioramas (0.77): done                                                                                                                                                  |
 | 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (0.62); F3 the day's lead for tomorrow (0.67); rest to do                                                                                                                                                                                                                   |
-| 13    | H1–H3 Mobile, performance, release       |            | to do                                                                                                                                                                                                                                                                                                         |
+| 13    | H1–H3 Mobile, performance, release       |            | H1 map view and tap walking started (0.79); rest to do                                                                                                                                                                                                                                                        |
+| 14    | I1–I6 Feel, fewer buttons, home rebuilt  | E1–E3      | to do (next week): I1 and I4 first, then I2–I3, I5–I6 as agreed                                                                                                                                                                                                                                               |
