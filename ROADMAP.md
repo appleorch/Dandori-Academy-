@@ -582,6 +582,43 @@ fewer buttons, less text, more done by touching the world itself.
   the main screens (home, field, map zoom, menus). Buttons off screen, overlaps and text that
   doesn't fit are flagged before the owner sees them.
 
+## Phase M: IP distance pass (flag and scrub)
+
+The owner isn't selling the game, but wants it clear of anything that could read as taking from
+another company's games. **Ask the owner for every rename: propose names, never rename
+automatically.** The only renames already agreed are Pikmin → Sproutlings and Onion → Kiln,
+wherever the old words are left.
+
+- **M1. Flag everything.** Search the whole repository (code, comments, tests, save fields,
+  README, docs-design, ROADMAP, changelog, i18n, commit-facing docs) for other games' names,
+  terms, characters and look-alikes. List each finding with where it is and a proposed fix.
+  Known so far:
+  - **"Dandori"**: in the game's title ("Dandori Academy", the repository and code names) and
+    in mode names ("Dandori Challenge", "Dandori Duel"). Pikmin 4 uses it for its own modes.
+    **Ask the owner for new names.**
+  - **"Pikmin" and "Onion" left in text:** the README's `pikmin/` and `onion/` notes, the
+    `pikminCounts` save field (rename with a save migration so old saves still load), and any
+    others found. Agreed: Sproutlings and Kiln.
+  - **References to other games in ROADMAP and docs:** Pikmin 3 and 4, Cult of the Lamb, Kirby,
+    Bastion, Minecraft, used as design references. Rewrite as plain descriptions of the idea,
+    without the names.
+  - **The four kinds' closeness to Pikmin's types** (fire, water, rock, electric). Propose ways
+    to push their looks and abilities further apart, and ask the owner.
+- **M2. The hidden extras.** Each is checked, and the owner is asked whether to change it,
+  rename it or remove it:
+  - **Squarehollow** (`src/squarehollow`): a block-building world in the manner of Minecraft.
+  - **Lantern Hollow** (`src/lanternhollow`, its `crusade.ts`): a cult-and-crusade game in the
+    manner of Cult of the Lamb.
+  - **The back room** (`src/poker`): the card game itself is generic, but check its names,
+    pictures and wording for anything borrowed.
+- **M3. Scrub the records.** Once the owner has chosen the names:
+  - rename in the code, saves (with migrations), tests, docs and the built `docs/` site;
+  - clear old references from the README, ROADMAP and docs-design (archive included);
+  - the changelog keeps its entries but in the new words.
+  - Git history is not rewritten unless the owner asks for it.
+- **M4. Before any commercial release** (not planned): a trademark search on the final name and
+  a quick patent check by an IP lawyer.
+
 ---
 
 ## Order and status
@@ -605,3 +642,4 @@ fewer buttons, less text, more done by touching the world itself.
 | 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1, J1a, J2–J4 first                                                                                                                                                                                                                                                  |
 | 16    | K1–K9 Further proposals                  | J          | agreed: K1–K4, K6, K8 (K5, K7, K9 dropped)                                                                                                                                                                                                                                                                    |
 | 17    | L1–L19 Critic's pass                     |            | agreed with the owner (L16 already in the game, L17 dropped, L18 reworked to learn from the owner's runs)                                                                                                                                                                                                     |
+| 18    | M1–M4 IP distance pass                   |            | to do: flag first, then ask the owner for each rename before changing anything                                                                                                                                                                                                                                |
