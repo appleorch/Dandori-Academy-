@@ -298,12 +298,27 @@ fewer buttons, less text, more done by touching the world itself.
   - Each building has one signature thing to do, shown and not written. Examples: the Forge
     hammering gear, the Kiln's hatchery, the museum's dioramas, the throwing range.
   - Building cards show icons and costs, and one line at most.
+- **I2a. Build mode with a free camera, like an RTS.** Owner's choice. Walking around to
+  build is hard on a phone, and a free camera makes rearranging easy. Drag to pan, pinch to
+  zoom, and pick buildings from a tray along the bottom. Here, short explanations fit
+  (tooltips on hold).
 - **I3. A home with a reason.** Like Pikmin 4's base, the place should have a story. Candidates,
   to pick one:
   - a walled garden on a hilltop above the fog that beasts can't climb, reached by a lift;
   - an island in the Quad's pond, cut off by the water;
   - the top of the old clock tower itself.
     The base grows as the Clock is restored: new terraces open, and the view below changes.
+
+  **Owner's direction: all three, as an expanding base.**
+  - The home starts small. The other places are expansions reached by building your way there:
+    a bridge to the island, a lift up the hill, stairs into the tower.
+  - Extra parts brought home are thrown onto a dock, and those parts build the way.
+  - Each new area has a small event or fight to make it safe.
+  - Each brings its own building choices, things to discover and a little game of its own,
+    played on the home ground.
+  - Expansions can be done in any order. What opens them is what you bring back from the world:
+    parts, treasures, and the ideas and knowledge of the people you rescue (I8).
+
 - **I4. Map by zooming out, no Map button.** On a phone the map view would not zoom or pan, and
   normal play could zoom out further than the map, so the map adds nothing. Replace it:
   - Pinch past the furthest play zoom and the camera snaps out to the map, with a clear jump and
@@ -320,15 +335,102 @@ fewer buttons, less text, more done by touching the world itself.
     for the kind wheel. This replaces the row of kind chips.
   - **Panels open on a tap, not by walking near.** The Kiln panel today pops up whenever the
     Warden stands by it, even over the map.
-  - **Switch Wardens by tapping the other one** on screen or at the screen's edge. Drag from one
+  - **Switch Wardens by tapping the other one** on screen, at the screen's edge, or on the
+    map (zoomed out). Drag from one
     Warden to the other to split the squad, replacing the split button.
   - **Idle Sproutlings join the Warden on their own** when the Warden walks right past them,
     so there's less whistling for stragglers.
   - **Fast-forward** only when nothing needs the player (everyone busy), with a single tap.
   - **Haptics** on a phone: a light buzz for a throw, a stronger one for a hit taken.
+- **I5a. Press-and-hold that works on every phone.** A long press must never select text,
+  open the copy menu or callout, or start the browser's drag. Set this on the canvas and every
+  control: no text selection, no touch callout, no default touch actions, no context menu, and
+  prevent the default on touch start where needed. Check it on iOS Safari and Android Chrome
+  with a test that does a long press.
 - **I6. Less text everywhere.** Briefings, tutorials and results become icons, one short line
   and showing by doing (a ghost finger that does the move once). Results show the medal with a
   short animation and three numbers at most, with the rest a tap away.
+
+- **I7. Default controls made for each device.** One set of bindings for all three devices
+  is a compromise.
+  - **Touch:** tap the ground to throw. Whistle starts at the Warden and is dragged out. Pinch
+    out for the map, where a tap walks. Panels open on a tap.
+  - **Pad:** the right stick aims, with the triggers to throw and whistle.
+  - **Mouse and keyboard:** click to throw and right-click to whistle, with keys for kinds.
+  - Each device gets its own tutorial prompts. Rebinding stays as it is.
+- **I8. Wardens and characters with their own character, and people to rescue.**
+  - The Wardens look and feel different: silhouette, idle animations, voice sounds and one
+    small perk each (one throws further, one whistles wider, say).
+  - Out in the sections there are characters to rescue: stuck in a cave, held by a boss, lost
+    in the fog. Each is one of a kind, moves into the home base, and brings a building, a
+    service or an idea that opens an expansion (I3). Each has a little story told in a few
+    lines.
+
+---
+
+## Phase J: Whole-game review (0.79)
+
+A review of the whole game: what feels heavy and text-based and what players enjoy, with what
+to do about each. Talk over and order these next week.
+
+- **J1. The first ten minutes.** From pressing Play to the first throw should take under 30
+  seconds. Today the front menu has eight cards (Story, Time Attack, Challenges, Battles,
+  Players, Extras, Settings, Secrets) before any play.
+  - Make the story the front door: Continue goes straight into the field or home.
+  - Everything else becomes a place in the home base: a notice board for challenges, an arena
+    for battles, the range for practice, a trophy room for achievements and the leaderboard.
+    **The base is the menu.**
+- **J2. The camp screen is a page of text.** The pre-day "Base camp" screen has about 60
+  strings. Replace it with walking out of the gate. Choose the section on the globe (E5). The
+  Kiln's stock shows as Sproutlings waiting at the gate, and the day's lead (F3) is told by a
+  character, in one line.
+- **J3. A lighter HUD.** The field HUD has about 45 chips and buttons. Show things when they
+  change or matter, then let them fade:
+  - the shard count pulses on a delivery;
+  - money and score are hidden in the story;
+  - the clock is a sun arc;
+  - prompts merge into the one action button (I5).
+  - Aim: at most four things on screen in calm play.
+- **J4. Results as a ceremony, not a report.** The results screen is about 800 lines of UI.
+  - Five seconds: the medal lands, the best time and what beat it, one tip from the bot.
+  - Details are a tap away.
+  - Two big buttons: Again and Continue. Holding Restart in play restarts at once.
+- **J5. Game feel (juice).** Go through every action for a sound, a little squash and stretch,
+  and a camera beat:
+  - throws, landings, carry chants, deliveries, chain sounds, hits, losses;
+  - Sproutlings with small personalities: idle moves, cheering, and mourning a lost friend;
+  - one consistent animation language, and a limit on screen shake.
+- **J6. Readable danger and readable losses.**
+  - The same warning language for every beast: colour, sound and shape.
+  - Danger shows on the zoomed-out map.
+  - A loss is explained where it happens: a small ghost with an icon of what got them.
+  - The day's card says what cost you, in icons.
+- **J7. A clear next goal at all times.** One next goal pinned (tap for more), with short,
+  middle and long goals in view. Medals and finds unlock decorations and outfits for the base
+  and the Wardens.
+- **J8. Learn from the bot.**
+  - The expert test player's Platinum run can be watched as a ghost replay ("Watch how"), and
+    raced as a ghost in Time Attack.
+  - A daily seeded challenge with its own board.
+  - This turns the C8 bot into a teacher.
+- **J9. Phones: short sessions.**
+  - Suspend and resume in the middle of a day, and pause when the app is switched away.
+  - Save at any point.
+  - A two-minute daily trial for a quick session.
+  - A 30 fps battery option and a check on heat.
+- **J10. Comfort and accessibility.**
+  - Kinds told apart by shape as well as colour, and text size settings.
+  - Hold or toggle for every hold.
+  - A one-handed, left-handed (mirrored) layout on phones.
+  - Reduced motion, and subtitles for voice sounds.
+- **J11. Menus that never get in the way.**
+  - Every screen within two taps, with the same Back on every device (the phone's back
+    gesture included).
+  - No button that needs a scroll to reach.
+  - Touch, pad and keyboard checked to work alike.
+- **J12. Story told by acting, not reading.** Short lines with portraits and voice sounds,
+  scenes acted on the field camera, always skippable, never more than two lines on screen.
+- **J13. Sharing.** A photo card or a replay link to share, and co-op invites from a phone.
 
 ---
 
@@ -349,4 +451,5 @@ fewer buttons, less text, more done by touching the world itself.
 | 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (0.61); D3 weather: rain, wind, frost, mist (0.70); E4 field camera with photo goals (0.76); E5 globe dioramas (0.77): done                                                                                                                                                  |
 | 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (0.62); F3 the day's lead for tomorrow (0.67); rest to do                                                                                                                                                                                                                   |
 | 13    | H1–H3 Mobile, performance, release       |            | H1 map view and tap walking started (0.79); rest to do                                                                                                                                                                                                                                                        |
-| 14    | I1–I6 Feel, fewer buttons, home rebuilt  | E1–E3      | to do (next week): I1 and I4 first, then I2–I3, I5–I6 as agreed                                                                                                                                                                                                                                               |
+| 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | to do (next week): I1, I4 and I5 (with I5a) first, then I2–I3, I6–I8                                                                                                                                                                                                                                          |
+| 15    | J1–J13 Whole-game review                 | I          | to discuss and order                                                                                                                                                                                                                                                                                          |
