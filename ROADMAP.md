@@ -466,31 +466,36 @@ fewer buttons, less text, more done by touching the world itself.
 - **J13. Sharing (owner agreed).** A photo card or a replay link to share, and co-op invites
   from a phone.
 
-## Phase K: Further proposals (to discuss with the owner; not agreed yet)
+## Phase K: Further proposals, with the owner's answers
 
-- **K1. Show it in the world, not on the HUD.**
+- **K1. Show it in the world, not on the HUD (agreed).**
   - A small crew count over each haul as it is staffed (2/4), gone once it moves.
   - The aim ring shows which job a throw will join.
-- **K2. Sound as information.**
+- **K2. Sound as information (agreed).**
   - Distinct short cues: a haul fully staffed, a Sproutling gone idle, one in danger (heard
     from its direction).
   - Fewer things need watching on screen.
-- **K3. Sunset in the field.** The Sproutlings still out run home into the Kiln, counted as
-  they go in, instead of a tally screen. Quick, and skippable by a tap.
-- **K4. Free moves at home.** Moving a building costs nothing, and the last placement can be
-  undone. This encourages trying layouts.
-- **K5. Try a challenge type by playing it.** The first time a type is opened, a 30-second
-  playable sample shows its rule instead of a page of text. The blurb stays for reference.
-- **K6. One icon set.** One style for kinds, resources, buttons and prompts across the whole
-  game, written down as a short style guide so new screens match.
-- **K7. Report from the phone.** A hidden gesture (for example, holding the version number)
-  copies the game's state and a screenshot, ready to paste into a bug report. Faster owner
-  testing on a phone.
-- **K8. Residents who notice.** The people in the home base change their one-line remarks as
-  the story moves on, and comment on new buildings and rescued friends. This makes the base
-  feel alive without any menus.
-- **K9. Assist options.** In Accessibility: a slower day, gentler beasts. These are kept off
-  the leaderboard, so new players can enjoy the story without changing the ranks.
+- **K3. Sunset shown in the field (agreed, with a rule).** As sunset comes, the field shows it:
+  a short animation of who is safe and who is not.
+  - Sproutlings do **not** run home by themselves. Leaving some behind through carelessness is
+    part of the game.
+  - Only those inside a Kiln's or a beacon's circle are safe. The rest are left to the night,
+    as now.
+  - The count of the safe and the lost is shown in the field, quickly and skippable, instead of
+    a tally screen.
+- **K4. Free moves at home (agreed).** Moving a building costs nothing, and the last placement
+  can be undone, to encourage trying layouts.
+- **K5. (Dropped.)** A short blurb at the top of each challenge type's map picker is enough;
+  the first map teaches the rest. No separate tutorial.
+- **K6. One matching style across the game (agreed).** One style for kinds, resources,
+  buttons, prompts and menus, written down as a short style guide so new screens match.
+- **K7. (Dropped.)** The owner reports by message. The version number appears only on the title
+  screen (see J1).
+- **K8. Residents who notice (agreed).** The people in the home base change their one-line
+  remarks as the story moves on, and comment on new buildings and rescued friends.
+- **K9. (Dropped.)** No assist options. Bronze is the gentle goal and challenges are meant to
+  challenge. The story stays balanced so a casual player can finish it while experts excel by
+  speed and by how much they get done each day.
 
 ---
 
@@ -513,3 +518,4 @@ fewer buttons, less text, more done by touching the world itself.
 | 13    | H1–H3 Mobile, performance, release       |            | H1 map view and tap walking started (0.79); rest to do                                                                                                                                                                                                                                                        |
 | 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | to do (next week): I1, I4 and I5 (with I5a) first, then I2–I3, I6–I8                                                                                                                                                                                                                                          |
 | 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1, J1a, J2–J4 first                                                                                                                                                                                                                                                  |
+| 16    | K1–K9 Further proposals                  | J          | agreed: K1–K4, K6, K8 (K5, K7, K9 dropped)                                                                                                                                                                                                                                                                    |
