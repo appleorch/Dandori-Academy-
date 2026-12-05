@@ -451,16 +451,46 @@ fewer buttons, less text, more done by touching the world itself.
   day.)**
 - **J10. More character in Sproutling models.** Extra colour and shape cues go in the
   Accessibility settings, not on the HUD.
-- **J11. Menus that never get in the way.**
-  - Every screen within two taps, with the same Back on every device.
-  - No button that needs a scroll to reach.
-  - Touch, pad and keyboard checked to work alike.
-  - Goes with J1 (moving items into the story).
+- **J11. Consistent, shallow menus (owner agreed).**
+  - Every menu uses one layout: the same header, the same card style, and the Back button in
+    the same place on every screen. The phone's back gesture, Escape and the pad's B all do the
+    same thing.
+  - Menus are as shallow as possible: every screen within two taps of the title, no button that
+    needs a scroll to reach.
+  - Goes with J1: items move out of the menus into the story.
+  - Touch, pad and keyboard checked to work alike on every screen.
 - **J12. Story told by acting, not reading.**
   - Lines appear as speech bubbles over the character, and walking away skips them.
   - Short lines with voice sounds, at most two lines at a time.
   - Text is removed wherever showing will do.
-- **J13. Sharing.** A photo card or a replay link to share, and co-op invites from a phone.
+- **J13. Sharing (owner agreed).** A photo card or a replay link to share, and co-op invites
+  from a phone.
+
+## Phase K: Further proposals (to discuss with the owner; not agreed yet)
+
+- **K1. Show it in the world, not on the HUD.**
+  - A small crew count over each haul as it is staffed (2/4), gone once it moves.
+  - The aim ring shows which job a throw will join.
+- **K2. Sound as information.**
+  - Distinct short cues: a haul fully staffed, a Sproutling gone idle, one in danger (heard
+    from its direction).
+  - Fewer things need watching on screen.
+- **K3. Sunset in the field.** The Sproutlings still out run home into the Kiln, counted as
+  they go in, instead of a tally screen. Quick, and skippable by a tap.
+- **K4. Free moves at home.** Moving a building costs nothing, and the last placement can be
+  undone. This encourages trying layouts.
+- **K5. Try a challenge type by playing it.** The first time a type is opened, a 30-second
+  playable sample shows its rule instead of a page of text. The blurb stays for reference.
+- **K6. One icon set.** One style for kinds, resources, buttons and prompts across the whole
+  game, written down as a short style guide so new screens match.
+- **K7. Report from the phone.** A hidden gesture (for example, holding the version number)
+  copies the game's state and a screenshot, ready to paste into a bug report. Faster owner
+  testing on a phone.
+- **K8. Residents who notice.** The people in the home base change their one-line remarks as
+  the story moves on, and comment on new buildings and rescued friends. This makes the base
+  feel alive without any menus.
+- **K9. Assist options.** In Accessibility: a slower day, gentler beasts. These are kept off
+  the leaderboard, so new players can enjoy the story without changing the ranks.
 
 ---
 
