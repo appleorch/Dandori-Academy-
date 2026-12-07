@@ -29,6 +29,7 @@ type ToggleKey =
   | 'whistleToggle'
   | 'fastToggle'
   | 'alwaysShowArc'
+  | 'haptics'
   | 'aimAssist'
   | 'tiltShift'
   | 'ghosts';
@@ -69,6 +70,11 @@ const COMFORT_TOGGLES: readonly Toggle[] = [
     'No camera shake, punch or freeze-frames, calmer bursts, and no pulsing or sliding menus.',
   ],
   ['highContrast', 'High-contrast HUD', 'Solid black panels with bright outlines over the field.'],
+  [
+    'haptics',
+    'Vibration',
+    'A light buzz for a throw and a stronger one when the Warden is hurt, on phones that allow it.',
+  ],
   [
     'whistleToggle',
     'Toggle the whistle',

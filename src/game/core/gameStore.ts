@@ -1,3 +1,4 @@
+import type { GhostMove } from '../story/guide';
 import { create } from 'zustand';
 import { GEAR_ICON } from '../captain/gear';
 import { evaluateDay, type ScoreBreakdown } from '../dandori/scoring';
@@ -277,7 +278,14 @@ interface GameStore {
   /** Proctor Ashwick's current line of advice, or null. */
   hint: string | null;
   /** The guided morning's prompt, or a kind's first try, while one is up. */
-  guide: { text: string; step: number; of: number; skippable: boolean } | null;
+  guide: {
+    text: string;
+    step: number;
+    of: number;
+    skippable: boolean;
+    /** How a phone's ghost finger shows the step, if it has a move to show. */
+    ghost?: GhostMove | null;
+  } | null;
   setGuide: (guide: GameStore['guide']) => void;
   /** The Headmaster's latest remark; `id` changes with every new one. */
   sprocket: (Line & { id: number }) | null;

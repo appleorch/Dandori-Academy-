@@ -55,6 +55,8 @@ export function spawnWorker(
     peril: null,
     perilTime: 0,
     mover: createMover(),
+    missed: false,
+    idleFor: 0,
   });
   return entity;
 }

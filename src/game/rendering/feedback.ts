@@ -32,6 +32,7 @@ const SPIRITS = Object.fromEntries(
   ]),
 ) as Record<SproutKind, BurstStyle>;
 import { ParticleSystem, type BurstStyle } from './particles';
+import { Haptics } from './haptics';
 
 export interface Popup {
   text: string;
@@ -167,6 +168,10 @@ export class Feedback {
   calm = false;
   /** The story: what comes home is money, and the popups say so. */
   money = false;
+  /** A phone's buzz for throws and hurts (a setting). */
+  readonly haptics = new Haptics();
+  /** Seconds since the day began, for spacing buzzes. */
+  clock = 0;
   /** Height of the ground at a point, so effects on raised terraces sit on them. */
   ground: (x: number, z: number) => number = () => 0;
   /** Where the listener stands: the Warden. Sounds are panned and faded from here. */
@@ -180,6 +185,7 @@ export class Feedback {
     void dx;
     void distance;
     audio.play(event.type, { at: { x: event.x, z: event.z }, pitch: event.amount });
+    this.haptics.buzz(event.type, this.clock);
     const line = VOICED[event.type];
     if (line && event.kind) {
       audio.voice(event.kind, line, { at: { x: event.x, z: event.z } });

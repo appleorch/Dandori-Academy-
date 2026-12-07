@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAPTAIN } from '../core/config';
+import { SPROUT_KINDS } from '../workers/sprouts';
 import { assistAim } from './aimAssist';
 import {
   ACTIONS,
@@ -20,6 +21,8 @@ import {
 import { PadReader, readStick, snapshotPads, type PadSnapshot } from './gamepad';
 import { InputController } from './input';
 import { playMax } from '../camera/zoomLadder';
+import { HOLD } from './wardenGesture';
+import { WHEEL_HOLD } from './kindSwipe';
 
 /** A pad at rest, with the given buttons down (value 1) and stick axes. */
 function pad(buttons: number[] = [], axes: [number, number, number, number] = [0, 0, 0, 0]) {
@@ -350,6 +353,80 @@ describe('keyboard and mouse bindings', () => {
     touch('pointerup', 2, 43);
     // A pinch never counts as a tap that walks the Warden.
     expect(input.takeTap()).toBe(false);
+  });
+
+  it('treats a touch on your Warden as a gesture: held, it whistles; double-tapped, it dismisses', () => {
+    let clock = 0;
+    input.now = () => clock;
+    input.wardenAt = { x: 0.6, y: 0 };
+    // Held on the Warden (80 px in): no throw, then the whistle.
+    touch('pointerdown', 1, 80);
+    expect(input.sample(0, 0).throwHeld).toBe(false);
+    clock = HOLD + 10;
+    input.update(1 / 60);
+    expect(input.sample(0, 0).whistleHeld).toBe(true);
+    touch('pointerup', 1, 80);
+    expect(input.sample(0, 0).whistleHeld).toBe(false);
+    // Two quick taps dismiss.
+    clock = 2000;
+    touch('pointerdown', 1, 82);
+    touch('pointerup', 1, 82);
+    clock = 2150;
+    touch('pointerdown', 1, 82);
+    expect(input.sample(0, 0).dismiss).toBe(true);
+    touch('pointerup', 1, 82);
+    // A touch away from the Warden still throws.
+    touch('pointerdown', 1, 10);
+    expect(input.sample(0, 0).throwHeld).toBe(true);
+    touch('pointerup', 1, 10);
+  });
+
+  it('switches Warden on a tap on the other, and splits the squad on a flick onto them', () => {
+    let clock = 0;
+    input.now = () => clock;
+    input.wardenAt = { x: -0.9, y: 0 };
+    input.otherAt = { x: 0.9, y: 0 };
+    touch('pointerdown', 1, 95);
+    touch('pointerup', 1, 95);
+    expect(input.take('switchWarden')).toBe(true);
+    clock = 1000;
+    touch('pointerdown', 1, 5);
+    touch('pointermove', 1, 40);
+    touch('pointermove', 1, 95);
+    touch('pointerup', 1, 95);
+    expect(input.take('splitSquad')).toBe(true);
+    expect(input.take('switchWarden')).toBe(false);
+  });
+
+  it('steps kinds from the touch Kind button and chooses from its wheel when held', () => {
+    let clock = 0;
+    input.now = () => clock;
+    input.kindDown(0, 0);
+    input.kindUp();
+    expect(input.sample(0, 0).cycleKind).toBe(true);
+    input.kindDown(0, 100);
+    input.kindMove(0, 60);
+    input.kindUp();
+    expect(input.sample(0, 0).cycleKind).toBe(true);
+    input.kindDown(0, 100);
+    input.kindMove(0, 140);
+    input.kindUp();
+    expect(input.sample(0, 0).cycleBack).toBe(true);
+    // Held, the wheel opens; leant right (the second kind) and lifted, that kind is chosen.
+    clock = 1000;
+    input.kindDown(50, 50);
+    clock = 1000 + WHEEL_HOLD;
+    input.update(1 / 60);
+    expect(input.wheel().open).toBe(true);
+    input.kindMove(110, 50);
+    input.update(1 / 60);
+    expect(input.wheel().pick).toBe(1);
+    input.kindUp();
+    input.update(1 / 60);
+    expect(input.wheel().open).toBe(false);
+    const state = input.sample(0, 0);
+    expect(state.selectKind).toBe(SPROUT_KINDS[1]);
+    expect(state.cycleKind).toBe(false);
   });
 
   it('no longer opens the map with V', () => {

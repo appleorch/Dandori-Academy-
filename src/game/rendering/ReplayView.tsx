@@ -160,7 +160,12 @@ export function ReplayView({ log, title }: { log: DayLog; title: string }) {
   const [, redraw] = useState(0);
   const [seeking, setSeeking] = useState(false);
   const [generation, setGeneration] = useState(0);
-  const [fx] = useState(() => new Feedback());
+  const [fx] = useState(() => {
+    const feedback = new Feedback();
+    // Watching a replay is not playing it: the phone does not buzz.
+    feedback.haptics.enabled = false;
+    return feedback;
+  });
   const playback = useRef<Playback>({ playing: true, speed: 1, follow: true });
 
   useEffect(() => {

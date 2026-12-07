@@ -11,7 +11,9 @@ import type { Action } from '../game/commands/bindings';
 const KIND_KEYS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4'];
 
 /** Every kind of Sproutling the lesson starts with or can grow from its seed pods. */
-function kindsOf(level: LevelDefinition): { kind: SproutKind; count: number; grown: boolean }[] {
+export function kindsOf(
+  level: LevelDefinition,
+): { kind: SproutKind; count: number; grown: boolean }[] {
   const start = startingKinds(level);
   const pods = new Set(level.pods.flatMap((pod) => (pod.kind ? [pod.kind] : [])));
   return SPROUT_KINDS.flatMap((kind) => {

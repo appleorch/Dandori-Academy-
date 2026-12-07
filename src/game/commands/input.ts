@@ -17,6 +17,8 @@ import {
 } from '../camera/zoomLadder';
 import { noteDevice } from './device';
 import { PadReader, type PadFrame, type PadSnapshot, type Vec } from './gamepad';
+import { KindSwipe, type KindStep } from './kindSwipe';
+import { hitWarden, WardenGesture, type WardenAction, type WardenHit } from './wardenGesture';
 
 /** One simulation step's worth of player commands. */
 export interface InputState {
@@ -88,14 +90,21 @@ const WHEEL_LEAN = 0.5;
 const POINTER_LEAN = 0.3;
 
 /**
- * The kind wheel's slice a stick points at: up, right, down and left are the four kinds in
- * order (Emberlings at the top). Null while the stick is near the centre.
+ * The kind wheel's slice a stick points at: one slice per kind, clockwise from straight up
+ * (Emberlings at the top). Null while the stick is near the centre.
  */
 export function wheelSlot(x: number, z: number): number | null {
   if (Math.hypot(x, z) < WHEEL_LEAN) return null;
   // Clockwise from straight up the screen (minus z).
   const angle = (Math.atan2(x, -z) + Math.PI * 2) % (Math.PI * 2);
-  return Math.round(angle / (Math.PI / 2)) % 4;
+  const slices = SPROUT_KINDS.length;
+  return Math.round(angle / ((Math.PI * 2) / slices)) % slices;
+}
+
+/** Which way a kind's slice lies from the wheel's middle, as the stick would point at it. */
+export function wheelDirection(slot: number): { x: number; z: number } {
+  const angle = (slot * Math.PI * 2) / SPROUT_KINDS.length;
+  return { x: Math.sin(angle), z: -Math.cos(angle) };
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -145,8 +154,34 @@ export class InputController {
    * or while a gamepad is aiming. Null means the cursor follows the pointer instead.
    */
   aimOffset: { x: number; z: number } | null = null;
-  /** True while the on-screen fast-forward button is held. */
+  /** True while the on-screen fast-forward button is on (a tap turns it on and off). */
   fastButton = false;
+  /**
+   * Whether anything needs the player (see fastForward.ts), set by the game loop each frame.
+   * While something does, fast-forward is off, and a latched one lets go.
+   */
+  get fastAllowed(): boolean {
+    return this.fastOpen;
+  }
+  set fastAllowed(open: boolean) {
+    this.fastOpen = open;
+    if (!open) {
+      this.fastButton = false;
+      this.fastLatched = false;
+    }
+  }
+  private fastOpen = true;
+  /**
+   * Where your Warden and the story's other Warden stand on screen, in normalised device
+   * coordinates, kept up by the game loop (null when not shown). A touch that starts on one of
+   * them is a Warden gesture, not a throw (see wardenGesture.ts).
+   */
+  wardenAt: { x: number; y: number } | null = null;
+  otherAt: { x: number; y: number } | null = null;
+  /** The clock for touch gestures, in milliseconds. Replaced in tests. */
+  now: () => number = () => performance.now();
+  private readonly gesture = new WardenGesture();
+  private readonly kindButton = new KindSwipe();
   /**
    * The map view (the tactical view), reached by zooming out past play zoom's end: the camera
    * pulls out over the field and moves on its own. The Warden's controls rest; movement pans
@@ -204,6 +239,7 @@ export class InputController {
 
   /** Fast-forward: held, toggled, or the on-screen button. */
   get fast(): boolean {
+    if (!this.fastAllowed) return false;
     return this.fastButton || (this.fastToggle ? this.fastLatched : this.held('fastForward'));
   }
 
@@ -272,6 +308,23 @@ export class InputController {
     this.queued.add('nextKind');
   }
 
+  /**
+   * The touch Kind button (see kindSwipe.ts): a tap or a swipe up steps to the next kind, a
+   * swipe down to the one before, and a hold opens the kind wheel, chosen from on lifting.
+   */
+  kindDown(x: number, y: number): void {
+    this.kindButton.down(x, y, this.now());
+  }
+  kindMove(x: number, y: number): void {
+    this.kindStep(this.kindButton.move(x, y));
+  }
+  kindUp(): void {
+    this.kindStep(this.kindButton.up());
+  }
+  private kindStep(step: KindStep | null): void {
+    if (step && this.live) this.queued.add(step === 'next' ? 'nextKind' : 'prevKind');
+  }
+
   queueDismiss(): void {
     this.queued.add('dismiss');
   }
@@ -282,6 +335,7 @@ export class InputController {
     this.stickZ = 0;
     this.whistleButton = false;
     this.fastButton = false;
+    this.kindButton.cancel();
     if (!this.padHasAim) this.aimOffset = null;
   }
 
@@ -297,6 +351,7 @@ export class InputController {
   releaseAll(): void {
     this.keys.clear();
     this.touchDown = false;
+    this.gesture.cancel();
     this.clearPresses();
   }
 
@@ -327,6 +382,7 @@ export class InputController {
     this.mapDrag = { x: 0, y: 0 };
     this.mapTapped = false;
     this.touchDown = false;
+    this.gesture.cancel();
   }
 
   /** Zooms by a factor (above 1 is out), from the wheel, keys or pad, jumping at the ends. */
@@ -374,7 +430,7 @@ export class InputController {
     // Letting go of the wheel chooses whatever it points at. (The keyboard's wheel, if held,
     // is looked after in `update`.)
     const wheel = frame.held.has('kindWheel');
-    const keyWheel = this.keyWheelHeld();
+    const keyWheel = this.keyWheelHeld() || this.kindButton.lean !== null;
     if (!keyWheel) {
       if (!wheel && this.wheelOpen && this.wheelPick !== null) {
         this.selectQueued = SPROUT_KINDS[this.wheelPick];
@@ -423,11 +479,17 @@ export class InputController {
 
   /** Per-frame upkeep that is not tied to simulation steps: zooming with held keys or buttons. */
   update(dt: number): void {
-    // The kind wheel on the keyboard: the mouse's lean from the screen's middle points.
-    if (this.keyWheelHeld()) {
+    this.gesture.tick(this.now());
+    this.kindButton.tick(this.now());
+    // The kind wheel on the keyboard: the mouse's lean from the screen's middle points. Held
+    // open from the touch Kind button, the finger's lean from where it pressed.
+    const touchLean = this.kindButton.lean;
+    if (this.keyWheelHeld() || touchLean) {
       if (!this.wheelOpen) this.wheelPick = null;
       this.wheelOpen = true;
-      const slot = wheelSlot(this.pointerX / POINTER_LEAN, -this.pointerY / POINTER_LEAN);
+      const slot = touchLean
+        ? wheelSlot(touchLean.x, touchLean.y)
+        : wheelSlot(this.pointerX / POINTER_LEAN, -this.pointerY / POINTER_LEAN);
       if (slot !== null) this.wheelPick = slot;
     } else if (this.wheelOpen && !(this.padFrame?.held.has('kindWheel') ?? false)) {
       if (this.wheelPick !== null) this.selectQueued = SPROUT_KINDS[this.wheelPick];
@@ -468,6 +530,17 @@ export class InputController {
     const mapRelease = (): void => {
       if (press.down && !press.dragged && this.tactical && this.live) this.mapTapped = true;
       press.down = false;
+    };
+    /** Which Warden, if either, is under a touch (on screen, in pixels). */
+    const wardenUnder = (event: PointerEvent): WardenHit => {
+      const rect = element.getBoundingClientRect();
+      const px = (at: { x: number; y: number } | null) =>
+        at && { x: ((at.x + 1) / 2) * rect.width, y: ((1 - at.y) / 2) * rect.height };
+      const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      return hitWarden(point, px(this.wardenAt), px(this.otherAt));
+    };
+    const gestured = (action: WardenAction | null): void => {
+      if (action && this.live) this.queued.add(action);
     };
     const touchSpread = (): number => {
       const [a, b] = [...touches.values()];
@@ -510,6 +583,7 @@ export class InputController {
       if (!touch) return;
       touch.x = event.clientX;
       touch.y = event.clientY;
+      if (touches.size === 1) this.gesture.move(event.clientX, event.clientY);
       if (touches.size >= 2) {
         // Pinching out past play zoom's end jumps to the map; in past the map's, back to play.
         // After a jump the pinch carries on from the new view, so it never flicks straight back.
@@ -533,10 +607,16 @@ export class InputController {
           aimAt(event);
           // On the map a finger drags the view or taps a place to walk to; it never throws.
           if (this.tactical) mapPress(event);
-          else this.touchDown = true;
+          else {
+            // On a Warden it is a Warden gesture (whistle, dismiss, switch, split); else a throw.
+            const hit = this.live ? wardenUnder(event) : null;
+            gestured(this.gesture.down(hit, event.clientX, event.clientY, this.now()));
+            this.touchDown = !this.gesture.active;
+          }
         } else if (touches.size === 2) {
           // A second finger turns the gesture into a pinch and stops the throwing.
           this.touchDown = false;
+          this.gesture.cancel();
           pinching = true;
           press.down = false;
           pinchDistance = touchSpread();
@@ -557,6 +637,10 @@ export class InputController {
       if (event.pointerType === 'touch') {
         if (!touches.delete(event.pointerId)) return;
         this.touchDown = false;
+        if (this.gesture.active) {
+          const lifted = event.type === 'pointercancel' ? null : wardenUnder(event);
+          gestured(this.gesture.up(lifted, this.now()));
+        }
         if (touches.size === 0 && !pinching) mapRelease();
         if (touches.size === 0) pinching = false;
         return;
@@ -638,7 +722,9 @@ export class InputController {
       cursorZ,
       throwHeld: this.held('throw') || this.touchDown,
       whistleHeld:
-        (this.whistleToggle ? this.whistleLatched : this.held('whistle')) || this.whistleButton,
+        (this.whistleToggle ? this.whistleLatched : this.held('whistle')) ||
+        this.whistleButton ||
+        this.gesture.whistling,
       dismiss: take('dismiss'),
       rush: take('charge'),
       cycleKind: take('nextKind'),

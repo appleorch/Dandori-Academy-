@@ -105,6 +105,11 @@ button,
   cursor: default;
 }
 
+/* Over everything the field draws into the page, the minimap's canvas included. */
+.game > .screen.overlay {
+  z-index: 8;
+}
+
 .panel {
   width: min(460px, 100%);
   padding: 28px;
@@ -1381,6 +1386,15 @@ button.chip.knock {
   color: #fff6dc;
   pointer-events: auto;
 }
+.kiln-panel .kiln-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kiln-panel .kiln-close {
+  min-width: 2rem;
+  padding: 2px 8px;
+}
 .kiln-panel .kiln-kinds {
   list-style: none;
   margin: 0;
@@ -1546,6 +1560,19 @@ button.touch-button.fast {
   width: 54px;
   height: 54px;
   letter-spacing: -2px;
+  animation: fast-offer 0.3s ease-out;
+}
+
+button.touch-button.fast.on {
+  background: var(--accent);
+  color: #1d140b;
+}
+
+@keyframes fast-offer {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
 
 /* ----- The back room ----- */
@@ -2660,6 +2687,36 @@ button.kind.stone {
 }
 button.kind.spark {
   color: var(--kind-spark-text, #ffe68a);
+}
+
+/* The one action button on a phone (I5): whatever is at hand, above the thumb's buttons. */
+button.action-button {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(max(22px, env(safe-area-inset-bottom, 0px)) + 186px);
+  z-index: 6;
+  max-width: 62vw;
+  min-height: 48px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 26px;
+  border: 2px solid #fff3d6;
+  background: #ffcf7a;
+  color: #2a1a08;
+  font-weight: 700;
+  pointer-events: auto;
+  touch-action: manipulation;
+  animation: action-offer 0.25s ease-out;
+}
+
+@keyframes action-offer {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.8);
+  }
 }
 
 button.touch-button.cycle {
@@ -4063,6 +4120,7 @@ button.chip.details-toggle {
   position: absolute;
   left: 50%;
   top: 50%;
+  z-index: 7;
   width: 260px;
   height: 260px;
   transform: translate(-50%, -50%);
@@ -6435,4 +6493,444 @@ html.reduced-motion .front {
 }
 .photo-frame small {
   font-size: 0.7rem;
+}
+
+/* ----- Build mode at the home base (I2a): a tray of buildings, then Turn, Set down, Cancel. */
+.build-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px max(12px, env(safe-area-inset-right, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(to top, rgba(20, 14, 10, 0.92), rgba(20, 14, 10, 0.7));
+  pointer-events: auto;
+}
+
+.build-bar.carrying {
+  justify-content: center;
+}
+
+.build-cards {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+button.build-card {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 64px;
+  min-height: 64px;
+  margin: 0;
+  padding: 6px 4px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 246, 220, 0.35);
+  background: rgba(255, 246, 220, 0.12);
+  color: var(--ink);
+}
+
+button.build-card.blueprint {
+  border-style: dashed;
+  border-color: #7fd0ff;
+}
+
+button.build-card.short small {
+  color: #ff9a8a;
+}
+
+button.build-card .build-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+button.build-card small {
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.build-hint {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(100% + 8px);
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(20, 14, 10, 0.9);
+  color: #fff6dc;
+  font-size: 0.9rem;
+}
+
+.build-fit {
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: #3f8a46;
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.build-fit.bad {
+  background: #b8453a;
+}
+
+.build-hint.soft {
+  background: rgba(20, 14, 10, 0.6);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+button.build-done {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+}
+
+/* Build mode keeps the screen for the grounds: the header's buttons step aside. */
+.hub-screen.building .hub-hud-actions {
+  display: none;
+}
+
+button.build-turn,
+button.build-cancel {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 1.4rem;
+}
+
+/* The point a carried building goes to: the middle of the view. */
+.build-reticle {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  border: 2px solid #fff6dc;
+  z-index: 7;
+  pointer-events: none;
+}
+
+/* I6: the results at a glance. The medal, the stamp, three numbers and a line; the rest behind More. */
+.result-numbers {
+  list-style: none;
+  margin: 10px 0 6px;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.result-numbers li {
+  flex: 1 1 0;
+  max-width: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  animation: number-in 0.4s ease-out both;
+}
+
+.result-numbers li:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.result-numbers li:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.result-numbers .result-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.result-numbers strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes number-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+
+.result-line {
+  margin: 4px 0;
+  text-align: center;
+  font-weight: 600;
+}
+
+.results-more-toggle {
+  margin-left: auto;
+}
+
+/* With More closed, the results stay one narrow column even on wide screens. */
+@media (min-width: 900px) {
+  .panel.results:not(.open) {
+    width: min(460px, 100%);
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-numbers li {
+    animation: none;
+  }
+}
+
+.results-main > .rank.stamp {
+  display: block;
+  text-align: center;
+}
+
+.results-main > .eyebrow {
+  text-align: center;
+}
+
+/* I6: the briefing at a glance. What the day holds as pictures and numbers. */
+.glance {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.glance li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 1.05rem;
+}
+
+.glance li strong:empty {
+  display: none;
+}
+
+.glance .kind-glyph {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.glance-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.briefing-row {
+  display: flex;
+  gap: 8px;
+}
+
+.briefing-row > button {
+  flex: 1 1 0;
+}
+
+.briefing-more {
+  margin: 6px 0 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 246, 220, 0.15);
+}
+
+/* I6: the ghost finger that shows the guided morning's move once, where it is done. */
+.ghost-finger {
+  position: fixed;
+  z-index: 9;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ghost-tip,
+.ghost-ring {
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.ghost-tip {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+}
+
+.ghost-ring {
+  border: 3px solid rgba(255, 255, 255, 0.8);
+  opacity: 0;
+}
+
+.ghost-hand {
+  position: absolute;
+  left: -6px;
+  top: 6px;
+  font-size: 2.6rem;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  opacity: 0.9;
+}
+
+.ghost-finger > span {
+  animation-duration: 2.4s;
+  animation-fill-mode: both;
+  animation-timing-function: ease-in-out;
+}
+
+/* A tap: the finger comes down, the ring ripples out, twice. */
+.ghost-finger.tap .ghost-tip,
+.ghost-finger.tap .ghost-hand {
+  animation-name: ghost-press;
+}
+.ghost-finger.tap .ghost-ring {
+  animation-name: ghost-ripple;
+}
+
+/* A hold: the finger stays down while the whistle's ring grows. */
+.ghost-finger.hold .ghost-tip,
+.ghost-finger.hold .ghost-hand {
+  animation-name: ghost-hold;
+}
+.ghost-finger.hold .ghost-ring {
+  animation-name: ghost-grow;
+}
+
+/* A drag: down on the stick, then pushed up and over. */
+.ghost-finger.drag .ghost-tip,
+.ghost-finger.drag .ghost-hand {
+  animation-name: ghost-drag;
+}
+
+@keyframes ghost-press {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  15%,
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  25%,
+  55% {
+    transform: scale(0.85);
+  }
+  35%,
+  65% {
+    transform: none;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ghost-ripple {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  45% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@keyframes ghost-hold {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  15% {
+    opacity: 1;
+    transform: none;
+  }
+  20%,
+  85% {
+    opacity: 1;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes ghost-grow {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  30% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+    transform: scale(4.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4.5);
+  }
+}
+
+@keyframes ghost-drag {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  15%,
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  65% {
+    opacity: 1;
+    transform: translate(34px, -40px);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(34px, -40px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(34px, -40px);
+  }
 }

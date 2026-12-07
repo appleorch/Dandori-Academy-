@@ -11,14 +11,14 @@ import { challengeFields } from './field';
 const PACE: Record<string, number> = {
   'split-shift': 164,
   'the-sap-works': 129,
-  'gate-ring': 119,
+  'gate-ring': 109,
   'herd-and-harvest': 154,
   'twin-kitchens': 108,
   'mound-field': 144,
   'the-waterworks': 121,
-  'beacon-chain': 104,
+  'beacon-chain': 94,
   'chasm-garden': 108,
-  'bailey-and-keep': 257,
+  'bailey-and-keep': 241,
   'the-clockworks': 94,
   'grand-bazaar': 113,
 };

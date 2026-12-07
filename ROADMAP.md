@@ -303,10 +303,20 @@ fewer buttons, less text, more done by touching the world itself.
   - Each building has one signature thing to do, shown and not written. Examples: the Forge
     hammering gear, the Kiln's hatchery, the museum's dioramas, the throwing range.
   - Building cards show icons and costs, and one line at most.
+  - _Done in 0.83 (with I2a):_ buildings go anywhere on open ground
+    (`src/game/hub/placement.ts`: 1-unit grid, quarter turns, a path's width between
+    buildings, the door kept clear; `buildMode.ts`: closed districts, the plaza and pier kept
+    clear, and a flood fill so nothing is walled off). Stored as `placed` on the story save;
+    old plot trades still load. The tray's cards are an icon and a cost or rank, a hold shows
+    the one line. Still open: each building's signature thing to do, shown not written.
 - **I2a. Build mode with a free camera, like an RTS.** Owner's choice. Walking around to
   build is hard on a phone, and a free camera makes rearranging easy. Drag to pan, pinch to
   zoom, and pick buildings from a tray along the bottom. Here, short explanations fit
   (tooltips on hold).
+  - _Done in 0.83:_ the Build button; the view looks at the point you drag to
+    (`buildPan.ts`, `BuildView.tsx`), and a carried building sits at the middle of it, so on a
+    phone one finger does everything. Turn, Set down (Build here · cost for a blueprint) and
+    Cancel; a tap on a building picks it up.
 - **I3. A home with a reason.** Like Pikmin 4's base, the place should have a story. Candidates,
   to pick one:
   - a walled garden on a hilltop above the fog that beasts can't climb, reached by a lift;
@@ -351,6 +361,17 @@ fewer buttons, less text, more done by touching the world itself.
     so there's less whistling for stragglers.
   - **Fast-forward** only when nothing needs the player (everyone busy), with a single tap.
   - **Haptics** on a phone: a light buzz for a throw, a stronger one for a hit taken.
+  - _Done in 0.83:_ a touch that starts on a Warden is a Warden gesture
+    (`src/game/commands/wardenGesture.ts`): hold to whistle (drag carries the ring), double-tap
+    to dismiss, tap the other Warden to switch, flick onto them to split. No touch throw button
+    exists (the field is the throw), so the swipe went on the Kind button
+    (`kindSwipe.ts`: tap, swipe up or down, hold for the wheel; the wheel now has five slices).
+    One action button on a phone (`src/ui/fieldAction.ts`) replaces the prompt chips; the Kiln
+    panel opens on a tap. Idle Sproutlings join when the Warden walks within 1.4 of them, once
+    the Warden has been 4 away (so a dismissal holds); SIM_VERSION 2. Fast-forward runs only
+    while everyone is busy (`fastForward.ts`), a tap toggle on a phone. Haptics through
+    `navigator.vibrate`, with a Vibration setting. Left for I7: removing the Whistle, Dismiss
+    and split buttons and the kind chips once the owner has tried the gestures on a phone.
 - **I5a. Press-and-hold that works on every phone.** A long press must never select text,
   open the copy menu or callout, or start the browser's drag. Set this on the canvas and every
   control: no text selection, no touch callout, no default touch actions, no context menu, and
@@ -364,6 +385,12 @@ fewer buttons, less text, more done by touching the world itself.
 - **I6. Less text everywhere.** Briefings, tutorials and results become icons, one short line
   and showing by doing (a ghost finger that does the move once). Results show the medal with a
   short animation and three numbers at most, with the rest a tap away.
+  - _Done in 0.83:_ results open on the medal ceremony, the stamp and at most three numbers with
+    pictures (`src/ui/resultNumbers.ts`) and one or two short lines; the rest sits behind More.
+    Briefings show the field, a row of picture chips (Sunshards, squad by kind, clock) and one
+    sentence (`src/ui/glance.ts`), the rest behind More. The guided morning's lines are one short
+    sentence each, and on a phone a ghost finger (`src/ui/GhostFinger.tsx`, driven by
+    `ghostMove` in `guide.ts`) does the move once where it is done.
 
 - **I7. Default controls made for each device.** One set of bindings for all three devices
   is a compromise.
@@ -615,7 +642,7 @@ fewer buttons, less text, more done by touching the world itself.
 | 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (0.61); D3 weather: rain, wind, frost, mist (0.70); E4 field camera with photo goals (0.76); E5 globe dioramas (0.77): done                                                                                                                                                  |
 | 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (0.62); F3 the day's lead for tomorrow (0.67); rest to do                                                                                                                                                                                                                   |
 | 13    | H1–H3 Mobile, performance, release       |            | H1 map view and tap walking started (0.79); rest to do                                                                                                                                                                                                                                                        |
-| 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | I1 done: sites show the work, buildings pop up on the tour, Building… state, phone room bar (0.80); I4 done: map by zooming out, no Map button (0.81); I5a long press (0.82); next I5, then I2–I3, I6–I8                                                                                                      |
+| 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | I1 done: sites show the work, buildings pop up on the tour, Building… state, phone room bar (0.80); I4 done: map by zooming out, no Map button (0.81); I5a long press (0.82); I5 gestures, action button, stragglers join, I2/I2a build mode, I6 less text (0.83); next I2's signature actions, I3, I7, I8    |
 | 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1, J1a, J2–J4 first                                                                                                                                                                                                                                                  |
 | 16    | K1–K9 Further proposals                  | J          | agreed: K1–K4, K6, K8 (K5, K7, K9 dropped)                                                                                                                                                                                                                                                                    |
 | 17    | L1–L19 Critic's pass                     |            | agreed with the owner (L16 already in the game, L17 dropped, L18 reworked to learn from the owner's runs)                                                                                                                                                                                                     |

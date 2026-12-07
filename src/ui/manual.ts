@@ -40,7 +40,8 @@ export const MANUAL: readonly ManualPage[] = [
     lines: [
       'Whistle (right mouse, Space, LT) to call every Sproutling inside the ring back into the squad. Hold it and the ring grows.',
       'A Sproutling on fire or out of its depth can be saved by a whistle in time.',
-      'Dismiss (Q, B) sets the squad down where it stands. Idle Sproutlings wait; the HUD counts them, and markers at the screen edge show where they are.',
+      'Dismiss (Q, B) sets the squad down where it stands. Idle Sproutlings wait; the HUD counts them, and markers at the screen edge show where they are. Walk right past one later and it falls in behind you.',
+      'On a phone, press and hold the Warden to whistle (drag to carry the ring out) and double-tap the Warden to dismiss.',
     ],
   },
   {
@@ -49,7 +50,7 @@ export const MANUAL: readonly ManualPage[] = [
     picture: 'kinds',
     lines: [
       'Emberlings are fireproof and hit hard. Dewlings wade through water. Stonelings lift like two and crack crystal. Sparklings shrug off sparks and fly farthest.',
-      'Choose the kind to throw with 1 to 4, cycle with X and C, or on a pad hold D-pad right and point the right stick at the kind wheel.',
+      'Choose the kind to throw with 1 to 4, cycle with X and C, or on a pad hold D-pad right and point the right stick at the kind wheel. On a phone, tap Kind for the next, swipe up or down on it to step through, or hold it for the wheel.',
     ],
   },
   {
@@ -85,7 +86,7 @@ export const MANUAL: readonly ManualPage[] = [
     picture: 'day',
     lines: [
       'Every day has a clock. In Time Attack, bring every Sunshard home as fast as you can; in the story, everyone away from the Kiln and the lit beacons at sunset is lost.',
-      'Hold Shift (View) to fast-forward, Tab to look at idle Sproutlings and M for the full map. Zoom out as far as it goes and keep going (pinch, wheel or the D-pad) to jump out to the map of the whole field; there a tap or click sends the Warden walking. Zoom back in to come down again.',
+      'Hold Shift (View) to fast-forward while everyone is busy (on a phone, tap ▶▶ when it shows), Tab to look at idle Sproutlings and M for the full map. Zoom out as far as it goes and keep going (pinch, wheel or the D-pad) to jump out to the map of the whole field; there a tap or click sends the Warden walking. Zoom back in to come down again.',
     ],
   },
   {
@@ -102,7 +103,7 @@ export const MANUAL: readonly ManualPage[] = [
     title: 'Two Wardens and sprays',
     picture: 'wardens',
     lines: [
-      'With the Clock’s eighth gift a second Warden joins you. H switches between them, G sends half the squad over, and walking them together merges the squads.',
+      'With the Clock’s eighth gift a second Warden joins you. H switches between them, G sends half the squad over, and walking them together merges the squads. On a phone, tap the other Warden to switch, or flick from yours onto them to split.',
       'Berries carried home brew sprays: Emberbrew (B) makes the squad faster and fiercer; Stillwater (N) freezes beasts nearby.',
     ],
   },

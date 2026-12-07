@@ -72,6 +72,24 @@ describe('Simulation', () => {
     sim.dispose();
   });
 
+  it('lets a dismissed squad be, until the Warden walks off and back past them', () => {
+    // Out of the Sproutlings' sight, so they find no work and stand about.
+    const sim = new Simulation({
+      ...OPEN_FIELD,
+      treasures: [{ id: 'far', x: 18, z: 8, weight: 1 }],
+    });
+    run(sim, 1, { dismiss: true });
+    run(sim, 60 * 2);
+    // Standing beside them, the Warden does not pull them straight back in.
+    expect(sim.countWorkers().squad).toBe(0);
+    expect(sim.countWorkers().idle).toBe(6);
+    run(sim, 60 * 2, { moveX: 1 });
+    run(sim, 60 * 2, { moveX: -1 });
+    // Walked back through them: the stragglers fall in.
+    expect(sim.countWorkers().squad).toBeGreaterThan(0);
+    sim.dispose();
+  });
+
   it('keeps the captain out of walls', () => {
     const sim = new Simulation({
       ...OPEN_FIELD,

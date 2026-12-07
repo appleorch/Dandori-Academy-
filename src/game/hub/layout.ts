@@ -12,6 +12,7 @@ import {
 import { BUILDINGS, cannotBuild, levelOf, type BuildingId } from '../campaign/homeBase';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import { SPROUT_KINDS } from '../workers/sprouts';
+import { doorSpot, footprint, type Placement } from './placement';
 
 /**
  * The home base as a place to walk round: the grounds by the lake where the expedition's ship is
@@ -70,9 +71,46 @@ export const PLOTS: Record<BuildingId, Plot> = {
   thornKiln: { x: 44, z: 38, w: 8, d: 8, area: 'glen' },
 };
 
-/** Where a building stands today: its own plot, or the one the Warden moved it to. */
-export function plotFor(state: Pick<CampaignState, 'layout'>, id: BuildingId): Plot {
-  return PLOTS[plotKeyOf(state, id)];
+/** Districts by the ground they cover, for the ones behind a barrier. */
+export const DISTRICT_GROUND: Partial<Record<AreaId, Box>> = {
+  terrace: { x: -42, z: 38, w: 52, d: 30 },
+  glen: { x: 42, z: 39, w: 52, d: 28 },
+};
+
+/** The district a point is in. */
+export function areaAt(x: number, z: number): AreaId {
+  for (const [area, box] of Object.entries(DISTRICT_GROUND) as [AreaId, Box][]) {
+    if (Math.abs(x - box.x) <= box.w / 2 && Math.abs(z - box.z) <= box.d / 2) return area;
+  }
+  if (x < -24) return 'row';
+  if (x > 30) return 'yards';
+  return 'green';
+}
+
+type Laid = Pick<CampaignState, 'layout' | 'placed'>;
+
+/**
+ * Where a building stands today, as its footprint on the ground: where it was set down in build
+ * mode, else its own plot or the one it traded places to.
+ */
+export function plotFor(state: Laid, id: BuildingId): Plot {
+  const placed = state.placed?.[id];
+  if (!placed) return PLOTS[plotKeyOf(state, id)];
+  return { ...footprint(PLOTS[id], placed), area: areaAt(placed.x, placed.z) };
+}
+
+/** A building's own size before it is turned: its width along its front, and its depth. */
+export function sizeOf(state: Laid, id: BuildingId): { w: number; d: number } {
+  const plot = state.placed?.[id] ? PLOTS[id] : PLOTS[plotKeyOf(state, id)];
+  return { w: plot.w, d: plot.d };
+}
+
+/** Where a building stands and how it is turned. */
+export function placementOf(state: Laid, id: BuildingId): Placement {
+  const placed = state.placed?.[id];
+  if (placed) return placed;
+  const plot = PLOTS[plotKeyOf(state, id)];
+  return { x: plot.x, z: plot.z, turn: 0 };
 }
 
 /** Buildings that can trade places with this one: both on open ground. */
@@ -257,11 +295,20 @@ export function hubSolids(state: CampaignState): Box[] {
   const closed = (Object.entries(AREA_GATES) as [AreaId, AreaGate][])
     .filter(([area]) => !areaOpen(state, area))
     .map(([, gate]) => gate.box);
-  return [...staticSolids(), ...closed];
+  return [
+    ...fixedSolids(),
+    ...(Object.keys(PLOTS) as BuildingId[]).map((id) => plotFor(state, id)),
+    ...closed,
+  ];
 }
 
-/** Everything solid on the grounds that never changes. */
+/** Everything solid on the grounds, with every building on its own plot (for the scenery). */
 export function staticSolids(): Box[] {
+  return [...fixedSolids(), ...Object.values(PLOTS)];
+}
+
+/** Everything solid on the grounds that never moves: all but the buildings. */
+export function fixedSolids(): Box[] {
   const { kiln, clock, vault, cottage, board, ship, garden } = LANDMARKS;
   return [
     garden,
@@ -274,7 +321,6 @@ export function staticSolids(): Box[] {
     vault,
     cottage,
     board,
-    ...Object.values(PLOTS),
     ...BANNERS.map((b) => ({ x: b.x, z: b.z, w: 0.8, d: 0.8 })),
     ...TOWN.filter((p) => p.solid),
     ...Object.values(RESIDENTS).map((r) => ({ x: r.x, z: r.z, w: 1, d: 1 })),
@@ -389,7 +435,7 @@ export function hubTargets(state: CampaignState): HubTarget[] {
     .filter((id) => areaOpen(state, plotFor(state, id).area))
     .map((id) => ({
       spot: { kind: 'building', id } as const,
-      at: door(plotFor(state, id)),
+      at: doorSpot(plotFor(state, id), placementOf(state, id).turn),
       name: BUILDINGS[id].name,
     }));
   const { clock, vault, cottage, kiln, board, garden } = LANDMARKS;

@@ -12,7 +12,7 @@ import {
   type CampaignState,
 } from './campaign';
 import { adviceFor, weakness } from './advice';
-import { advanceGuide, GUIDE_STEPS, guideText, newGuide } from '../story/guide';
+import { advanceGuide, ghostMove, GUIDE_STEPS, guideText, newGuide } from '../story/guide';
 import { KEYBOARD_CONTROLS } from '../story/coach';
 import { canBeHit } from '../enemies/beasts';
 
@@ -86,6 +86,24 @@ describe('the guided morning', () => {
     sim.stats.treasuresCollected.push('relic-1');
     const passed = { ...guide, step: 2, thrown: true };
     expect(GUIDE_STEPS[advanceGuide(passed, sim, 0.25)?.step ?? 0]).toBe('whistle');
+  });
+});
+
+describe('the guided morning, said short (I6)', () => {
+  it('gives every step one short line, and a phone a ghost finger for every move', () => {
+    for (const step of GUIDE_STEPS) {
+      for (const touch of [false, true]) {
+        const line = guideText(step, KEYBOARD_CONTROLS, touch);
+        expect(line.length, step).toBeLessThanOrEqual(80);
+        expect(
+          line.split(/[.!?](\s|$)/).filter((part) => part && part.trim()).length,
+        ).toBeLessThanOrEqual(2);
+      }
+    }
+    expect(ghostMove('move')).toEqual({ gesture: 'drag', at: 'stick' });
+    expect(ghostMove('whistle')?.at).toBe('warden');
+    expect(ghostMove('throw')?.at).toBe('relic');
+    expect(ghostMove('carry')).toBeNull();
   });
 });
 

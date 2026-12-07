@@ -1,7 +1,9 @@
+import { GhostFinger } from './GhostFinger';
 import { ENEMY_SPECS, type EnemyKind } from '../game/enemies/enemyKinds';
+import { fieldAction, type FieldAction } from './fieldAction';
 import { t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/en';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { audio } from '../game/audio/audioManager';
 import { useGameStore, type BossSnapshot, type HudSnapshot } from '../game/core/gameStore';
 import { fieldTitle, formatTime } from './format';
@@ -45,19 +47,51 @@ const GUARD_TEXT: Record<BossSnapshot['guard'], MessageKey> = {
 /** In-day overlay: clock, treasure progress, a day bar marked with each rank's deadline, where
  * the workforce is, and the pause button. */
 /**
- * The story's Kiln, while the Warden stands at it: who is waiting inside, by kind, and buttons
- * to call them out (ten, all, or one of a kind) or send the squad back in. Every button is a tap,
- * so the panel works the same on a touch screen.
+ * The story's Kiln, while the Warden stands at it: a small chip saying how many wait inside,
+ * which opens (on a tap, never on its own) a panel to call them out (ten, all, or one of a kind)
+ * or send the squad back in. Walking away closes it. The action key still calls out ten.
  */
-function KilnPanel({ hud, touch }: { hud: HudSnapshot; touch: boolean }) {
+function KilnPanel({
+  hud,
+  touch,
+  open,
+  setOpen,
+}: {
+  hud: HudSnapshot;
+  touch: boolean;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}) {
   const orderKiln = useGameStore((state) => state.orderKiln);
   const inside = SPROUT_KINDS.reduce((sum, kind) => sum + hud.kilnStock[kind], 0);
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="chip knock kiln-chip"
+        aria-expanded={false}
+        onClick={() => setOpen(true)}
+      >
+        {t('hud.kiln.chip', { count: inside })}
+      </button>
+    );
+  }
   // The action key calls out ten of the kind in hand, or of any kind if none of it are inside.
   const keyed =
     hud.kilnStock[hud.selected] > 0 ? hud.selected : SPROUT_KINDS.find((k) => hud.kilnStock[k] > 0);
   return (
     <div className="kiln-panel" role="group" aria-label={t('hud.kiln.title', { count: inside })}>
-      <strong>{t('hud.kiln.title', { count: inside })}</strong>
+      <span className="kiln-head">
+        <strong>{t('hud.kiln.title', { count: inside })}</strong>
+        <button
+          type="button"
+          className="chip kiln-close"
+          aria-label={t('hud.kiln.close')}
+          onClick={() => setOpen(false)}
+        >
+          ×
+        </button>
+      </span>
       <span className="kiln-room">
         {t('hud.kiln.room', {
           out: hud.total,
@@ -165,6 +199,12 @@ export function Hud({
   const below = nearDescent ? { name: placeName(nearDescent, level) } : undefined;
   const campaign = useGameStore((state) => state.save.campaign);
   const [details, toggleDetails] = useHudDetails();
+  // The Kiln's panel opens on a tap (its chip, or the action button on a phone) and closes
+  // when the Warden walks away.
+  const [kilnOpen, setKilnOpen] = useState(false);
+  useEffect(() => {
+    if (!nearKiln) setKilnOpen(false);
+  }, [nearKiln]);
   useEffect(() => {
     if (!hint) return;
     audio.play('hint');
@@ -186,6 +226,56 @@ export function Hud({
   }, [remark]);
   if (!hud) return null;
   const elapsed = level.dayLength > 0 ? 1 - hud.timeLeft / level.dayLength : 0;
+  // On a phone, one action button offers whatever is at hand (I5) instead of a chip for each.
+  const action = touch
+    ? actionAtHand(
+        fieldAction({
+          secret: nearSecret,
+          telescope: nearTelescope,
+          below: below !== undefined,
+          ascent: nearAscent,
+          sprouts: nearSprouts,
+          kiln: nearKiln && !kilnOpen,
+          photo: nearPhoto !== null,
+          inScene,
+          mapView,
+        }),
+      )
+    : null;
+  function actionAtHand(
+    id: FieldAction | null,
+  ): { id: FieldAction; label: string; run: () => void } | null {
+    if (!hud) return null;
+    const interact = () => input?.queueInteract();
+    switch (id) {
+      case 'knock':
+        return { id, label: t('hud.knock'), run: openPoker };
+      case 'telescope':
+        return { id, label: t('hud.telescope'), run: interact };
+      case 'goDown':
+        return { id, label: t('hud.goDown', { place: below?.name ?? '' }), run: interact };
+      case 'goUp':
+        return { id, label: t('hud.goUp'), run: interact };
+      case 'pluck':
+        return {
+          id,
+          label: t('hud.pluck', { count: nearSprouts }),
+          run: () => orderKiln({ type: 'pluck' }),
+        };
+      case 'kiln': {
+        const inside = SPROUT_KINDS.reduce((sum, kind) => sum + hud.kilnStock[kind], 0);
+        return { id, label: t('hud.kiln.chip', { count: inside }), run: () => setKilnOpen(true) };
+      }
+      case 'photo':
+        return {
+          id,
+          label: `📷 ${t('hud.photo', { name: ENEMY_SPECS[nearPhoto as EnemyKind]?.name ?? nearPhoto ?? '' })}`,
+          run: () => input?.queuePhoto(),
+        };
+      default:
+        return null;
+    }
+  }
   const story = mode === 'campaign';
   const untimed = level.untimed === true;
   // The story counts Great Clock parts: those home before today, and those brought home today.
@@ -502,18 +592,18 @@ export function Hud({
               {hud.brew > 0 && <span> {t('hud.brewed', { seconds: Math.ceil(hud.brew) })}</span>}
             </p>
           )}
-          {nearPhoto && !inScene && (
+          {!touch && nearPhoto && !inScene && (
             <button type="button" className="chip knock photo" onClick={() => input?.queuePhoto()}>
               📷 {t('hud.photo', { name: ENEMY_SPECS[nearPhoto as EnemyKind]?.name ?? nearPhoto })}{' '}
               {!touch && <ActionPrompt action="photo" />}
             </button>
           )}
-          {nearTelescope && (
+          {!touch && nearTelescope && (
             <button type="button" className="chip knock" onClick={() => input?.queueInteract()}>
               {t('hud.telescope')} {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
-          {nearSprouts > 0 && !inScene && !nearSecret && !nearTelescope && (
+          {!touch && nearSprouts > 0 && !inScene && !nearSecret && !nearTelescope && (
             <button
               type="button"
               className="chip knock pluck"
@@ -523,15 +613,20 @@ export function Hud({
               {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
-          {nearKiln && !inScene && !nearSecret && !nearTelescope && (
-            <KilnPanel hud={hud} touch={touch} />
-          )}
-          {nearSecret && (
+          {nearKiln &&
+            !mapView &&
+            !inScene &&
+            !nearSecret &&
+            !nearTelescope &&
+            (!touch || kilnOpen) && (
+              <KilnPanel hud={hud} touch={touch} open={kilnOpen} setOpen={setKilnOpen} />
+            )}
+          {!touch && nearSecret && (
             <button type="button" className="chip knock" onClick={openPoker}>
               {t('hud.knock')} {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
-          {below && (
+          {!touch && below && (
             <button
               type="button"
               className="chip knock descend"
@@ -546,7 +641,7 @@ export function Hud({
               {t(touch ? 'hud.mapHint.touch' : 'hud.mapHint.keys')}
             </div>
           )}
-          {nearAscent && (
+          {!touch && nearAscent && (
             <button
               type="button"
               className="chip knock descend"
@@ -555,6 +650,7 @@ export function Hud({
               {t('hud.goUp')} {!touch && <ActionPrompt action="interact" />}
             </button>
           )}
+          {guide?.ghost && touch && <GhostFinger move={guide.ghost} step={guide.step} />}
           {guide ? (
             <div className="guide-panel" role="status">
               {guide.of > 0 && (
@@ -598,6 +694,16 @@ export function Hud({
       )}
       <div className="hud-spacer" />
       {!touch && counts}
+      {touch && phase === 'playing' && action && (
+        <button
+          key={action.id}
+          type="button"
+          className={`action-button ${action.id}`}
+          onClick={action.run}
+        >
+          {action.label}
+        </button>
+      )}
       {phase === 'playing' && !hud.below && !untimed && hud.timeLeft <= 30 && hud.timeLeft > 0 && (
         <div className="urgent-vignette" aria-hidden="true" />
       )}

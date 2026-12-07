@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, Object3D, type BufferGeometry, type InstancedMesh } from 'three';
 import { useGameStore } from '../core/gameStore';
-import { NavGrid, type Point } from '../navigation/NavGrid';
+import { NavGrid, type Box, type Point } from '../navigation/NavGrid';
 import { useModelParts } from '../rendering/models/modelParts';
 import { HUB_DEPTH, HUB_WIDTH, PATHS, PLOTS, staticSolids } from './layout';
 
@@ -21,6 +21,8 @@ function rng(seed: number) {
     return (s - 1) / 2147483646;
   };
 }
+
+const NONE: (Point & { s: number })[] = [];
 
 /** Places for trees, bushes and flowers: open ground, clear of the paths and of each other. */
 export function decorSpots(
@@ -166,12 +168,43 @@ const FLOWER = ['#ff7aa8', '#ffd040', '#b07aff', '#ff9a3a', '#ffffff', '#7ab8ff'
  * The grounds' trees, bushes, flowerbeds, lamp posts and paths: so the base feels lived in. All
  * placed once, the same every visit.
  */
-export function Decor() {
+/**
+ * The scenery's spots without those under a building set down somewhere new (I2) or before its
+ * door: the grounds clear themselves round it.
+ */
+function useClear<T extends Point>(spots: T[], clear: readonly Box[]): T[] {
+  const key = clear.map((b) => `${b.x},${b.z},${b.w},${b.d}`).join(';');
+  return useMemo(
+    () =>
+      clear.length === 0
+        ? spots
+        : spots.filter(
+            (p) =>
+              !clear.some(
+                (b) => Math.abs(p.x - b.x) < b.w / 2 + 1.5 && Math.abs(p.z - b.z) < b.d / 2 + 1.5,
+              ),
+          ),
+    // The key stands for the boxes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [spots, key],
+  );
+}
+
+export function Decor({ clear = [] }: { clear?: readonly Box[] }) {
   const modelled = useGameStore((state) => state.settings.graphics !== 'low');
   const model = useModelParts('hub-decor', modelled);
-  const trees = useMemo(() => decorSpots(70, 11, 2.2, 4), []);
-  const bushes = useMemo(() => decorSpots(90, 23, 1.2, 2.6), []);
-  const flowers = useMemo(() => decorSpots(220, 37, 0.6, 1.8), []);
+  const trees = useClear(
+    useMemo(() => decorSpots(70, 11, 2.2, 4), []),
+    clear,
+  );
+  const bushes = useClear(
+    useMemo(() => decorSpots(90, 23, 1.2, 2.6), []),
+    clear,
+  );
+  const flowers = useClear(
+    useMemo(() => decorSpots(220, 37, 0.6, 1.8), []),
+    clear,
+  );
   const lamps = useMemo(
     () =>
       PATHS.flatMap(([a, b]) => {
@@ -186,7 +219,7 @@ export function Decor() {
       }).filter((p) => new NavGrid(HUB_WIDTH, HUB_DEPTH, staticSolids(), 0.8).isWalkable(p.x, p.z)),
     [],
   );
-  const extras = useMemo(
+  const all = useMemo(
     () =>
       model
         ? {
@@ -199,6 +232,11 @@ export function Decor() {
         : null,
     [model],
   );
+  const tufts = useClear(all?.tufts ?? NONE, clear);
+  const rocks = useClear(all?.rocks ?? NONE, clear);
+  const mushrooms = useClear(all?.mushrooms ?? NONE, clear);
+  const logs = useClear(all?.logs ?? NONE, clear);
+  const extras = all ? { ...all, tufts, rocks, mushrooms, logs } : null;
   const paths = PATHS.map(([a, b], i) => {
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     return (

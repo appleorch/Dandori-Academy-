@@ -30,14 +30,18 @@ import {
   HUB_LEVEL,
   LANDMARKS,
   PLOTS,
+  placementOf,
   plotFor,
   plotLook,
   RESIDENTS,
+  sizeOf,
   type AreaId,
   type HubTarget,
   type ResidentId,
 } from './layout';
 import type { HubWalker } from './walk';
+import { BuildPan, FitPad } from './BuildView';
+import { footprint, turnAngle, type Placement } from './placement';
 
 /** Colours for each section's banner. */
 const SECTION_COLOURS = ['#4f9a46', '#c86a3a', '#8a5a3a', '#6a8ad8', '#d8902a'];
@@ -672,6 +676,11 @@ export interface HubWorldProps {
    * up from its site, and those still to come stay in scaffolding until their turn.
    */
   revealing?: { now: BuildingId | null; waiting: readonly BuildingId[] } | null;
+  /**
+   * Build mode (I2a): drags pan the view and taps pick buildings up instead of walking; the one
+   * being carried is drawn where it would go, on a pad that is green where it fits.
+   */
+  build?: { carrying: { id: BuildingId; at: Placement; ok: boolean } | null } | null;
 }
 
 /** How near the Warden must be to hear a building site's hammers. */
@@ -742,6 +751,15 @@ export function HubWorld(props: HubWorldProps) {
     [warden],
   );
   const banners = bannerStates(state);
+  // Buildings set down somewhere new clear the scenery from their ground.
+  const carrying = props.build?.carrying ?? null;
+  const moved = useMemo(() => {
+    const boxes: ReturnType<typeof footprint>[] = (Object.keys(state.placed ?? {}) as BuildingId[])
+      .filter((id) => id !== carrying?.id)
+      .map((id) => plotFor(state, id));
+    if (carrying) boxes.push(footprint(sizeOf(state, carrying.id), carrying.at));
+    return boxes.map((box) => ({ ...box, w: box.w + 3, d: box.d + 3 }));
+  }, [state, carrying]);
   void CAMPAIGN_SECTIONS;
   return (
     <>
@@ -763,20 +781,21 @@ export function HubWorld(props: HubWorldProps) {
         <Terrain level={HUB_LEVEL} />
         <KitMeshes level={HUB_LEVEL} density={0.8} />
         <Water />
-        <Decor />
+        <Decor clear={moved} />
         <Town />
         {/* Clicks on the ground walk the Warden there. */}
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
           position={[0, 0.02, 0]}
           onPointerDown={(e) => {
-            if (e.button !== 0 || hubZoom.pinching) return;
+            if (e.button !== 0 || hubZoom.pinching || props.build) return;
             e.stopPropagation();
             onGround(e.point.x, e.point.z);
           }}
           // Held down and dragged, the Warden follows the finger (or the mouse).
           onPointerMove={(e) => {
             if ((e.buttons & 1) === 0 || hubZoom.pinching || !e.nativeEvent.isPrimary) return;
+            if (props.build) return;
             if (performance.now() - lastDrag.current < 90) return;
             lastDrag.current = performance.now();
             onGround(e.point.x, e.point.z);
@@ -827,8 +846,12 @@ export function HubWorld(props: HubWorldProps) {
         </group>
         <TownGrowth state={state} />
         <Banners states={banners} />
+        {props.build && <BuildPan />}
         {(Object.keys(PLOTS) as BuildingId[]).map((id, i) => {
           const look = plotLook(state, id);
+          const carried = props.build?.carrying?.id === id ? props.build.carrying : null;
+          const at = carried ? carried.at : placementOf(state, id);
+          const size = sizeOf(state, id);
           const reveal = props.revealing?.now === id;
           // Still to be shown on the tour: in scaffolding until its turn.
           const waiting =
@@ -836,15 +859,18 @@ export function HubWorld(props: HubWorldProps) {
           return (
             <group
               key={id}
+              position={[at.x, 0, at.z]}
+              rotation={[0, turnAngle(at.turn), 0]}
               onClick={(e) => {
                 e.stopPropagation();
                 onBuilding(id);
               }}
             >
+              {carried && <FitPad w={size.w} d={size.d} ok={carried.ok} />}
               <BuildingMesh
                 key={reveal ? 'reveal' : 'stand'}
                 id={id}
-                plot={plotFor(state, id)}
+                plot={{ x: 0, z: 0, w: size.w, d: size.d, area: plotFor(state, id).area }}
                 look={waiting ? { stage: 'site', level: look.level - 1, next: look.level } : look}
                 roof={roof?.colour ?? '#a0583a'}
                 roofTrim={roof?.trim ?? '#f2d6a8'}

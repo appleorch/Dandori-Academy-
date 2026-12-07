@@ -12,14 +12,14 @@ const PACE: Record<string, number> = {
   'the-pens': 134,
   'ramhorn-run': 143,
   'wasp-orchard': 143,
-  'shellback-shore': 134,
+  'shellback-shore': 133,
   'moth-lanterns': 81,
   'spitter-ridge': 184,
   'the-burrow': 192,
   'mimic-bazaar': 111,
   'bellwether-pasture': 187,
   'root-cellar': 249,
-  'snuffers-hall': 102,
+  'snuffers-hall': 99,
   'gravel-summit': 265,
 };
 

@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { wheelSlot } from '../game/commands/input';
+import { wheelDirection, wheelSlot } from '../game/commands/input';
+import { SPROUT_KINDS } from '../game/workers/sprouts';
 import { ACTIONS, DEFAULT_BINDINGS, PAD } from '../game/commands/bindings';
 import { MANUAL, TIPS, tipFor } from './manual';
 import { EXTRA_SCREENS, MODE_SCREENS } from './MenuNav';
 
 describe('the kind wheel', () => {
-  it('points up, right, down and left at the four kinds, and at nothing near the centre', () => {
+  it('has a slice for every kind, clockwise from the top, and nothing near the centre', () => {
     expect(wheelSlot(0, -1)).toBe(0);
+    for (let slot = 0; slot < SPROUT_KINDS.length; slot++) {
+      const way = wheelDirection(slot);
+      expect(wheelSlot(way.x, way.z)).toBe(slot);
+    }
     expect(wheelSlot(1, 0)).toBe(1);
-    expect(wheelSlot(0, 1)).toBe(2);
-    expect(wheelSlot(-1, 0)).toBe(3);
+    expect(wheelSlot(-1, 0)).toBe(SPROUT_KINDS.length - 1);
     expect(wheelSlot(0.3, -0.9)).toBe(0);
     expect(wheelSlot(0.1, 0.1)).toBeNull();
   });

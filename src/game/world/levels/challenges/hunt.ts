@@ -11,16 +11,16 @@ import { challengeFields } from './field';
 const PACE: Record<string, number> = {
   'picnic-blanket': 143,
   'the-sundial': 99,
-  'stepping-stones': 238,
+  'stepping-stones': 217,
   'the-reading-room': 341,
-  'flowerpot-terraces': 238,
+  'flowerpot-terraces': 239,
   'the-scullery': 143,
-  'hedge-maze': 208,
-  'drip-grotto': 116,
+  'hedge-maze': 170,
+  'drip-grotto': 115,
   'island-keep': 273,
   'the-spiral': 267,
   'night-market': 119,
-  'clock-face': 280,
+  'clock-face': 266,
 };
 
 /** A picnic blanket's tiled cross splits the lawn in four, each quarter open at a different place. */

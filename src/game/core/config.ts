@@ -20,6 +20,12 @@ export const WORKER = {
   impactDamage: 3,
   rushTimeout: 4,
   rushScanRange: 1.8,
+  /** An idle Sproutling joins the squad when the Warden walks this close past it... */
+  joinRange: 1.4,
+  /** ...once the Warden has been this far away since it went idle (so a dismissal holds). */
+  joinClear: 4,
+  /** ...and it has stood idle this long, finding nothing to do. */
+  strayAfter: 4,
 } as const;
 
 export const THROW = {

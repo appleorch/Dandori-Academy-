@@ -85,6 +85,8 @@ export interface Settings {
   fastToggle: boolean;
   /** Show the throw arc even while whistling or with nobody in the squad. */
   alwaysShowArc: boolean;
+  /** A phone buzzes for a throw and for the Warden being hurt (where the phone allows it). */
+  haptics: boolean;
 }
 
 /** Longest Warden name the board shows. */
@@ -139,6 +141,7 @@ export const DEFAULT_SETTINGS: Settings = {
   whistleToggle: false,
   fastToggle: false,
   alwaysShowArc: false,
+  haptics: true,
 };
 
 export const ZOOM_SPEED_MIN = 0.25;
@@ -177,6 +180,7 @@ export function parseSettings(value: unknown, defaults: Settings = DEFAULT_SETTI
     'whistleToggle',
     'fastToggle',
     'alwaysShowArc',
+    'haptics',
   ] as const) {
     if (typeof raw[key] === 'boolean') settings[key] = raw[key];
   }

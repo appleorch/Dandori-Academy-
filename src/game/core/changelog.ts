@@ -8,6 +8,28 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.83.0',
+    date: '2026-12-07',
+    changes: [
+      'Fewer buttons, more gestures on a phone (I5). Press and hold the Warden to whistle: the ring starts under your finger and grows, and dragging carries it out over the field. Double-tap the Warden to dismiss. With two Wardens, tap the other one to switch, or flick from yours onto them to split the squad.',
+      'The Kind button: tap for the next kind, swipe up or down on it to step through the kinds, or hold it for the kind wheel and slide onto the kind you want.',
+      'The kind wheel has a slice for every kind. With five kinds it used to break when opened (on a pad or the keyboard too), and Thornlings could not be picked from it.',
+      'One action button on a phone: whatever is at hand (going down or up, plucking sprouts, the Kiln, the telescope, a knock, a photo) shows as one big button above your thumb instead of a row of chips.',
+      'The Kiln’s panel no longer pops up whenever the Warden walks by, even over the map. A small “Kiln” chip (the action button on a phone) opens it, and × or walking away closes it.',
+      'Stragglers fall in: a Sproutling that has stood idle a few seconds with nothing to do joins the squad when the Warden walks right past it. Ones you have just dismissed stay put until you have walked away and come back.',
+      'Fast-forward only runs while everyone out is busy, with nobody idle or waiting to be thrown, and stops by itself when someone needs you. On a phone the ▶▶ button appears only then, and a tap turns it on or off.',
+      'Phones that can buzz (Android) give a light tap for a throw and a firmer one when the Warden is hurt. Vibration can be turned off in Settings, under Comfort.',
+      'Build mode at the home base (I2, I2a). Tap Build and the camera rises over the grounds: drag to look round, pinch to zoom. A tray along the bottom holds every building, as a picture with its cost or rank; hold one to read what it does. Tap one (or tap a building on the grounds) to pick it up: it sits in the middle of the view on a pad, green where it fits and red where it won’t, and moves as you drag the grounds under it. ↻ turns it a quarter at a time, its door turning with it. Set it down anywhere on open ground; a blueprint (a building not built yet) is paid for and built where you set it. Nothing can be set on the plaza round the Kiln, the pier, a district still closed, or where it would wall off a door.',
+      'Trees and flowers make way for a building set down somewhere new. On a keyboard, the movement keys pan, R turns and Enter sets down.',
+      'Moving a building is now done in build mode, so the “trade places” list in a building’s panel is gone (buildings already moved that way stay where they are).',
+      'Less text everywhere (I6). The results open on the medal, the stamp and three numbers at most, each with a picture (the clear time, Sunshards home and the squad; a challenge’s score; a story day’s new Clock parts, Sproutlings home and coins), with one line under them: your fastest yet, the next medal, what opened. Everything else, the Headmaster’s word, the full tally, splits, graphs, the replay and the journal, is behind More.',
+      'Briefings likewise: the field’s name, what the day holds as pictures (Sunshards, the squad by kind, the clock) and one line. Proctor Ashwick’s word, the rules and the medals are behind More, below the Begin button so it never moves.',
+      'The guided first morning says each step in one short line, and on a phone a ghost finger does the move once where it is done: it drags the stick, taps the shining relic, taps the action button by the Kiln, and holds the Warden while the whistle ring grows. The phone lines now match the new gestures (hold the Warden to whistle, the action button at the Kiln).',
+      'The minimap no longer draws over the results and pause screens.',
+      'The simulation’s version moves to 2 for the stragglers rule: replays and board runs recorded before this show as unchecked rather than verified. Platinum times and challenge paces were measured again with the new rule.',
+    ],
+  },
+  {
     version: '0.82.0',
     date: '2026-12-07',
     changes: [

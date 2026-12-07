@@ -2,7 +2,17 @@ import type { CampaignState } from '../campaign/campaign';
 import type { BuildingId } from '../campaign/homeBase';
 import type { Point } from '../navigation/NavGrid';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
-import { areaOpen, BANNERS, hubSolids, LANDMARKS, PLAZA, plotFor, TOWN } from './layout';
+import {
+  areaOpen,
+  BANNERS,
+  hubSolids,
+  LANDMARKS,
+  placementOf,
+  PLAZA,
+  plotFor,
+  TOWN,
+} from './layout';
+import { doorWay } from './placement';
 import { HubWalker } from './walk';
 
 /**
@@ -69,7 +79,8 @@ function seeded(seed: number): () => number {
 /** The doorstep of a building: just before its door. */
 const doorstep = (id: BuildingId, state: CampaignState): Point => {
   const plot = plotFor(state, id);
-  return { x: plot.x, z: plot.z + plot.d / 2 + 1 };
+  const way = doorWay(placementOf(state, id).turn);
+  return { x: plot.x + way.x * (plot.w / 2 + 1), z: plot.z + way.z * (plot.d / 2 + 1) };
 };
 
 /** The public places to stand about in, open today. */

@@ -96,7 +96,10 @@ export function advanceGuide(
   return next.step >= GUIDE_STEPS.length ? null : next;
 }
 
-/** The prompt for a step, naming the player's own controls. */
+/**
+ * The prompt for a step, naming the player's own controls: one short line (I6). On a phone the
+ * ghost finger shows the move as well, so the line need not explain it.
+ */
 export function guideText(step: GuideStep, controls: CoachControls, touch: boolean): string {
   const name = controls.name;
   const move = controls.pad()
@@ -104,31 +107,53 @@ export function guideText(step: GuideStep, controls: CoachControls, touch: boole
     : (['moveUp', 'moveLeft', 'moveDown', 'moveRight'] as const).map(name).join('');
   switch (step) {
     case 'move':
-      return touch
-        ? 'Drag the stick at the bottom left to walk.'
-        : `Walk about with ${move}. This lawn is yours to practise on.`;
+      return touch ? 'Drag the stick to walk.' : `Walk with ${move}.`;
     case 'pluck':
       return touch
-        ? 'Your Sproutlings wait inside the Kiln. Walk up to it and tap Call out.'
-        : `Your Sproutlings wait inside the Kiln. Walk up to it and press ${name('interact')} to call them out.`;
+        ? 'Walk to the Kiln and tap the button to call your Sproutlings out.'
+        : `Walk to the Kiln and press ${name('interact')} to call your Sproutlings out.`;
     case 'throw':
       return touch
-        ? 'Touch the shining relic and hold: your Sproutlings are thrown at it.'
-        : `Point at the shining relic and press ${name('throw')} to throw a Sproutling at it.`;
+        ? 'Tap the shining relic to throw a Sproutling at it.'
+        : `Point at the shining relic and press ${name('throw')} to throw.`;
     case 'carry':
-      return 'The number on a relic is how many it needs to lift. Throw enough, and they carry it home to the Kiln.';
+      return 'The number is how many it takes to lift. Throw that many.';
     case 'whistle':
       return touch
-        ? 'Hold Whistle and drag it over anyone standing about, to call them back.'
-        : `Anyone left standing about? Hold ${name('whistle')} to whistle them back into your squad.`;
+        ? 'Hold your Warden to whistle everyone back.'
+        : `Hold ${name('whistle')} to whistle everyone back.`;
     case 'pod':
       return touch
-        ? 'Carry a seed pod to the Kiln: it shoots new Sproutlings out as sprouts. Walk up to them and tap Pluck.'
-        : `Carry a seed pod to the Kiln: it shoots new Sproutlings out as sprouts. Walk up to them and press ${name('interact')} to pluck (hold it to sweep a patch).`;
+        ? 'Carry the seed pod to the Kiln, then tap the button to pluck the sprouts.'
+        : `Carry the seed pod to the Kiln, then press ${name('interact')} to pluck the sprouts.`;
     case 'part':
-      return 'A part of the Great Clock lies on this lawn, behind the old stone. Bring it home and the gate will open.';
+      return 'A Clock part lies behind the old stone. Bring it home to open the gate.';
     case 'open':
-      return 'The lawn gate is open. The whole Quad is yours to explore, as far as daylight allows.';
+      return 'The gate is open. Explore the Quad while daylight lasts.';
+  }
+}
+
+/** How a ghost finger shows a step on a phone, or null for a step with no gesture to show. */
+export interface GhostMove {
+  /** A drag, a quick tap, or a press held while a ring grows. */
+  gesture: 'drag' | 'tap' | 'hold';
+  /** Where: the walking stick, the action button, the relic to throw at, or the Warden. */
+  at: 'stick' | 'action' | 'relic' | 'warden';
+}
+
+export function ghostMove(step: GuideStep): GhostMove | null {
+  switch (step) {
+    case 'move':
+      return { gesture: 'drag', at: 'stick' };
+    case 'pluck':
+    case 'pod':
+      return { gesture: 'tap', at: 'action' };
+    case 'throw':
+      return { gesture: 'tap', at: 'relic' };
+    case 'whistle':
+      return { gesture: 'hold', at: 'warden' };
+    default:
+      return null;
   }
 }
 

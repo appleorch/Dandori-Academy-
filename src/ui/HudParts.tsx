@@ -1,6 +1,6 @@
 import { t } from '../i18n/i18n';
 import { useEffect, useState } from 'react';
-import type { InputController } from '../game/commands/input';
+import { wheelDirection, type InputController } from '../game/commands/input';
 import { SPROUT_KINDS, SPROUTS, type SproutKind } from '../game/workers/sprouts';
 import { KindGlyph } from './KindGlyph';
 import { formatTime } from './format';
@@ -43,14 +43,6 @@ export function ClockDial({ timeLeft, dayLength }: { timeLeft: number; dayLength
   );
 }
 
-/** Where the wheel's four slices sit, in the order wheelSlot counts them: up, right, down, left. */
-const SLICES = [
-  { x: 0, y: -1 },
-  { x: 1, y: 0 },
-  { x: 0, y: 1 },
-  { x: -1, y: 0 },
-];
-
 /**
  * The kind wheel, for pads: held open (D-pad right by default), the right stick points at a
  * kind, and letting go chooses it. Drawn while open; read from the input each frame.
@@ -86,7 +78,10 @@ export function KindWheel({
           role="option"
           aria-selected={wheel.pick === i}
           className={`wheel-slice ${kind}${wheel.pick === i ? ' picked' : ''}${squad[kind] === 0 ? ' none' : ''}`}
-          style={{ left: `${50 + SLICES[i].x * 34}%`, top: `${50 + SLICES[i].y * 34}%` }}
+          style={{
+            left: `${50 + wheelDirection(i).x * 34}%`,
+            top: `${50 + wheelDirection(i).z * 34}%`,
+          }}
         >
           <KindGlyph kind={kind} />
           <strong>{squad[kind]}</strong>

@@ -10,7 +10,6 @@ import {
   campaignAbilities,
   equipCosmetic,
   partsOutOfReach,
-  swapPlots,
   totalParts,
   type CampaignState,
 } from '../../game/campaign/campaign';
@@ -36,13 +35,7 @@ import { OUTFITS } from '../../game/progression/outfits';
 import { relicFor, type Relic } from '../../game/story/relics';
 import { SPROUT_KINDS } from '../../game/workers/sprouts';
 import { residentLines, RESIDENT_NAMES } from '../../game/hub/talk';
-import {
-  movableWith,
-  plotFor,
-  type HubSpot,
-  type HubTarget,
-  type ResidentId,
-} from '../../game/hub/layout';
+import { type HubSpot, type HubTarget, type ResidentId } from '../../game/hub/layout';
 import type { MessageKey } from '../../i18n/en';
 import { t } from '../../i18n/i18n';
 import { galleries, specimens } from '../../game/hub/museum';
@@ -122,38 +115,7 @@ export function BuildingPanel({ state, id }: { state: CampaignState; id: Buildin
       ) : (
         <p className="note">{t('base.maxed')}</p>
       )}
-      <MovePicker state={state} id={id} />
     </section>
-  );
-}
-
-/** Trading places with another building: the grounds laid out the Warden's way. */
-function MovePicker({ state, id }: { state: CampaignState; id: BuildingId }) {
-  const act = useChange();
-  const others = movableWith(state, id);
-  if (others.length === 0) return null;
-  const here = plotFor(state, id).area;
-  return (
-    <details className="how-to hub-move">
-      <summary>{t('hub.move.title')}</summary>
-      <p className="note">{t('hub.move.note', { area: t(`hub.area.${here}` as MessageKey) })}</p>
-      <div className="base-wares">
-        {others.map((other) => (
-          <button
-            key={other}
-            type="button"
-            className="ware"
-            onClick={() => act((s) => swapPlots(s, id, other), 'logPlaced')}
-          >
-            {BUILDINGS[other].name}
-            <small>
-              {t(`hub.area.${plotFor(state, other).area}` as MessageKey)}
-              {levelOf(state.buildings, other) === 0 ? ` · ${t('hub.move.empty')}` : ''}
-            </small>
-          </button>
-        ))}
-      </div>
-    </details>
   );
 }
 

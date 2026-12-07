@@ -156,6 +156,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
   const fastToggle = useGameStore((state) => state.settings.fastToggle);
   const aimAssist = useGameStore((state) => state.settings.aimAssist);
   const reducedMotion = useGameStore((state) => state.settings.reducedMotion);
+  const haptics = useGameStore((state) => state.settings.haptics);
   const photo = useGameStore((state) => state.photo !== null);
 
   useEffect(() => {
@@ -215,7 +216,8 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
 
   useEffect(() => {
     fx.calm = reducedMotion;
-  }, [fx, reducedMotion]);
+    fx.haptics.enabled = haptics;
+  }, [fx, reducedMotion, haptics]);
   // In the story, what comes home is money.
   useEffect(() => {
     fx.money = expedition?.surface.story ?? false;

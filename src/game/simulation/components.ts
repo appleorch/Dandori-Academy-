@@ -71,6 +71,13 @@ export interface Worker {
   peril: Peril | null;
   perilTime: number;
   mover: Mover;
+  /**
+   * Idle, and the Warden has been well away since it stopped: walked right past now, it joins
+   * the squad by itself (see `WORKER.joinRange`). False whenever it is anything but idle.
+   */
+  missed: boolean;
+  /** Seconds idle in a row: only a Sproutling idle a while with nothing to do is a straggler. */
+  idleFor: number;
 }
 
 export type CarryKind = 'treasure' | 'carcass' | 'pod' | 'bloom' | 'sap' | 'log' | 'berry';

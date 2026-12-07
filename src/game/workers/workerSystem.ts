@@ -7,7 +7,7 @@ import type { Transform, Worker } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
 import { approachPoint, damageEnemy, enemyReach } from '../enemies/combat';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
-import { assignTask, findTask, killWorker, latchOn, setIdle } from './squad';
+import { assignTask, findTask, joinSquad, killWorker, latchOn, setIdle } from './squad';
 import { SPROUTS, STAGE_SPEED, stageOf } from './sprouts';
 import { canBeHit, onImpact } from '../enemies/beasts';
 import { BREW } from '../simulation/Simulation';
@@ -269,10 +269,28 @@ export function updateWorkers(sim: Simulation, dt: number): void {
       worker.stun -= dt;
       continue;
     }
+    if (worker.state !== 'idle') {
+      worker.missed = false;
+      worker.idleFor = 0;
+    } else worker.idleFor += dt;
     switch (worker.state) {
       case 'idle': {
         // Workers off duty scramble out of a marked ring rather than wait to be flattened.
         if (escapeHazard(sim, transform, dt)) break;
+        // Stragglers fall in behind the Warden walking right past them (I5), but not those
+        // just dismissed, or left, beside the Warden: they wait for the Warden to go and return.
+        const warden = sim.captainTransform;
+        const apart = Math.hypot(warden.x - transform.x, warden.z - transform.z);
+        if (apart > WORKER.joinClear) worker.missed = true;
+        else if (
+          worker.missed &&
+          worker.idleFor >= WORKER.strayAfter &&
+          apart <= WORKER.joinRange &&
+          sim.captainState.hp > 0
+        ) {
+          joinSquad(sim, entity, worker);
+          break;
+        }
         worker.scan -= dt;
         if (worker.scan > 0) break;
         worker.scan = WORKER.scanInterval;

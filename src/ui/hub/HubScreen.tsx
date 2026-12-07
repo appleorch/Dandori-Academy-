@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { HubFocus } from '../../game/hub/HubWorld';
 import {
   allPartsHome,
+  buildAtBase,
+  placeBuilding,
   stockTotal,
   totalParts,
   type CampaignState,
@@ -26,6 +28,7 @@ import {
   hubSolids,
   hubTargets,
   LANDMARKS,
+  placementOf,
   plotFor,
   RESIDENTS,
   targetNear,
@@ -34,6 +37,10 @@ import {
   type HubTarget,
 } from '../../game/hub/layout';
 import { zoomBy } from '../../game/hub/hubZoom';
+import { buildPan, justDragged } from '../../game/hub/buildPan';
+import { setDownProblem, trayBuildings, type SetDownProblem } from '../../game/hub/buildMode';
+import { snapped, type Placement, type Turn } from '../../game/hub/placement';
+import { BuildTray } from './BuildTray';
 import { HubWalker } from '../../game/hub/walk';
 import { SPROUT_KINDS, type SproutKind } from '../../game/workers/sprouts';
 import type { MessageKey } from '../../i18n/en';
@@ -131,6 +138,18 @@ function upgradeButton(
  * Keys or a stick walk; a click or tap on the ground walks there; on a building, walks to its
  * door and goes in. The ledger (the old list view) stays a button away.
  */
+/** A building being carried in build mode: setting a blueprint down builds it. */
+interface Carried {
+  id: BuildingId;
+  blueprint: boolean;
+  turn: Turn;
+}
+
+/** Build mode's camera: high over the grounds, looking well down. */
+const BUILD_CAMERA = { back: 22, up: 34 } as const;
+/** How fast the movement keys pan build mode's view, in world units a second. */
+const BUILD_PAN_SPEED = 28;
+
 export function HubScreen() {
   const state = useGameStore((store) => store.save.campaign);
   const change = useGameStore((store) => store.changeCampaign);
@@ -158,12 +177,16 @@ export function HubScreen() {
   const openKey = (Object.keys(AREA_GATES) as AreaId[])
     .map((a) => (areaOpen(state, a) ? '1' : '0'))
     .join('');
+  // Where buildings were set down by hand (I2): the walking ground changes with them.
+  const placedKey = JSON.stringify(state.placed ?? {});
   const walker = useRef<HubWalker | null>(null);
   useMemo(() => {
     walker.current = new HubWalker(hubSolids(state), warden.current, warden.current.facing);
-    // Rebuilt only when a district opens.
+    warden.current.x = walker.current.x;
+    warden.current.z = walker.current.z;
+    // Rebuilt only when a district opens or a building is set down somewhere new.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openKey]);
+  }, [openKey, placedKey]);
   const targets = useMemo(() => hubTargets(state), [state]);
   const focus = useRef<Focus | null>(null);
   const keys = useRef(new Set<string>());
@@ -177,8 +200,8 @@ export function HubScreen() {
   const [notes, setNotes] = useState(false);
   const [range, setRange] = useState(false);
   const [practice, setPractice] = useState<EnemyKind | null>(null);
-  const layoutRef = useRef(state.layout);
-  layoutRef.current = state.layout;
+  const layoutRef = useRef({ layout: state.layout, placed: state.placed });
+  layoutRef.current = { layout: state.layout, placed: state.placed };
 
   // Indoors: the room the Warden is in, walked on its own small grid in the room's own frame.
   const [insideSpot, setInsideSpot] = useState<HubSpot | null>(null);
@@ -206,8 +229,28 @@ export function HubScreen() {
   const lookingRef = useRef(looking);
   lookingRef.current = looking;
 
+  // Build mode (I2a): a free camera over the grounds, a tray of buildings, and the one being
+  // carried, which sits at the middle of the view while the grounds are dragged under it.
+  const [build, setBuild] = useState<{ carrying: Carried | null } | null>(null);
+  const buildRef = useRef(build);
+  buildRef.current = build;
+  const [ghost, setGhost] = useState<{ at: Placement; problem: SetDownProblem | null } | null>(
+    null,
+  );
+  const ghostRef = useRef(ghost);
+  ghostRef.current = ghost;
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
   const busy =
-    panel !== null || globe || notes || range || practice !== null || playing || tour.length > 0;
+    panel !== null ||
+    globe ||
+    notes ||
+    range ||
+    practice !== null ||
+    playing ||
+    tour.length > 0 ||
+    build !== null;
   const busyRef = useRef(busy);
   busyRef.current = busy;
 
@@ -367,7 +410,7 @@ export function HubScreen() {
     }
     if (tour.length > 0) {
       if (!drawing) return;
-      const plot = plotFor({ layout: layoutRef.current }, tour[0].id);
+      const plot = plotFor(layoutRef.current, tour[0].id);
       // Far enough back to see the whole building spring up, even on a phone held upright.
       focus.current = { x: plot.x, y: 2, z: plot.z, back: 26, up: 15 };
       audio.play('logPlaced');
@@ -382,6 +425,15 @@ export function HubScreen() {
       const typing =
         event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
       if (typing) return;
+      if (buildRef.current && !KEYS[event.code]) {
+        // Build mode's keys: R turns what is carried, Enter sets it down.
+        if (event.code === 'KeyR') buildKeys.current.turn();
+        if (event.code === 'Enter' || event.code === 'Space') {
+          event.preventDefault();
+          buildKeys.current.place();
+        }
+        return;
+      }
       if (KEYS[event.code]) {
         keys.current.add(event.code);
         if (event.code.startsWith('Arrow')) event.preventDefault();
@@ -413,7 +465,13 @@ export function HubScreen() {
   useEffect(() => {
     hubPad.walking = !busy && !overview;
     hubPad.back = () => {
-      if (globe) setGlobe(false);
+      if (buildRef.current?.carrying) {
+        setGhost(null);
+        setBuild({ carrying: null });
+      } else if (buildRef.current) {
+        setBuild(null);
+        focus.current = null;
+      } else if (globe) setGlobe(false);
       else if (notes) setNotes(false);
       else if (panel) close();
       else if (looking) setLooking(null);
@@ -436,6 +494,34 @@ export function HubScreen() {
       if (!drawingRef.current) {
         drawingRef.current = true;
         setDrawing(true);
+      }
+      const building = buildRef.current;
+      if (building) {
+        // The movement keys pan the view.
+        let kx = 0;
+        let kz = 0;
+        for (const code of keys.current) {
+          const dir = KEYS[code];
+          if (dir) {
+            kx += dir[0];
+            kz += dir[1];
+          }
+        }
+        buildPan.x = Math.max(-66, Math.min(66, buildPan.x + kx * BUILD_PAN_SPEED * dt));
+        buildPan.z = Math.max(-44, Math.min(52, buildPan.z + kz * BUILD_PAN_SPEED * dt));
+        // The camera looks where the grounds were dragged to; a carried building follows.
+        focus.current = { x: buildPan.x, y: 0, z: buildPan.z, ...BUILD_CAMERA, zoomable: true };
+        const carried = building.carrying;
+        if (carried) {
+          const at = snapped({ x: buildPan.x, z: buildPan.z, turn: carried.turn });
+          const was = ghostRef.current?.at;
+          if (!was || was.x !== at.x || was.z !== at.z || was.turn !== at.turn) {
+            const problem = setDownProblem(stateRef.current, carried.id, at);
+            ghostRef.current = { at, problem };
+            setGhost(ghostRef.current);
+          }
+        }
+        return;
       }
       const inRoom = roomRef.current;
       const w = inRoom ? roomWalker.current : walker.current;
@@ -513,6 +599,53 @@ export function HubScreen() {
     [targets, enter, press, leaveRoom],
   );
 
+  const openBuild = () => {
+    if (busy || room) return;
+    buildPan.x = warden.current.x;
+    buildPan.z = warden.current.z;
+    setOverview(false);
+    setGhost(null);
+    setBuild({ carrying: null });
+    audio.play('select');
+  };
+  const pickUp = (id: BuildingId) => {
+    const kind = trayBuildings(state).find((card) => card.id === id)?.kind;
+    if (!kind || kind === 'ruin') return;
+    const from = placementOf(state, id);
+    buildPan.x = from.x;
+    buildPan.z = from.z;
+    setGhost(null);
+    setBuild({ carrying: { id, blueprint: kind === 'blueprint', turn: from.turn } });
+    audio.play('select');
+  };
+  const turnCarried = () => {
+    audio.play('select');
+    setBuild((was) =>
+      was?.carrying
+        ? { carrying: { ...was.carrying, turn: ((was.carrying.turn + 1) % 4) as Turn } }
+        : was,
+    );
+  };
+  const setDown = () => {
+    const carried = build?.carrying;
+    if (!carried || !ghost || ghost.problem) return;
+    const at = ghost.at;
+    change((s) => {
+      const placed = placeBuilding(s, carried.id, at);
+      return carried.blueprint ? buildAtBase(placed, carried.id) : placed;
+    });
+    audio.play(carried.blueprint ? 'bridgeBuilt' : 'logPlaced');
+    setGhost(null);
+    setBuild({ carrying: null });
+  };
+  const buildKeys = useRef({ turn: () => {}, place: () => {} });
+  buildKeys.current = { turn: () => build?.carrying && turnCarried(), place: setDown };
+  const closeBuild = () => {
+    setGhost(null);
+    setBuild(null);
+    focus.current = overview ? OVERVIEW : null;
+  };
+
   const walkTo = (target: HubTarget | undefined) => {
     if (!target || busy) return;
     pending.current = target;
@@ -531,7 +664,7 @@ export function HubScreen() {
   );
 
   return (
-    <main className="hub-screen">
+    <main className={build ? 'hub-screen building' : 'hub-screen'}>
       <Suspense
         fallback={
           <div className="loading-kiln" role="status">
@@ -567,11 +700,26 @@ export function HubScreen() {
             pending.current = null;
             walker.current?.walkTo(x, z);
           }}
-          onBuilding={(id) =>
-            walkTo(targets.find((tg) => tg.spot.kind === 'building' && tg.spot.id === id))
+          onBuilding={(id) => {
+            if (build) {
+              // In build mode a tap picks a building up; the tap that ends a drag does not.
+              if (!justDragged() && !build.carrying) pickUp(id);
+              return;
+            }
+            walkTo(targets.find((tg) => tg.spot.kind === 'building' && tg.spot.id === id));
+          }}
+          build={
+            build
+              ? {
+                  carrying:
+                    build.carrying && ghost
+                      ? { id: build.carrying.id, at: ghost.at, ok: ghost.problem === null }
+                      : null,
+                }
+              : null
           }
-          onShip={() => walkTo(targets.find((tg) => tg.spot.kind === 'ship'))}
-          onSpot={(kind) => walkTo(targets.find((tg) => tg.spot.kind === kind))}
+          onShip={() => !build && walkTo(targets.find((tg) => tg.spot.kind === 'ship'))}
+          onSpot={(kind) => !build && walkTo(targets.find((tg) => tg.spot.kind === kind))}
           revealing={
             tour.length > 0
               ? {
@@ -612,6 +760,14 @@ export function HubScreen() {
             disabled={playing}
           >
             {t('hub.setOffButton')}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={openBuild}
+            disabled={busy || room !== null}
+          >
+            {t('build.open')}
           </button>
           <button
             type="button"
@@ -787,6 +943,31 @@ export function HubScreen() {
             </button>
           </div>
         </aside>
+      )}
+      {build && (
+        <>
+          {build.carrying && <span className="build-reticle" aria-hidden="true" />}
+          <BuildTray
+            state={state}
+            carrying={
+              build.carrying
+                ? {
+                    id: build.carrying.id,
+                    blueprint: build.carrying.blueprint,
+                    problem: ghost?.problem ?? null,
+                  }
+                : null
+            }
+            onPick={pickUp}
+            onTurn={turnCarried}
+            onPlace={setDown}
+            onCancel={() => {
+              setGhost(null);
+              setBuild({ carrying: null });
+            }}
+            onClose={closeBuild}
+          />
+        </>
       )}
       {notes && <FieldNotes state={state} onClose={() => setNotes(false)} />}
       {range && <RangeGame state={state} onClose={() => setRange(false)} />}

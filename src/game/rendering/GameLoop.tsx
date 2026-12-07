@@ -1,6 +1,8 @@
+import { ghostTarget } from '../story/ghostTarget';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { Vector3 } from 'three';
+import { fastAllowed } from '../commands/fastForward';
 import { audio } from '../audio/audioManager';
 import type { Intensity } from '../audio/music';
 import type { InputController } from '../commands/input';
@@ -46,6 +48,7 @@ import {
   advanceGuide,
   FIRST_DAY_WARNING,
   GUIDE_STEPS,
+  ghostMove,
   guideText,
   KIND_TRIES,
   newGuide,
@@ -74,6 +77,28 @@ const SECRET_RANGE = 2.6;
 /** Sproutlings a press of the action key calls out of the Kiln. */
 const KILN_CALL = 10;
 const probe = new Vector3();
+/** A Warden's place on screen, for touches on them (see wardenGesture.ts). */
+const onScreen = new Vector3();
+
+/** The relic nearest the Warden that nobody carries yet, on screen: what the throw step means. */
+function relicToThrowAt(
+  sim: Simulation,
+  ndc: (x: number, z: number) => { x: number; y: number } | null,
+): { x: number; y: number } | null {
+  let best: { x: number; z: number } | null = null;
+  let bestDistance = Infinity;
+  for (const [entity, carryable] of sim.carryables.entries()) {
+    if (carryable.kind !== 'treasure' || carryable.carriers.length > 0) continue;
+    const at = sim.transforms.get(entity);
+    if (!at) continue;
+    const distance = Math.hypot(at.x - sim.captainTransform.x, at.z - sim.captainTransform.z);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = at;
+    }
+  }
+  return best ? ndc(best.x, best.z) : null;
+}
 
 /** Ashwick names the controls the player has bound, on whatever they are holding right now. */
 const liveControls: CoachControls = {
@@ -312,6 +337,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
         step: step + 1,
         of: GUIDE_STEPS.length,
         skippable: GUIDE_STEPS[step] !== 'open',
+        ghost: coach.touch ? ghostMove(GUIDE_STEPS[step]) : null,
       });
     } else if (kindTry.current) {
       store.setGuide({ text: KIND_TRIES[kindTry.current.kind], step: 0, of: 0, skippable: false });
@@ -336,6 +362,28 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       : { first: pads, partner: null };
     input.pollPads(shared.first, delta);
     input.update(delta);
+    // Where the Wardens are on screen, so a touch on one is a gesture rather than a throw. The
+    // other Warden counts only in the story (a co-op partner is another player's).
+    const ndc = (x: number, z: number) => {
+      onScreen.set(x, heightAt(sim.level, x, z) + 0.8, z).project(camera);
+      return onScreen.z < 1 ? { x: onScreen.x, y: onScreen.y } : null;
+    };
+    input.wardenAt = ndc(sim.captainTransform.x, sim.captainTransform.z);
+    const other = sim.story && !sim.coop ? sim.otherWarden : null;
+    input.otherAt = other ? ndc(other.x, other.z) : null;
+    // The guided morning's ghost finger: the relic to throw at, or the Warden to hold.
+    const show = guide.current ? ghostMove(GUIDE_STEPS[guide.current.step]) : null;
+    const point =
+      show?.at === 'warden'
+        ? input.wardenAt
+        : show?.at === 'relic'
+          ? relicToThrowAt(sim, ndc)
+          : null;
+    ghostTarget.on = point !== null;
+    if (point) {
+      ghostTarget.x = point.x;
+      ghostTarget.y = point.y;
+    }
     probe.set(input.pointerX, input.pointerY, 0.5).unproject(camera).sub(camera.position);
     // Where the pointer meets the ground: first the flat floor, then the height found there,
     // twice, which settles onto a terrace top or a ramp.
@@ -443,6 +491,8 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       audio.playMusic('boss');
       return;
     }
+    // Fast-forward waits for a moment when nothing needs the player.
+    input.fastAllowed = fastAllowed(sim.countWorkers());
     const fast = input.fast && !sim.ended;
     if (fast !== wasFast.current) {
       audio.play(fast ? 'fastOn' : 'fastOff');
@@ -453,6 +503,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     // During hit-stop the world holds its breath: no steps run and no time is saved up.
     const steps = fx.hitstop > 0 ? 0 : clock.advance(delta * (fast ? FAST_FORWARD : 1));
     fx.listenerX = sim.captainTransform.x;
+    fx.clock = performance.now() / 1000;
     fx.listenerZ = sim.captainTransform.z;
     audio.setListener(sim.captainTransform.x, sim.captainTransform.z);
     // The place being played's ambient emitters, placed from its own features.

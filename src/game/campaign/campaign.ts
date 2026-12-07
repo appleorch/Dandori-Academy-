@@ -39,6 +39,7 @@ import { SHARD_VALUE_PER_WEIGHT } from '../core/config';
 import { wardenLog } from '../story/wardenLog';
 import { relicFor } from '../story/relics';
 import { t } from '../../i18n/i18n';
+import type { Placement } from '../hub/placement';
 import type { MessageKey } from '../../i18n/en';
 
 /**
@@ -162,6 +163,11 @@ export interface CampaignState {
    * that plot was laid out for. Missing means its own plot.
    */
   layout?: Partial<Record<BuildingId, BuildingId>>;
+  /**
+   * Buildings set down by hand in build mode (I2): where each stands and how it is turned.
+   * One here takes the place of its plot (and of any `layout` move).
+   */
+  placed?: Partial<Record<BuildingId, Placement>>;
   /** The field camera's photos (E4): for each kind of beast, the photo goals met. */
   photos?: Record<string, string[]>;
   /** Supplies bought at the Trading Post and not yet used, by id. */
@@ -895,6 +901,7 @@ export function settleDay(
     owned: state.owned,
     looks: state.looks,
     ...(state.layout ? { layout: state.layout } : {}),
+    ...(state.placed ? { placed: state.placed } : {}),
     ...withPhotos(mergePhotos(state.photos ?? {}, sim.photos)),
     homecoming: {
       day,
@@ -1501,6 +1508,7 @@ function parseBase(
         typeof id === 'string' && (SUPPLY_IDS as readonly string[]).includes(id),
     ),
     ...parseLayout(raw.layout),
+    ...parsePlaced(raw.placed),
     ...withPhotos(readPhotos(raw.photos)),
   };
 }
@@ -1520,6 +1528,26 @@ function parseLayout(value: unknown): Pick<CampaignState, 'layout'> {
   }
   const plots = (Object.keys(BUILDINGS) as BuildingId[]).map((id) => layout[id] ?? id);
   return new Set(plots).size === plots.length && Object.keys(layout).length > 0 ? { layout } : {};
+}
+
+/** Stored placements, each kept only if it is a sound spot on the grounds' grid. */
+function parsePlaced(value: unknown): Pick<CampaignState, 'placed'> {
+  if (typeof value !== 'object' || value === null) return {};
+  const placed: Partial<Record<BuildingId, Placement>> = {};
+  for (const [id, at] of Object.entries(value as Record<string, unknown>)) {
+    if (!(id in BUILDINGS) || typeof at !== 'object' || at === null) continue;
+    const { x, z, turn } = at as Record<string, unknown>;
+    if (typeof x !== 'number' || typeof z !== 'number' || !Number.isFinite(x + z)) continue;
+    if (Math.abs(x) > 70 || Math.abs(z) > 60) continue;
+    const quarter = turn === 1 || turn === 2 || turn === 3 ? turn : 0;
+    placed[id as BuildingId] = { x, z, turn: quarter };
+  }
+  return Object.keys(placed).length > 0 ? { placed } : {};
+}
+
+/** A building set down by hand. Free: the builders like the exercise. Checked by the caller. */
+export function placeBuilding(state: CampaignState, id: BuildingId, at: Placement): CampaignState {
+  return { ...state, placed: { ...state.placed, [id]: { x: at.x, z: at.z, turn: at.turn } } };
 }
 
 /** The plot a building stands on: its own, or the one it was moved to. */
