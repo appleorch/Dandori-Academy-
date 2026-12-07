@@ -1,25 +1,24 @@
 import { t } from '../i18n/i18n';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DIFFICULTIES, type Difficulty } from '../game/core/difficulty';
 import { useGameStore } from '../game/core/gameStore';
 import { cleanWardenName, defaultWardenName, WARDEN_NAME_MAX } from '../game/core/settings';
 import {
-  fetchBoard,
   fetchLog,
   type Board,
   standings,
   type BoardEntry,
   type BoardMode,
 } from '../game/leaderboard/board';
+import { boardFocus, timeText, useBoard } from './boardCache';
 import { CHALLENGE_IDS, challengeOpen, isChallenge, MODES, type ModeId } from '../game/modes/modes';
 import { challengeFieldsOf } from './lessonAccess';
 import { fieldTitle } from './format';
-import type { RunEntry } from '../game/leaderboard/runCode';
 import { runStatus } from './runStatus';
 import { runsKey } from '../game/save/saveManager';
 import { LEVELS, levelById } from '../game/world/level';
 import { MenuNav } from './MenuNav';
-import { dailyId, dailyKey, ensureDaily } from '../game/world/daily';
+import { dailyId, dailyKey } from '../game/world/daily';
 import type { DayLog } from '../game/replay/replay';
 import { bestKey, getReplay } from '../game/replay/replayStore';
 
@@ -57,7 +56,7 @@ function WatchBest({
 }
 
 /** Watch a board run's replay, or race its ghost on the same field. */
-function RunReplayButtons({
+export function RunReplayButtons({
   entry,
   replays,
 }: {
@@ -122,48 +121,6 @@ function RunReplayButtons({
   );
 }
 
-/** The board is read at most this often while the screen is open. */
-const REFRESH_MS = 2 * 60 * 1000;
-
-type Load =
-  | { state: 'idle' }
-  | { state: 'loading' }
-  | {
-      state: 'ready';
-      entries: BoardEntry[];
-      at: number;
-      partial: boolean;
-      replays: Pick<Board, 'logs' | 'kept'>;
-    }
-  | { state: 'error'; message: string };
-
-/** Kept between visits to the screen, so flicking between tabs does not read it again. */
-let cached: {
-  entries: BoardEntry[];
-  at: number;
-  partial: boolean;
-  replays: Pick<Board, 'logs' | 'kept'>;
-} | null = null;
-
-function timeText(run: RunEntry): string {
-  if (run.mode === 'lessons') return `${run.time.toFixed(2)}s`;
-  if (run.mode === 'growing') return `${run.alive} at sunset`;
-  // A Trial on its own field has no countdown: what it is judged by is who was lost.
-  if (run.mode === 'trial' && levelById(run.level)?.untimed) {
-    // Losses first; the clock that counted up breaks a tie.
-    return run.shards === run.shardsTotal
-      ? `${run.lost} lost, ${run.time.toFixed(1)}s`
-      : `${run.shards}/${run.shardsTotal} shards`;
-  }
-  if (run.mode === 'mission' || run.mode === 'dandori' || run.mode === 'trial') {
-    return run.everything
-      ? `${run.time.toFixed(1)}s, all`
-      : `${run.shards}/${run.shardsTotal} shards`;
-  }
-  const cleared = run.shards === run.shardsTotal;
-  return cleared ? `${run.time.toFixed(1)}s` : `${run.shards}/${run.shardsTotal} shards`;
-}
-
 const BOARD_MODES: readonly BoardMode[] = [...CHALLENGE_IDS, 'lessons', 'classic'];
 
 function boardName(mode: BoardMode): string {
@@ -193,8 +150,14 @@ export function LeaderboardScreen() {
     [save.discovered],
   );
   const lastMode = useGameStore((state) => state.playMode);
-  const [mode, setMode] = useState<BoardMode>(() =>
-    isChallenge(lastMode) || lastMode === 'lessons' ? lastMode : 'hunt',
+  // Opened from the map picker's "Whole board": on that board and field, once.
+  useEffect(() => {
+    boardFocus.mode = null;
+    boardFocus.level = null;
+    boardFocus.coop = false;
+  }, []);
+  const [mode, setMode] = useState<BoardMode>(
+    () => boardFocus.mode ?? (isChallenge(lastMode) || lastMode === 'lessons' ? lastMode : 'hunt'),
   );
   const timed = mode === 'lessons';
   // A challenge's board is per field; its runs on the lessons from 0.18.0 are kept as well.
@@ -205,48 +168,14 @@ export function LeaderboardScreen() {
       : [...(mode === 'hunt' && daily ? [daily] : []), ...challengeFieldsOf(mode)];
   const choices = onLessons(mode) ? lessons : [...fields, ...lessons];
   const [picked, setLevelId] = useState(
-    () => (choices.find((level) => level.id === lastPlayed) ?? choices[0]).id,
+    () => (choices.find((level) => level.id === (boardFocus.level ?? lastPlayed)) ?? choices[0]).id,
   );
   // Switching boards keeps the field if the new board has it, or starts at its first.
   const levelId = choices.some((level) => level.id === picked) ? picked : choices[0].id;
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
-  const [coopBoard, setCoopBoard] = useState(false);
-  const [load, setLoad] = useState<Load>(() =>
-    cached ? { state: 'ready', ...cached } : { state: 'idle' },
-  );
+  const [coopBoard, setCoopBoard] = useState(() => boardFocus.coop);
+  const { load, refresh } = useBoard();
   const [nameDraft, setNameDraft] = useState(settings.wardenName);
-
-  const refresh = useCallback((force: boolean) => {
-    if (!force && cached && Date.now() - cached.at < REFRESH_MS) {
-      setLoad({ state: 'ready', ...cached });
-      return;
-    }
-    setLoad({ state: 'loading' });
-    // Today's daily field is made (and checked) first, so its runs can be read.
-    void ensureDaily(dailyKey(new Date()))
-      .catch(() => null)
-      .then(() => fetchBoard())
-      .then((board) => {
-        cached = {
-          entries: board.entries,
-          at: Date.now(),
-          partial: !board.file || !board.relay,
-          replays: { logs: board.logs, kept: board.kept },
-        };
-        setLoad({ state: 'ready', ...cached });
-      })
-      .catch((error: unknown) => {
-        setLoad({
-          state: 'error',
-          message:
-            error instanceof Error && error.message
-              ? error.message
-              : 'The board could not be read.',
-        });
-      });
-  }, []);
-
-  useEffect(() => refresh(false), [refresh]);
 
   const level = levelById(levelId) ?? LEVELS[0];
   // Challenges are played on the Normal day; Time Attack and Classic have Hard runs too.

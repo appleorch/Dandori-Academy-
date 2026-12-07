@@ -22,7 +22,6 @@ export const EN = {
   'nav.extras': 'Extras',
   'nav.home': 'At home',
   'nav.homeBack': 'Home',
-  'nav.play': 'Play',
   'nav.backRoom': '♠ Back room',
 
   // The in-day HUD.
@@ -448,6 +447,20 @@ export const EN = {
     'Twelve fields, each built for this challenge. Medals run Bronze, Silver, Gold, Platinum and Diamond; Platinum is set by the Academy’s test player on each field. Glowcaps add to a score but are never needed for a medal.',
   'challenges.progress': '{won} of {total} fields with a medal',
   'challenges.platinumScore': 'Platinum {score}',
+  'challenges.doorsIntro':
+    'Each door is a way to play with rules of its own. Behind a challenge’s door are its twelve fields, and the Academy board’s best beside each.',
+  'challenges.door.medals': '{medals} of {total} with a medal',
+  'challenges.allDoors': 'All challenges',
+  'challenges.fieldsLabel': '{mode} fields',
+  'challenges.play': 'Play this field',
+  'challenges.yourBest': 'Your best: {rank}, {score} pts',
+  'challenges.notWon': 'No medal here yet.',
+  'challenges.board.title': 'Academy board',
+  'challenges.board.coop': 'Academy board, co-op',
+  'challenges.board.reading': 'Reading the board…',
+  'challenges.board.error': 'The board could not be read just now.',
+  'challenges.board.none': 'No runs on this field yet. Be the first.',
+  'challenges.board.whole': 'Whole board',
   'challenges.points': '{score} pts',
   'challenges.pace.growing': 'Platinum: {count} Sproutlings by sunset',
   'challenges.pace.trialNone': 'Platinum: lose nobody',

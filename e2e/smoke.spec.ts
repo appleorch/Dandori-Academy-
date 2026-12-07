@@ -104,14 +104,15 @@ test('a challenge day can be watched again as a replay', async ({ page }) => {
   await page.getByRole('button', { name: '8×' }).click();
   await expect(page.locator('.replay-time')).not.toContainText('0:00 /', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Leave' }).click();
-  await expect(page.getByRole('button', { name: 'Treasure Hunt' })).toBeVisible();
+  // Back behind the Treasure Hunt door, at its map picker.
+  await expect(page.getByRole('heading', { name: 'Treasure Hunt' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('a Time Attack lesson starts from the lesson map', async ({ page }) => {
   const errors = await freshPlayer(page);
   await page.locator('.front-item', { hasText: 'Challenges' }).click();
-  await page.locator('.tab', { hasText: 'Time Attack' }).click();
+  await page.locator('.door', { hasText: 'Time Attack' }).click();
   await expect(page.getByRole('heading', { name: 'Time Attack' })).toBeVisible();
   await page.getByRole('button', { name: /Play this day|Continue/ }).click();
   await inDay(page);
@@ -121,7 +122,7 @@ test('a Time Attack lesson starts from the lesson map', async ({ page }) => {
 test('a battle can be started and conceded', async ({ page }) => {
   const errors = await freshPlayer(page);
   await page.locator('.front-item', { hasText: 'Challenges' }).click();
-  await page.locator('.tab', { hasText: 'Battles' }).click();
+  await page.locator('.door', { hasText: 'Battles' }).click();
   await page.locator('button.lesson').first().click();
   await inDay(page);
   await page.keyboard.press('Escape');
@@ -185,7 +186,7 @@ test('two browsers can play a battle online, in step', async ({ browser }) => {
     await page.goto('./');
     await passTitle(page);
     await page.locator('.front-item', { hasText: 'Challenges' }).click();
-    await page.locator('.tab', { hasText: 'Battles' }).click();
+    await page.locator('.door', { hasText: 'Battles' }).click();
   }
   await host.getByRole('button', { name: 'Host a room' }).click();
   const code = (await host.locator('.room-code-shown').textContent({ timeout: 20_000 })) ?? '';

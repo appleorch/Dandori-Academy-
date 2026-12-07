@@ -22,6 +22,15 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.91.0',
+    date: '2026-12-07',
+    changes: [
+      'Challenges open on a row of doors alike (J1): one for each challenge, and Time Attack and Battles among them. Back from anything behind a door comes to the doors again.',
+      'Behind a challenge’s door, its twelve fields are pictures drawn from their own layout, with the rules on top. Point at one (or tap it once) and its card shows what Platinum asks, your best, and the Academy board’s top five; click, A or a second tap plays it.',
+      'The leaderboard is no longer a tab of its own: “Whole board” on a field’s card opens it on that field.',
+    ],
+  },
+  {
     version: '0.90.0',
     date: '2026-12-07',
     changes: [

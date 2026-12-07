@@ -7050,3 +7050,259 @@ button.build-cancel {
 .whats-new li {
   margin-bottom: var(--space-2);
 }
+
+/* The challenges' doors and map picker (J1). */
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+button.door {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  background: rgba(255, 246, 220, 0.06);
+  color: var(--ink);
+  border: 1px solid rgba(255, 179, 71, 0.3);
+  font-weight: 400;
+  text-align: center;
+}
+button.door strong {
+  font-size: 0.98rem;
+}
+button.door small {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+}
+.door-leaf {
+  position: relative;
+  width: 64px;
+  height: 92px;
+  border-radius: 32px 32px 4px 4px;
+  background: linear-gradient(90deg, #7a4e2a 0 48%, #6a4224 48% 52%, #7a4e2a 52%);
+  border: 3px solid #4a2e18;
+  box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s ease;
+}
+.door-leaf i {
+  position: absolute;
+  right: 10px;
+  top: 50px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+button.door:hover .door-leaf,
+button.door:focus-visible .door-leaf {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 -10px 0 rgba(0, 0, 0, 0.18),
+    0 0 14px rgba(255, 179, 71, 0.55);
+}
+button.door:hover,
+button.door:focus-visible {
+  background: rgba(255, 179, 71, 0.16);
+}
+
+.panel.wide.picker {
+  width: min(1000px, 100%);
+}
+.picker-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-4);
+  align-items: start;
+}
+.lessons.picker-fields {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+button.lesson.picker-field {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  align-items: start;
+}
+button.lesson.picker-field.locked {
+  opacity: 0.5;
+}
+button.lesson.picker-field.picked {
+  border-color: var(--accent);
+  background: rgba(255, 179, 71, 0.2);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.picker-field .field-sketch {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+}
+.picker-field-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+.picker-field-name .lesson-number {
+  flex: 0 0 24px;
+  height: 24px;
+  font-size: 0.8rem;
+}
+.picker-medal {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(20, 14, 8, 0.8);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.picker-detail {
+  position: sticky;
+  top: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 179, 71, 0.45);
+  background: rgba(20, 14, 8, 0.5);
+}
+.picker-detail .field-sketch {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+}
+.picker-detail h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.1rem;
+}
+.picker-detail h2 .lesson-number {
+  flex: 0 0 28px;
+  height: 28px;
+}
+.picker-detail p {
+  margin: 0;
+}
+.picker-detail .targets-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 0.88rem;
+}
+button.picker-play {
+  margin: 0;
+}
+.picker-board h3 {
+  margin: var(--space-2) 0 4px;
+  font-size: 0.95rem;
+}
+.picker-board ol {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+.picker-board li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 0 6px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.picker-board li b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.picker-board li small {
+  grid-column: 2 / 4;
+  color: var(--ink-soft);
+}
+.picker-board li.me {
+  background: rgba(255, 179, 71, 0.18);
+}
+.picker-place {
+  color: var(--ink-soft);
+}
+@media (max-width: 720px) {
+  .picker-body {
+    grid-template-columns: 1fr;
+  }
+  .picker-detail {
+    order: -1;
+    position: static;
+    grid-template-columns: 110px minmax(0, 1fr);
+    align-items: start;
+  }
+  .picker-detail > * {
+    grid-column: 2;
+  }
+  .picker-detail > .field-sketch {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+  .picker-detail > .picker-board,
+  .picker-detail > .picker-play {
+    grid-column: 1 / 3;
+  }
+  .lessons.picker-fields {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+}
+details.mode-rules > summary {
+  cursor: pointer;
+}
+@media (max-width: 720px) {
+  .doors {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  button.door {
+    padding: 6px 4px 8px;
+  }
+  button.door strong {
+    font-size: 0.82rem;
+    line-height: 1.15;
+  }
+  button.door small {
+    font-size: 0.7rem;
+  }
+  .door-leaf {
+    width: 40px;
+    height: 58px;
+    border-width: 2px;
+  }
+  .door-leaf i {
+    right: 6px;
+    top: 32px;
+    width: 6px;
+    height: 6px;
+  }
+}
+@media (min-width: 721px) {
+  .doors {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.picker-detail .note {
+  font-size: 0.85rem;
+}
+@media (max-width: 720px) {
+  .picker-detail .picker-brief {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}

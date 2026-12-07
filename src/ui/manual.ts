@@ -118,6 +118,7 @@ export const MANUAL: readonly ManualPage[] = [
     lines: [
       'Time Attack: the lessons, for medals against the clock and a ghost of your fastest run. Press R to restart at once.',
       'Challenges: five rules, twelve fields each, scored to medals from Copper to Diamond. Battles: race a rival Academy on a field of your own.',
+      'The Challenges door opens a row of doors, one for each way to play. Behind a challenge’s door, point at a field (or tap it once) to see its medals and the Academy board’s best; click or tap again to play.',
     ],
   },
 ];

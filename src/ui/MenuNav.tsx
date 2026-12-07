@@ -9,15 +9,10 @@ import { MENU_TAB_EVENT } from './usePadNavigation';
 import { PromptBar } from './front/PromptBar';
 
 /**
- * Behind the main menu's Challenges door (J1): the ways to play besides the story, and the
- * tabs between them.
+ * Behind the main menu's Challenges door (J1): the screens its own row of doors (or a map
+ * picker) opens, and Back goes to the doors again.
  */
-export const MODE_SCREENS: readonly (readonly [MenuScreen, MessageKey])[] = [
-  ['challenges', 'nav.challenges'],
-  ['map', 'nav.map'],
-  ['battles', 'nav.battles'],
-  ['leaderboard', 'nav.leaderboard'],
-];
+export const CHALLENGE_SCREENS: readonly MenuScreen[] = ['map', 'battles', 'leaderboard'];
 
 /**
  * Things kept at the home base, not on the menu (J1): opened from the Warden's cottage, and
@@ -32,9 +27,13 @@ export const HOME_SCREENS: readonly (readonly [MenuScreen, MessageKey])[] = [
 
 const NO_TABS: readonly (readonly [MenuScreen, MessageKey])[] = [];
 
-/** Where Back goes from a screen: home for the home's own things, else the main menu. */
+/**
+ * Where Back goes from a screen: home for the home's own things, the challenges' doors from what
+ * they open, else the main menu.
+ */
 export function backScreen(phase: string): MenuScreen {
-  return phase === 'secrets' || HOME_SCREENS.some(([screen]) => screen === phase) ? 'camp' : 'menu';
+  if (phase === 'secrets' || HOME_SCREENS.some(([screen]) => screen === phase)) return 'camp';
+  return CHALLENGE_SCREENS.includes(phase as MenuScreen) ? 'challenges' : 'menu';
 }
 
 /** Knocks on the crest needed to be let in, and how long the Emberlings wait for them. */
@@ -68,22 +67,20 @@ export function Crest() {
 }
 
 /**
- * The head of every screen off the main menu: back to the menu (Escape, or B on a pad), and
- * tabs across the screen's own group: the four ways to play, or the Extras.
+ * The head of every screen off the main menu: back (Escape, or B on a pad) to where it was
+ * opened from, and tabs across the home's own things. A screen with a step of its own (the
+ * challenges' map picker) gives its own `back`.
  */
-export function MenuNav() {
+export function MenuNav({ back }: { back?: { label: string; go: () => void } } = {}) {
   const phase = useGameStore((state) => state.phase);
   const showScreen = useGameStore((state) => state.showScreen);
   const openPoker = useGameStore((state) => state.openPoker);
   const earned = useGameStore((state) => Object.keys(state.save.achievements).length);
   const knowsTheRoom = useGameStore((state) => 'back-room' in state.save.achievements);
   const visible = ACHIEVEMENTS.filter((achievement) => !achievement.secret).length;
-  const home = backScreen(phase) === 'camp';
-  const tabs = home
-    ? HOME_SCREENS
-    : MODE_SCREENS.some(([screen]) => screen === phase)
-      ? MODE_SCREENS
-      : NO_TABS;
+  const to = backScreen(phase);
+  const home = to === 'camp';
+  const tabs = home ? HOME_SCREENS : NO_TABS;
 
   // LB / RB on a pad, Q / E on the keyboard: along the tabs, round from the last to the first.
   useEffect(() => {
@@ -102,13 +99,18 @@ export function MenuNav() {
       <p className="eyebrow crest-line">
         <Crest />
         {t('nav.title')}
-        {tabs.length > 0 && (
-          <span className="crest-group">{home ? t('nav.home') : t('nav.play')}</span>
-        )}
+        {tabs.length > 0 && <span className="crest-group">{t('nav.home')}</span>}
       </p>
       <nav className="tabs" aria-label={t('nav.label')}>
-        <button type="button" className="tab back" onClick={() => showScreen(backScreen(phase))}>
-          ‹ {home ? t('nav.homeBack') : t('nav.menu')}
+        <button type="button" className="tab back" onClick={back ? back.go : () => showScreen(to)}>
+          ‹{' '}
+          {back
+            ? back.label
+            : home
+              ? t('nav.homeBack')
+              : to === 'challenges'
+                ? t('nav.challenges')
+                : t('nav.menu')}
         </button>
         {tabs.map(([screen, label]) => (
           <button
@@ -137,7 +139,7 @@ export function MenuNav() {
         phase !== 'map' &&
         createPortal(
           <div className="screen-prompts">
-            <PromptBar tabs />
+            <PromptBar tabs={tabs.length > 0 || phase === 'settings'} />
           </div>,
           document.body,
         )}
