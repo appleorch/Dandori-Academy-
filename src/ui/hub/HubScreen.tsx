@@ -1,4 +1,5 @@
-import { showProgress, startShow } from '../../game/hub/roomShow';
+import { SHOW_SECONDS, showProgress, startShow } from '../../game/hub/roomShow';
+import { EXPANSIONS, groundsOf, makeSafe, wayBuilt } from '../../game/hub/expansions';
 import { useTouchDevice } from '../useTouchDevice';
 import { useInputDevice } from '../../game/commands/device';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -67,6 +68,7 @@ import {
   ShopPanel,
   spotTitle,
   WardrobePanel,
+  WayPanel,
 } from './HubPanels';
 
 const HubCanvas = lazy(() => import('./HubCanvas'));
@@ -87,6 +89,10 @@ function focusFor(spot: HubSpot): Focus | null {
       return { x: LANDMARKS.board.x, y: 1.6, z: LANDMARKS.board.z, back: 5, up: 1.5 };
     case 'garden':
       return { x: LANDMARKS.garden.x, y: 0.5, z: LANDMARKS.garden.z, back: 6, up: 4 };
+    case 'way': {
+      const box = EXPANSIONS[spot.id].box;
+      return { x: box.x, y: 1.5, z: box.z, back: 12, up: 7 };
+    }
     case 'resident':
       // From the side and a little above, clear of the lamp posts along the paths.
       return { x: RESIDENTS[spot.id].x, y: 1.3, z: RESIDENTS[spot.id].z, back: 4, up: 2.2 };
@@ -107,8 +113,12 @@ const KEYS: Record<string, [number, number]> = {
 };
 
 /** The verb on the prompt for each kind of place. */
-function verbFor(spot: HubSpot, state: { buildings: Parameters<typeof levelOf>[0] }): MessageKey {
+function verbFor(spot: HubSpot, state: CampaignState): MessageKey {
   if (spot.kind === 'building' && levelOf(state.buildings, spot.id) === 0) return 'hub.verb.build';
+  if (spot.kind === 'way')
+    return wayBuilt(state, spot.id)
+      ? (`hub.verb.way.${EXPANSIONS[spot.id].way}` as MessageKey)
+      : 'hub.verb.site';
   if (spot.kind === 'ship') return 'hub.verb.board';
   if (spot.kind === 'resident') return 'hub.verb.talk';
   if (hasInterior(spot)) return 'hub.verb.enter';
@@ -271,7 +281,8 @@ export function HubScreen() {
       }
       setOverview(false);
       const empty =
-        target.spot.kind === 'building' && levelOf(state.buildings, target.spot.id) === 0;
+        (target.spot.kind === 'building' && levelOf(state.buildings, target.spot.id) === 0) ||
+        (target.spot.kind === 'way' && !wayBuilt(state, target.spot.id));
       if (hasInterior(target.spot) && !empty) {
         // In through the door: the Warden appears just inside, facing into the room.
         const inside = roomFor(target.spot, state);
@@ -325,9 +336,19 @@ export function HubScreen() {
         if (showProgress() !== null) return;
         audio.play(act.show.sound);
         startShow(act.show);
+      } else if (act.kind === 'clear') {
+        // A new place's event: the Sproutlings set to, and when they are done it is safe.
+        if (showProgress() !== null) return;
+        audio.play(act.show.sound);
+        startShow(act.show);
+        const place = act.place;
+        window.setTimeout(() => {
+          audio.play('unlock');
+          change((s) => makeSafe(s, place));
+        }, SHOW_SECONDS * 650);
       }
     },
-    [insideSpot],
+    [insideSpot, change],
   );
   const advanceLook = useCallback(() => {
     setLooking((now) => {
@@ -764,6 +785,9 @@ export function HubScreen() {
           {t('hub.parts', { parts: allPartsHome(state), of: totalParts() })}
         </span>
         <span className="camp-day">{t('hub.kilnChip', { count: stockTotal(state.stock) })}</span>
+        {groundsOf(state).spares > 0 && (
+          <span className="camp-day">{t('hub.spares', { count: groundsOf(state).spares })}</span>
+        )}
         <span className="hub-hud-actions">
           <button
             type="button"
@@ -847,7 +871,7 @@ export function HubScreen() {
         {room && !busy && !looking && roomNear && !roomNear.auto && (
           <button type="button" className="hub-prompt" onClick={() => operate(roomNear)}>
             {device === 'keyboard' && <kbd>E</kbd>}{' '}
-            {roomNear.act.kind === 'show'
+            {roomNear.act.kind === 'show' || roomNear.act.kind === 'clear'
               ? // A building's own thing to do is named by its verb already: “Ring for breakfast”.
                 roomNear.name
               : t(roomNear.act.kind === 'look' ? 'hub.verb.look' : 'hub.verb.use', {
@@ -878,7 +902,7 @@ export function HubScreen() {
                   );
                 })()}
               <button type="button" className="secondary small" onClick={leaveRoom}>
-                {t('hub.leave')}
+                {t(insideSpot?.kind === 'way' ? 'hub.leaveWay' : 'hub.leave')}
               </button>
             </span>
           </div>
@@ -914,6 +938,9 @@ export function HubScreen() {
           )}
           {playing && arriving.coins > 0 && (
             <span className="clock-coins">+{arriving.coins} 🪙</span>
+          )}
+          {playing && arriving.relics.length > 0 && (
+            <span className="clock-coins">+{arriving.relics.length} 🔩</span>
           )}
           <button
             type="button"
@@ -954,6 +981,16 @@ export function HubScreen() {
             />
           )}
           {panel.kind === 'resident' && <ResidentPanel state={state} id={panel.id} />}
+          {panel.kind === 'way' && (
+            <WayPanel
+              state={state}
+              id={panel.id}
+              onBuilt={() => {
+                audio.play('bridgeBuilt');
+                close();
+              }}
+            />
+          )}
           <div className="menu-actions">
             <button type="button" className="primary" onClick={close}>
               {t('hub.back')}

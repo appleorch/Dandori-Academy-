@@ -23,7 +23,11 @@ export const ROOM_CAMERA = { back: 8.5, up: 8 } as const;
 /** The places that have a room to walk into. */
 export function hasInterior(spot: HubSpot | null): boolean {
   return (
-    spot !== null && (spot.kind === 'building' || spot.kind === 'cottage' || spot.kind === 'vault')
+    spot !== null &&
+    (spot.kind === 'building' ||
+      spot.kind === 'cottage' ||
+      spot.kind === 'vault' ||
+      spot.kind === 'way')
   );
 }
 
@@ -332,7 +336,7 @@ function PropMesh({ prop }: { prop: Prop }): ReactNode {
       case 'pool':
         return (
           <>
-            <Block at={[0, 0.2, 0]} size={[len, 0.4, dep]} colour="#b8bcc6" />
+            <Block at={[0, 0.2, 0]} size={[len, 0.4, dep]} colour={c ?? '#b8bcc6'} />
             <Block
               at={[0, 0.36, 0]}
               size={[len - 0.4, 0.06, dep - 0.4]}
@@ -1192,6 +1196,101 @@ function StationRing({ station }: { station: Station | null }) {
 }
 
 /**
+ * The edge of a place out of doors (I3): a sandy shore with the bridge back over the pond, a
+ * low stone wall with the lift's cage, or the tower's parapet with the stairs' head. The way
+ * back is at the front, where a room's door would be.
+ */
+function OutdoorEdge({
+  w,
+  d,
+  kind,
+  trim,
+}: {
+  w: number;
+  d: number;
+  kind: NonNullable<Room['outdoor']>;
+  trim: string;
+}) {
+  const side = (w - DOOR_WIDTH) / 2;
+  const high = kind === 'water' ? 0.12 : kind === 'fog' ? 0.6 : 1;
+  const z0 = kind === 'water' ? -0.1 : 0;
+  const rim = kind === 'water' ? 1.2 : 0.4;
+  return (
+    <>
+      <Block
+        at={[0, z0 + high / 2, -d / 2 - rim / 2]}
+        size={[w + rim * 2, high, rim]}
+        colour={trim}
+      />
+      {[-1, 1].map((sx) => (
+        <group key={sx}>
+          <Block
+            at={[sx * (w / 2 + rim / 2), z0 + high / 2, 0]}
+            size={[rim, high, d]}
+            colour={trim}
+          />
+          <Block
+            at={[sx * (DOOR_WIDTH / 2 + side / 2), z0 + high / 2, d / 2 + rim / 2]}
+            size={[side + rim, high, rim]}
+            colour={trim}
+          />
+        </group>
+      ))}
+      {kind === 'sky' &&
+        // Crenels along the parapet.
+        Array.from({ length: Math.floor(w / 1.6) }, (_, i) => (
+          <Block
+            key={i}
+            at={[-w / 2 + 0.8 + i * 1.6, high + 0.2, -d / 2 - rim / 2]}
+            size={[0.7, 0.4, rim]}
+            colour={trim}
+          />
+        ))}
+      {kind === 'water' && (
+        // The bridge back over the pond.
+        <>
+          <Block at={[0, 0.06, d / 2 + 2.2]} size={[DOOR_WIDTH + 0.2, 0.12, 4]} colour="#9a7048" />
+          {[-1, 1].map((sx) => (
+            <Block
+              key={sx}
+              at={[sx * (DOOR_WIDTH / 2 + 0.15), 0.45, d / 2 + 2.2]}
+              size={[0.1, 0.1, 4]}
+              colour="#6a4426"
+            />
+          ))}
+        </>
+      )}
+      {kind === 'fog' && (
+        // The lift's cage, waiting at the top.
+        <>
+          {[-1, 1].map((sx) => (
+            <Post
+              key={sx}
+              at={[sx * (DOOR_WIDTH / 2 + 0.2), 0, d / 2 + 1.4]}
+              radius={0.1}
+              height={3}
+              colour="#6a4426"
+            />
+          ))}
+          <Block at={[0, 3, d / 2 + 1.4]} size={[DOOR_WIDTH + 0.8, 0.2, 0.3]} colour="#6a4426" />
+          <Block at={[0, 0.05, d / 2 + 1.4]} size={[DOOR_WIDTH + 0.4, 0.1, 1.8]} colour="#9a7048" />
+        </>
+      )}
+      {kind === 'sky' &&
+        // The stairs' head, going down into the tower.
+        [0, 1, 2, 3].map((i) => (
+          <Block
+            key={i}
+            at={[0, -0.1 - i * 0.25, d / 2 + 0.6 + i * 0.5]}
+            size={[DOOR_WIDTH, 0.2, 0.5]}
+            colour="#7a7268"
+          />
+        ))}
+    </>
+  );
+}
+
+/**
  * The inside of a building, to walk round: floor, walls (the front kept low, so the camera
  * sees in over it), the furniture, who is at home, and in the vault its exhibits. The Warden
  * is drawn by the grounds, wherever it stands. `local` is the Warden's place in the room.
@@ -1216,6 +1315,7 @@ export function Interior({
   const { w, d, look } = room;
   const side = (w - DOOR_WIDTH) / 2;
   const museum = room.props.some((p) => p.kind === 'plinth' || p.kind === 'pen');
+  const outdoor = room.outdoor;
   // A new bake whenever the furniture changes (a building raised while the Warden is inside).
   const bakeKey = useMemo(() => JSON.stringify([room.w, room.d, room.look, room.props]), [room]);
   const lights: V3[] = useMemo(() => {
@@ -1248,81 +1348,92 @@ export function Interior({
         <planeGeometry args={[w, d]} />
         <meshStandardMaterial color={look.floor} roughness={0.9} />
       </mesh>
-      {/* The dark round about, so nothing outside shows past the walls. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]}>
+      {/* The dark round about, so nothing outside shows past the walls; out of doors, the
+          pond, the fog or the sky. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, outdoor ? -0.3 : -0.04, 0]}>
         <planeGeometry args={[w + 60, d + 60]} />
-        <meshBasicMaterial color="#1e1a16" />
+        <meshBasicMaterial color={outdoor ? look.wall : '#1e1a16'} />
       </mesh>
       {/* Wall lamps along the back, for the look of it; the light comes from above. */}
-      {lights.map((at, i) => (
-        <Block
-          key={`sconce${i}`}
-          at={[at[0], 3, -d / 2 + 0.12]}
-          size={[0.3, 0.4, 0.2]}
-          colour="#fff0b0"
-          emissive="#ffb84a"
-        />
-      ))}
+      {!outdoor &&
+        lights.map((at, i) => (
+          <Block
+            key={`sconce${i}`}
+            at={[at[0], 3, -d / 2 + 0.12]}
+            size={[0.3, 0.4, 0.2]}
+            colour="#fff0b0"
+            emissive="#ffb84a"
+          />
+        ))}
       {/* The room's fixed parts and furniture, merged into one draw (Baked). */}
       <Baked key={bakeKey} shadows={false}>
+        {outdoor && <OutdoorEdge w={w} d={d} kind={outdoor} trim={look.trim} />}
         {/* Floorboards, or flagstones in the vault. */}
-        {Array.from({ length: Math.floor(d / (museum ? 2 : 1)) }, (_, i) => (
-          <Block
-            key={`board${i}`}
-            at={[0, 0.005, -d / 2 + (i + 1) * (museum ? 2 : 1)]}
-            size={[w, 0.01, 0.04]}
-            colour={look.trim}
-          />
-        ))}
-        <Block
-          at={[0, WALL_HIGH / 2, -d / 2 - 0.15]}
-          size={[w + 0.6, WALL_HIGH, 0.3]}
-          colour={look.wall}
-        />
-        <Block
-          at={[-w / 2 - 0.15, WALL_HIGH / 2, 0]}
-          size={[0.3, WALL_HIGH, d]}
-          colour={look.wall}
-        />
-        <Block
-          at={[w / 2 + 0.15, WALL_HIGH / 2, 0]}
-          size={[0.3, WALL_HIGH, d]}
-          colour={look.wall}
-        />
-        <Block at={[0, 0.25, -d / 2 + 0.02]} size={[w, 0.5, 0.06]} colour={look.trim} />
-        <Block at={[0, WALL_HIGH - 0.15, -d / 2 + 0.02]} size={[w, 0.3, 0.06]} colour={look.trim} />
-        {/* Windows along the back wall. */}
-        {Array.from({ length: Math.max(1, Math.floor(w / 7)) }, (_, i) => (
-          <Block
-            key={`win${i}`}
-            at={[-w / 2 + (w / Math.max(1, Math.floor(w / 7))) * (i + 0.5), 2.4, -d / 2 + 0.03]}
-            size={[1.4, 1.3, 0.04]}
-            colour="#cfe8ff"
-            emissive="#7ab0d8"
-          />
-        ))}
-        {[-1, 1].map((sx) => (
-          <group key={sx}>
+        {!outdoor && (
+          <>
+            {Array.from({ length: Math.floor(d / (museum ? 2 : 1)) }, (_, i) => (
+              <Block
+                key={`board${i}`}
+                at={[0, 0.005, -d / 2 + (i + 1) * (museum ? 2 : 1)]}
+                size={[w, 0.01, 0.04]}
+                colour={look.trim}
+              />
+            ))}
             <Block
-              at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH / 2, d / 2 + 0.15]}
-              size={[side, FRONT_HIGH, 0.3]}
+              at={[0, WALL_HIGH / 2, -d / 2 - 0.15]}
+              size={[w + 0.6, WALL_HIGH, 0.3]}
               colour={look.wall}
             />
             <Block
-              at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH + 0.04, d / 2 + 0.15]}
-              size={[side, 0.08, 0.4]}
+              at={[-w / 2 - 0.15, WALL_HIGH / 2, 0]}
+              size={[0.3, WALL_HIGH, d]}
+              colour={look.wall}
+            />
+            <Block
+              at={[w / 2 + 0.15, WALL_HIGH / 2, 0]}
+              size={[0.3, WALL_HIGH, d]}
+              colour={look.wall}
+            />
+            <Block at={[0, 0.25, -d / 2 + 0.02]} size={[w, 0.5, 0.06]} colour={look.trim} />
+            <Block
+              at={[0, WALL_HIGH - 0.15, -d / 2 + 0.02]}
+              size={[w, 0.3, 0.06]}
               colour={look.trim}
             />
-            <Post
-              at={[sx * (DOOR_WIDTH / 2 + 0.1), 0, d / 2 + 0.15]}
-              radius={0.12}
-              height={2.4}
-              colour={look.trim}
-            />
-          </group>
-        ))}
-        {/* A mat outside the door, so the way out is plain. */}
-        <Block at={[0, 0.02, d / 2 + 0.9]} size={[DOOR_WIDTH, 0.03, 1.2]} colour="#8a6a3a" />
+            {/* Windows along the back wall. */}
+            {Array.from({ length: Math.max(1, Math.floor(w / 7)) }, (_, i) => (
+              <Block
+                key={`win${i}`}
+                at={[-w / 2 + (w / Math.max(1, Math.floor(w / 7))) * (i + 0.5), 2.4, -d / 2 + 0.03]}
+                size={[1.4, 1.3, 0.04]}
+                colour="#cfe8ff"
+                emissive="#7ab0d8"
+              />
+            ))}
+            {[-1, 1].map((sx) => (
+              <group key={sx}>
+                <Block
+                  at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH / 2, d / 2 + 0.15]}
+                  size={[side, FRONT_HIGH, 0.3]}
+                  colour={look.wall}
+                />
+                <Block
+                  at={[sx * (DOOR_WIDTH / 2 + side / 2), FRONT_HIGH + 0.04, d / 2 + 0.15]}
+                  size={[side, 0.08, 0.4]}
+                  colour={look.trim}
+                />
+                <Post
+                  at={[sx * (DOOR_WIDTH / 2 + 0.1), 0, d / 2 + 0.15]}
+                  radius={0.12}
+                  height={2.4}
+                  colour={look.trim}
+                />
+              </group>
+            ))}
+            {/* A mat outside the door, so the way out is plain. */}
+            <Block at={[0, 0.02, d / 2 + 0.9]} size={[DOOR_WIDTH, 0.03, 1.2]} colour="#8a6a3a" />
+          </>
+        )}
         {lights.map((at, i) => (
           <group key={i}>
             <pointLight

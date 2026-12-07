@@ -42,6 +42,14 @@ import { galleries, specimens } from '../../game/hub/museum';
 import { canPractise } from '../../game/hub/practice';
 import type { EnemyKind } from '../../game/enemies/enemyKinds';
 import type { Station } from '../../game/hub/rooms';
+import {
+  buildWay,
+  cannotBuildWay,
+  EXPANSIONS,
+  groundsOf,
+  type ExpansionId,
+} from '../../game/hub/expansions';
+import { PLACE_NAMES, WAY_NAMES } from '../../game/hub/layout';
 import { kindPlural, relicDescription, relicName, sectionName } from '../../i18n/gameText';
 import { KindGlyph } from '../KindGlyph';
 import {
@@ -593,6 +601,8 @@ export function spotTitle(spot: HubSpot): string {
       return BUILDINGS[spot.id].name;
     case 'resident':
       return RESIDENT_NAMES[spot.id];
+    case 'way':
+      return PLACE_NAMES[spot.id];
     default:
       return t(`hub.spot.${spot.kind}` as MessageKey);
   }
@@ -652,6 +662,54 @@ export function GardenPanel({ state }: { state: CampaignState }) {
         })}
       </ol>
       <p className="note">{t('hub.garden.more')}</p>
+    </section>
+  );
+}
+
+/**
+ * The site of a way to a new place (I3): where it goes, what it takes in spare parts (and Clock
+ * parts home), and the button to build it, there and then.
+ */
+export function WayPanel({
+  state,
+  id,
+  onBuilt,
+}: {
+  state: CampaignState;
+  id: ExpansionId;
+  onBuilt: () => void;
+}) {
+  const change = useGameStore((store) => store.changeCampaign);
+  const spec = EXPANSIONS[id];
+  const why = cannotBuildWay(state, id);
+  return (
+    <section className="hub-building">
+      <p className="eyebrow">{WAY_NAMES[id]}</p>
+      <p>{t(`hub.way.${id}` as MessageKey)}</p>
+      <p className="way-costs">
+        <span className="camp-day">{t('hub.way.have', { count: groundsOf(state).spares })}</span>
+        {spec.parts > 0 && (
+          <span className="camp-day">{t('hub.way.parts', { count: spec.parts })}</span>
+        )}
+      </p>
+      <button
+        type="button"
+        className="primary"
+        disabled={why !== null}
+        onClick={() => {
+          change((s) => buildWay(s, id));
+          onBuilt();
+        }}
+      >
+        {t(`hub.way.build.${spec.way}` as MessageKey, { cost: spec.spares })}
+      </button>
+      {why && (
+        <p className="note warn">
+          {t(why.need === 'spares' ? 'hub.way.short.spares' : 'hub.way.short.parts', {
+            count: why.short,
+          })}
+        </p>
+      )}
     </section>
   );
 }

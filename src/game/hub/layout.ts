@@ -13,6 +13,7 @@ import { BUILDINGS, cannotBuild, levelOf, type BuildingId } from '../campaign/ho
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import { SPROUT_KINDS } from '../workers/sprouts';
 import { doorSpot, footprint, type Placement } from './placement';
+import { EXPANSIONS, EXPANSION_IDS, type ExpansionId } from './expansions';
 
 /**
  * The home base as a place to walk round: the grounds by the lake where the expedition's ship is
@@ -323,6 +324,7 @@ export function fixedSolids(): Box[] {
     board,
     ...BANNERS.map((b) => ({ x: b.x, z: b.z, w: 0.8, d: 0.8 })),
     ...TOWN.filter((p) => p.solid),
+    ...EXPANSION_IDS.map((id) => EXPANSIONS[id].box),
     ...Object.values(RESIDENTS).map((r) => ({ x: r.x, z: r.z, w: 1, d: 1 })),
   ];
 }
@@ -417,7 +419,9 @@ export type HubSpot =
   | { kind: 'board' }
   | { kind: 'garden' }
   | { kind: 'ship' }
-  | { kind: 'resident'; id: ResidentId };
+  | { kind: 'resident'; id: ResidentId }
+  /** The way to a place the home grows into (I3): its site, or once built, the way up. */
+  | { kind: 'way'; id: ExpansionId };
 
 export interface HubTarget {
   spot: HubSpot;
@@ -452,9 +456,30 @@ export function hubTargets(state: CampaignState): HubTarget[] {
       at: { x: RESIDENTS[id].x, z: RESIDENTS[id].z + 1.6 },
       name: id[0].toUpperCase() + id.slice(1),
     })),
+    ...EXPANSION_IDS.map((id) => ({
+      spot: { kind: 'way', id } as const,
+      at: EXPANSIONS[id].at,
+      name: wayName(state, id),
+    })),
     ...buildings,
   ];
 }
+
+/** A way's name on the prompt: what is to be built, or where it goes once it stands. */
+function wayName(state: CampaignState, id: ExpansionId): string {
+  const built = state.grounds?.ways.includes(id) ?? false;
+  return built ? PLACE_NAMES[id] : WAY_NAMES[id];
+}
+export const WAY_NAMES: Record<ExpansionId, string> = {
+  island: 'A bridge to the island',
+  hill: 'A lift up the hill',
+  tower: 'Stairs up the tower',
+};
+export const PLACE_NAMES: Record<ExpansionId, string> = {
+  island: 'Pond Island',
+  hill: 'The Hill Garden',
+  tower: 'The Clock’s Crown',
+};
 
 /** How close the Warden must be to use something. */
 export const REACH = 2.6;

@@ -17,6 +17,7 @@ import { TownGrowth } from './TownGrowth';
 import type { SproutKind } from '../workers/sprouts';
 import { Block, BuildingMesh, KIND_TINT, Post } from './BuildingMesh';
 import { Decor } from './Decor';
+import { Ways } from './Ways';
 import { hammerHits } from './buildingSite';
 import { audio } from '../audio/audioManager';
 import { Town } from './Town';
@@ -881,6 +882,7 @@ export function HubWorld(props: HubWorldProps) {
           );
         })}
         <SiteSounds state={state} warden={warden} away={props.away ?? false} />
+        <Ways state={state} />
         {(Object.keys(AREA_GATES) as AreaId[])
           .filter((area) => !areaOpen(state, area))
           .map((area) => (

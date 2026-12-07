@@ -8,6 +8,16 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.86.0',
+    date: '2026-12-07',
+    changes: [
+      'The home grows (I3). Every relic you bring home comes in a crate, and the spare parts (🔩) pile up on the dock by the pier. A story already under way finds a crate on the dock for every relic it has home.',
+      'Three new places, reached by building the way there with spare parts, in any order: a bridge over the pond to Pond Island, a lift up the hill to the Hill Garden above the fog, and stairs up the Clock’s tower to its crown. The lift wants 6 parts of the Clock home first, the stairs 12.',
+      'Each new place needs making safe the first time: clear the brambles off the island, shoo the grazers out of the garden, free the great bell. Then each has its own things to do and see.',
+      'The way out of a place says “Back to the grounds” instead of “Step outside”.',
+    ],
+  },
+  {
     version: '0.85.0',
     date: '2026-12-07',
     changes: [

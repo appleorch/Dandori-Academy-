@@ -96,6 +96,7 @@ export const MANUAL: readonly ManualPage[] = [
     lines: [
       'Each day you bring parts of the Great Clock home. What you break, build and beat stays that way. The Kiln keeps everyone who made it home.',
       'Parts brought home give the Clock’s gifts: a radar, a louder whistle, a bridge kit, a lantern for caves and more. At the base camp, plan who goes out and pin spots on the map.',
+      'Every relic comes home in a crate, and the spare parts pile up on the dock by the pier. Spend them on a bridge to the pond’s island, a lift up the hill or stairs up the Clock’s tower: the home grows, in any order you like.',
     ],
   },
   {

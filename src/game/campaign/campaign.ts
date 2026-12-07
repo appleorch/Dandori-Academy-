@@ -7,6 +7,7 @@ import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/leve
 import type { EnemySpawn, GateSpawn } from '../world/levelTypes';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import { parseGarden } from '../hub/garden';
+import { addSpares, parseGrounds, relicsHome, type HomeGrounds } from '../hub/expansions';
 import type { Gear } from '../captain/gear';
 import { decodeFog, encodeFog, isSeen, mergeFog, reveal } from './fog';
 import { CAMPAIGN_SECTIONS, sectionById, type CampaignSection } from './sections';
@@ -170,6 +171,11 @@ export interface CampaignState {
   placed?: Partial<Record<BuildingId, Placement>>;
   /** The field camera's photos (E4): for each kind of beast, the photo goals met. */
   photos?: Record<string, string[]>;
+  /**
+   * How far the home has grown (I3, hub/expansions.ts): spare parts on the dock, the ways
+   * built to new places, and the places made safe. Missing on a story that has none yet.
+   */
+  grounds?: HomeGrounds;
   /** Supplies bought at the Trading Post and not yet used, by id. */
   supplies: Partial<Record<SupplyId, number>>;
   /** Supplies packed for the day being played, used up when it is settled. */
@@ -903,6 +909,8 @@ export function settleDay(
     ...(state.layout ? { layout: state.layout } : {}),
     ...(state.placed ? { placed: state.placed } : {}),
     ...withPhotos(mergePhotos(state.photos ?? {}, sim.photos)),
+    // Every relic comes home in its crate: spare parts for the dock.
+    ...(state.grounds || relicIds.length > 0 ? { grounds: addSpares(state, relicIds.length) } : {}),
     homecoming: {
       day,
       parts: newParts,
@@ -1350,7 +1358,7 @@ export function parseCampaign(value: unknown): CampaignState | null {
     return out;
   };
   const endings: readonly Ending[] = ['golden', 'late', 'silent'];
-  return {
+  const state: CampaignState = {
     difficulty: STORY_DIFFICULTIES.find((d) => d === raw.difficulty) ?? 'normal',
     // A story saved before the guided morning existed is well past it.
     tutorial:
@@ -1410,6 +1418,11 @@ export function parseCampaign(value: unknown): CampaignState | null {
     },
     ...parseBase(raw, count, record),
   };
+  // A story saved before the grounds grew has the crates of every relic home on the dock.
+  const grounds = parseGrounds(raw.grounds);
+  if (grounds) return { ...state, grounds };
+  const spares = relicsHome(state);
+  return spares > 0 ? { ...state, grounds: { spares, ways: [], safe: [] } } : state;
 }
 
 /** Coins a story saved before the home base starts with, to build back what it had: per part home. */

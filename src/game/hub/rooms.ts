@@ -6,6 +6,7 @@ import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 import type { HubSpot } from './layout';
 import { galleries, specimens } from './museum';
 import type { Show } from './roomShow';
+import { placeSafe, type ExpansionId } from './expansions';
 
 /**
  * The insides of the buildings, as places to walk round: each room's furniture (what is drawn,
@@ -100,7 +101,9 @@ export type StationAct =
   /** A beast on its pedestal, likewise. */
   | { kind: 'creature'; creature: EnemyKind }
   /** The building's own thing to do, shown and not written (roomShow.ts). */
-  | { kind: 'show'; show: Show };
+  | { kind: 'show'; show: Show }
+  /** A new place's event (I3): done once, with a show, and the place is safe for good. */
+  | { kind: 'clear'; place: ExpansionId; show: Show };
 
 export interface Station {
   id: string;
@@ -142,6 +145,11 @@ export interface Room {
   sprouts: RoomSprout[];
   /** Where the Warden appears coming in: just inside the door. */
   entry: Point;
+  /**
+   * A place out of doors (I3) instead of a room: no walls, and round about the pond's water,
+   * the fog below the hill, or the sky round the tower's top.
+   */
+  outdoor?: 'water' | 'fog' | 'sky';
 }
 
 /** Width of the doorway in the front wall. */
@@ -1118,6 +1126,7 @@ export function museumSummary(state: CampaignState): string[] {
 /** The room for a place: its size, look, furniture, things to use, and who is about. */
 export function roomFor(spot: HubSpot, state: CampaignState): Room {
   const kinds = residentKinds(state);
+  if (spot.kind === 'way') return placeFor(spot.id, state);
   if (spot.kind === 'vault') {
     const f = new Fitter(MUSEUM.w, MUSEUM.d, kinds);
     museum(f, state);
@@ -1167,6 +1176,188 @@ export function roomFor(spot: HubSpot, state: CampaignState): Room {
   // Whoever is off duty wanders about: more as the building grows.
   f.wanderers(1 + Math.min(3, level), spot.id.length * 31 + level);
   return finish(f, LOOKS[spot.id] ?? PLAIN);
+}
+
+const PLACE_LOOKS: Record<ExpansionId, RoomLook> = {
+  island: { floor: '#6f9a52', wall: '#3a7ab0', trim: '#d8c48a' },
+  hill: { floor: '#7aa85a', wall: '#e8eef2', trim: '#8a8a7a' },
+  tower: { floor: '#9a9080', wall: '#9ab8d8', trim: '#6a6258' },
+};
+const OUTDOOR: Record<ExpansionId, NonNullable<Room['outdoor']>> = {
+  island: 'water',
+  hill: 'fog',
+  tower: 'sky',
+};
+
+/**
+ * A place the home has grown into (I3), out of doors. Until its event is done it is not safe:
+ * the brambles, the grazers or the jammed bell, and one thing to do about it. Then it is a
+ * place to be, with its own things to do.
+ */
+export function placeFor(id: ExpansionId, state: CampaignState): Room {
+  const f = new Fitter(26, 16, residentKinds(state));
+  const safe = placeSafe(state, id);
+  if (id === 'island') island(f, safe);
+  else if (id === 'hill') hillGarden(f, safe);
+  else towerCrown(f, safe);
+  f.wanderers(safe ? 4 : 2, id.length * 17 + (safe ? 3 : 0));
+  return { ...finish(f, PLACE_LOOKS[id]), outdoor: OUTDOOR[id] };
+}
+
+/** Shrubs round the edge, clear of the way in. */
+function edgePlanting(f: Fitter, seed: number): void {
+  for (let i = 0; i < 9; i++) {
+    const x = f.left + 1.2 + ((i * 2.9 + seed) % (f.w - 2.4));
+    f.put('shrub', x, f.back + 0.9, { seed: seed + i });
+  }
+  f.put('shrub', f.left + 0.9, -2, { seed: seed + 11 });
+  f.put('shrub', f.right - 0.9, 1.5, { seed: seed + 12 });
+}
+
+function island(f: Fitter, safe: boolean): void {
+  edgePlanting(f, 3);
+  if (!safe) {
+    // Brambles over everything but the landing: the island's old briar run wild.
+    for (let i = 0; i < 14; i++) {
+      const x = f.left + 3 + (i % 7) * 3.3;
+      const z = f.back + 3 + Math.floor(i / 7) * 3.4 + (i % 2) * 0.8;
+      f.put('bramble', x, z);
+    }
+    f.put('bramble', -4.5, 2.2);
+    f.put('bramble', 4.5, 2.4);
+    f.station(0, 3.4, 'Clear the brambles', {
+      kind: 'clear',
+      place: 'island',
+      show: {
+        motion: 'gather',
+        burst: 'petals',
+        colour: '#9ad36a',
+        sound: 'crack',
+        tx: 0,
+        tz: 0.6,
+      },
+    });
+    return;
+  }
+  f.put('pool', 5, -2.4, { colour: '#8a7a5a' });
+  f.put('flowers', -6, -3.4);
+  f.put('flowers', -8, 0.4);
+  f.put('crate', f.right - 2.2, f.back + 2.6);
+  f.put('crate', f.right - 3.3, f.back + 2.4);
+  f.put('barrel', f.right - 2.4, f.back + 3.8);
+  f.put('lamp', -2, 3.6);
+  f.put('pathway', 0, 4.6, { w: 2, d: 3 });
+  show(f, { x: 5, z: -0.2 }, 'Skip a stone', {
+    motion: 'gather',
+    burst: 'splash',
+    colour: '#bfe4ff',
+    sound: 'splash',
+    tx: 5,
+    tz: -2.4,
+  });
+  f.look(
+    f.right - 2.8,
+    f.back + 5,
+    'The old boathouse',
+    'Someone kept a boat here once. The oars are still in the rack, and one has teeth marks.',
+  );
+  f.look(
+    -7,
+    -1.6,
+    'Wild flowers',
+    'They grew back the moment the brambles came out, as if they had been waiting.',
+  );
+}
+
+function hillGarden(f: Fitter, safe: boolean): void {
+  edgePlanting(f, 7);
+  for (let i = 0; i < 4; i++) f.put('flowers', -9 + i * 3, -3.6, safe ? {} : { colour: '#6a5a3a' });
+  if (!safe) {
+    // Grazers up from the fog, at the beds: sacks of their stolen greens where they dropped them.
+    f.put('sacks', -6, 0.4);
+    f.put('sacks', 3, -0.6);
+    f.put('bramble', 7.5, -2.2);
+    f.station(-4.5, 2.6, 'Shoo the grazers', {
+      kind: 'clear',
+      place: 'hill',
+      show: { motion: 'bop', burst: 'puff', colour: '#d8d0b8', sound: 'stomp', tx: -4.5, tz: -0.4 },
+    });
+    return;
+  }
+  f.put('bell', 7, -2.6);
+  f.put('table', -7.5, 1.6);
+  f.put('chair', -9, 1.6);
+  f.put('lamp', 3, 3.2);
+  show(f, { x: 7, z: -0.8 }, 'Ring the wind bell', {
+    motion: 'wake',
+    burst: 'glow',
+    colour: '#fff0a0',
+    sound: 'tick',
+    tx: 7,
+    tz: -2.6,
+  });
+  f.look(
+    f.left + 2,
+    3.4,
+    'The view',
+    'Below, the fog lies over the grounds like milk in a saucer. The Kiln’s smoke comes up through it in a thread.',
+    'Nothing that crawls can climb this far. The grazers came up the lift, and will not again.',
+  );
+  f.look(
+    -6.2,
+    -1.6,
+    'The beds',
+    'Mended, watered and fenced with string. A Sproutling has put a pebble at the end of each row, for luck.',
+  );
+}
+
+function towerCrown(f: Fitter, safe: boolean): void {
+  f.put('bell', 0, f.back + 2.4, { w: 1.6, d: 1.6 });
+  if (!safe) {
+    f.put('crate', -3, -1.4);
+    f.put('barrel', 3.4, -0.6);
+    f.put('crate', 6, -3);
+    f.station(0, f.back + 4.4, 'Free the great bell', {
+      kind: 'clear',
+      place: 'tower',
+      show: {
+        motion: 'bop',
+        burst: 'sparks',
+        colour: '#ffd070',
+        sound: 'knock',
+        tx: 0,
+        tz: f.back + 2.4,
+      },
+    });
+    return;
+  }
+  f.put('coil', -7, -3);
+  f.put('lamp', 7.5, 2.6);
+  f.put('lamp', -7.5, 2.6);
+  f.put('banner', 7, f.back + 0.3, { colour: '#c9a040' });
+  show(f, { x: -7, z: -1 }, 'Wind the spring', {
+    motion: 'gather',
+    burst: 'sparks',
+    colour: '#f0d020',
+    sound: 'zap',
+    tx: -7,
+    tz: -3,
+  });
+  show(f, { x: 0, z: f.back + 4.4 }, 'Ring the great bell', {
+    motion: 'wake',
+    burst: 'glow',
+    colour: '#ffe08a',
+    sound: 'knock',
+    tx: 0,
+    tz: f.back + 2.4,
+  });
+  f.look(
+    f.right - 2.4,
+    1.6,
+    'The view from the crown',
+    'The whole of the grounds, and past the lake the Quad, the Orchard and the Foundry’s chimneys.',
+    'From up here it is plain the Clock was built to be seen from everywhere. Soon it will be heard, too.',
+  );
 }
 
 function finish(f: Fitter, look: RoomLook): Room {
