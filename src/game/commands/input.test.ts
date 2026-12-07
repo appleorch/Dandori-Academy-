@@ -465,6 +465,32 @@ describe('rebinding', () => {
     expect(saved(['KeyT', null]).keys.tactical).toEqual(['KeyT', null]);
   });
 
+  it('gives every kind its own number, and a pad the Warden buttons (I7)', () => {
+    expect(DEFAULT_BINDINGS.keys.kind5).toEqual(['Digit5', null]);
+    expect(DEFAULT_BINDINGS.keys.kindAny).toEqual(['Digit6', null]);
+    expect(DEFAULT_BINDINGS.pad.switchWarden).not.toBeNull();
+    expect(DEFAULT_BINDINGS.pad.splitSquad).not.toBeNull();
+    // A save from before Thornlings had a number moves "any kind" off 5.
+    const older: Partial<typeof DEFAULT_BINDINGS.keys> = { ...DEFAULT_BINDINGS.keys };
+    delete older.kind5;
+    const old = parseBindings({ keys: { ...older, kindAny: ['Digit5', null] } });
+    expect(old.keys.kind5).toEqual(['Digit5', null]);
+    expect(old.keys.kindAny).toEqual(['Digit6', null]);
+    expect(findConflicts(old)).toEqual([]);
+    // One that chose 5 for "any kind" after that keeps it.
+    const chosen = parseBindings({
+      keys: { ...DEFAULT_BINDINGS.keys, kind5: [null, null], kindAny: ['Digit5', null] },
+    });
+    expect(chosen.keys.kindAny).toEqual(['Digit5', null]);
+  });
+
+  it('picks Thornlings with their number key', () => {
+    const input = new InputController();
+    input.live = true;
+    input.press('kind5');
+    expect(input.sample(0, 0).selectKind).toBe('thorn');
+  });
+
   it('moves a key that is already taken, and says where from', () => {
     const { bindings, takenFrom } = bindKey(DEFAULT_BINDINGS, 'dismiss', 0, 'KeyE');
     expect(takenFrom).toEqual(['interact']);

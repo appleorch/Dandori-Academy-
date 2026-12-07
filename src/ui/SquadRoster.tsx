@@ -8,7 +8,7 @@ import { KindGlyph } from './KindGlyph';
 import { ActionPrompt } from './Glyph';
 import type { Action } from '../game/commands/bindings';
 
-const KIND_KEYS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4'];
+const KIND_KEYS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4', 'kind5'];
 
 /** Every kind of Sproutling the lesson starts with or can grow from its seed pods. */
 export function kindsOf(

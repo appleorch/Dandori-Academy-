@@ -6934,3 +6934,19 @@ button.build-cancel {
     transform: translate(34px, -40px);
   }
 }
+
+/* On a phone the home base's header buttons keep to one line each and wrap as a row. */
+@media (max-width: 640px) {
+  .hub-hud-actions {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+  .hub-hud-actions > button {
+    width: auto;
+    flex: 0 0 auto;
+    margin: 0;
+    white-space: nowrap;
+    padding: 8px 12px;
+    min-height: 0;
+  }
+}

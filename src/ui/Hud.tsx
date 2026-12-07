@@ -30,7 +30,7 @@ function speakerPortrait(who: Speaker) {
 }
 import { keyLabel, type Action } from '../game/commands/bindings';
 
-const KIND_ACTIONS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4'];
+const KIND_ACTIONS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4', 'kind5'];
 /** From this many in the squad, the HUD suggests sorting it by kind. */
 const FORMATION_HINT = 40;
 

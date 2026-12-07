@@ -25,6 +25,7 @@ export const ACTIONS = [
   'kind2',
   'kind3',
   'kind4',
+  'kind5',
   'fastForward',
   'peek',
   'tactical',
@@ -61,6 +62,7 @@ export const ACTION_INFO: Record<Action, { label: string; group: 'move' | 'squad
   kind2: { label: 'Choose Dewlings', group: 'squad' },
   kind3: { label: 'Choose Stonelings', group: 'squad' },
   kind4: { label: 'Choose Sparklings', group: 'squad' },
+  kind5: { label: 'Choose Thornlings', group: 'squad' },
   fastForward: { label: 'Fast-forward the day', group: 'view' },
   peek: { label: 'Look at idle Sproutlings', group: 'view' },
   tactical: { label: 'Straight out to the map, and back', group: 'view' },
@@ -149,6 +151,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     kind2: ['Digit2', null],
     kind3: ['Digit3', null],
     kind4: ['Digit4', null],
+    kind5: ['Digit5', null],
     fastForward: ['ShiftLeft', 'ShiftRight'],
     peek: ['Tab', null],
     // The map is reached by zooming out past the end (I4); a key for it can still be bound.
@@ -163,7 +166,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     stillwater: ['KeyN', null],
     map: ['KeyM', null],
     kindWheel: ['KeyZ', null],
-    kindAny: ['Digit5', null],
+    kindAny: ['Digit6', null],
     sortSquad: ['KeyY', null],
     photo: ['KeyU', null],
   },
@@ -183,6 +186,7 @@ export const DEFAULT_BINDINGS: Bindings = {
     kind2: null,
     kind3: null,
     kind4: null,
+    kind5: null,
     fastForward: PAD.view,
     peek: PAD.left,
     tactical: PAD.y,
@@ -190,8 +194,9 @@ export const DEFAULT_BINDINGS: Bindings = {
     zoomOut: PAD.down,
     pause: PAD.menu,
     restart: null,
-    switchWarden: null,
-    splitSquad: null,
+    // Two Wardens on a pad: click the right stick to switch, the left to split the squad.
+    switchWarden: PAD.r3,
+    splitSquad: PAD.l3,
     emberbrew: null,
     stillwater: null,
     map: null,
@@ -297,6 +302,11 @@ export function parseBindings(value: unknown): Bindings {
       // still holding that old default lets it go. A key the player chose is kept.
       if (action === 'tactical' && a === 'KeyV' && b === null) continue;
       bindings.keys[action] = [a, b === a ? null : b];
+    }
+    // "Any kind" was on 5 until Thornlings had their own number (0.84): a save that never
+    // had a key for Thornlings, still holding that old default, moves it along to 6.
+    if (!Array.isArray(keys.kind5) && bindings.keys.kindAny[0] === 'Digit5') {
+      bindings.keys.kindAny = ['Digit6', bindings.keys.kindAny[1]];
     }
   }
   if (typeof raw.pad === 'object' && raw.pad !== null) {

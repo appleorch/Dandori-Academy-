@@ -1,3 +1,5 @@
+import { useTouchDevice } from '../useTouchDevice';
+import { useInputDevice } from '../../game/commands/device';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HubFocus } from '../../game/hub/HubWorld';
 import {
@@ -151,6 +153,10 @@ const BUILD_CAMERA = { back: 22, up: 34 } as const;
 const BUILD_PAN_SPEED = 28;
 
 export function HubScreen() {
+  // Prompts for what the player is holding (I7): touch, pad or keyboard.
+  const lastDevice = useInputDevice((store) => store.device);
+  const touchScreen = useTouchDevice();
+  const device = lastDevice === 'pad' ? 'pad' : touchScreen ? 'touch' : lastDevice;
   const state = useGameStore((store) => store.save.campaign);
   const change = useGameStore((store) => store.changeCampaign);
   const showScreen = useGameStore((store) => store.showScreen);
@@ -777,6 +783,7 @@ export function HubScreen() {
             disabled={room !== null}
           >
             {overview ? t('hub.mapClose') : t('hub.map')}
+            {!overview && device === 'keyboard' && ' (M)'}
           </button>
           <button
             type="button"
@@ -867,7 +874,7 @@ export function HubScreen() {
           </div>
         )}
         {!busy && !near && !room && state.day === 0 && (
-          <p className="hub-hint">{t('hub.firstHint')}</p>
+          <p className="hub-hint">{t(`hub.firstHint.${device}`)}</p>
         )}
       </div>
       {(playing || tour.length > 0) && (

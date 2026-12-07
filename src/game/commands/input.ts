@@ -82,7 +82,7 @@ const ONE_SHOTS = [
   'photo',
 ] as const;
 type OneShot = (typeof ONE_SHOTS)[number];
-const KIND_ACTIONS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4'];
+const KIND_ACTIONS: readonly Action[] = ['kind1', 'kind2', 'kind3', 'kind4', 'kind5'];
 
 /** How far the right stick must lean, held on the kind wheel, to point at a slice. */
 const WHEEL_LEAN = 0.5;

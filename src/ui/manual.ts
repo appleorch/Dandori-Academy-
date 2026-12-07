@@ -50,7 +50,7 @@ export const MANUAL: readonly ManualPage[] = [
     picture: 'kinds',
     lines: [
       'Emberlings are fireproof and hit hard. Dewlings wade through water. Stonelings lift like two and crack crystal. Sparklings shrug off sparks and fly farthest.',
-      'Choose the kind to throw with 1 to 4, cycle with X and C, or on a pad hold D-pad right and point the right stick at the kind wheel. On a phone, tap Kind for the next, swipe up or down on it to step through, or hold it for the wheel.',
+      'Choose the kind to throw with 1 to 5 (6 throws whoever is nearest), cycle with X and C, or on a pad hold D-pad right and point the right stick at the kind wheel. On a phone, tap Kind for the next, swipe up or down on it to step through, or hold it for the wheel.',
     ],
   },
   {
@@ -103,7 +103,7 @@ export const MANUAL: readonly ManualPage[] = [
     title: 'Two Wardens and sprays',
     picture: 'wardens',
     lines: [
-      'With the Clock’s eighth gift a second Warden joins you. H switches between them, G sends half the squad over, and walking them together merges the squads. On a phone, tap the other Warden to switch, or flick from yours onto them to split.',
+      'With the Clock’s eighth gift a second Warden joins you. H (or clicking in the right stick) switches between them, G (the left stick) sends half the squad over, and walking them together merges the squads. On a phone, tap the other Warden to switch, or flick from yours onto them to split.',
       'Berries carried home brew sprays: Emberbrew (B) makes the squad faster and fiercer; Stillwater (N) freezes beasts nearby.',
     ],
   },

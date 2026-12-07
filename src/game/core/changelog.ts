@@ -8,6 +8,16 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.84.0',
+    date: '2026-12-07',
+    changes: [
+      'Controls made for each device (I7). Thornlings get their own number key, 5, like the other four kinds; throwing whoever stands nearest moves to 6. Saved controls that still had the old 5 move along by themselves; a key you chose is kept.',
+      'On a pad, clicking in the right stick switches Wardens and clicking in the left sends half the squad to the other one, so a pad no longer needs Settings for two Wardens.',
+      'The home base’s first hint names only the controls you are holding: tap the ground on a phone, the left stick on a pad, WASD or a click on a keyboard. The Map button says (M) only on a keyboard.',
+      'On a phone the home base’s buttons sit in a tidy row, one line each, instead of squeezed three words high.',
+    ],
+  },
+  {
     version: '0.83.0',
     date: '2026-12-07',
     changes: [
