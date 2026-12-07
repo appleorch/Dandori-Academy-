@@ -38,9 +38,11 @@ async function inDay(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
 }
 
-test('the main menu offers the four ways to play', async ({ page }) => {
+test('the main menu has three doors: the story, the challenges and the settings', async ({
+  page,
+}) => {
   const errors = await freshPlayer(page);
-  for (const name of ['Begin the story', 'Time Attack', 'Challenges', 'Battles']) {
+  for (const name of ['Begin the story', 'Challenges', 'Settings']) {
     await expect(page.locator('.front-item', { hasText: name }).first()).toBeVisible();
   }
   expect(errors).toEqual([]);
@@ -61,7 +63,7 @@ test('a story day is set off from the ship, played, called, and comes home', asy
   await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Call it a day/ }).click();
-  await expect(page.getByText('Sproutlings home by sunset')).toBeVisible();
+  await expect(page.getByText('Sproutlings home', { exact: true })).toBeVisible();
   // Home, where the day's haul arrives, on the next day.
   await page.getByRole('button', { name: 'Home', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The Home Base' })).toBeVisible();
@@ -106,7 +108,8 @@ test('a challenge day can be watched again as a replay', async ({ page }) => {
 
 test('a Time Attack lesson starts from the lesson map', async ({ page }) => {
   const errors = await freshPlayer(page);
-  await page.locator('.front-item', { hasText: 'Time Attack' }).click();
+  await page.locator('.front-item', { hasText: 'Challenges' }).click();
+  await page.locator('.tab', { hasText: 'Time Attack' }).click();
   await expect(page.getByRole('heading', { name: 'Time Attack' })).toBeVisible();
   await page.getByRole('button', { name: /Play this day|Continue/ }).click();
   await inDay(page);
@@ -115,7 +118,8 @@ test('a Time Attack lesson starts from the lesson map', async ({ page }) => {
 
 test('a battle can be started and conceded', async ({ page }) => {
   const errors = await freshPlayer(page);
-  await page.locator('.front-item', { hasText: 'Battles' }).click();
+  await page.locator('.front-item', { hasText: 'Challenges' }).click();
+  await page.locator('.tab', { hasText: 'Battles' }).click();
   await page.locator('button.lesson').first().click();
   await inDay(page);
   await page.keyboard.press('Escape');
@@ -178,7 +182,8 @@ test('two browsers can play a battle online, in step', async ({ browser }) => {
     });
     await page.goto('./');
     await passTitle(page);
-    await page.locator('.front-item', { hasText: 'Battles' }).click();
+    await page.locator('.front-item', { hasText: 'Challenges' }).click();
+    await page.locator('.tab', { hasText: 'Battles' }).click();
   }
   await host.getByRole('button', { name: 'Host a room' }).click();
   const code = (await host.locator('.room-code-shown').textContent({ timeout: 20_000 })) ?? '';
@@ -240,7 +245,7 @@ test('in the pseudo-locale, the converted screens show no untranslated text', as
   await expect(page.locator('.camp-day').first()).toContainText('⟦');
   expect(await untranslated(page)).toEqual([]);
   await page.locator('.hub-hud button').first().click();
-  await page.locator('.front-item').nth(2).click();
+  await page.locator('.front-item').nth(1).click();
   await expect(page.locator('h1')).toContainText('⟦');
   expect(await untranslated(page)).toEqual([]);
 });

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useGameStore } from '../game/core/gameStore';
 import { connectedPads } from '../game/commands/gamepad';
 import { t } from '../i18n/i18n';
-import { GAME_VERSION } from '../game/core/changelog';
+import { WhatsNew, whatsNewOpen } from './VersionInfo';
 
 /**
  * The title: the logo over the Academy courtyard (the menu backdrop, drawn by the App behind
@@ -12,7 +12,7 @@ export function TitleScreen() {
   const leaveTitle = useGameStore((state) => state.leaveTitle);
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.repeat || event.key === 'Tab') return;
+      if (event.repeat || event.key === 'Tab' || whatsNewOpen.current) return;
       event.preventDefault();
       leaveTitle();
     };
@@ -22,7 +22,7 @@ export function TitleScreen() {
     let armed = false;
     const poll = (): void => {
       const down = connectedPads().some((pad) => pad.buttons.some((value) => value > 0.5));
-      if (down && armed) {
+      if (down && armed && !whatsNewOpen.current) {
         leaveTitle();
         return;
       }
@@ -44,7 +44,9 @@ export function TitleScreen() {
         <span className="title-tagline">{t('title.tagline')}</span>
         <span className="title-press">{t('title.press')}</span>
       </button>
-      <p className="title-version">v{GAME_VERSION}</p>
+      <p className="title-version">
+        <WhatsNew />
+      </p>
     </main>
   );
 }

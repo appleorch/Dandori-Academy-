@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import pkg from '../../../package.json';
-import { CHANGELOG, GAME_VERSION } from './changelog';
+import { CHANGELOG, GAME_VERSION, mainPoint } from './changelog';
 
 function parts(version: string): number[] {
   return version.split('.').map(Number);
@@ -24,5 +24,14 @@ describe('changelog', () => {
         expect(CHANGELOG[i - 1].date >= release.date).toBe(true);
       }
     }
+  });
+
+  it('gives each change’s main point for the pop-up: its first sentence, untagged (J1)', () => {
+    expect(mainPoint('Each place has a game (I3), with medals. Then more.')).toBe(
+      'Each place has a game, with medals.',
+    );
+    expect(mainPoint('Changed your mind? The other can go up instead. And so on.')).toBe(
+      'Changed your mind? The other can go up instead.',
+    );
   });
 });

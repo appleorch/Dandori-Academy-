@@ -116,7 +116,9 @@ export type StationAct =
   /** A place's own little game (placeGames.ts). */
   | { kind: 'game'; game: PlaceGameId }
   /** A place's plot, and the choice of its two buildings (placeBuildings.ts). */
-  | { kind: 'plot'; place: ExpansionId };
+  | { kind: 'plot'; place: ExpansionId }
+  /** One of the home's own screens, kept in the cottage and not on the menu (J1). */
+  | { kind: 'screen'; screen: 'journal' | 'guide' | 'achievements' | 'secrets' };
 
 export interface Station {
   id: string;
@@ -718,8 +720,20 @@ function cottage(f: Fitter): void {
   f.put('table', -3, 1.4);
   f.put('bookcase', f.left + 0.6, 1.4, { turned: true });
   f.put('mirror', f.right - 0.4, 1.6, { turned: true });
+  f.put('crate', f.left + 0.7, f.front - 1.6);
   f.station(f.right - 1.6, f.back + 2.4, 'The wardrobe', { kind: 'panel' });
   f.station(-3, 2.8, 'Your field notes', { kind: 'notes' });
+  // The home's own books and keepsakes (J1): the journal on its shelf, the field guide open on
+  // a desk, the trophies over the hearth's right, and a drawer that sticks.
+  f.put('table', 3, 1.4);
+  f.station(3, 2.8, 'Read the field guide', { kind: 'screen', screen: 'guide' });
+  f.put('bookcase', 3.8, f.back + 0.5, { colour: '#c9a040' });
+  f.station(3.8, f.back + 2, 'Look over your trophies', { kind: 'screen', screen: 'achievements' });
+  f.station(f.left + 1.8, 1.4, 'Read your journal', { kind: 'screen', screen: 'journal' });
+  f.station(f.left + 1.6, f.front - 1.6, 'Try the odd drawer', {
+    kind: 'screen',
+    screen: 'secrets',
+  });
   // A practice target pinned up by the door, for a round of throws any time.
   f.put('target', f.right - 1.2, f.front - 1.4);
   f.station(f.right - 2.6, f.front - 2.2, 'The practice target', { kind: 'range' });
@@ -734,12 +748,6 @@ function cottage(f: Fitter): void {
     f.back + 3.6,
     'Your bed',
     'Made, more or less. A Sproutling has left a leaf on the pillow, which is either a gift or a warning.',
-  );
-  f.look(
-    f.left + 1.8,
-    1.4,
-    'The bookcase',
-    '“A Warden’s First Year”, “Soil and Its Moods”, and a very thin book called “Beasts I Have Befriended”.',
   );
 }
 

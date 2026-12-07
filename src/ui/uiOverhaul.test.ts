@@ -3,7 +3,7 @@ import { wheelDirection, wheelSlot } from '../game/commands/input';
 import { SPROUT_KINDS } from '../game/workers/sprouts';
 import { ACTIONS, DEFAULT_BINDINGS, PAD } from '../game/commands/bindings';
 import { MANUAL, TIPS, tipFor } from './manual';
-import { EXTRA_SCREENS, MODE_SCREENS } from './MenuNav';
+import { backScreen, HOME_SCREENS, MODE_SCREENS } from './MenuNav';
 
 describe('the kind wheel', () => {
   it('has a slice for every kind, clockwise from the top, and nothing near the centre', () => {
@@ -30,25 +30,19 @@ describe('the kind wheel', () => {
 });
 
 describe('the menus', () => {
-  it('offers four ways to play and the Extras, with no screen in both', () => {
+  it('keeps the other ways to play behind Challenges, and the home’s things at home (J1)', () => {
     expect(MODE_SCREENS.map(([screen]) => screen)).toEqual([
-      'camp',
-      'map',
       'challenges',
+      'map',
       'battles',
-    ]);
-    const extras = EXTRA_SCREENS.map(([screen]) => screen);
-    for (const screen of [
-      'journal',
-      'guide',
       'leaderboard',
-      'achievements',
-      'wardrobe',
-      'settings',
-    ] as const) {
-      expect(extras).toContain(screen);
-    }
-    expect(extras.some((screen) => MODE_SCREENS.some(([mode]) => mode === screen))).toBe(false);
+    ]);
+    const home = HOME_SCREENS.map(([screen]) => screen);
+    expect(home).toEqual(['journal', 'guide', 'achievements', 'wardrobe']);
+    for (const screen of home) expect(backScreen(screen)).toBe('camp');
+    expect(backScreen('secrets')).toBe('camp');
+    for (const [screen] of MODE_SCREENS) expect(backScreen(screen)).toBe('menu');
+    expect(backScreen('settings')).toBe('menu');
   });
 });
 

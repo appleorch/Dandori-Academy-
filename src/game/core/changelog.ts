@@ -5,8 +5,32 @@ export interface Release {
   changes: readonly string[];
 }
 
+/**
+ * A change's main point, for the pop-up on the version number (J1): its first sentence,
+ * without the roadmap's tag in brackets.
+ */
+export function mainPoint(change: string): string {
+  const sentences = change.split(/(?<=[.!?])\s/);
+  // A short opening ("Changed your mind?") runs on into the sentence that answers it.
+  const first =
+    sentences[0].length < 40 && sentences.length > 1
+      ? `${sentences[0]} ${sentences[1]}`
+      : sentences[0];
+  return first.replace(/\s*\([A-L]\d+[a-z]?\)/g, '').trim();
+}
+
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
+  {
+    version: '0.90.0',
+    date: '2026-12-07',
+    changes: [
+      'The front menu has three doors now (J1): the story, the challenges and the settings. Time Attack, Battles and the leaderboards are tabs behind Challenges, and joining for two is the P2 chip at the top right, as before.',
+      'The Journal, the Field Guide and your trophies live at home now, in your cottage: the journal on the bookcase, the guide open on the desk, the trophies by the hearth, and an odd drawer for whatever secrets you have found. Back takes you home to where you stood.',
+      'Settings come in three tabs: Controls, Picture & play, and Accessibility. LB and RB (or Q and E) move between them.',
+      'Tap the version number, on the title or the menu, for a short list of what is new. The full changelog and the Credits screen have gone from the menus; the credits still roll at the story’s end.',
+    ],
+  },
   {
     version: '0.89.0',
     date: '2026-12-07',

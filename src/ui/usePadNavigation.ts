@@ -1,3 +1,4 @@
+import { backScreen } from './MenuNav';
 import { useEffect } from 'react';
 import { audio } from '../game/audio/audioManager';
 import { PAD, RESERVED_KEY } from '../game/commands/bindings';
@@ -182,7 +183,6 @@ const MENU_ONLY = new Set([
   'journal',
   'guide',
   'leaderboard',
-  'credits',
 ]);
 const ARROWS: Record<string, Direction> = {
   ArrowUp: 'up',
@@ -201,7 +201,7 @@ function back(): void {
     return;
   }
   if (store.phase === 'results' || store.phase === 'story' || store.phase === 'menu') return;
-  store.showScreen('menu');
+  store.showScreen(backScreen(store.phase));
 }
 
 /** Arrow keys and Q / E on the menu-only screens, unless a text box, list or slider has focus. */

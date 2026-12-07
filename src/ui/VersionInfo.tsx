@@ -1,55 +1,75 @@
+import { useEffect, useState } from 'react';
 import { t } from '../i18n/i18n';
-import { CHANGELOG, GAME_VERSION } from '../game/core/changelog';
+import { CHANGELOG, GAME_VERSION, mainPoint } from '../game/core/changelog';
+import { screenPad } from './usePadNavigation';
 
-function formatDate(isoDay: string): string {
-  const [year, month, day] = isoDay.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
+/** Whether the pop-up is open, for the title screen (any key there would leave it). */
+export const whatsNewOpen = { current: false };
 
-/** The running version and what it changed. */
-export function VersionCallout() {
+/**
+ * The version number, as a button (J1): tapped, it opens a small pop-up of the running
+ * version's main points, a line each. The full changelog is gone from the menus.
+ */
+export function WhatsNew({ className }: { className?: string }) {
+  const [open, setOpen] = useState(false);
   const latest = CHANGELOG[0];
+  useEffect(() => {
+    whatsNewOpen.current = open;
+    if (!open) return;
+    const back = screenPad.back;
+    screenPad.back = () => {
+      setOpen(false);
+      return true;
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      screenPad.back = back;
+      whatsNewOpen.current = false;
+      window.removeEventListener('keydown', onKey, true);
+    };
+  }, [open]);
   return (
-    <aside className="version-callout" aria-labelledby="version-heading">
-      <p className="version-line">
-        <strong id="version-heading">
-          {t('ui.versionInfo.version')} {GAME_VERSION}
-        </strong>
-        <span>
-          {t('ui.versionInfo.released')} {formatDate(latest.date)}
-        </span>
-      </p>
-      <ul>
-        {latest.changes.map((change) => (
-          <li key={change}>{change}</li>
-        ))}
-      </ul>
-    </aside>
-  );
-}
-
-/** Every release, newest first, each one expandable. */
-export function RevisionLog() {
-  return (
-    <section className="revision-log" aria-labelledby="revisions-heading">
-      <h2 id="revisions-heading">{t('ui.versionInfo.revisionHistory')}</h2>
-      {CHANGELOG.map((release, index) => (
-        <details key={release.version} open={index === 0}>
-          <summary>
-            <span className="release-version">{release.version}</span>
-            <span className="release-date">{formatDate(release.date)}</span>
-          </summary>
-          <ul>
-            {release.changes.map((change) => (
-              <li key={change}>{change}</li>
-            ))}
-          </ul>
-        </details>
-      ))}
-    </section>
+    <>
+      <button
+        type="button"
+        className={`whats-new-button ${className ?? ''}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen(true);
+        }}
+        aria-label={t('ui.versionInfo.whatsNew', { version: GAME_VERSION })}
+      >
+        v{GAME_VERSION}
+      </button>
+      {open && (
+        <div className="whats-new-veil" onClick={() => setOpen(false)}>
+          <aside
+            className="whats-new"
+            role="dialog"
+            aria-labelledby="whats-new-heading"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="whats-new-heading">
+              {t('ui.versionInfo.whatsNew', { version: GAME_VERSION })}
+            </h2>
+            <ul>
+              {latest.changes.map((change) => (
+                <li key={change}>{mainPoint(change)}</li>
+              ))}
+            </ul>
+            <button type="button" className="primary" autoFocus onClick={() => setOpen(false)}>
+              {t('hub.back')}
+            </button>
+          </aside>
+        </div>
+      )}
+    </>
   );
 }

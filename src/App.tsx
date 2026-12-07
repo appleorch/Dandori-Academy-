@@ -11,7 +11,6 @@ import { CampScreen } from './ui/CampScreen';
 import { SaveRecoveryNotice } from './ui/SaveRecoveryNotice';
 import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
 import { setLocale, t } from './i18n/i18n';
-import { CreditsScreen } from './ui/CreditsScreen';
 import { Briefing } from './ui/Briefing';
 import { Hud, ScenePanel } from './ui/Hud';
 import { BattleSelect } from './ui/BattleSelect';
@@ -88,7 +87,6 @@ const FRONT_PHASES = new Set<string>([
   'journal',
   'guide',
   'leaderboard',
-  'credits',
 ]);
 
 /** Typing this anywhere outside a day opens the back room. */
@@ -258,7 +256,6 @@ export function App() {
         {phase === 'leaderboard' && <LeaderboardScreen />}
         {phase === 'guide' && <FieldGuide />}
       </Suspense>
-      {phase === 'credits' && <CreditsScreen />}
       {phase === 'replay' && replay && (
         <Suspense fallback={<ScreenLoading />}>
           <ReplayView log={replay.log} title={replay.title} />

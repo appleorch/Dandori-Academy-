@@ -20,8 +20,9 @@ export const EN = {
   'nav.settings': 'Settings',
   'nav.wardrobe': 'Wardrobe',
   'nav.extras': 'Extras',
+  'nav.home': 'At home',
+  'nav.homeBack': 'Home',
   'nav.play': 'Play',
-  'nav.credits': 'Credits',
   'nav.backRoom': '♠ Back room',
 
   // The in-day HUD.
@@ -196,6 +197,7 @@ export const EN = {
   'front.meter.lessons': 'Lessons cleared',
   'front.meter.medals': 'Fields with a medal',
   'front.time.title': 'Every lesson, against the clock',
+  'front.challenges.more': 'And the fields against the clock, battles for two, and the boards.',
   'front.challenges.title': 'Odd rules, fresh fields',
   'front.battles.title': 'Warden against Warden',
   'front.won': 'won',
@@ -245,7 +247,6 @@ export const EN = {
   'front.extra.leaderboard': 'The Academy boards: the fastest Wardens.',
   'front.extra.achievements': 'What you have done, and what is left.',
   'front.extra.wardrobe': 'Coats, hats and colours for your Warden.',
-  'front.extra.credits': 'Who made the Academy.',
   'front.extra.secrets': 'The places you have found that nobody told you about.',
   'front.extra.secretsFound': '{found} of {total} found',
   'front.back': 'Back',
@@ -486,9 +487,6 @@ export const EN = {
   'language.hint': 'The language of menus and the game’s text.',
 
   // The credits.
-  'credits.title': 'Credits',
-  'credits.intro':
-    'Dandori Academy: a game about planning work so that nobody stands idle, in the spirit of the classics of the genre.',
   'credits.made': 'Made by',
   'credits.madeBody': 'Designed and directed by its creator, built with Claude by Anthropic.',
   'credits.tech': 'Built with',
@@ -815,6 +813,9 @@ export const EN = {
   'ui.settingsPanel.pictureAndSound': 'Picture and sound',
   'ui.settingsPanel.graphics': 'Graphics',
   'ui.settingsPanel.playing': 'Playing',
+  'ui.settingsPanel.tab.controls': 'Controls',
+  'ui.settingsPanel.tab.play': 'Picture & play',
+  'ui.settingsPanel.tab.access': 'Accessibility',
   'ui.settingsPanel.accessibilityAndComfort': 'Accessibility and comfort',
   'ui.settingsPanel.colours': 'Colours',
   'ui.settingsPanel.gold': 'Gold',
@@ -900,6 +901,7 @@ export const EN = {
   'ui.touchControls.dragToAim': 'drag to aim',
 
   // VersionInfo (moved out of the JSX).
+  'ui.versionInfo.whatsNew': 'New in {version}',
   'ui.versionInfo.version': 'Version',
   'ui.versionInfo.released': 'Released',
   'ui.versionInfo.revisionHistory': 'Revision history',

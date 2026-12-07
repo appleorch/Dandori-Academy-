@@ -8,24 +8,34 @@ import type { MessageKey } from '../i18n/en';
 import { MENU_TAB_EVENT } from './usePadNavigation';
 import { PromptBar } from './front/PromptBar';
 
-/** The four ways to play: the main menu's big choices, and the tabs between them. */
+/**
+ * Behind the main menu's Challenges door (J1): the ways to play besides the story, and the
+ * tabs between them.
+ */
 export const MODE_SCREENS: readonly (readonly [MenuScreen, MessageKey])[] = [
-  ['camp', 'nav.camp'],
-  ['map', 'nav.map'],
   ['challenges', 'nav.challenges'],
+  ['map', 'nav.map'],
   ['battles', 'nav.battles'],
+  ['leaderboard', 'nav.leaderboard'],
 ];
 
-/** The Extras: everything that is not a way to play. */
-export const EXTRA_SCREENS: readonly (readonly [MenuScreen, MessageKey])[] = [
+/**
+ * Things kept at the home base, not on the menu (J1): opened from the Warden's cottage, and
+ * Back goes home again.
+ */
+export const HOME_SCREENS: readonly (readonly [MenuScreen, MessageKey])[] = [
   ['journal', 'nav.journal'],
   ['guide', 'nav.guide'],
-  ['leaderboard', 'nav.leaderboard'],
   ['achievements', 'nav.achievements'],
   ['wardrobe', 'nav.wardrobe'],
-  ['settings', 'nav.settings'],
-  ['credits', 'nav.credits'],
 ];
+
+const NO_TABS: readonly (readonly [MenuScreen, MessageKey])[] = [];
+
+/** Where Back goes from a screen: home for the home's own things, else the main menu. */
+export function backScreen(phase: string): MenuScreen {
+  return phase === 'secrets' || HOME_SCREENS.some(([screen]) => screen === phase) ? 'camp' : 'menu';
+}
 
 /** Knocks on the crest needed to be let in, and how long the Emberlings wait for them. */
 const KNOCKS = 5;
@@ -68,8 +78,12 @@ export function MenuNav() {
   const earned = useGameStore((state) => Object.keys(state.save.achievements).length);
   const knowsTheRoom = useGameStore((state) => 'back-room' in state.save.achievements);
   const visible = ACHIEVEMENTS.filter((achievement) => !achievement.secret).length;
-  const extras = EXTRA_SCREENS.some(([screen]) => screen === phase);
-  const tabs = extras ? EXTRA_SCREENS : MODE_SCREENS;
+  const home = backScreen(phase) === 'camp';
+  const tabs = home
+    ? HOME_SCREENS
+    : MODE_SCREENS.some(([screen]) => screen === phase)
+      ? MODE_SCREENS
+      : NO_TABS;
 
   // LB / RB on a pad, Q / E on the keyboard: along the tabs, round from the last to the first.
   useEffect(() => {
@@ -88,11 +102,13 @@ export function MenuNav() {
       <p className="eyebrow crest-line">
         <Crest />
         {t('nav.title')}
-        <span className="crest-group">{extras ? t('nav.extras') : t('nav.play')}</span>
+        {tabs.length > 0 && (
+          <span className="crest-group">{home ? t('nav.home') : t('nav.play')}</span>
+        )}
       </p>
       <nav className="tabs" aria-label={t('nav.label')}>
-        <button type="button" className="tab back" onClick={() => showScreen('menu')}>
-          ‹ {t('nav.menu')}
+        <button type="button" className="tab back" onClick={() => showScreen(backScreen(phase))}>
+          ‹ {home ? t('nav.homeBack') : t('nav.menu')}
         </button>
         {tabs.map(([screen, label]) => (
           <button
@@ -110,7 +126,7 @@ export function MenuNav() {
             )}
           </button>
         ))}
-        {extras && knowsTheRoom && (
+        {home && knowsTheRoom && (
           <button type="button" className="tab" onClick={openPoker}>
             {t('nav.backRoom')}
           </button>

@@ -103,7 +103,6 @@ export type MenuScreen =
   | 'journal'
   | 'guide'
   | 'leaderboard'
-  | 'credits'
   | 'players';
 
 /** The screen a day of a mode is chosen from, and returned to. */

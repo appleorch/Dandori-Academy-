@@ -13,7 +13,6 @@ export type MenuIconName =
   | 'leaderboard'
   | 'achievements'
   | 'wardrobe'
-  | 'credits'
   | 'secrets'
   | 'keyboard'
   | 'pad'
@@ -37,7 +36,6 @@ const PATHS: Record<MenuIconName, string> = {
   leaderboard: 'M4 20V12h4v8M10 20V6h4v14M16 20v-6h4v6M3 20h18',
   achievements: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 14l-2 7 5-3 5 3-2-7',
   wardrobe: 'M9 3l3 2 3-2 5 3-2 4-2-1v12H8V9l-2 1-2-4z',
-  credits: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
   secrets: 'M12 3c-3 4-6 6-6 10a6 6 0 0 0 12 0c0-4-3-6-6-10zM12 17v-4',
   keyboard: 'M3 7h18v10H3zM6 10h1M9 10h1M12 10h1M15 10h1M18 10h0M7 14h10',
   pad: 'M7 8h10a5 5 0 0 1 4.6 7l-1 2a2.5 2.5 0 0 1-4.3.3L15 16H9l-1.3 1.3a2.5 2.5 0 0 1-4.3-.3l-1-2A5 5 0 0 1 7 8zM7 11v3M5.5 12.5h3M16 12h0M18 13h0',

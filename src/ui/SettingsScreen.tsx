@@ -4,19 +4,21 @@ import { SaveFilePanel } from './SaveFilePanel';
 import { SyncPanel } from './SyncPanel';
 import { ErrorLogPanel } from './ErrorLogPanel';
 import { SettingsPanel } from './SettingsPanel';
-import { RevisionLog, VersionCallout } from './VersionInfo';
 
 export function SettingsScreen() {
   return (
     <main className="screen">
       <div className="panel wide">
         <MenuNav />
-        <VersionCallout />
-        <SettingsPanel />
-        <SaveFilePanel />
-        <SyncPanel />
-        <ErrorLogPanel />
-        <RevisionLog />
+        <SettingsPanel
+          more={
+            <>
+              <SaveFilePanel />
+              <SyncPanel />
+              <ErrorLogPanel />
+            </>
+          }
+        />
       </div>
     </main>
   );

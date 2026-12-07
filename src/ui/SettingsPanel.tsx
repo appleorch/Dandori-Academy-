@@ -1,3 +1,5 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { MENU_TAB_EVENT } from './usePadNavigation';
 import { LOCALES, LOCALE_NAMES, t } from '../i18n/i18n';
 import { sameBindings } from '../game/commands/bindings';
 import { useGameStore } from '../game/core/gameStore';
@@ -244,102 +246,154 @@ function RangeRow({
   );
 }
 
-/** Game preferences. Changes apply immediately and are remembered in this browser. */
-export function SettingsPanel() {
+/** The settings' three tabs (J1): the controls, picture, sound and play, and accessibility. */
+type SettingsTab = 'controls' | 'play' | 'access';
+const SETTINGS_TABS: readonly SettingsTab[] = ['controls', 'play', 'access'];
+/** The tab last open, for coming back to. */
+let lastTab: SettingsTab = 'play';
+
+/**
+ * Game preferences, in three tabs. Changes apply immediately and are remembered in this
+ * browser. `more` goes at the foot of the picture, sound and play tab (the save file and the
+ * like, on the settings screen).
+ */
+export function SettingsPanel({ more }: { more?: ReactNode } = {}) {
   const settings = useGameStore((state) => state.settings);
   const updateSettings = useGameStore((state) => state.updateSettings);
+  const [tab, setTab] = useState<SettingsTab>(lastTab);
+  const open = (next: SettingsTab) => {
+    lastTab = next;
+    setTab(next);
+  };
+  // LB / RB on a pad, Q / E on the keyboard: along the three tabs.
+  useEffect(() => {
+    const onTab = (event: Event) => {
+      const step = (event as CustomEvent<number>).detail;
+      setTab((now) => {
+        const at = SETTINGS_TABS.indexOf(now);
+        const next = SETTINGS_TABS[(at + step + SETTINGS_TABS.length) % SETTINGS_TABS.length];
+        lastTab = next;
+        return next;
+      });
+    };
+    window.addEventListener(MENU_TAB_EVENT, onTab);
+    return () => window.removeEventListener(MENU_TAB_EVENT, onTab);
+  }, []);
 
   return (
     <section className="settings" aria-labelledby="settings-heading">
       <h2 id="settings-heading">{t('ui.settingsPanel.settings')}</h2>
-
-      <h3>{t('ui.settingsPanel.pictureAndSound')}</h3>
-      <div className="setting">
-        <span className="setting-text">
-          <strong id="graphics-label">{t('ui.settingsPanel.graphics')}</strong>
-          <small>{GRAPHICS_HINTS[settings.graphics]}</small>
-        </span>
-        <span className="segmented" role="radiogroup" aria-labelledby="graphics-label">
-          {GRAPHICS_LEVELS.map((level) => (
-            <button
-              key={level}
-              type="button"
-              role="radio"
-              aria-checked={settings.graphics === level}
-              className={settings.graphics === level ? 'segment active' : 'segment'}
-              onClick={() => updateSettings({ graphics: level, graphicsTuned: true })}
-            >
-              {level[0].toUpperCase() + level.slice(1)}
-            </button>
-          ))}
-        </span>
-      </div>
-      {SOUND_RANGES.map((range) => (
-        <RangeRow key={range.key} range={range} />
-      ))}
-      <div className="setting">
-        <span className="setting-text">
-          <strong id="language-label">{t('language.title')}</strong>
-          <small>{t('language.hint')}</small>
-        </span>
-        <span className="segmented" role="radiogroup" aria-labelledby="language-label">
-          {LOCALES.map((locale) => (
-            <button
-              key={locale}
-              type="button"
-              role="radio"
-              aria-checked={settings.locale === locale}
-              className={settings.locale === locale ? 'segment active' : 'segment'}
-              onClick={() => updateSettings({ locale })}
-            >
-              {LOCALE_NAMES[locale]}
-            </button>
-          ))}
-        </span>
+      <div className="segmented settings-tabs" role="tablist">
+        {SETTINGS_TABS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={tab === id ? 'segment active' : 'segment'}
+            onClick={() => open(id)}
+          >
+            {t(`ui.settingsPanel.tab.${id}`)}
+          </button>
+        ))}
       </div>
 
-      <h3>{t('ui.settingsPanel.playing')}</h3>
-      {PLAY_TOGGLES.map((toggle) => (
-        <ToggleRow key={toggle[0]} toggle={toggle} />
-      ))}
-      <RangeRow range={ZOOM_RANGE} />
+      {tab === 'controls' && <ControlsSettings />}
 
-      <h3>{t('ui.settingsPanel.accessibilityAndComfort')}</h3>
-      <div className="setting">
-        <span className="setting-text">
-          <strong id="palette-label">{t('ui.settingsPanel.colours')}</strong>
-          <small>{PALETTE_HINTS[settings.palette]}</small>
-          <span className="palette-preview" aria-hidden="true">
-            {SPROUT_KINDS.map((kind) => (
-              <KindGlyph key={kind} kind={kind} />
-            ))}
-            <span className="swatch danger" />
-            <span className="rank-gold">{t('ui.settingsPanel.gold')}</span>
-            <span className="rank-silver">{t('ui.settingsPanel.silver')}</span>
-            <span className="rank-bronze">{t('ui.settingsPanel.bronze')}</span>
-          </span>
-        </span>
-        <span className="segmented" role="radiogroup" aria-labelledby="palette-label">
-          {PALETTES.map((palette) => (
-            <button
-              key={palette}
-              type="button"
-              role="radio"
-              aria-checked={settings.palette === palette}
-              className={settings.palette === palette ? 'segment active' : 'segment'}
-              onClick={() => updateSettings({ palette })}
-            >
-              {PALETTE_NAMES[palette]}
-            </button>
+      {tab === 'play' && (
+        <>
+          <h3>{t('ui.settingsPanel.pictureAndSound')}</h3>
+          <div className="setting">
+            <span className="setting-text">
+              <strong id="graphics-label">{t('ui.settingsPanel.graphics')}</strong>
+              <small>{GRAPHICS_HINTS[settings.graphics]}</small>
+            </span>
+            <span className="segmented" role="radiogroup" aria-labelledby="graphics-label">
+              {GRAPHICS_LEVELS.map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.graphics === level}
+                  className={settings.graphics === level ? 'segment active' : 'segment'}
+                  onClick={() => updateSettings({ graphics: level, graphicsTuned: true })}
+                >
+                  {level[0].toUpperCase() + level.slice(1)}
+                </button>
+              ))}
+            </span>
+          </div>
+          {SOUND_RANGES.map((range) => (
+            <RangeRow key={range.key} range={range} />
           ))}
-        </span>
-      </div>
-      <RangeRow range={SCALE_RANGE} />
-      {COMFORT_TOGGLES.map((toggle) => (
-        <ToggleRow key={toggle[0]} toggle={toggle} />
-      ))}
+          <div className="setting">
+            <span className="setting-text">
+              <strong id="language-label">{t('language.title')}</strong>
+              <small>{t('language.hint')}</small>
+            </span>
+            <span className="segmented" role="radiogroup" aria-labelledby="language-label">
+              {LOCALES.map((locale) => (
+                <button
+                  key={locale}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.locale === locale}
+                  className={settings.locale === locale ? 'segment active' : 'segment'}
+                  onClick={() => updateSettings({ locale })}
+                >
+                  {LOCALE_NAMES[locale]}
+                </button>
+              ))}
+            </span>
+          </div>
 
-      <ControlsSettings />
+          <h3>{t('ui.settingsPanel.playing')}</h3>
+          {PLAY_TOGGLES.map((toggle) => (
+            <ToggleRow key={toggle[0]} toggle={toggle} />
+          ))}
+          <RangeRow range={ZOOM_RANGE} />
+          {more}
+        </>
+      )}
+
+      {tab === 'access' && (
+        <>
+          <h3>{t('ui.settingsPanel.accessibilityAndComfort')}</h3>
+          <div className="setting">
+            <span className="setting-text">
+              <strong id="palette-label">{t('ui.settingsPanel.colours')}</strong>
+              <small>{PALETTE_HINTS[settings.palette]}</small>
+              <span className="palette-preview" aria-hidden="true">
+                {SPROUT_KINDS.map((kind) => (
+                  <KindGlyph key={kind} kind={kind} />
+                ))}
+                <span className="swatch danger" />
+                <span className="rank-gold">{t('ui.settingsPanel.gold')}</span>
+                <span className="rank-silver">{t('ui.settingsPanel.silver')}</span>
+                <span className="rank-bronze">{t('ui.settingsPanel.bronze')}</span>
+              </span>
+            </span>
+            <span className="segmented" role="radiogroup" aria-labelledby="palette-label">
+              {PALETTES.map((palette) => (
+                <button
+                  key={palette}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.palette === palette}
+                  className={settings.palette === palette ? 'segment active' : 'segment'}
+                  onClick={() => updateSettings({ palette })}
+                >
+                  {PALETTE_NAMES[palette]}
+                </button>
+              ))}
+            </span>
+          </div>
+          <RangeRow range={SCALE_RANGE} />
+          {COMFORT_TOGGLES.map((toggle) => (
+            <ToggleRow key={toggle[0]} toggle={toggle} />
+          ))}
+        </>
+      )}
 
       <button
         type="button"

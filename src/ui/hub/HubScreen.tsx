@@ -173,6 +173,15 @@ const BUILD_CAMERA = { back: 22, up: 34 } as const;
 /** How fast the movement keys pan build mode's view, in world units a second. */
 const BUILD_PAN_SPEED = 28;
 
+/** Where to pick up on coming back from a screen opened at home (J1), or null. */
+const hubResume: {
+  current: {
+    spot: HubSpot;
+    inside: { x: number; z: number };
+    outside: { x: number; z: number };
+  } | null;
+} = { current: null };
+
 export function HubScreen() {
   // Prompts for what the player is holding (I7): touch, pad or keyboard.
   const lastDevice = useInputDevice((store) => store.device);
@@ -196,9 +205,15 @@ export function HubScreen() {
     () => arriving?.built ?? [],
   );
 
+  // Back from one of the home's own screens (J1): where the Warden was, indoors and out.
+  const [resume] = useState(() => {
+    const was = hubResume.current;
+    hubResume.current = null;
+    return arriving ? null : was;
+  });
   const warden = useRef({
-    x: (arriving ? HUB_ARRIVAL : HUB_START).x,
-    z: (arriving ? HUB_ARRIVAL : HUB_START).z,
+    x: resume?.outside.x ?? (arriving ? HUB_ARRIVAL : HUB_START).x,
+    z: resume?.outside.z ?? (arriving ? HUB_ARRIVAL : HUB_START).z,
     facing: Math.PI,
   });
   const openKey = (Object.keys(AREA_GATES) as AreaId[])
@@ -238,14 +253,14 @@ export function HubScreen() {
   layoutRef.current = { layout: state.layout, placed: state.placed };
 
   // Indoors: the room the Warden is in, walked on its own small grid in the room's own frame.
-  const [insideSpot, setInsideSpot] = useState<HubSpot | null>(null);
+  const [insideSpot, setInsideSpot] = useState<HubSpot | null>(resume?.spot ?? null);
   const room = useMemo<Room | null>(
     () => (insideSpot ? roomFor(insideSpot, state) : null),
     [insideSpot, state],
   );
   const roomRef = useRef<Room | null>(null);
   roomRef.current = room;
-  const local = useRef({ x: 0, z: 0 });
+  const local = useRef(resume ? { ...resume.inside } : { x: 0, z: 0 });
   const roomWalker = useRef<HubWalker | null>(null);
   useMemo(() => {
     roomWalker.current = room
@@ -355,6 +370,16 @@ export function HubScreen() {
         if (showProgress() !== null) return;
         audio.play(act.show.sound);
         startShow(act.show);
+      } else if (act.kind === 'screen') {
+        audio.play('select');
+        const w = roomWalker.current;
+        if (insideSpot)
+          hubResume.current = {
+            spot: insideSpot,
+            inside: { x: w?.x ?? local.current.x, z: w?.z ?? local.current.z },
+            outside: { x: warden.current.x, z: warden.current.z },
+          };
+        showScreen(act.screen);
       } else if (act.kind === 'plot') {
         audio.play('select');
         setPlot(act.place);
@@ -377,7 +402,7 @@ export function HubScreen() {
         }, SHOW_SECONDS * 650);
       }
     },
-    [insideSpot, change],
+    [insideSpot, change, showScreen],
   );
   const advanceLook = useCallback(() => {
     setLooking((now) => {
@@ -903,7 +928,8 @@ export function HubScreen() {
             {roomNear.act.kind === 'show' ||
             roomNear.act.kind === 'clear' ||
             roomNear.act.kind === 'game' ||
-            roomNear.act.kind === 'plot'
+            roomNear.act.kind === 'plot' ||
+            roomNear.act.kind === 'screen'
               ? // A building's own thing to do is named by its verb already: “Ring for breakfast”.
                 roomNear.name
               : t(roomNear.act.kind === 'look' ? 'hub.verb.look' : 'hub.verb.use', {
