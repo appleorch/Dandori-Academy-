@@ -22,6 +22,15 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.92.0',
+    date: '2026-12-07',
+    changes: [
+      'The Mission and the Dandori Challenge are now part of the Treasure Hunt (J1a). They were the same day scored three ways; now there is one rule (treasure, survivors and time left) and 36 fields to play it on, in order of the test player’s pace.',
+      'A medal you won on a Mission or Dandori field is kept as that field’s Treasure Hunt medal. Scores and board runs from the old rules are cleared, as their points no longer compare.',
+      'The achievements and the Field Agent outfit that asked for Mission or Dandori medals now ask for Treasure Hunt ones.',
+    ],
+  },
+  {
     version: '0.91.0',
     date: '2026-12-07',
     changes: [

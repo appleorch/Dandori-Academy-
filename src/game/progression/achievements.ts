@@ -789,16 +789,16 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   counter(
     'mission-complete',
     'Mission Complete',
-    'Earn Platinum in a Mission: a 100% clear at pace.',
+    'Earn Platinum on a Treasure Hunt field.',
     1,
-    (s) => medalsIn(s, 'mission', 'Platinum'),
+    (s) => medalsIn(s, 'hunt', 'Platinum'),
   ),
   counter(
     'weight-of-the-world',
     'Weight of the World',
-    'Earn Diamond in a Dandori Challenge.',
+    'Earn Diamond on a Treasure Hunt field.',
     1,
-    (s) => medalsIn(s, 'dandori', 'Diamond'),
+    (s) => medalsIn(s, 'hunt', 'Diamond'),
   ),
   counter(
     'lean-and-green',

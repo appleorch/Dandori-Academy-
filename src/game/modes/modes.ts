@@ -15,7 +15,7 @@ import {
   type LevelDefinition,
 } from '../world/level';
 import type { EndsWhen } from '../simulation/Simulation';
-import { EVERYTHING_TIMES, TRIAL_TIMES } from './paceTimes';
+import { TRIAL_TIMES } from './paceTimes';
 
 /**
  * The ways to play. The story (`campaign`) is an open expedition kept from one day to the next.
@@ -28,8 +28,6 @@ export const MODE_IDS = [
   'lessons',
   'growing',
   'hunt',
-  'mission',
-  'dandori',
   'trial',
   'escort',
   'expedition',
@@ -39,15 +37,7 @@ export const MODE_IDS = [
 ] as const;
 export type ModeId = (typeof MODE_IDS)[number];
 
-export const CHALLENGE_IDS = [
-  'growing',
-  'hunt',
-  'mission',
-  'dandori',
-  'trial',
-  'escort',
-  'expedition',
-] as const;
+export const CHALLENGE_IDS = ['growing', 'hunt', 'trial', 'escort', 'expedition'] as const;
 export type ChallengeId = (typeof CHALLENGE_IDS)[number];
 
 export const BATTLE_IDS = ['marble', 'bingo', 'duel'] as const;
@@ -66,16 +56,12 @@ export interface ModeSpec {
   growth: boolean;
 }
 
-/** Points a beast's carcass is worth in a Mission, per point of its weight. */
-export const CARCASS_POINTS_PER_WEIGHT = 50;
-/** Points per point of weight delivered in a Dandori Challenge or Trial. */
+/** Points per point of weight delivered in a Trial (and a Dandori Duel). */
 export const POINTS_PER_WEIGHT = 10;
 /** Points per Sproutling alive at the end of a Treasure Hunt. */
 export const HUNT_POINTS_PER_SPROUTLING = 10;
 /** Seconds left per point in a Treasure Hunt. */
 export const HUNT_SECONDS_PER_POINT = 2;
-/** Points per second left after a 100% Mission. */
-export const MISSION_POINTS_PER_SECOND = 10;
 /** A Growing Season's Platinum is this share of the most Sproutlings the lesson can grow. */
 export const GROWING_PLATINUM_SHARE = 0.9;
 /** A Growing Season's Diamond asks for this many times the test player's headcount. */
@@ -138,32 +124,6 @@ export const MODES: Record<ModeId, ModeSpec> = {
     ],
     kind: 'challenge',
     endsWhen: 'shards',
-    growth: true,
-  },
-  mission: {
-    id: 'mission',
-    name: 'Mission',
-    summary: 'Points for treasure and beasts; the time bonus only on a 100% clear.',
-    rules: [
-      'Score: every point of treasure brought home, plus 50 for every point of weight of each beast carried home.',
-      'Bring every Sunshard home and defeat every beast for a 100% clear: then every second left is worth 10 more. Without it, time is worth nothing.',
-      'Platinum and Diamond need a 100% clear.',
-    ],
-    kind: 'challenge',
-    endsWhen: 'everything',
-    growth: true,
-  },
-  dandori: {
-    id: 'dandori',
-    name: 'Dandori Challenge',
-    summary: 'Every point of weight carried home scores; finish early for seconds on top.',
-    rules: [
-      'Score: 10 for every point of weight brought home: treasure, Glowcaps and carcasses.',
-      'Collect everything (every Sunshard, every beast and its carcass) and each second left adds 1.',
-      'Platinum and Diamond need everything collected.',
-    ],
-    kind: 'challenge',
-    endsWhen: 'everything',
     growth: true,
   },
   trial: {
@@ -330,12 +290,7 @@ export function challengeTimes(
     const pace = level.challenge.pace;
     return { platinum: pace, diamond: Math.floor(pace * DIAMOND_SHARE) };
   }
-  const measured =
-    mode === 'trial'
-      ? TRIAL_TIMES[level.id]
-      : mode === 'mission' || mode === 'dandori'
-        ? EVERYTHING_TIMES[level.id]
-        : undefined;
+  const measured = mode === 'trial' ? TRIAL_TIMES[level.id] : undefined;
   if (measured === undefined) return { platinum: level.platinumTime, diamond: level.diamondTime };
   return { platinum: measured, diamond: Math.floor(measured * DIAMOND_SHARE) };
 }
@@ -395,18 +350,6 @@ export function challengePar(mode: ChallengeId, level: LevelDefinition): Par {
         diamondScore: base + Math.floor((day - diamond) / HUNT_SECONDS_PER_POINT),
       };
     }
-    case 'mission': {
-      const base = treasure + carcassWeight(level) * CARCASS_POINTS_PER_WEIGHT;
-      return {
-        ...pacedRanks(
-          base,
-          platinum,
-          (time) => base + Math.max(0, day - time) * MISSION_POINTS_PER_SECOND,
-        ),
-        parScore: base + (day - platinum) * MISSION_POINTS_PER_SECOND,
-        diamondScore: base + (day - diamond) * MISSION_POINTS_PER_SECOND,
-      };
-    }
     case 'expedition': {
       // The test player's headcount at the end is Platinum; Diamond asks for a few more, up to
       // every Sproutling the floors can grow.
@@ -418,7 +361,6 @@ export function challengePar(mode: ChallengeId, level: LevelDefinition): Par {
         diamondScore: base + best * DIVE_POINTS_PER_SPROUTLING,
       };
     }
-    case 'dandori':
     case 'trial': {
       if (lossTrial(mode, level)) {
         const base = shardWeight(level) * POINTS_PER_WEIGHT;
@@ -534,34 +476,7 @@ export function scoreChallenge(
         },
       ];
       break;
-    case 'mission': {
-      const sweep = facts.shardsHome === facts.shardsTotal && facts.beastsLeft === 0;
-      gateMet = sweep;
-      rows = [
-        {
-          label: `Treasure (${facts.shardsHome} of ${facts.shardsTotal} Sunshards)`,
-          value: facts.treasureValue - glowValue,
-        },
-        ...glowcapRow(glowValue),
-        {
-          label: 'Beasts carried home',
-          note: `${CARCASS_POINTS_PER_WEIGHT} per point of weight`,
-          value: facts.carcassWeight * CARCASS_POINTS_PER_WEIGHT,
-        },
-        {
-          label: sweep ? `Time bonus: ${seconds(facts)}s left` : 'Time bonus',
-          note: sweep
-            ? `${MISSION_POINTS_PER_SECOND} per second`
-            : facts.beastsLeft > 0
-              ? `Only on a 100% clear: ${facts.beastsLeft} ${facts.beastsLeft === 1 ? 'beast' : 'beasts'} left standing`
-              : 'Only on a 100% clear: every Sunshard home',
-          value: sweep ? seconds(facts) * MISSION_POINTS_PER_SECOND : 0,
-        },
-      ];
-      break;
-    }
     case 'trial':
-    case 'dandori':
       if (lossTrial(mode, level)) {
         // Sunshard weight is the weight home less carcasses and Glowcaps.
         const shardsWeight = Math.max(0, facts.weight - glowWeight - facts.carcassWeight);
@@ -614,8 +529,8 @@ export function scoreChallenge(
       break;
   }
   const total = rows.reduce((sum, row) => sum + row.value, 0);
-  if (mode === 'hunt' || mode === 'mission') extra = glowValue;
-  if (mode === 'dandori' || mode === 'trial') extra = glowWeight * POINTS_PER_WEIGHT;
+  if (mode === 'hunt') extra = glowValue;
+  if (mode === 'trial') extra = glowWeight * POINTS_PER_WEIGHT;
   const ranked = total - extra;
   return {
     rows,
@@ -676,9 +591,6 @@ export function medalGate(mode: ChallengeId, level?: LevelDefinition): string | 
     return `Platinum and Diamond need every Sunshard home. Platinum allows ${allowed} ${allowed === 1 ? 'loss' : 'losses'}; Diamond allows none.`;
   }
   switch (mode) {
-    case 'mission':
-      return 'Platinum and Diamond need a 100% clear: every Sunshard home and every beast down.';
-    case 'dandori':
     case 'trial':
       return 'Platinum and Diamond need everything collected: every Sunshard, every beast and its carcass.';
     case 'expedition':

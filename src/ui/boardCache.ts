@@ -89,7 +89,7 @@ export function timeText(run: RunEntry): string {
       ? `${run.lost} lost, ${run.time.toFixed(1)}s`
       : `${run.shards}/${run.shardsTotal} shards`;
   }
-  if (run.mode === 'mission' || run.mode === 'dandori' || run.mode === 'trial') {
+  if (run.mode === 'trial') {
     return run.everything
       ? `${run.time.toFixed(1)}s, all`
       : `${run.shards}/${run.shardsTotal} shards`;

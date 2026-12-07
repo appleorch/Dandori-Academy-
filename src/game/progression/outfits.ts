@@ -192,13 +192,13 @@ const MORE: readonly Outfit[] = [
   {
     id: 'missioner',
     name: 'Field Agent',
-    requirement: 'Earn Gold or better on six Mission fields.',
+    requirement: 'Earn Gold or better on eighteen Treasure Hunt fields.',
     suit: '#2a2a2a',
     trim: '#c8281e',
     hat: '#1a1a1a',
     lamp: '#ff9a7a',
     hatStyle: 'beret',
-    unlocked: (save) => medalsIn(save, 'mission', 'Gold') >= 6,
+    unlocked: (save) => medalsIn(save, 'hunt', 'Gold') >= 18,
   },
   {
     id: 'lean',

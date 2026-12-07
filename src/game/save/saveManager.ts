@@ -404,7 +404,7 @@ export function parseSave(value: unknown): SaveData | null {
       ? value.posted.filter((key): key is string => typeof key === 'string').slice(-POSTED_KEPT)
       : [],
     story: parseStory(value.story, value),
-    medals: isStringRecord(value.medals) ? value.medals : {},
+    medals: isStringRecord(value.medals) ? mergedHuntMedals(value.medals) : {},
     bests: isNumberRecord(value.bests) ? value.bests : {},
     battles: parseBattles(value.battles),
     campaign: parseCampaign(value.campaign) ?? newCampaign(),
@@ -422,6 +422,28 @@ export function parseSave(value: unknown): SaveData | null {
       ? value.beastsBeaten.filter((id): id is string => typeof id === 'string')
       : [],
   };
+}
+
+/**
+ * The Mission and the Dandori Challenge became one Treasure Hunt in 0.92 (J1a), their fields
+ * with it (`mission-the-pens` is now `hunt-the-pens`). A medal won on one of them is kept as the
+ * Treasure Hunt's on the same field, unless a better one is held there; scores and runs, judged
+ * by the old rules, are not carried over.
+ */
+export function mergedHuntMedals(medals: Record<string, string>): Record<string, string> {
+  const old = (key: string) => /^(mission|dandori)\|\1-(.+)$/.exec(key);
+  const merged: Record<string, string> = Object.fromEntries(
+    Object.entries(medals).filter(([key]) => !old(key)),
+  );
+  for (const [key, stored] of Object.entries(medals)) {
+    const field = old(key)?.[2];
+    const rank = RANKS.find((candidate) => candidate === stored);
+    if (!field || !rank) continue;
+    const huntKey = `hunt|hunt-${field}`;
+    const held = RANKS.find((candidate) => candidate === merged[huntKey]);
+    if (!held || rankValue(rank) > rankValue(held)) merged[huntKey] = rank;
+  }
+  return merged;
 }
 
 /**

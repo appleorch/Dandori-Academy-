@@ -101,31 +101,14 @@ describe('the rules', () => {
     );
   });
 
-  it('a Mission pays for time only on a 100% clear', () => {
-    const sweep = perfect(LESSON, 30);
-    const full = scoreChallenge('mission', LESSON, sweep);
-    expect(full.total).toBe(sweep.treasureValue + carcassWeight(LESSON) * 50 + 300);
-    const beastLeft = scoreChallenge('mission', LESSON, { ...sweep, beastsLeft: 1 });
-    expect(beastLeft.total).toBe(full.total - 300);
-    expect(beastLeft.gateMet).toBe(false);
-    expect(['Platinum', 'Diamond']).not.toContain(beastLeft.rank);
-  });
-
-  it('the Dandori Challenge scores weight, and seconds once everything is collected', () => {
-    const all = perfect(LESSON, 30);
-    expect(scoreChallenge('dandori', LESSON, all).total).toBe(all.weight * 10 + 30);
-    const short = { ...all, everything: false, weight: all.weight - 3 };
-    expect(scoreChallenge('dandori', LESSON, short).total).toBe(short.weight * 10);
-  });
-
   it('Glowcaps add to a score but never to what a medal needs', () => {
-    for (const mode of ['hunt', 'mission'] as const) {
+    for (const mode of ['hunt', 'escort'] as const) {
       expect(challengePar(mode, LESSON).parScore).toBe(
         challengePar(mode, { ...LESSON, blooms: [] }).parScore,
       );
     }
     // A Platinum-paced day stays Platinum however many Glowcaps came home with it.
-    for (const mode of ['hunt', 'mission', 'dandori'] as const) {
+    for (const mode of ['hunt'] as const) {
       const { platinum } = challengeTimes(mode, LESSON);
       const day = perfect(LESSON, LESSON.dayLength - platinum);
       const glowing = {

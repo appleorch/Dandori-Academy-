@@ -136,8 +136,7 @@ export const EN = {
   'menu.card.timeAttack': 'Time Attack',
   'menu.card.timeAttackDetail': '{cleared} of {total} lessons cleared',
   'menu.card.challenges': 'Challenges',
-  'menu.card.challengesBlurb':
-    '{count} challenges with twelve fields each, built for their own rules: {names}.',
+  'menu.card.challengesBlurb': '{count} challenges with fields built for their own rules: {names}.',
   'menu.card.challengesDetail': '{medals} of {total} fields with a medal',
   'menu.card.battles': 'Battles',
   'menu.card.battlesBlurb': 'Race a rival Warden on a copy of a lesson: {names}.',
@@ -444,11 +443,11 @@ export const EN = {
   'challenges.title': 'Challenges',
   'challenges.label': 'Challenge',
   'challenges.note':
-    'Twelve fields, each built for this challenge. Medals run Bronze, Silver, Gold, Platinum and Diamond; Platinum is set by the Academy’s test player on each field. Glowcaps add to a score but are never needed for a medal.',
+    'Every field was built for this challenge. Medals run Bronze, Silver, Gold, Platinum and Diamond; Platinum is set by the Academy’s test player on each field. Glowcaps add to a score but are never needed for a medal.',
   'challenges.progress': '{won} of {total} fields with a medal',
   'challenges.platinumScore': 'Platinum {score}',
   'challenges.doorsIntro':
-    'Each door is a way to play with rules of its own. Behind a challenge’s door are its twelve fields, and the Academy board’s best beside each.',
+    'Each door is a way to play with rules of its own. Behind a challenge’s door are its fields, and the Academy board’s best beside each.',
   'challenges.door.medals': '{medals} of {total} with a medal',
   'challenges.allDoors': 'All challenges',
   'challenges.fieldsLabel': '{mode} fields',

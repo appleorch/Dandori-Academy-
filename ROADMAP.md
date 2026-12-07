@@ -490,6 +490,12 @@ fewer buttons, less text, more done by touching the world itself.
   - **Time Attack, Treasure Hunt, Mission and Dandori:** is each a different game, or the same
     day with different scoring? If they can't be made truly different, merge them into one and
     let the maps' variety be the excitement.
+    - _Done in 0.92:_ they were the same day scored three ways, so the Mission and the Dandori
+      Challenge are merged into the Treasure Hunt, which keeps its rule (treasure, survivors,
+      time left) and all 36 fields, ordered by the test player's re-measured pace. Medals won on
+      the old fields carry over to the same field (`mergedHuntMedals`); their scores and board
+      runs, judged by the old rules, do not. Time Attack stays apart: it is the lessons against
+      the clock, with ghosts and splits.
   - **Escort, rebuilt:**
     - The level starts with prep: the beasts are not out yet.
     - Once the relic moves, beasts spawn in waves and the player defends the carriers. Drop the

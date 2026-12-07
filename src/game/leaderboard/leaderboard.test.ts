@@ -298,7 +298,7 @@ describe('challenge runs', () => {
     );
     expect(standings(entries, LESSON.id, 'normal', 'hunt').map((e) => e.mode)).toEqual(['hunt']);
     expect(standings(entries, LESSON.id, 'normal').map((e) => e.mode)).toEqual([undefined]);
-    expect(standings(entries, LESSON.id, 'normal', 'mission')).toEqual([]);
+    expect(standings(entries, LESSON.id, 'normal', 'escort')).toEqual([]);
   });
 });
 
@@ -342,7 +342,7 @@ describe('runs on the challenge fields', () => {
   it('checks out a timed challenge field, and refuses it on another challenge’s board', () => {
     const run = fieldRun(HUNT_FIELDS[0].id);
     expect(checkRun(run)).toBeNull();
-    expect(checkRun({ ...run, mode: 'mission' })).not.toBeNull();
+    expect(checkRun({ ...run, mode: 'escort' })).not.toBeNull();
   });
 });
 

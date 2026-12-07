@@ -1,10 +1,10 @@
-import { byPace, Field } from './build';
-import { challengeFields } from './field';
+import { Field } from './build';
+import type { FieldSpec } from './field';
 
 /**
- * Dandori Challenge fields, each written by hand around doing several things at once. Everything
- * that can be carried counts by weight, beasts too, and Platinum and Diamond need it all
- * collected, so every field has jobs that run by themselves while the Warden starts the next.
+ * Treasure Hunt fields written around doing several things at once: they were the Dandori
+ * Challenge's until 0.92 (J1a), when it and the Mission became one Treasure Hunt. Every field
+ * still has jobs that run by themselves while the Warden starts the next.
  */
 
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
@@ -12,10 +12,10 @@ const PACE: Record<string, number> = {
   'split-shift': 164,
   'the-sap-works': 129,
   'gate-ring': 109,
-  'herd-and-harvest': 154,
-  'twin-kitchens': 108,
+  'herd-and-harvest': 142,
+  'twin-kitchens': 83,
   'mound-field': 144,
-  'the-waterworks': 121,
+  'the-waterworks': 110,
   'beacon-chain': 94,
   'chasm-garden': 108,
   'bailey-and-keep': 241,
@@ -664,20 +664,17 @@ function grandBazaar() {
   );
 }
 
-export const DANDORI_FIELDS = challengeFields(
-  'dandori',
-  byPace([
-    splitShift(),
-    theSapWorks(),
-    gateRing(),
-    herdAndHarvest(),
-    twinKitchens(),
-    moundField(),
-    theWaterworks(),
-    beaconChain(),
-    chasmGarden(),
-    baileyAndKeep(),
-    theClockworks(),
-    grandBazaar(),
-  ]),
-);
+export const DANDORI_FIELD_SPECS: readonly FieldSpec[] = [
+  splitShift(),
+  theSapWorks(),
+  gateRing(),
+  herdAndHarvest(),
+  twinKitchens(),
+  moundField(),
+  theWaterworks(),
+  beaconChain(),
+  chasmGarden(),
+  baileyAndKeep(),
+  theClockworks(),
+  grandBazaar(),
+];

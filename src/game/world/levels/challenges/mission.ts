@@ -1,23 +1,23 @@
-import { byPace, Field } from './build';
-import { challengeFields } from './field';
+import { Field } from './build';
+import type { FieldSpec } from './field';
 
 /**
- * Mission fields, each written by hand around its beasts. A 100% clear (every Sunshard home and
- * every beast down and carried home) earns the time bonus, and Platinum and Diamond need it, so
- * every field is a hunt: which beast first, with how many, and what to carry while the rest fight.
+ * Treasure Hunt fields written around their beasts: they were the Mission's until 0.92 (J1a), when
+ * the Mission and the Dandori Challenge, the same day scored three ways, became one Treasure Hunt.
+ * Their beasts still stand on or before the shards: which to take first, and with how many.
  */
 
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
-  'the-pens': 134,
+  'the-pens': 124,
   'ramhorn-run': 143,
-  'wasp-orchard': 143,
-  'shellback-shore': 133,
+  'wasp-orchard': 136,
+  'shellback-shore': 120,
   'moth-lanterns': 81,
   'spitter-ridge': 184,
   'the-burrow': 192,
   'mimic-bazaar': 111,
-  'bellwether-pasture': 187,
+  'bellwether-pasture': 173,
   'root-cellar': 249,
   'snuffers-hall': 99,
   'gravel-summit': 265,
@@ -635,20 +635,17 @@ function gravelSummit() {
     .done(PACE['gravel-summit']);
 }
 
-export const MISSION_FIELDS = challengeFields(
-  'mission',
-  byPace([
-    thePens(),
-    ramhornRun(),
-    waspOrchard(),
-    shellbackShore(),
-    mothLanterns(),
-    spitterRidge(),
-    theBurrow(),
-    mimicBazaar(),
-    bellwetherPasture(),
-    rootCellar(),
-    snuffersHall(),
-    gravelSummit(),
-  ]),
-);
+export const MISSION_FIELD_SPECS: readonly FieldSpec[] = [
+  thePens(),
+  ramhornRun(),
+  waspOrchard(),
+  shellbackShore(),
+  mothLanterns(),
+  spitterRidge(),
+  theBurrow(),
+  mimicBazaar(),
+  bellwetherPasture(),
+  rootCellar(),
+  snuffersHall(),
+  gravelSummit(),
+];

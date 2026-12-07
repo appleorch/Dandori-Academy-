@@ -13,7 +13,7 @@ beforeAll(async () => {
 
 describe('snapshots', () => {
   for (const level of [
-    CHALLENGE_LEVELS.find((l) => l.challenge?.mode === 'mission') ?? CHALLENGE_LEVELS[0],
+    CHALLENGE_LEVELS.find((l) => l.id === 'hunt-the-pens') ?? CHALLENGE_LEVELS[0],
     LEVELS[6],
   ]) {
     it(`play on exactly as the day did (${level.id})`, () => {

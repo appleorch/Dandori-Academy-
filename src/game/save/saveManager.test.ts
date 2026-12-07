@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  mergedHuntMedals,
   BACKUP_PREFIX,
   loadSaveChecked,
   migrateSave,
@@ -289,5 +290,23 @@ describe('save migrations', () => {
     expect(migrated).toEqual({ version: '1', stage: 3, touched: 1 });
     expect(migrateSave({ version: 'unknown' }, steps)).toBeNull();
     expect(migrateSave({ version: '1', stage: 2 }, steps)).toEqual({ version: '1', stage: 2 });
+  });
+});
+
+describe('the Mission and Dandori fields, merged into the Treasure Hunt (0.92)', () => {
+  it('keeps a medal won on them as the Treasure Hunt’s on the same field', () => {
+    const merged = mergedHuntMedals({
+      'mission|mission-the-pens': 'Gold',
+      'dandori|dandori-split-shift': 'Bronze',
+      'hunt|hunt-split-shift': 'Silver',
+      'hunt|hunt-the-sundial': 'Platinum',
+      'growing|growing-x': 'Gold',
+    });
+    expect(merged).toEqual({
+      'hunt|hunt-the-pens': 'Gold',
+      'hunt|hunt-split-shift': 'Silver',
+      'hunt|hunt-the-sundial': 'Platinum',
+      'growing|growing-x': 'Gold',
+    });
   });
 });

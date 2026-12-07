@@ -61,6 +61,7 @@ describe('achievements', () => {
       'pest-control',
       'untouchable',
       'platinum-student',
+      'mission-complete',
     ]);
     expect(first.save.achievements['clean-sweep']).toBe(now.toISOString());
     expect(play(first.save, perfect).ids).toEqual([]);
@@ -122,6 +123,7 @@ describe('achievements', () => {
       'dandori-master',
       'gold-standard',
       'platinum-ten',
+      'mission-complete',
     ]);
   });
 
