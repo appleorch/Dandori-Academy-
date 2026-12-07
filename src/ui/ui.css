@@ -6999,3 +6999,13 @@ button.build-cancel {
     max-height: none;
   }
 }
+
+/* A place's plot (I3): its two buildings, one after the other. */
+.plot-choice {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+  margin-top: var(--space-3);
+}
+.plot-choice h3 {
+  margin: 0 0 var(--space-1);
+}

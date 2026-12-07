@@ -8,6 +8,7 @@ import { galleries, specimens } from './museum';
 import { BELL_COLOURS, type PlaceGameId } from './placeGames';
 import type { Show } from './roomShow';
 import { placeSafe, type ExpansionId } from './expansions';
+import { PLACE_BUILDINGS, placeBuilding, type PlaceBuildingId } from './placeBuildings';
 
 /**
  * The insides of the buildings, as places to walk round: each room's furniture (what is drawn,
@@ -63,7 +64,9 @@ export type PropKind =
   | 'bookcase'
   | 'bell'
   /** A beast's habitat in the vault: a fenced pen dressed after its home section. */
-  | 'pen';
+  | 'pen'
+  /** A new place's plot, and the building on it, if one is up (I3). */
+  | 'placeBuilding';
 
 export interface Prop {
   kind: PropKind;
@@ -84,6 +87,8 @@ export interface Prop {
   home?: string;
   /** Turned by any angle (a stretch of path), instead of `turned`'s quarter turn. */
   angle?: number;
+  /** For a place's plot: what is up on it. */
+  building?: PlaceBuildingId;
   /** For a pen: a seed for its own dressing, so no two look alike. */
   seed?: number;
 }
@@ -109,7 +114,9 @@ export type StationAct =
    */
   | { kind: 'clear'; place: ExpansionId; show: Show; fight?: PlaceGameId }
   /** A place's own little game (placeGames.ts). */
-  | { kind: 'game'; game: PlaceGameId };
+  | { kind: 'game'; game: PlaceGameId }
+  /** A place's plot, and the choice of its two buildings (placeBuildings.ts). */
+  | { kind: 'plot'; place: ExpansionId };
 
 export interface Station {
   id: string;
@@ -205,6 +212,7 @@ const FOOT: Record<PropKind, [number, number, boolean]> = {
   bookcase: [3, 0.8, true],
   bell: [0.8, 0.8, true],
   pen: [9, 5, false],
+  placeBuilding: [3, 3, true],
   pathway: [2, 2, false],
   void: [1, 1, true],
   lawn: [1, 1, false],
@@ -1206,6 +1214,21 @@ export function placeFor(id: ExpansionId, state: CampaignState): Room {
   if (id === 'island') island(f, safe);
   else if (id === 'hill') hillGarden(f, safe);
   else towerCrown(f, safe);
+  if (safe) {
+    // The plot for the place's own building, on the right (the crown's left, clear of its bells).
+    const x = id === 'tower' ? -9.5 : 9.5;
+    const up = placeBuilding(state, id);
+    f.put('placeBuilding', x, 1.6, up ? { building: up } : { solid: false });
+    f.station(
+      x,
+      4,
+      up ? `See to ${PLACE_BUILDINGS[up].name.replace(/^The /, 'the ')}` : 'Build on the plot',
+      {
+        kind: 'plot',
+        place: id,
+      },
+    );
+  }
   f.wanderers(safe ? 4 : 2, id.length * 17 + (safe ? 3 : 0));
   return { ...finish(f, PLACE_LOOKS[id]), outdoor: OUTDOOR[id] };
 }

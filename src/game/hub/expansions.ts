@@ -3,6 +3,7 @@ import type { CampaignState } from '../campaign/campaign';
 import { castawayFor, type CastawayId } from '../story/castaways';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import type { PlaceGameId } from './placeGames';
+import { parsePlaceBuilt, type PlaceBuildingId } from './placeBuildings';
 
 /**
  * The home base grows (I3): it starts on the grounds by the lake, and three more places are
@@ -63,6 +64,8 @@ export interface HomeGrounds {
   safe: ExpansionId[];
   /** The best score at each place's little game (placeGames.ts). */
   best?: Partial<Record<PlaceGameId, number>>;
+  /** Each place's own building, one of its two (placeBuildings.ts). */
+  built?: Partial<Record<ExpansionId, PlaceBuildingId>>;
 }
 
 const EMPTY: HomeGrounds = { spares: 0, ways: [], safe: [] };
@@ -167,6 +170,8 @@ export function parseGrounds(value: unknown): HomeGrounds | null {
     }
     if (Object.keys(best).length > 0) grounds.best = best;
   }
+  const built = parsePlaceBuilt(raw.built);
+  if (built) grounds.built = built;
   return grounds;
 }
 

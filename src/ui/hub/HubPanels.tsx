@@ -50,6 +50,13 @@ import {
   type ExpansionId,
 } from '../../game/hub/expansions';
 import { PLACE_NAMES, WAY_NAMES } from '../../game/hub/layout';
+import {
+  buildAtPlace,
+  cannotBuildAtPlace,
+  PLACE_BUILDINGS,
+  PLACE_CHOICES,
+  placeBuilding,
+} from '../../game/hub/placeBuildings';
 import { castawayFor, CASTAWAYS, type CastawayId } from '../../game/story/castaways';
 import { kindPlural, relicDescription, relicName, sectionName } from '../../i18n/gameText';
 import { KindGlyph } from '../KindGlyph';
@@ -748,6 +755,54 @@ export function WayPanel({
               })}
         </p>
       )}
+    </section>
+  );
+}
+
+/**
+ * A place's plot (I3): its two buildings side by side, what each does and costs, and which is
+ * up. Either can be built, and the other later in its place.
+ */
+export function PlotPanel({ state, place }: { state: CampaignState; place: ExpansionId }) {
+  const act = useChange();
+  const up = placeBuilding(state, place);
+  return (
+    <section className="hub-building">
+      <p className="eyebrow">{PLACE_NAMES[place]}</p>
+      <p>{t(up ? 'hub.plot.up' : 'hub.plot.empty')}</p>
+      <p className="way-costs">
+        <span className="camp-day">{t('hub.way.have', { count: groundsOf(state).spares })}</span>
+      </p>
+      {PLACE_CHOICES[place].map((id) => {
+        const spec = PLACE_BUILDINGS[id];
+        const why = cannotBuildAtPlace(state, id);
+        return (
+          <div key={id} className="plot-choice">
+            <h3>
+              {spec.name}
+              {up === id && ' ✓'}
+            </h3>
+            <p>{spec.text}</p>
+            <p className="best">{spec.effect}</p>
+            {up !== id && (
+              <>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={why !== null}
+                  onClick={() => act((s) => buildAtPlace(s, id), 'logPlaced')}
+                >
+                  {t(up ? 'hub.plot.instead' : 'hub.plot.build')} · 🪙 {spec.coins} · 🔩{' '}
+                  {spec.spares}
+                </button>
+                {(why === 'coins' || why === 'spares') && (
+                  <p className="note warn">{t(`hub.plot.short.${why}`)}</p>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }

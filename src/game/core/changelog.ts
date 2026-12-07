@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.89.0',
+    date: '2026-12-07',
+    changes: [
+      'Each new place has a plot for a building of its own (I3), one of two, for coins and spare parts. Pond Island: a fish weir (+15 coins with every homecoming) or a boat shed (+1 spare part). The Hill Garden: a beehive (2 more of the smallest grow overnight) or an herb terrace (1 more of the day’s lost finds the way back). The Clock’s crown: a clockmaker’s bench (+2 spare parts with each Clock part home) or a cradle loft (the Nursery raises 1 more a night).',
+      'Changed your mind? The other can go up in its place later, for its own price. None of them changes how a day plays: they work at home, overnight.',
+    ],
+  },
+  {
     version: '0.88.0',
     date: '2026-12-07',
     changes: [

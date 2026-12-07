@@ -11,6 +11,7 @@ import { galleries, habitatLook, specimens } from './museum';
 import { DOOR_WIDTH, type Prop, type Room, type RoomSprout, type Station } from './rooms';
 import { useSproutFigures } from './sproutFigure';
 import { Habitat, PenMesh } from './Habitat';
+import { PlaceBuildingMesh } from './PlaceBuildingMesh';
 import { hubZoom } from './hubZoom';
 import { gatherSpot, roomShow, SHOW_SECONDS, showProgress, type Show } from './roomShow';
 import { MeshBasicMaterial } from 'three';
@@ -541,6 +542,8 @@ function PropMesh({ prop }: { prop: Prop }): ReactNode {
             <Post at={[0, 1.05, 0]} radius={0.24} top={0.1} height={0.45} colour={c ?? '#c9a040'} />
           </>
         );
+      case 'placeBuilding':
+        return <PlaceBuildingMesh id={prop.building ?? null} />;
       case 'pen':
         return <PenMesh w={len} d={dep} home={prop.home ?? 'quad'} seed={prop.seed ?? 0} />;
       case 'target':

@@ -73,6 +73,7 @@ import {
   spotTitle,
   WardrobePanel,
   WayPanel,
+  PlotPanel,
   PersonPanel,
 } from './HubPanels';
 
@@ -225,6 +226,8 @@ export function HubScreen() {
   const [overview, setOverview] = useState(false);
   const [notes, setNotes] = useState(false);
   const [range, setRange] = useState(false);
+  // A new place's plot, open (I3).
+  const [plot, setPlot] = useState<ExpansionId | null>(null);
   // A place's little game, or the hill's fight for its event (I3).
   const [placeGame, setPlaceGame] = useState<{
     game: PlaceGameId;
@@ -279,6 +282,7 @@ export function HubScreen() {
     notes ||
     range ||
     placeGame !== null ||
+    plot !== null ||
     practice !== null ||
     playing ||
     tour.length > 0 ||
@@ -351,6 +355,9 @@ export function HubScreen() {
         if (showProgress() !== null) return;
         audio.play(act.show.sound);
         startShow(act.show);
+      } else if (act.kind === 'plot') {
+        audio.play('select');
+        setPlot(act.place);
       } else if (act.kind === 'game') {
         audio.play('select');
         setPlaceGame({ game: act.game, fight: null });
@@ -895,7 +902,8 @@ export function HubScreen() {
             {device === 'keyboard' && <kbd>E</kbd>}{' '}
             {roomNear.act.kind === 'show' ||
             roomNear.act.kind === 'clear' ||
-            roomNear.act.kind === 'game'
+            roomNear.act.kind === 'game' ||
+            roomNear.act.kind === 'plot'
               ? // A building's own thing to do is named by its verb already: “Ring for breakfast”.
                 roomNear.name
               : t(roomNear.act.kind === 'look' ? 'hub.verb.look' : 'hub.verb.use', {
@@ -1053,6 +1061,17 @@ export function HubScreen() {
       )}
       {notes && <FieldNotes state={state} onClose={() => setNotes(false)} />}
       {range && <RangeGame state={state} onClose={() => setRange(false)} />}
+      {plot && (
+        <aside className="hub-panel" role="dialog" aria-label={t('hub.plot.title')}>
+          <h2>{t('hub.plot.title')}</h2>
+          <PlotPanel state={state} place={plot} />
+          <div className="menu-actions">
+            <button type="button" className="primary" onClick={() => setPlot(null)}>
+              {t('hub.back')}
+            </button>
+          </div>
+        </aside>
+      )}
       {placeGame && (
         <PlaceGame
           state={state}

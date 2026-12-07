@@ -97,6 +97,7 @@ export const MANUAL: readonly ManualPage[] = [
       'Each day you bring parts of the Great Clock home. What you break, build and beat stays that way. The Kiln keeps everyone who made it home.',
       'Parts brought home give the Clock’s gifts: a radar, a louder whistle, a bridge kit, a lantern for caves and more. At the base camp, plan who goes out and pin spots on the map.',
       'Every relic comes home in a crate, and the spare parts pile up on the dock by the pier. Spend them on a bridge to the pond’s island, a lift up the hill or stairs up the Clock’s tower: the home grows, in any order you like.',
+      'Each new place has a plot for a building of its own, one of two: on the island a fish weir or a boat shed, in the garden a beehive or an herb terrace, in the crown a clockmaker’s bench or a cradle loft. They help at home overnight, and the other can go up later instead.',
       'Each new place has a little game: skip stones off Pond Island, guard the Hill Garden’s beds from the grazers, and ring the Clock’s bells back in tune. Each keeps your best, with medals and coins the first time.',
       'Three people are held by bosses in the story: Pip by the Quad’s, Wick by the Orchard’s and Hob by the Foundry’s. Beat the boss and walk up to them. They come home to live at the base: Pip sorts the crates so each relic brings more spare parts, Wick knows how to build the lift and Hob the stairs.',
     ],

@@ -7,6 +7,7 @@ import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/leve
 import type { EnemySpawn, GateSpawn } from '../world/levelTypes';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import { parseGarden } from '../hub/garden';
+import { placeBonus } from '../hub/placeBuildings';
 import {
   addSpares,
   parseGrounds,
@@ -888,7 +889,9 @@ export function settleDay(
     const spawn = (section.caves ?? []).flatMap((cave) => cave.treasures).find((t) => t.id === id);
     return sum + (spawn ? spawn.weight * SHARD_VALUE_PER_WEIGHT : 0);
   }, 0);
-  const earnedToday = Math.round(sim.stats.treasureValue + caveValue);
+  // The fish weir's catch, sold with the day's haul (I3).
+  const bonus = placeBonus(state);
+  const earnedToday = Math.round(sim.stats.treasureValue + caveValue) + bonus.coins;
 
   const partsHome = section.parts.filter((id) => parts[id] !== undefined).length;
   // A section with no part of the Clock (the Wilds) is never "finished" by its parts.
@@ -921,8 +924,16 @@ export function settleDay(
     ...(state.placed ? { placed: state.placed } : {}),
     ...withPhotos(mergePhotos(state.photos ?? {}, sim.photos)),
     // Every relic comes home in its crate: spare parts for the dock (Pip sorts out a little extra).
+    // The boat shed and the clockmaker's bench bring in a few more.
     ...(state.grounds || relicIds.length > 0
-      ? { grounds: addSpares(state, sparesFor(state, relicIds.length)) }
+      ? {
+          grounds: addSpares(
+            state,
+            sparesFor(state, relicIds.length) +
+              bonus.spares +
+              bonus.sparesPerPart * newParts.length,
+          ),
+        }
       : {}),
     ...(state.rescued || sim.found.length > 0
       ? {
@@ -1059,7 +1070,7 @@ function spread(
  * Garden feeds the least grown, who grow a day.
  */
 export function overnight(
-  state: Pick<CampaignState, 'stock' | 'buildings'>,
+  state: Pick<CampaignState, 'stock' | 'buildings'> & Partial<Pick<CampaignState, 'grounds'>>,
   stock: Record<SproutKind, number>,
   growth: Record<SproutKind, number[]>,
   lostToday: number,
@@ -1076,8 +1087,13 @@ export function overnight(
     number[]
   >;
   const level = (id: BuildingId) => levelOf(state.buildings, id);
+  // The places' own buildings (I3): the herb terrace, the cradle loft and the beehive.
+  const bonus = placeBonus(state);
   // The Rest Ward: those lost today, kind by kind, as far as the day shows it.
-  const recovered = Math.floor(lostToday * REST_WARD[level('restWard')]);
+  const recovered = Math.min(
+    lostToday,
+    Math.floor(lostToday * REST_WARD[level('restWard')]) + bonus.recovered,
+  );
   const lostKinds = Object.fromEntries(
     SPROUT_KINDS.map((kind) => [kind, Math.max(0, state.stock[kind] - stock[kind])]),
   ) as Record<SproutKind, number>;
@@ -1087,7 +1103,7 @@ export function overnight(
     for (let i = 0; i < back[kind]; i++) grown[kind].push(0);
   }
   // The Nursery: one at a time, always the kind there are fewest of (of those the Warden has).
-  const nursed = NURSERY[level('nursery')];
+  const nursed = NURSERY[level('nursery')] + bonus.nursed;
   const kinds = SPROUT_KINDS.filter((kind) => next[kind] > 0 || state.stock[kind] > 0);
   for (let i = 0; i < nursed; i++) {
     const fewest = (kinds.length > 0 ? kinds : (['ember'] as const)).reduce((a, b) =>
@@ -1097,7 +1113,7 @@ export function overnight(
     grown[fewest].push(0);
   }
   // The Nectar Garden: the least grown Sproutlings grow a day.
-  const feed = NECTAR_GARDEN[level('nectarGarden')];
+  const feed = NECTAR_GARDEN[level('nectarGarden')] + bonus.fed;
   const everyone = SPROUT_KINDS.flatMap((kind) => grown[kind].map((g, i) => ({ kind, i, g })));
   everyone.sort((a, b) => a.g - b.g);
   const fed = Math.min(feed, everyone.length);
