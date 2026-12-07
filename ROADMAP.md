@@ -584,6 +584,24 @@ fewer buttons, less text, more done by touching the world itself.
 
 ---
 
+## Phase N: Audit of 0.79 (bugs and health)
+
+From the audit in `AUDIT.md` (2026-12-07). Fixed in 0.79.1: the banner pole in the home base's
+south path, map taps that walked the Warden into walls, the touch stick sticking, and the back
+room opening while a name was typed. Still open, smallest first:
+
+- **N1.** Dug-up pods and Sapdrops left at sunset are lost for good (owner to choose: stay or
+  return to the mound). Give them their own id prefix.
+- **N2, N3.** Carriers and knocked-aside Sproutlings are placed only on ground their grid allows.
+- **N4–N7.** Home base: Tindle off the main path, empty lots walkable or fenced, one rule for
+  what is solid (lamp posts), and a tap on a building that does not go in by surprise.
+- **N8–N12.** Look and HUD: day 1's stacked panels, a black minimap before exploring, the
+  fence's bloom, a clipped HUD counter, and a supported shadow type.
+- **N13.** A bounded squad flow field on the big sections.
+- **N14.** The field collision probe as a level test, so no new field ships an invisible wall.
+
+---
+
 ## Order and status
 
 | Order | Chunk                                    | Depends on | Status                                                                                                                                                                                                                                                                                                        |
@@ -605,3 +623,4 @@ fewer buttons, less text, more done by touching the world itself.
 | 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1, J1a, J2–J4 first                                                                                                                                                                                                                                                  |
 | 16    | K1–K9 Further proposals                  | J          | agreed: K1–K4, K6, K8 (K5, K7, K9 dropped)                                                                                                                                                                                                                                                                    |
 | 17    | L1–L19 Critic's pass                     |            | agreed with the owner (L16 already in the game, L17 dropped, L18 reworked to learn from the owner's runs)                                                                                                                                                                                                     |
+| 18    | N1–N14 Audit of 0.79                     |            | 0.79.1 fixed the hub's south-path wall, map taps into walls, the sticky touch stick and the name box; N1–N14 to do                                                                                                                                                                                            |

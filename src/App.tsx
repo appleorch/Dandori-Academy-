@@ -215,6 +215,13 @@ export function App() {
     const onKey = (event: KeyboardEvent): void => {
       const store = useGameStore.getState();
       if (store.phase === 'playing' || store.pokerOpen || event.key.length !== 1) return;
+      // Typing a name (Callin, Mallinson) is not knocking on the back room's door.
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select'))
+      )
+        return;
       typed = (typed + event.key.toLowerCase()).slice(-PASSWORD.length);
       if (typed === PASSWORD) {
         audio.play('doorOpen');

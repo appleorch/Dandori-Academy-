@@ -146,11 +146,25 @@ export const TOWN: readonly TownPiece[] = [
 export const HUB_START: Point = { x: 0, z: 8 };
 export const HUB_ARRIVAL: Point = { x: 0, z: -38 };
 
-/** The Banner Green: one banner for each section, raised when it is finished. */
-export const BANNERS: readonly Point[] = CAMPAIGN_SECTIONS.map((_, i, all) => ({
-  x: (i - (all.length - 1) / 2) * 6,
-  z: 32,
-}));
+/** Half the width kept clear down the middle of the Banner Green, where the south path runs. */
+const GREEN_AISLE = 3;
+/** How far apart the banners stand, and the size of a pole's footing, solid to the Warden. */
+const BANNER_SPACING = 6;
+const BANNER_FOOT = 0.4;
+
+/**
+ * The Banner Green: one banner for each section, raised when it is finished. They stand in a row
+ * either side of the south path, in the sections' order from west to east, so none is planted in
+ * the path itself (a pole there stopped the Warden dead on what looked like open path).
+ */
+export const BANNERS: readonly Point[] = CAMPAIGN_SECTIONS.map((_, i, all) => {
+  const west = Math.ceil(all.length / 2);
+  const x =
+    i < west
+      ? -GREEN_AISLE - (west - 1 - i) * BANNER_SPACING
+      : GREEN_AISLE + (i - west) * BANNER_SPACING;
+  return { x, z: 32 };
+});
 
 /** The people who live at the base, and where they stand. */
 export type ResidentId = 'tindle' | 'ashwick' | 'sprocket';
@@ -275,7 +289,7 @@ export function staticSolids(): Box[] {
     cottage,
     board,
     ...Object.values(PLOTS),
-    ...BANNERS.map((b) => ({ x: b.x, z: b.z, w: 0.8, d: 0.8 })),
+    ...BANNERS.map((b) => ({ x: b.x, z: b.z, w: BANNER_FOOT, d: BANNER_FOOT })),
     ...TOWN.filter((p) => p.solid),
     ...Object.values(RESIDENTS).map((r) => ({ x: r.x, z: r.z, w: 1, d: 1 })),
   ];

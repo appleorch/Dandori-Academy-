@@ -12,9 +12,12 @@ import {
   hubTargets,
   LANDMARKS,
   movableWith,
+  PATHS,
   PLOTS,
   plotFor,
   plotLook,
+  RESIDENTS,
+  staticSolids,
   targetNear,
 } from './layout';
 import { lastDayLine, residentLines } from './talk';
@@ -216,5 +219,34 @@ describe('residents on the day just gone', () => {
   it('says nothing of it before the first day, or once a newer day has begun', () => {
     expect(lastDayLine(newCampaign(), 'tindle')).toBeNull();
     expect(lastDayLine({ ...after(0, [], 0), day: 4 }, 'tindle')).toBeNull();
+  });
+
+  it('keeps every path clear of anything small and solid, so nothing thin blocks a walk', () => {
+    // Buildings, landmarks and gates may end a path; a pole or a person in the middle of one
+    // stops the Warden on what looks like open ground.
+    const small = staticSolids().filter((box) => Math.max(box.w, box.d) < 2);
+    const residents = Object.values(RESIDENTS);
+    for (const [a, b] of PATHS) {
+      for (const box of small) {
+        if (residents.some((r) => r.x === box.x && r.z === box.z)) continue;
+        const length = Math.hypot(b.x - a.x, b.z - a.z);
+        for (let d = 0; d <= length; d += 0.25) {
+          const x = a.x + ((b.x - a.x) * d) / length;
+          const z = a.z + ((b.z - a.z) * d) / length;
+          const inside =
+            Math.abs(x - box.x) <= box.w / 2 + 1 && Math.abs(z - box.z) <= box.d / 2 + 1;
+          expect(inside, `solid at (${box.x}, ${box.z}) on the path from (${a.x}, ${a.z})`).toBe(
+            false,
+          );
+        }
+      }
+    }
+  });
+
+  it('lets the Warden walk the south path from the plaza to the Banner Green', () => {
+    const walker = new HubWalker(hubSolids(newCampaign()), { x: 0, z: 15 });
+    for (let i = 0; i < 60 * 4; i++) walker.step(1 / 60, { x: 0, z: 1 });
+    expect(walker.z).toBeGreaterThan(37);
+    expect(Math.abs(walker.x)).toBeLessThan(0.01);
   });
 });

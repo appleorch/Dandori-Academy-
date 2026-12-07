@@ -265,6 +265,9 @@ export class InputController {
   releaseAll(): void {
     this.keys.clear();
     this.touchDown = false;
+    // The on-screen stick too: with the window gone it never hears the finger lift, and the
+    // Warden would walk off by themself when play comes back.
+    this.releaseTouchControls();
     this.clearPresses();
   }
 

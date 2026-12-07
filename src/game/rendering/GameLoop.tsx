@@ -22,6 +22,7 @@ import type { Expedition } from '../simulation/expedition';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
 import { createMover, steerTo } from '../navigation/steering';
+import { reachableSpot, WalkWatch } from '../navigation/walkTarget';
 
 /** How near a place tapped on the map the Warden stops walking. */
 const WALK_ARRIVE = 1.2;
@@ -230,6 +231,8 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
   /** The Warden's own way to a place tapped on the map (see InputController.walkTo). */
   const walker = useRef(createMover());
   const walkDir = useRef({ x: 0, z: 0 });
+  // Gives up a walk that is pressed against something it cannot get round.
+  const [walkWatch] = useState(() => new WalkWatch());
   // The guided morning (undefined until the day's first look), kinds already met, a new
   // kind's first try, and the first day's sunset warning.
   const guide = useRef<GuideProgress | null | undefined>(undefined);
@@ -355,12 +358,15 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     let cursorZ = aim ? sim.captainTransform.z + aim.z : camera.position.z + probe.z * t;
     // A tap on the map sends the Warden walking to the ground under it.
     if (input.takeTap()) {
-      const spot = sim.nav.nearestWalkable(
-        camera.position.x + probe.x * t,
-        camera.position.z + probe.z * t,
-      );
-      input.walkTo = spot;
+      // Ground the Warden cannot reach (over a river, up a cliff) sends them as near as they
+      // can get, instead of walking into the edge until the controls are taken back.
+      sim.squadField.ready();
+      input.walkTo = reachableSpot(sim.nav, sim.squadField, {
+        x: camera.position.x + probe.x * t,
+        z: camera.position.z + probe.z * t,
+      });
       walker.current = createMover();
+      walkWatch.reset();
     }
     if (input.padOwnsAim && input.aimAssist && live) {
       const from = sim.captainTransform;
@@ -470,7 +476,8 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       const goal = input.walkTo;
       if (goal) {
         const from = sim.captainTransform;
-        if (Math.hypot(goal.x - from.x, goal.z - from.z) < WALK_ARRIVE) {
+        const left = Math.hypot(goal.x - from.x, goal.z - from.z);
+        if (left < WALK_ARRIVE || walkWatch.update(from.x, from.z, SIM_DT)) {
           input.walkTo = null;
         } else {
           steerTo(sim.nav, walker.current, sim.anchor, goal.x, goal.z, SIM_DT, walkDir.current);
@@ -679,6 +686,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
           sim.otherGoal = leaving;
           input.walkTo = arriving;
           walker.current = createMover();
+          walkWatch.reset();
         }
       }
       if (input.take('splitSquad')) {

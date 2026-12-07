@@ -8,6 +8,16 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.79.1',
+    date: '2026-12-07',
+    changes: [
+      'Fix: the south path at the home base no longer stops the Warden halfway. The middle banner of the Banner Green stood in the path, its pole thin as a twig but solid a full stride wide. The banners now stand either side of the path, and are solid only where their poles are.',
+      'Fix: tapping or clicking the map on ground the Warden cannot reach (over a river, up a cliff) sends them as near as they can get, instead of walking into the edge until the controls are taken back. A walk that gets stuck against something is given up by itself.',
+      'Fix: the on-screen stick lets go when the phone takes the finger away (a system gesture, a notification) or the window loses focus, so the Warden no longer walks off by themself.',
+      'Fix: typing a Warden name with "allin" in it (Callin, Mallinson) no longer opens the back room.',
+    ],
+  },
+  {
     version: '0.79.0',
     date: '2026-12-04',
     changes: [

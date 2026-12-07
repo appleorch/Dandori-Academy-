@@ -68,6 +68,7 @@ export function TouchControls({ input }: { input: InputController }) {
         onPointerMove={moveStick}
         onPointerUp={releaseStick}
         onPointerCancel={releaseStick}
+        onLostPointerCapture={releaseStick}
       >
         <div ref={knob} className="stick-knob" />
       </div>
@@ -133,6 +134,7 @@ export function TouchControls({ input }: { input: InputController }) {
           onPointerMove={aimWhistle}
           onPointerUp={releaseWhistle}
           onPointerCancel={releaseWhistle}
+          onLostPointerCapture={releaseWhistle}
         >
           {t('ui.touchControls.whistle')}
           <small>{t('ui.touchControls.dragToAim')}</small>
