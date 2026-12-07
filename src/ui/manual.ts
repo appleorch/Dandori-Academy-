@@ -85,7 +85,7 @@ export const MANUAL: readonly ManualPage[] = [
     picture: 'day',
     lines: [
       'Every day has a clock. In Time Attack, bring every Sunshard home as fast as you can; in the story, everyone away from the Kiln and the lit beacons at sunset is lost.',
-      'Hold Shift (View) to fast-forward, Tab to look at idle Sproutlings, V for the tactical view and M for the full map.',
+      'Hold Shift (View) to fast-forward, Tab to look at idle Sproutlings and M for the full map. Zoom out as far as it goes and keep going (pinch, wheel or the D-pad) to jump out to the map of the whole field; there a tap or click sends the Warden walking. Zoom back in to come down again.',
     ],
   },
   {

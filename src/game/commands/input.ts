@@ -7,6 +7,14 @@ import {
   type Action,
   type Bindings,
 } from './bindings';
+import {
+  nudge,
+  pinchTo,
+  settle,
+  toggle,
+  type ZoomJump,
+  type ZoomLadder,
+} from '../camera/zoomLadder';
 import { noteDevice } from './device';
 import { PadReader, type PadFrame, type PadSnapshot, type Vec } from './gamepad';
 
@@ -42,14 +50,16 @@ export const NO_INPUT: InputState = {
   selectKind: null,
 };
 
-const MIN_ZOOM = 14;
-const MAX_ZOOM = 60;
 const DEFAULT_ZOOM = 26;
 /** Tall, narrow screens see little to the sides, so they start further out. */
 const PORTRAIT_ZOOM = 38;
 const STICK_DEADZONE = 0.2;
-/** Zoom units per second while a zoom key or button is held. */
-const ZOOM_KEY_RATE = 28;
+/** Zoom while a zoom key or button is held, as the log of the ratio per second. */
+const ZOOM_KEY_RATE = 1;
+/** Zoom per unit of wheel scroll, as the log of the ratio. */
+const ZOOM_WHEEL_RATE = 0.0008;
+/** The map's fitted zoom until the camera has measured the field and the screen. */
+const DEFAULT_FIT = 150;
 /** With the right stick at rest, the pad's cursor sits this far ahead of the Warden as they walk. */
 const REST_AIM = 5;
 /** How quickly the resting cursor swings round to where the Warden walks, per second. */
@@ -109,7 +119,20 @@ export class InputController {
   /** Pointer position in normalised device coordinates. */
   pointerX = 0;
   pointerY = 0;
-  zoom = DEFAULT_ZOOM;
+  /**
+   * The zoom, from close in to the whole field (see zoomLadder): play zoom, and past its end
+   * the map view. Zooming out far enough is the way to the map; zooming back in leaves it.
+   */
+  readonly ladder: ZoomLadder = { map: false, zoom: DEFAULT_ZOOM, mapZoom: 0, push: 0 };
+  /** The map's zoom when fitted to the whole field on this screen: kept up by the camera. */
+  fit = DEFAULT_FIT;
+  /** The play zoom: the camera's distance from the Warden. */
+  get zoom(): number {
+    return this.ladder.zoom;
+  }
+  set zoom(value: number) {
+    this.ladder.zoom = value;
+  }
   /** Multiplier on wheel zoom, from the player's settings. */
   zoomSpeed = 1;
   /** Virtual joystick position, each axis from -1 to 1. */
@@ -125,14 +148,23 @@ export class InputController {
   /** True while the on-screen fast-forward button is held. */
   fastButton = false;
   /**
-   * The map view (the tactical view): the camera pulls out over the field and moves on its own.
-   * The Warden's controls rest; movement pans the map, a drag pans it, a pinch or the wheel
-   * zooms it, and a tap or click sends the Warden walking there by themself (see `walkTo`).
+   * The map view (the tactical view), reached by zooming out past play zoom's end: the camera
+   * pulls out over the field and moves on its own. The Warden's controls rest; movement pans
+   * the map, a drag pans it, a pinch or the wheel zooms it (in past its near end, back to play),
+   * and a tap or click sends the Warden walking there by themself (see `walkTo`).
    */
-  tactical = false;
-  /** Where the map view looks, and how far out (0: fit the whole field). Set by the camera. */
+  get tactical(): boolean {
+    return this.ladder.map;
+  }
+  /** Where the map view looks. Set by the camera. */
   mapPan: { x: number; z: number } | null = null;
-  mapZoom = 0;
+  /** How far out the map view is (0: not yet fitted to the field). Kept in range by the camera. */
+  get mapZoom(): number {
+    return this.ladder.mapZoom;
+  }
+  set mapZoom(value: number) {
+    this.ladder.mapZoom = value;
+  }
   /**
    * Where the Warden is walking by themself, from a tap on the map; null when they are not.
    * Any push of the movement controls outside the map takes over again.
@@ -280,14 +312,26 @@ export class InputController {
     if (action === 'fastForward' && this.fastToggle) this.fastLatched = !this.fastLatched;
   }
 
-  /** Opens or closes the map view; it opens fitted to the whole field, round the Warden. */
+  /**
+   * Opens or closes the map view at once (the pad's shortcut); it opens fitted to the whole
+   * field, round the Warden, and closes to play zoom's furthest.
+   */
   toggleMap(): void {
-    this.tactical = !this.tactical;
+    this.jumped(toggle(this.ladder, this.fit));
+  }
+
+  /** After a jump to the map or back: the map starts afresh, and nothing carries across. */
+  private jumped(jump: ZoomJump): void {
+    if (jump === null) return;
     this.mapPan = null;
-    this.mapZoom = 0;
     this.mapDrag = { x: 0, y: 0 };
     this.mapTapped = false;
     this.touchDown = false;
+  }
+
+  /** Zooms by a factor (above 1 is out), from the wheel, keys or pad, jumping at the ends. */
+  private zoomBy(factor: number): void {
+    this.jumped(nudge(this.ladder, this.fit, factor));
   }
 
   /** The movement controls as they are held now, each axis from -1 to 1: they pan the map. */
@@ -314,11 +358,6 @@ export class InputController {
     const tapped = this.mapTapped;
     this.mapTapped = false;
     return tapped;
-  }
-
-  private zoomMap(factor: number): void {
-    // The camera clamps it to the field; 0 means fitted, so start from a real distance.
-    if (this.mapZoom > 0) this.mapZoom *= factor;
   }
 
   private pressCode(code: string): void {
@@ -395,12 +434,9 @@ export class InputController {
       this.wheelOpen = false;
       this.wheelPick = null;
     }
+    settle(this.ladder, dt);
     const zoom = (this.held('zoomOut') ? 1 : 0) - (this.held('zoomIn') ? 1 : 0);
-    if (zoom !== 0 && this.live && this.tactical) {
-      this.zoomMap(1 + zoom * dt * 1.2);
-    } else if (zoom !== 0 && this.live) {
-      this.zoom = clamp(this.zoom + zoom * ZOOM_KEY_RATE * dt * this.zoomSpeed, MIN_ZOOM, MAX_ZOOM);
-    }
+    if (zoom !== 0 && this.live) this.zoomBy(Math.exp(zoom * ZOOM_KEY_RATE * dt * this.zoomSpeed));
   }
 
   /** Starts listening. Returns a function that removes every listener. */
@@ -475,10 +511,13 @@ export class InputController {
       touch.x = event.clientX;
       touch.y = event.clientY;
       if (touches.size >= 2) {
-        if (this.tactical) {
-          if (this.mapZoom > 0) this.mapZoom = (pinchZoom * pinchDistance) / touchSpread();
-        } else {
-          this.zoom = clamp((pinchZoom * pinchDistance) / touchSpread(), MIN_ZOOM, MAX_ZOOM);
+        // Pinching out past play zoom's end jumps to the map; in past the map's, back to play.
+        // After a jump the pinch carries on from the new view, so it never flicks straight back.
+        const jump = pinchTo(this.ladder, this.fit, (pinchZoom * pinchDistance) / touchSpread());
+        if (jump !== null) {
+          this.jumped(jump);
+          pinchDistance = touchSpread();
+          pinchZoom = this.tactical ? this.mapZoom : this.zoom;
         }
       } else if (!pinching) {
         aimAt(event);
@@ -501,7 +540,7 @@ export class InputController {
           pinching = true;
           press.down = false;
           pinchDistance = touchSpread();
-          pinchZoom = this.tactical ? this.mapZoom : this.zoom;
+          pinchZoom = this.tactical ? this.mapZoom || this.fit : this.zoom;
         }
         return;
       }
@@ -526,11 +565,7 @@ export class InputController {
       this.keys.delete(`Mouse${event.button}`);
     };
     const onWheel = (event: WheelEvent): void => {
-      if (this.tactical) {
-        this.zoomMap(1 + event.deltaY * 0.001 * this.zoomSpeed);
-        return;
-      }
-      this.zoom = clamp(this.zoom + event.deltaY * 0.02 * this.zoomSpeed, MIN_ZOOM, MAX_ZOOM);
+      this.zoomBy(Math.exp(event.deltaY * ZOOM_WHEEL_RATE * this.zoomSpeed));
     };
     const onContextMenu = (event: Event): void => event.preventDefault();
     const onBlur = (): void => {

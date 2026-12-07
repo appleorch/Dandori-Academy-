@@ -2562,14 +2562,6 @@ button.guide-entry.chosen {
   background: #ffd27a;
 }
 
-button.touch-button.map {
-  left: max(24px, env(safe-area-inset-left, 0px));
-  bottom: 240px;
-  width: 54px;
-  height: 54px;
-  font-size: 0.75rem;
-}
-
 /* ----- Squad by kind ----- */
 
 /* Each kind's head shape, in its palette's light tint for dark panels: readable by shape alone. */

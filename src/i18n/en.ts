@@ -39,9 +39,9 @@ export const EN = {
   'hud.clock.below': 'The day above waits until you come back up',
   'hud.clock.untimed': 'No clock today: time taken, for your own interest',
   'hud.mapHint.touch':
-    'Map: drag to look round, pinch to zoom, tap to send the Warden walking there',
+    'Map: drag to look round, tap to send the Warden walking there, pinch in to go back',
   'hud.mapHint.keys':
-    'Map: move or drag to look round, wheel to zoom, click to send the Warden walking there',
+    'Map: move or drag to look round, click to send the Warden walking there, wheel in to go back',
   'hud.clock.story':
     'Daylight left. At sunset everyone away from the Kiln and the lit beacons is lost',
   'hud.sunset': 'Sunset: back to the Kiln or a lit beacon!',
@@ -885,8 +885,6 @@ export const EN = {
   // TouchControls (moved out of the JSX).
   'ui.touchControls.moveJoystick': 'Move joystick',
   'ui.touchControls.fastForward': 'Fast forward',
-  'ui.touchControls.tacticalView': 'Tactical view',
-  'ui.touchControls.map': 'Map',
   'ui.touchControls.dismiss': 'Dismiss',
   'ui.touchControls.nextKindOfSproutling': 'Next kind of Sproutling',
   'ui.touchControls.kind': 'Kind',

@@ -8,6 +8,7 @@ import {
   bindPad,
   DEFAULT_BINDINGS,
   findConflicts,
+  KEYS_OPTIONAL,
   keyLabel,
   keyName,
   PAD,
@@ -18,6 +19,7 @@ import {
 } from './bindings';
 import { PadReader, readStick, snapshotPads, type PadSnapshot } from './gamepad';
 import { InputController } from './input';
+import { playMax } from '../camera/zoomLadder';
 
 /** A pad at rest, with the given buttons down (value 1) and stick axes. */
 function pad(buttons: number[] = [], axes: [number, number, number, number] = [0, 0, 0, 0]) {
@@ -299,6 +301,63 @@ describe('keyboard and mouse bindings', () => {
     expect(input.sample(0, 0).whistleHeld).toBe(false);
   });
 
+  const wheel = (deltaY: number): void => {
+    element.dispatchEvent(Object.assign(new Event('wheel'), { deltaY }));
+  };
+  const touch = (type: 'pointerdown' | 'pointermove' | 'pointerup', id: number, x: number) => {
+    const event = Object.assign(new Event(type, { cancelable: true }), {
+      pointerType: 'touch',
+      pointerId: id,
+      button: 0,
+      clientX: x,
+      clientY: 50,
+    });
+    (type === 'pointerup' ? window : element).dispatchEvent(event);
+  };
+
+  it('wheels out to the map past play zoom’s end, and back in again (no Map button)', () => {
+    input.fit = 200;
+    for (let i = 0; i < 40 && input.zoom < playMax(200); i++) wheel(100);
+    expect(input.tactical).toBe(false);
+    for (let i = 0; i < 10 && !input.tactical; i++) wheel(100);
+    expect(input.tactical).toBe(true);
+    expect(input.mapZoom).toBe(200);
+    for (let i = 0; i < 40 && input.tactical; i++) wheel(-100);
+    expect(input.tactical).toBe(false);
+    expect(input.zoom).toBe(playMax(200));
+  });
+
+  it('holds the zoom-out key at the end to jump to the map', () => {
+    input.fit = 120;
+    key('keydown', 'Minus');
+    for (let i = 0; i < 120 && !input.tactical; i++) input.update(1 / 60);
+    expect(input.tactical).toBe(true);
+    key('keyup', 'Minus');
+  });
+
+  it('pinches out to the map and carries on from there without flicking back', () => {
+    input.fit = 150;
+    input.zoom = playMax(150);
+    touch('pointerdown', 1, 40);
+    touch('pointerdown', 2, 60);
+    // Fingers apart to a fifth of their spread: well past play zoom's end.
+    touch('pointermove', 2, 44);
+    expect(input.tactical).toBe(true);
+    // A little further the same way: still the map.
+    touch('pointermove', 2, 43);
+    expect(input.tactical).toBe(true);
+    touch('pointerup', 1, 40);
+    touch('pointerup', 2, 43);
+    // A pinch never counts as a tap that walks the Warden.
+    expect(input.takeTap()).toBe(false);
+  });
+
+  it('no longer opens the map with V', () => {
+    key('keydown', 'KeyV');
+    expect(input.tactical).toBe(false);
+    key('keyup', 'KeyV');
+  });
+
   it('zooms with held zoom keys', () => {
     const before = input.zoom;
     key('keydown', 'Minus');
@@ -316,7 +375,17 @@ describe('rebinding', () => {
   it('has no conflicts and every action on a key by default', () => {
     expect(findConflicts(DEFAULT_BINDINGS)).toEqual([]);
     expect(unboundKeys(DEFAULT_BINDINGS)).toEqual([]);
-    for (const action of ACTIONS) expect(keyLabel(DEFAULT_BINDINGS, action)).not.toBe('');
+    for (const action of ACTIONS) {
+      if (KEYS_OPTIONAL.has(action)) continue;
+      expect(keyLabel(DEFAULT_BINDINGS, action)).not.toBe('');
+    }
+  });
+
+  it('lets go of V, the map’s old default key, from saved bindings, but keeps a chosen one', () => {
+    const saved = (tactical: [string | null, string | null]) =>
+      parseBindings({ keys: { ...DEFAULT_BINDINGS.keys, tactical } });
+    expect(saved(['KeyV', null]).keys.tactical).toEqual([null, null]);
+    expect(saved(['KeyT', null]).keys.tactical).toEqual(['KeyT', null]);
   });
 
   it('moves a key that is already taken, and says where from', () => {

@@ -667,6 +667,8 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     if (atStair && store.nearDescent === null) audio.play('beaconLit');
     store.setNearDescent(atStair && descent ? descent.to : null);
     store.setNearAscent(atAscent);
+    // Zooming out past play's end jumps to the map (and back in, back down): heard as a jump.
+    if (input.tactical !== store.mapView) audio.play(input.tactical ? 'mapOut' : 'mapIn');
     store.setMapView(input.tactical);
     // The story's own actions: switch Warden, split the squad, spray.
     if (sim.story) {

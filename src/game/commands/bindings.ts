@@ -63,7 +63,7 @@ export const ACTION_INFO: Record<Action, { label: string; group: 'move' | 'squad
   kind4: { label: 'Choose Sparklings', group: 'squad' },
   fastForward: { label: 'Fast-forward the day', group: 'view' },
   peek: { label: 'Look at idle Sproutlings', group: 'view' },
-  tactical: { label: 'Tactical view of the whole field', group: 'view' },
+  tactical: { label: 'Straight out to the map, and back', group: 'view' },
   zoomIn: { label: 'Zoom in', group: 'view' },
   zoomOut: { label: 'Zoom out', group: 'view' },
   pause: { label: 'Pause', group: 'view' },
@@ -151,7 +151,8 @@ export const DEFAULT_BINDINGS: Bindings = {
     kind4: ['Digit4', null],
     fastForward: ['ShiftLeft', 'ShiftRight'],
     peek: ['Tab', null],
-    tactical: ['KeyV', null],
+    // The map is reached by zooming out past the end (I4); a key for it can still be bound.
+    tactical: [null, null],
     zoomIn: ['Equal', 'NumpadAdd'],
     zoomOut: ['Minus', 'NumpadSubtract'],
     pause: ['Escape', 'KeyP'],
@@ -292,6 +293,9 @@ export function parseBindings(value: unknown): Bindings {
       const slots = keys[action];
       if (!Array.isArray(slots) || slots.length !== 2) continue;
       const [a, b] = slots.map((slot) => (validKey(slot) ? slot : null));
+      // V was the map's own key until 0.81, when zooming out became the way there; a save
+      // still holding that old default lets it go. A key the player chose is kept.
+      if (action === 'tactical' && a === 'KeyV' && b === null) continue;
       bindings.keys[action] = [a, b === a ? null : b];
     }
   }
@@ -345,8 +349,13 @@ export function findConflicts(bindings: Bindings): Conflict[] {
 
 /** Actions with no key or mouse button at all: they cannot be used from the keyboard. */
 export function unboundKeys(bindings: Bindings): Action[] {
-  return ACTIONS.filter((action) => bindings.keys[action].every((code) => code === null));
+  return ACTIONS.filter(
+    (action) => !KEYS_OPTIONAL.has(action) && bindings.keys[action].every((code) => code === null),
+  );
 }
+
+/** Actions a keyboard does without: the map is reached by zooming out, so its key is a spare. */
+export const KEYS_OPTIONAL: ReadonlySet<Action> = new Set<Action>(['tactical']);
 
 export interface Rebound {
   bindings: Bindings;

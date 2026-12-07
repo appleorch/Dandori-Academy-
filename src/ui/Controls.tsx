@@ -17,8 +17,8 @@ const LISTED: readonly (readonly [Action | readonly Action[], string])[] = [
   ['interact', 'Go down, come back up, knock'],
   ['fastForward', 'Fast-forward the day'],
   ['peek', 'Look at your idle Sproutlings'],
-  ['tactical', 'Tactical view: pull right out over the whole course'],
-  [['zoomIn', 'zoomOut'], 'Zoom'],
+  ['tactical', 'Straight out to the map, and back'],
+  [['zoomIn', 'zoomOut'], 'Zoom; out past the end for the map'],
   ['pause', 'Pause'],
 ];
 
@@ -32,9 +32,11 @@ function keyboard(bindings: Bindings): ControlList {
       .map((action) => keyLabel(bindings, action))
       .filter(Boolean)
       .join(' / ');
+    // The map is reached by zooming out: its shortcut is listed only if the player bound one.
+    if (!names && actions === 'tactical') continue;
     rows.push([names || 'Unbound', text]);
   }
-  rows.push(['Wheel', 'Zoom']);
+  rows.push(['Wheel', 'Zoom; out past the end for the map, and in again to come back']);
   return rows;
 }
 

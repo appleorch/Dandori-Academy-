@@ -6,6 +6,7 @@ import { useGameStore } from '../core/gameStore';
 import type { Feedback } from '../rendering/feedback';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
+import { mapRange, playMax } from './zoomLadder';
 
 interface CameraRigProps {
   sim: Simulation;
@@ -20,9 +21,8 @@ const PUNCH = 0.12;
 /** Co-op: the zoom needed per unit between the Wardens to keep both in view, and its limit. */
 const COOP_FRAME = 0.95;
 const COOP_MAX_ZOOM = 70;
-/** The map view: the nearest it zooms in, and how far past fitting the field it zooms out. */
-const MAP_MIN_ZOOM = 20;
-const MAP_SLACK = 1.15;
+/** Seconds the camera moves quickly after a jump to the map or back, so it reads as a jump. */
+const JUMP_TIME = 0.45;
 /** Map panning with the movement controls, in field widths of view per second. */
 const MAP_PAN_SPEED = 0.9;
 /** Half the camera's field of view, up and down (see GameCanvas). */
@@ -65,6 +65,9 @@ export function CameraRig({ sim, input, fx }: CameraRigProps): null {
   const lift = useRef(0);
   // Mounted mid-day means the Warden just went down or came back up: cut, do not pan across.
   const cut = useRef(!useGameStore.getState().briefing);
+  // The map view as it was last frame, and how long the jump to it or back still has to run.
+  const wasMap = useRef(input.tactical);
+  const jump = useRef(0);
 
   useFrame(({ camera, clock, size }, delta) => {
     const { level } = sim;
@@ -121,11 +124,21 @@ export function CameraRig({ sim, input, fx }: CameraRigProps): null {
     const partner = sim.partnerWarden;
     // The map view has its own camera: panned by the movement controls or a drag, zoomed by
     // the wheel, a pinch or the zoom buttons, between close in and the whole field.
+    // The fit is measured every frame (the screen can turn), and both zooms kept in range: play
+    // zoom stops short of the map, so zooming out further is the way there.
+    const fit = mapFit(level.width, level.depth, size.width / Math.max(1, size.height));
+    input.fit = fit;
+    input.zoom = Math.min(input.zoom, playMax(fit));
+    if (tactical !== wasMap.current) {
+      wasMap.current = tactical;
+      jump.current = JUMP_TIME;
+    }
+    jump.current = Math.max(0, jump.current - delta);
     let mapZoom = 0;
     if (tactical) {
-      const fit = mapFit(level.width, level.depth, size.width / Math.max(1, size.height));
+      const range = mapRange(fit);
       if (input.mapZoom <= 0) input.mapZoom = fit;
-      input.mapZoom = Math.min(fit * MAP_SLACK, Math.max(MAP_MIN_ZOOM, input.mapZoom));
+      input.mapZoom = Math.min(range.far, Math.max(range.near, input.mapZoom));
       mapZoom = input.mapZoom;
       const pan = (input.mapPan ??= { x: captain.x * 0.35, z: captain.z * 0.35 });
       const axis = input.panAxis();
@@ -155,7 +168,8 @@ export function CameraRig({ sim, input, fx }: CameraRigProps): null {
     lean.current.x += ((sim.cursor.x - captain.x) * leanTo - lean.current.x) * follow;
     lean.current.z += ((sim.cursor.z - captain.z) * leanTo - lean.current.z) * follow;
 
-    const ease = cut.current ? 1 : 1 - Math.exp(-delta * (tactical ? 3 : 6));
+    const rate = jump.current > 0 ? 9 : tactical ? 3 : 6;
+    const ease = cut.current ? 1 : 1 - Math.exp(-delta * rate);
     cut.current = false;
     const framed = Math.min(COOP_MAX_ZOOM, Math.max(input.zoom, apart * COOP_FRAME));
     const zoom = (tactical ? mapZoom : framed) * (1 - fx.punch * PUNCH);

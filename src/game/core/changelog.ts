@@ -8,6 +8,15 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.81.0',
+    date: '2026-12-07',
+    changes: [
+      'The map is reached by zooming out (I4). Pinch out (or turn the wheel, or hold zoom out on the keys or the D-pad) as far as the view goes and keep going, and the camera jumps out to the map of the whole field with a whoosh. Zoom back in past the map’s nearest and it drops back down to the Warden.',
+      'Play zoom now always stops short of the map, so on a small field you can no longer zoom out further than the map shows: the map is always the bigger view.',
+      'The Map button and the V key are gone. On the map a tap or click still sends the Warden walking there, the other Warden still keeps walking when you switch, and a drag still pans. A pad keeps Y as a shortcut straight to the map and back, and a key for it can still be set in Controls.',
+    ],
+  },
+  {
     version: '0.80.0',
     date: '2026-12-07',
     changes: [

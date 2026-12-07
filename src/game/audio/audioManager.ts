@@ -105,7 +105,9 @@ export type SoundName =
   | 'dig'
   | 'build'
   | 'shatter'
-  | 'rustle';
+  | 'rustle'
+  | 'mapOut'
+  | 'mapIn';
 
 /** Where the game is: it sets the reverb and the ambience. */
 export type AudioScene =
@@ -1100,6 +1102,17 @@ class AudioManager {
         this.burst(out, 0.2, 5200, 0.2, 0, 'highpass');
         for (let i = 0; i < 6; i++)
           this.bell(out, rand(2200, 3800), 0.16, 0.05, i * rand(0.02, 0.04));
+        break;
+      case 'mapOut':
+        // Pulling out to the map: a rising whoosh and a soft chime as the field opens up.
+        this.burst(out, 0.32, 500, 0.22, 0, 'bandpass', 2600);
+        this.tone(out, 330, 660, 0.22, 'sine', 0.08);
+        this.bell(out, 1047, 0.5, 0.06, 0.18);
+        break;
+      case 'mapIn':
+        // Dropping back down to the Warden: the same whoosh, falling.
+        this.burst(out, 0.28, 2600, 0.2, 0, 'bandpass', 500);
+        this.tone(out, 660, 330, 0.2, 'sine', 0.08);
         break;
       case 'rustle':
         this.burst(out, 0.26, 2600, 0.22, 0, 'bandpass', 1100);
