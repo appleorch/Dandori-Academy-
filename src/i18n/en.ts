@@ -956,6 +956,7 @@ export const EN = {
   'hub.zoomOut': 'Zoom out',
   'hub.verb.build': 'Build the {name} here',
   'hub.upgrade': 'Upgrade · 🪙 {cost}',
+  'hub.building': 'Building…',
   'hub.buildingPage': 'About this building',
   'hub.verb.talk': 'Talk to {name}',
   'hub.verb.look': 'Look at {name}',

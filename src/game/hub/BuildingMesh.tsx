@@ -1,6 +1,22 @@
 import { useFrame } from '@react-three/fiber';
-import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
-import { Shape, type BufferGeometry, type Group } from 'three';
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import {
+  Shape,
+  type BufferGeometry,
+  type Group,
+  type Mesh,
+  type MeshStandardMaterial,
+} from 'three';
+import { audio } from '../audio/audioManager';
+import { craneSwing, hammerSwing, revealPop, SITE_RISE, siteRise } from './buildingSite';
 import { useGameStore } from '../core/gameStore';
 import { useModelParts, type ModelParts } from '../rendering/models/modelParts';
 import { BUILDINGS, rankName, type BuildingId } from '../campaign/homeBase';
@@ -1008,52 +1024,215 @@ function Lot({ w, d }: { w: number; d: number }) {
   );
 }
 
-/** Scaffolding round a building going up (or a level being added). */
-function Scaffold({ w, d, height }: { w: number; d: number; height: number }) {
-  const poles: ReactNode[] = [];
+const WORKER_KINDS = ['ember', 'dew', 'stone', 'spark', 'thorn'] as const;
+
+/** A Sproutling on the boards, swinging a hammer: a plain little figure, its arm on a pivot. */
+function Hammerer({ at, tint, arm }: { at: V3; tint: string; arm: RefObject<Group | null> }) {
+  return (
+    // A little larger than in the field, so the work reads from across the grounds.
+    <group position={at as [number, number, number]} scale={1.4}>
+      <mesh position={[0, 0.32, 0]} scale={[1, 1.15, 1]} castShadow>
+        <sphereGeometry args={[0.26, 10, 8]} />
+        <meshStandardMaterial color={tint} roughness={0.7} />
+      </mesh>
+      <Post at={[0, 0.6, 0]} radius={0.025} height={0.22} colour="#3a6a2a" />
+      <mesh position={[0.08, 0.84, 0]} rotation={[0, 0, -0.6]} scale={[1.6, 0.35, 0.8]}>
+        <sphereGeometry args={[0.08, 6, 4]} />
+        <meshStandardMaterial color="#7ad36a" roughness={0.7} />
+      </mesh>
+      {[-0.08, 0.08].map((x) => (
+        <mesh key={x} position={[x, 0.42, 0.22]}>
+          <sphereGeometry args={[0.045, 6, 4]} />
+          <meshStandardMaterial color="#fffaf0" />
+        </mesh>
+      ))}
+      {/* The hammer arm, pivoting at the shoulder: raised, then brought down on the board. */}
+      <group ref={arm} position={[0.24, 0.4, 0.05]}>
+        <Block at={[0, -0.02, 0.16]} size={[0.08, 0.08, 0.34]} colour={tint} />
+        <Block at={[0, 0.02, 0.36]} size={[0.05, 0.05, 0.3]} colour="#7a5230" />
+        <Block at={[0, -0.04, 0.5]} size={[0.1, 0.18, 0.12]} colour="#6a6a72" />
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Scaffolding round a building going up (or a level being added), with the work shown: the
+ * frame rises from the footings when the site appears (unless `settled`), Sproutlings hammer on
+ * its boards, and a crane turns over it with a load swaying from its hook.
+ */
+function Scaffold({
+  w,
+  d,
+  height,
+  seed = 0,
+  settled = false,
+}: {
+  w: number;
+  d: number;
+  height: number;
+  seed?: number;
+  settled?: boolean;
+}) {
+  const frame = useRef<Group>(null);
+  const jib = useRef<Group>(null);
+  const load = useRef<Group>(null);
+  const arms = [useRef<Group>(null), useRef<Group>(null), useRef<Group>(null)];
+  const clock = useRef(settled ? SITE_RISE : 0);
   const hw = w / 2 + 0.5;
   const hd = d / 2 + 0.5;
-  for (const x of [-hw, 0, hw]) {
-    for (const z of [-hd, hd]) {
-      poles.push(
-        <Post key={`p${x}${z}`} at={[x, 0, z]} radius={0.09} height={height} colour="#c8a060" />,
-      );
+  const boards: number[] = [];
+  for (let y = 1.2; y < height; y += 1.6) boards.push(y);
+  // Two hammerers, or three on a wide building, on the front boards.
+  const workers = (w > 6 ? [-0.3, 0.05, 0.35] : [-0.22, 0.25]).map((f, i) => ({
+    x: f * w,
+    y: boards[Math.min(boards.length - 1, i % 2)] + 0.06,
+    tint: KIND_TINT[WORKER_KINDS[(seed + i) % WORKER_KINDS.length]],
+    phase: (seed * 0.37 + i * 0.41) % 1,
+  }));
+  useFrame((_, dt) => {
+    clock.current += Math.min(dt, 0.1);
+    const t = clock.current;
+    if (frame.current) frame.current.scale.y = siteRise(t);
+    const swing = craneSwing(t + seed);
+    if (jib.current) jib.current.rotation.y = swing.jib;
+    if (load.current) load.current.rotation.x = swing.load;
+    workers.forEach((worker, i) => {
+      const arm = arms[i].current;
+      if (arm) arm.rotation.x = siteRise(t) < 1 ? 0 : hammerSwing(t, worker.phase);
+    });
+  });
+  const mastX = -hw - 0.9;
+  const mastZ = -hd + 0.4;
+  const mastH = height + 2.4;
+  const reach = w + 1.6;
+  return (
+    <group>
+      <group ref={frame}>
+        {[-hw, 0, hw].flatMap((x) =>
+          [-hd, hd].map((z) => (
+            <Post key={`p${x}${z}`} at={[x, 0, z]} radius={0.09} height={height} colour="#c8a060" />
+          )),
+        )}
+        {boards.flatMap((y) => [
+          <Block key={`bs${y}`} at={[0, y, hd]} size={[w + 1, 0.12, 0.6]} colour="#b08850" />,
+          <Block key={`bn${y}`} at={[0, y, -hd]} size={[w + 1, 0.12, 0.6]} colour="#b08850" />,
+        ])}
+        {/* Cross braces on the front, so it reads as scaffolding from afar. */}
+        {[-1, 1].map((side) => (
+          <mesh
+            key={`brace${side}`}
+            position={[(side * hw) / 2, height / 2, hd + 0.02]}
+            rotation={[0, 0, side * Math.atan2(hw, height)]}
+          >
+            <boxGeometry args={[0.07, Math.hypot(hw, height) * 0.98, 0.07]} />
+            <meshStandardMaterial color="#c8a060" roughness={0.85} />
+          </mesh>
+        ))}
+        <Block
+          at={[-w * 0.2, height * 0.5, hd + 0.05]}
+          size={[w * 0.4, height * 0.6, 0.04]}
+          colour="#d8c8a8"
+        />
+        {workers.map((worker, i) => (
+          <Hammerer key={i} at={[worker.x, worker.y, hd - 0.15]} tint={worker.tint} arm={arms[i]} />
+        ))}
+      </group>
+      {/* The crane: a lattice mast at the back corner, its jib turning over the building. */}
+      <Post at={[mastX, 0, mastZ]} radius={0.16} height={mastH} colour="#d8a030" sides={4} />
+      <Block at={[mastX, 0.15, mastZ]} size={[1.2, 0.3, 1.2]} colour="#8a8a90" />
+      <group ref={jib} position={[mastX, mastH, mastZ]}>
+        <Block at={[reach / 2 - 0.6, 0, 0]} size={[reach, 0.22, 0.22]} colour="#d8a030" />
+        <Block at={[-1.1, -0.1, 0]} size={[0.8, 0.5, 0.6]} colour="#8a8a90" />
+        <Post at={[0, 0, 0]} radius={0.05} height={0.9} colour="#d8a030" sides={4} />
+        <group ref={load} position={[reach - 1.2, 0, 0]}>
+          <Post at={[0, -2.2, 0]} radius={0.02} height={2.2} colour="#3a3a3a" sides={4} />
+          <Block at={[0, -2.45, 0]} size={[0.9, 0.5, 0.6]} colour="#a07a4a" />
+        </group>
+      </group>
+      {[0, 1, 2].map((i) => (
+        <Block
+          key={`crate${i}`}
+          at={[-w / 2 + 0.6 + i * 0.9, 0.35, d / 2 + 1.2]}
+          size={[0.7, 0.7, 0.7]}
+          colour="#a07a4a"
+          turn={i * 0.4}
+        />
+      ))}
+    </group>
+  );
+}
+
+/** A ring of dust thrown out as a finished building springs up on the tour. */
+function DustPuff({ w, d }: { w: number; d: number }) {
+  const ring = useRef<Group>(null);
+  const clock = useRef(0);
+  useFrame((_, dt) => {
+    clock.current += Math.min(dt, 0.1);
+    const g = ring.current;
+    if (!g) return;
+    const u = Math.min(1, clock.current / 0.9);
+    g.scale.setScalar(1 + u * 0.6);
+    g.visible = u < 1;
+    g.children.forEach((child) => {
+      const mesh = child as Mesh;
+      (mesh.material as MeshStandardMaterial).opacity = 0.7 * (1 - u);
+    });
+  });
+  const puffs = 14;
+  return (
+    <group ref={ring}>
+      {Array.from({ length: puffs }, (_, i) => {
+        const a = (i / puffs) * Math.PI * 2;
+        return (
+          <mesh
+            key={i}
+            position={[Math.cos(a) * (w / 2 + 0.6), 0.4, Math.sin(a) * (d / 2 + 0.6)]}
+            scale={[1, 0.7, 1]}
+          >
+            <sphereGeometry args={[0.55, 8, 6]} />
+            <meshStandardMaterial color="#e8dcc4" transparent opacity={0.7} depthWrite={false} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
+/**
+ * A building just finished, on the tour of what was built: its site for a moment, then the
+ * building in its new look, springing up with a puff of dust and a fanfare.
+ */
+function Reveal({
+  w,
+  d,
+  draw,
+  look,
+}: {
+  w: number;
+  d: number;
+  draw: (look: PlotLook, settled: boolean) => ReactNode;
+  look: PlotLook;
+}) {
+  const [built, setBuilt] = useState(false);
+  const spring = useRef<Group>(null);
+  const clock = useRef(0);
+  useFrame((_, dt) => {
+    clock.current += Math.min(dt, 0.1);
+    const pop = revealPop(clock.current);
+    if (pop.built && !built) {
+      setBuilt(true);
+      audio.play('bridgeBuilt');
     }
-  }
-  for (let y = 1.2; y < height; y += 1.6) {
-    poles.push(<Block key={`bs${y}`} at={[0, y, hd]} size={[w + 1, 0.12, 0.6]} colour="#b08850" />);
-    poles.push(
-      <Block key={`bn${y}`} at={[0, y, -hd]} size={[w + 1, 0.12, 0.6]} colour="#b08850" />,
-    );
-  }
-  poles.push(
-    <Block
-      key="crane"
-      at={[hw - 0.5, height + 0.2, 0]}
-      size={[0.2, 0.2, d + 2]}
-      colour="#d8a030"
-    />,
+    spring.current?.scale.set(pop.sx, pop.sy, pop.sx);
+  });
+  const before: PlotLook = { stage: 'site', level: look.level - 1, next: look.level };
+  return (
+    <group>
+      <group ref={spring}>{draw(built ? look : before, true)}</group>
+      {built && <DustPuff w={w} d={d} />}
+    </group>
   );
-  poles.push(
-    <Block
-      key="tarp"
-      at={[-w * 0.2, height * 0.5, hd + 0.05]}
-      size={[w * 0.4, height * 0.6, 0.04]}
-      colour="#d8c8a8"
-    />,
-  );
-  for (let i = 0; i < 3; i++) {
-    poles.push(
-      <Block
-        key={`crate${i}`}
-        at={[-w / 2 + 0.6 + i * 0.9, 0.35, d / 2 + 1.2]}
-        size={[0.7, 0.7, 0.7]}
-        colour="#a07a4a"
-        turn={i * 0.4}
-      />,
-    );
-  }
-  return <group>{poles}</group>;
 }
 
 const BED_COLOURS = ['#ff7aa8', '#ffd040', '#b07aff', '#ff9a3a', '#ffffff', '#7ab0ff'];
@@ -1102,6 +1281,7 @@ export function BuildingMesh({
   roof,
   roofTrim,
   seed,
+  reveal = false,
 }: {
   id: BuildingId;
   plot: Plot;
@@ -1109,6 +1289,8 @@ export function BuildingMesh({
   roof: string;
   roofTrim: string;
   seed: number;
+  /** Just finished, on the homecoming's tour: shown as its site, then springing up. */
+  reveal?: boolean;
 }) {
   const style = STYLES[id];
   const { w, d } = plot;
@@ -1116,8 +1298,8 @@ export function BuildingMesh({
   const home = useModelParts('home-parts', !lowGraphics);
   const garden = useModelParts('garden-props', !lowGraphics);
   const pieces = useMemo(() => ({ home, garden }), [home, garden]);
-  const shown = look.stage === 'built' || look.stage === 'site' ? look.level : 0;
-  const body = (() => {
+  const draw = (look: PlotLook, settled: boolean): ReactNode => {
+    const shown = look.stage === 'built' || look.stage === 'site' ? look.level : 0;
     if (look.stage === 'ruin') return <Ruin w={w} d={d} seed={seed} />;
     if (look.stage === 'lot') return <Lot w={w} d={d} />;
     if (shown === 0) {
@@ -1127,7 +1309,7 @@ export function BuildingMesh({
           <Block at={[0, 0.15, 0]} size={[w, 0.3, d]} colour="#9a9088" />
           <Block at={[0, 0.9, -d / 2 + 0.2]} size={[w, 1.2, 0.4]} colour={style.wall} />
           <Block at={[-w / 2 + 0.2, 0.7, 0]} size={[0.4, 0.8, d]} colour={style.wall} />
-          <Scaffold w={w} d={d} height={3.4} />
+          <Scaffold w={w} d={d} height={3.4} seed={seed} settled={settled} />
         </group>
       );
     }
@@ -1170,14 +1352,26 @@ export function BuildingMesh({
           />
         )}
         {look.stage === 'site' && (
-          <Scaffold w={w} d={d} height={2.6 * Math.min(2, shown + 1) + 1.5} />
+          <Scaffold
+            w={w}
+            d={d}
+            height={2.6 * Math.min(2, shown + 1) + 1.5}
+            seed={seed}
+            settled={settled}
+          />
         )}
       </group>
     );
-  })();
+  };
   return (
     <PiecesContext.Provider value={pieces}>
-      <group position={[plot.x, 0, plot.z]}>{body}</group>
+      <group position={[plot.x, 0, plot.z]}>
+        {reveal && look.stage === 'built' ? (
+          <Reveal w={w} d={d} look={look} draw={draw} />
+        ) : (
+          draw(look, false)
+        )}
+      </group>
     </PiecesContext.Provider>
   );
 }

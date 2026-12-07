@@ -17,6 +17,8 @@ import { TownGrowth } from './TownGrowth';
 import type { SproutKind } from '../workers/sprouts';
 import { Block, BuildingMesh, KIND_TINT, Post } from './BuildingMesh';
 import { Decor } from './Decor';
+import { hammerHits } from './buildingSite';
+import { audio } from '../audio/audioManager';
 import { Town } from './Town';
 import { useSproutFigures } from './sproutFigure';
 import { townRounds, whereabouts } from './townLife';
@@ -665,6 +667,48 @@ export interface HubWorldProps {
   away?: boolean;
   /** The homecoming playing, if any: its stage, relics and new Sproutlings by kind. */
   arriving?: { stage: string; relics: number; sprouts: SproutKind[] } | null;
+  /**
+   * The tour of what was built while the Warden was out: the building being shown now springs
+   * up from its site, and those still to come stay in scaffolding until their turn.
+   */
+  revealing?: { now: BuildingId | null; waiting: readonly BuildingId[] } | null;
+}
+
+/** How near the Warden must be to hear a building site's hammers. */
+const SITE_EARSHOT = 18;
+
+/** The knock of Sproutlings' hammers at the building sites, heard only when close by. */
+function SiteSounds({
+  state,
+  warden,
+  away,
+}: {
+  state: CampaignState;
+  warden: MutableRefObject<{ x: number; z: number }>;
+  away: boolean;
+}) {
+  const clock = useRef(0);
+  const sites = (Object.keys(PLOTS) as BuildingId[]).filter(
+    (id) => plotLook(state, id).stage === 'site',
+  );
+  useFrame((_, dt) => {
+    const before = clock.current;
+    clock.current += Math.min(dt, 0.1);
+    if (away) return;
+    // One knock per stroke for each site in earshot, placed at the site and fading with distance.
+    sites.forEach((id, i) => {
+      const plot = plotFor(state, id);
+      const far = Math.hypot(plot.x - warden.current.x, plot.z - warden.current.z);
+      if (far > SITE_EARSHOT) return;
+      if (hammerHits(before, clock.current, (i * 0.37) % 1)) {
+        audio.play('build', {
+          at: { x: plot.x, z: plot.z },
+          pitch: 1.3 + 0.3 * Math.sin(clock.current * 7 + i),
+        });
+      }
+    });
+  });
+  return null;
 }
 
 /** The home base, drawn: the grounds, the buildings as they stand, the people, and the Warden. */
@@ -783,24 +827,34 @@ export function HubWorld(props: HubWorldProps) {
         </group>
         <TownGrowth state={state} />
         <Banners states={banners} />
-        {(Object.keys(PLOTS) as BuildingId[]).map((id, i) => (
-          <group
-            key={id}
-            onClick={(e) => {
-              e.stopPropagation();
-              onBuilding(id);
-            }}
-          >
-            <BuildingMesh
-              id={id}
-              plot={plotFor(state, id)}
-              look={plotLook(state, id)}
-              roof={roof?.colour ?? '#a0583a'}
-              roofTrim={roof?.trim ?? '#f2d6a8'}
-              seed={i + 1}
-            />
-          </group>
-        ))}
+        {(Object.keys(PLOTS) as BuildingId[]).map((id, i) => {
+          const look = plotLook(state, id);
+          const reveal = props.revealing?.now === id;
+          // Still to be shown on the tour: in scaffolding until its turn.
+          const waiting =
+            !reveal && look.stage === 'built' && props.revealing?.waiting.includes(id);
+          return (
+            <group
+              key={id}
+              onClick={(e) => {
+                e.stopPropagation();
+                onBuilding(id);
+              }}
+            >
+              <BuildingMesh
+                key={reveal ? 'reveal' : 'stand'}
+                id={id}
+                plot={plotFor(state, id)}
+                look={waiting ? { stage: 'site', level: look.level - 1, next: look.level } : look}
+                roof={roof?.colour ?? '#a0583a'}
+                roofTrim={roof?.trim ?? '#f2d6a8'}
+                seed={i + 1}
+                reveal={reveal}
+              />
+            </group>
+          );
+        })}
+        <SiteSounds state={state} warden={warden} away={props.away ?? false} />
         {(Object.keys(AREA_GATES) as AreaId[])
           .filter((area) => !areaOpen(state, area))
           .map((area) => (

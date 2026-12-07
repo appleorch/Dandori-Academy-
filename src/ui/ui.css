@@ -5456,9 +5456,6 @@ button.chip.any-kind.chosen {
     border-top: 1px solid var(--line);
   }
 }
-.hub-prompt.in-room {
-  bottom: calc(var(--space-6) + 4.2rem);
-}
 .hub-prompt {
   width: auto;
   white-space: nowrap;
@@ -6208,6 +6205,53 @@ html.reduced-motion .front {
 }
 .hub-room-bar strong {
   font-family: Georgia, 'Times New Roman', serif;
+}
+.hub-room-actions {
+  display: flex;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+/*
+ * The foot of the home base's screen: zoom buttons, placard, prompt and room bar stacked in one
+ * column, so on a narrow phone none of them can sit over another's buttons.
+ */
+.hub-dock {
+  position: absolute;
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+.hub-dock > * {
+  pointer-events: auto;
+}
+.hub-dock .hub-zoom {
+  position: static;
+  align-self: flex-end;
+  margin-right: calc(0.8rem - var(--space-4));
+}
+.hub-dock .hub-prompt,
+.hub-dock .hub-placard,
+.hub-dock .hub-room-bar,
+.hub-dock .hub-hint {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
+.hub-dock .hub-prompt {
+  animation: hub-dock-pop 0.2s var(--ease-out);
+}
+@keyframes hub-dock-pop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
 }
 
 /* The throwing range. */

@@ -8,6 +8,16 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.80.0',
+    date: '2026-12-07',
+    changes: [
+      'Building at home shows the work (I1). A building site’s scaffold rises from its footings when you pay, a crane turns over it with a crate swinging from its hook, and Sproutlings stand on the boards hammering away: walk close and you hear them.',
+      'When you come home, the tour of what was built shows each site one last time, then the building springs up in its new look with a puff of dust and a fanfare. The tour now waits for the grounds to be on screen, so on a slow phone it is no longer over before you see it, and the camera stands back far enough to see the whole building.',
+      'Inside a building that is being raised, its button greys out and reads “Building…” instead of offering to upgrade it again.',
+      'On a phone, the bar at the foot of a building (its name, Upgrade and Step outside) is one short row, and the zoom buttons, a thing’s card and the “Use …” prompt stack above it instead of covering its buttons.',
+    ],
+  },
+  {
     version: '0.79.0',
     date: '2026-12-04',
     changes: [

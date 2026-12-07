@@ -288,6 +288,11 @@ fewer buttons, less text, more done by touching the world itself.
   - It stays live once an upgrade has started. Instead, it greys out and reads "Building…".
   - Nothing shows the work. Add scaffolding, Sproutlings hammering and a crane or frame that
     rises as it goes. The building pops into its new look when done, with a small fanfare.
+  - _Done in 0.80:_ the room bar is one short row on a phone, with the zoom buttons, cards and
+    prompts stacked above it; a site's button reads "Building…", greyed. Sites raise their
+    scaffold when paid for, a crane turns over them and Sproutlings hammer on the boards (heard
+    close by). The homecoming tour shows each site, then the building springs up with dust and a
+    fanfare; the tour waits for the 3D view, so a slow phone no longer misses it.
 - **I2. Home base rebuilt as a place, not menus.** Building, laying out and moving buildings
   feel like a browser game with text. The aim is free building like _Cult of the Lamb_, with as
   little and as plain text as _Kirby and the Forgotten Land_. Like _Bastion_, each building has a
@@ -601,7 +606,7 @@ fewer buttons, less text, more done by touching the world itself.
 | 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (0.61); D3 weather: rain, wind, frost, mist (0.70); E4 field camera with photo goals (0.76); E5 globe dioramas (0.77): done                                                                                                                                                  |
 | 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (0.62); F3 the day's lead for tomorrow (0.67); rest to do                                                                                                                                                                                                                   |
 | 13    | H1–H3 Mobile, performance, release       |            | H1 map view and tap walking started (0.79); rest to do                                                                                                                                                                                                                                                        |
-| 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | to do (next week): I1, I4 and I5 (with I5a) first, then I2–I3, I6–I8                                                                                                                                                                                                                                          |
+| 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | I1 done: sites show the work, buildings pop up on the tour, Building… state, phone room bar (0.80); next I4 and I5 (with I5a), then I2–I3, I6–I8                                                                                                                                                              |
 | 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1, J1a, J2–J4 first                                                                                                                                                                                                                                                  |
 | 16    | K1–K9 Further proposals                  | J          | agreed: K1–K4, K6, K8 (K5, K7, K9 dropped)                                                                                                                                                                                                                                                                    |
 | 17    | L1–L19 Critic's pass                     |            | agreed with the owner (L16 already in the game, L17 dropped, L18 reworked to learn from the owner's runs)                                                                                                                                                                                                     |
