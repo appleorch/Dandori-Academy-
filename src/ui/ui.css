@@ -46,6 +46,38 @@ body,
   overscroll-behavior: none;
 }
 
+/*
+ * Press-and-hold works on every phone (I5a): no text selection, copy menu, link callout, tap
+ * flash or image drag anywhere, so a long press on a button, the canvas or a card is only ever
+ * the game's. Text fields, and anything marked .selectable, can still be selected (see also
+ * pressGuard.ts, which stops the events that get past this).
+ */
+html {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+input,
+textarea,
+select,
+[contenteditable='true'],
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+img,
+svg,
+canvas {
+  -webkit-user-drag: none;
+}
+/* Buttons answer at once: no wait for a double-tap zoom. */
+button,
+[role='button'] {
+  touch-action: manipulation;
+}
+
 .game {
   position: relative;
   height: 100%;

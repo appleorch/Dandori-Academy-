@@ -8,6 +8,14 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.82.0',
+    date: '2026-12-07',
+    changes: [
+      'Press and hold works on every phone (I5a). A long press anywhere in the game, on a button, a card, the home base’s ground or the field, no longer selects text, pops up the copy menu or the link callout, or starts dragging a picture. Text boxes still work as before, and an online room’s code can still be selected to copy.',
+      'Buttons answer a tap at once, with no wait for the browser’s double-tap zoom.',
+    ],
+  },
+  {
     version: '0.81.0',
     date: '2026-12-07',
     changes: [

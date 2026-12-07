@@ -128,7 +128,7 @@ function OnlinePanel({
           {online.state === 'hosting' && (
             <p>
               {t('ui.battleSelect.roomCode2')}{' '}
-              <strong className="room-code-shown">{online.code}</strong>
+              <strong className="room-code-shown selectable">{online.code}</strong>
             </p>
           )}
           <p className="note">{online.status}</p>

@@ -7,6 +7,7 @@ import { applyToonShading } from './game/rendering/toon';
 import { recordError } from './game/core/errorLog';
 import { GAME_VERSION } from './game/core/changelog';
 import './ui/ui.css';
+import { installPressGuard } from './ui/pressGuard';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
@@ -18,6 +19,9 @@ window.addEventListener('error', (event) =>
 window.addEventListener('unhandledrejection', (event) =>
   recordError('unhandled promise', event.reason, GAME_VERSION),
 );
+
+// A long press never selects text, opens the copy menu or drags an image, on any screen (I5a).
+installPressGuard(document);
 
 // The game's shading must be in place before any material compiles.
 applyToonShading();
