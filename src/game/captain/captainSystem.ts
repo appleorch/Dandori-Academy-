@@ -1,4 +1,5 @@
 import type { InputState } from '../commands/input';
+import { throwKnack } from './wardens';
 import { CAPTAIN } from '../core/config';
 import { SPROUTS } from '../workers/sprouts';
 import { DEEP, WARDEN_SAFE_DROP } from '../world/terrain';
@@ -60,7 +61,8 @@ export function updateCaptain(sim: Simulation, input: InputState, dt: number): v
   const dz = input.cursorZ - transform.z;
   const reach = Math.hypot(dx, dz);
   // How far the cursor reaches is how far the chosen kind of Sproutling can be thrown.
-  const range = SPROUTS[sim.selected].throwRange;
+  // With both Wardens out, the first throws a little further (I8).
+  const range = SPROUTS[sim.selected].throwRange * throwKnack(sim);
   const scale = reach > range ? range / reach : 1;
   sim.cursor.x = transform.x + dx * scale;
   sim.cursor.z = transform.z + dz * scale;

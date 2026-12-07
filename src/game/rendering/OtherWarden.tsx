@@ -1,35 +1,53 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { Group } from 'three';
 import type { Simulation } from '../simulation/Simulation';
-import { heightAt } from '../world/heightMap';
+import { CaptainMesh, type WardenSource } from './CaptainMesh';
+import type { WardenIndex } from '../captain/wardens';
 
-/** The second Warden, standing where they were left, in a blue coat and a broad hat. */
-export function OtherWarden({ sim }: { sim: Simulation }) {
+/**
+ * The Warden not in play, standing (or walking by themself) where they were left: drawn as
+ * themself (I8), the first in the player's outfit, Fern in her own, whichever is aside.
+ */
+export function OtherWarden({ sim, aside }: { sim: Simulation; aside: WardenIndex }) {
   const group = useRef<Group>(null);
-  useFrame(({ clock }) => {
+  const last = useRef({ x: 0, z: 0, facing: 0 });
+  // The other Warden as a Warden to draw: where they are, read fresh every frame.
+  const source = useMemo<WardenSource>(() => {
+    const at = last.current;
+    return {
+      level: sim.level,
+      captainState: { invuln: 0 },
+      captainTransform: {
+        get x() {
+          return sim.otherWarden?.x ?? at.x;
+        },
+        get z() {
+          return sim.otherWarden?.z ?? at.z;
+        },
+        get facing() {
+          return at.facing;
+        },
+      } as WardenSource['captainTransform'],
+    };
+  }, [sim]);
+  useFrame(() => {
     const node = group.current;
     if (!node) return;
     const at = sim.otherWarden;
     node.visible = at !== null;
     if (!at) return;
-    node.position.set(at.x, heightAt(sim.level, at.x, at.z), at.z);
-    node.rotation.y = Math.sin(clock.elapsedTime * 0.5) * 0.4;
+    // Face the way they walk; standing, keep the last way they faced.
+    const l = last.current;
+    const dx = at.x - l.x;
+    const dz = at.z - l.z;
+    if (Math.hypot(dx, dz) > 0.01) l.facing = Math.atan2(dx, dz);
+    l.x = at.x;
+    l.z = at.z;
   });
   return (
     <group ref={group} visible={false}>
-      <mesh position={[0, 0.55, 0]} castShadow>
-        <capsuleGeometry args={[0.3, 0.55, 4, 12]} />
-        <meshStandardMaterial color="#2f5a8a" roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 1.15, 0]} castShadow>
-        <sphereGeometry args={[0.24, 14, 10]} />
-        <meshStandardMaterial color="#e8c0a0" roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 1.36, 0]} castShadow>
-        <cylinderGeometry args={[0.55, 0.6, 0.08, 18]} />
-        <meshStandardMaterial color="#2a3a5a" roughness={0.8} />
-      </mesh>
+      <CaptainMesh key={aside} sim={source} who={aside} />
     </group>
   );
 }

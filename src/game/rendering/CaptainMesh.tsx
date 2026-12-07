@@ -1,4 +1,5 @@
 import { useFrame } from '@react-three/fiber';
+import { BUILDS, FERN_LOOK, type WardenIndex } from '../captain/wardens';
 import { useModel } from './models/modelLibrary';
 import { RiggedModel } from './models/RiggedModel';
 import { useRef } from 'react';
@@ -87,7 +88,11 @@ export type WardenSource = Pick<Simulation, 'captainTransform' | 'level'> & {
   captainState: { invuln: number };
 };
 
-export function CaptainMesh({ sim }: { sim: WardenSource }) {
+/**
+ * A Warden. `who` says which (I8): the first wears the player's outfit; the second is Fern,
+ * in her own coat and hood, taller and quicker on her feet. Left out, the first.
+ */
+export function CaptainMesh({ sim, who = 0 }: { sim: WardenSource; who?: WardenIndex }) {
   const root = useRef<Group>(null);
   const hips = useRef<Group>(null);
   const torso = useRef<Group>(null);
@@ -108,7 +113,9 @@ export function CaptainMesh({ sim }: { sim: WardenSource }) {
     lamp: { x: 0, v: 0 },
     tail: { x: 0, v: 0 },
   });
-  const look = useGameStore((store) => wornOutfit(store.save, store.settings.outfit));
+  const worn = useGameStore((store) => wornOutfit(store.save, store.settings.outfit));
+  const look = who === 1 ? { ...worn, ...FERN_LOOK } : worn;
+  const build = BUILDS[who];
 
   // A Warden model in src/assets/models/warden.glb replaces the built-in one.
   const model = useModel('warden');
@@ -139,12 +146,15 @@ export function CaptainMesh({ sim }: { sim: WardenSource }) {
 
     node.position.set(x, heightAt(sim.level, x, z), z);
     node.rotation.set(0, s.facing, 0);
+    node.scale.set(...build.scale);
     node.visible = Math.floor(sim.captainState.invuln * 12) % 2 === 0;
     speedRef.current = s.speed;
     if (!hips.current || !torso.current || !head.current) return;
     // Bob on each footfall; breathe when standing still.
     hips.current.position.y =
-      0.42 + Math.abs(Math.sin(s.phase)) * 0.08 * gait + Math.sin(time * 2) * 0.01 * (1 - gait);
+      0.42 +
+      Math.abs(Math.sin(s.phase)) * 0.08 * gait * build.bounce +
+      Math.sin(time * 2 * build.bounce) * 0.01 * (1 - gait);
     torso.current.rotation.set(
       0.05 + 0.18 * gait,
       Math.sin(s.phase) * 0.12 * gait,

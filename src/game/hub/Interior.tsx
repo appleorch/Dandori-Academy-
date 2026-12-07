@@ -538,7 +538,7 @@ function PropMesh({ prop }: { prop: Prop }): ReactNode {
             <Block at={[-0.35, 0.8, 0]} size={[0.08, 1.6, 0.08]} colour="#5a3a22" />
             <Block at={[0.35, 0.8, 0]} size={[0.08, 1.6, 0.08]} colour="#5a3a22" />
             <Block at={[0, 1.6, 0]} size={[0.8, 0.08, 0.08]} colour="#5a3a22" />
-            <Post at={[0, 1.05, 0]} radius={0.24} top={0.1} height={0.45} colour="#c9a040" />
+            <Post at={[0, 1.05, 0]} radius={0.24} top={0.1} height={0.45} colour={c ?? '#c9a040'} />
           </>
         );
       case 'pen':

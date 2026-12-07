@@ -88,6 +88,11 @@ export type SoundName =
   | 'knock'
   | 'doorOpen'
   | 'shuffle'
+  /** Each Warden's voice on being taken up (I8): a low hum, and Fern's bright two-note chirp. */
+  | 'voiceFirst'
+  | 'voiceFern'
+  /** Someone held by a boss is found (I8). */
+  | 'found'
   | 'cardDeal'
   | 'cardFlip'
   | 'chip'
@@ -712,6 +717,14 @@ class AudioManager {
     return buffer;
   }
 
+  /** One of the Clock's crown bells (placeGames.ts), 0 the lowest: a pentatonic run up. */
+  ringBell(index: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfx || ctx.state !== 'running') return;
+    const hz = [392, 523, 659, 784, 1047][Math.max(0, Math.min(4, index))];
+    this.bell(this.channel(undefined, this.sfx), hz, 0.9, 0.2);
+  }
+
   play(name: SoundName, options?: PlayOptions): void {
     const ctx = this.ctx;
     if (!ctx || !this.sfx || ctx.state !== 'running') return;
@@ -954,6 +967,17 @@ class AudioManager {
         break;
       case 'page':
         this.burst(out, 0.16, 1200, 0.14, 0, 'bandpass', 3200);
+        break;
+      case 'found':
+        [523, 659, 784, 1047, 1319].forEach((hz, i) => this.bell(out, hz, 0.7, 0.12, i * 0.08));
+        break;
+      case 'voiceFirst':
+        this.tone(out, 196, 247, 0.12, 'triangle', 0.16);
+        this.tone(out, 247, 220, 0.14, 'triangle', 0.14, 0.12);
+        break;
+      case 'voiceFern':
+        this.tone(out, 660, 880, 0.08, 'sine', 0.14);
+        this.tone(out, 990, 1175, 0.1, 'sine', 0.12, 0.09);
         break;
       case 'hint':
         this.bell(out, 988, 0.4, 0.1);

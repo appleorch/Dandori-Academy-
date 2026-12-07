@@ -1,14 +1,16 @@
 import type { Box, Point } from '../navigation/NavGrid';
-import { allPartsHome, type CampaignState } from '../campaign/campaign';
+import type { CampaignState } from '../campaign/campaign';
+import { castawayFor, type CastawayId } from '../story/castaways';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
+import type { PlaceGameId } from './placeGames';
 
 /**
  * The home base grows (I3): it starts on the grounds by the lake, and three more places are
  * reached by building the way there with spare parts brought home. Any order will do.
  *
  *   the pond island: a bridge from the Banner Green over the pond;
- *   the hill garden: a lift up the cliff behind the Yards, above the fog;
- *   the Clock's crown: stairs up the inside of the tower to its top.
+ *   the hill garden: a lift up the cliff behind the Yards, above the fog (Wick knows how);
+ *   the Clock's crown: stairs up the inside of the tower to its top (Hob knows where).
  *
  * Spare parts are what comes home with every relic: its crate, its straps and its packing.
  * They land on the dock by the pier, and build the ways. Each new place has a small event to
@@ -24,8 +26,6 @@ export interface Expansion {
   way: 'bridge' | 'lift' | 'stairs';
   /** Spare parts it takes to build the way. */
   spares: number;
-  /** Clock parts home before the way can be built (what is learnt on the way). */
-  parts: number;
   /** Where the way stands on the grounds: solid, and drawn there. */
   box: Box;
   /** Where the Warden stands to use it. */
@@ -37,7 +37,6 @@ export const EXPANSIONS: Record<ExpansionId, Expansion> = {
     id: 'island',
     way: 'bridge',
     spares: 12,
-    parts: 0,
     box: { x: 0, z: 45.5, w: 3, d: 5 },
     at: { x: 0, z: 41.6 },
   },
@@ -45,7 +44,6 @@ export const EXPANSIONS: Record<ExpansionId, Expansion> = {
     id: 'hill',
     way: 'lift',
     spares: 12,
-    parts: 6,
     box: { x: 64.5, z: -33, w: 4, d: 4 },
     at: { x: 64.5, z: -29.4 },
   },
@@ -53,7 +51,6 @@ export const EXPANSIONS: Record<ExpansionId, Expansion> = {
     id: 'tower',
     way: 'stairs',
     spares: 12,
-    parts: 12,
     box: { x: -6.4, z: -23.5, w: 2.6, d: 3 },
     at: { x: -6.4, z: -20.4 },
   },
@@ -64,6 +61,8 @@ export interface HomeGrounds {
   spares: number;
   ways: ExpansionId[];
   safe: ExpansionId[];
+  /** The best score at each place's little game (placeGames.ts). */
+  best?: Partial<Record<PlaceGameId, number>>;
 }
 
 const EMPTY: HomeGrounds = { spares: 0, ways: [], safe: [] };
@@ -78,13 +77,16 @@ export const wayBuilt = (state: Pick<CampaignState, 'grounds'>, id: ExpansionId)
 export const placeSafe = (state: Pick<CampaignState, 'grounds'>, id: ExpansionId) =>
   groundsOf(state).safe.includes(id);
 
-/** Why a way cannot be built yet, or null if it can. */
-export type WayBlock = { need: 'spares'; short: number } | { need: 'parts'; short: number };
+/**
+ * Why a way cannot be built yet, or null if it can: someone who knows how is still to be found
+ * (I8), or there are not spare parts enough.
+ */
+export type WayBlock = { need: 'spares'; short: number } | { need: 'person'; who: CastawayId };
 
 export function cannotBuildWay(state: CampaignState, id: ExpansionId): WayBlock | null {
   const spec = EXPANSIONS[id];
-  const parts = allPartsHome(state);
-  if (parts < spec.parts) return { need: 'parts', short: spec.parts - parts };
+  const who = castawayFor(id);
+  if (who && !(state.rescued ?? []).includes(who)) return { need: 'person', who };
   const spares = groundsOf(state).spares;
   if (spares < spec.spares) return { need: 'spares', short: spec.spares - spares };
   return null;
@@ -109,6 +111,11 @@ export function makeSafe(state: CampaignState, id: ExpansionId): CampaignState {
   if (!wayBuilt(state, id) || placeSafe(state, id)) return state;
   const grounds = groundsOf(state);
   return { ...state, grounds: { ...grounds, safe: [...grounds.safe, id] } };
+}
+
+/** A day's spare parts for so many relics: one each, and with Pip sorting the dock, half again. */
+export function sparesFor(state: Pick<CampaignState, 'rescued'>, relics: number): number {
+  return relics + ((state.rescued ?? []).includes('pip') ? Math.floor(relics / 2) : 0);
 }
 
 /** Spare parts landed on the dock: a day's relics, each with its crate. */
@@ -146,7 +153,21 @@ export function parseGrounds(value: unknown): HomeGrounds | null {
     typeof raw.spares === 'number' && Number.isFinite(raw.spares)
       ? Math.max(0, Math.floor(raw.spares))
       : 0;
-  return { spares, ways, safe: ids(raw.safe).filter((id) => ways.includes(id)) };
+  const grounds: HomeGrounds = {
+    spares,
+    ways,
+    safe: ids(raw.safe).filter((id) => ways.includes(id)),
+  };
+  if (typeof raw.best === 'object' && raw.best !== null) {
+    const best: Partial<Record<PlaceGameId, number>> = {};
+    for (const game of ['stones', 'grazers', 'bells'] as const) {
+      const score = (raw.best as Record<string, unknown>)[game];
+      if (typeof score === 'number' && Number.isFinite(score) && score > 0)
+        best[game] = Math.floor(score);
+    }
+    if (Object.keys(best).length > 0) grounds.best = best;
+  }
+  return grounds;
 }
 
 /** How many crates the dock shows for so many spare parts: a few, then a heap. */

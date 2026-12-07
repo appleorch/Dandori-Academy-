@@ -6,6 +6,7 @@ import { LEVELS, type LevelDefinition } from '../world/level';
 import { spawnWorker } from '../world/spawn';
 import { dayParty, newCampaign, parseCampaign } from './campaign';
 import { abilitiesFor, CLOCK_UPGRADES } from './upgrades';
+import { KNACKS } from '../captain/wardens';
 
 beforeAll(async () => {
   await initPhysics();
@@ -69,6 +70,37 @@ describe('the second Warden', () => {
     step(sim, 0.1);
     for (const [, w] of sim.workers.entries()) w.state = 'follow';
     expect(sim.countWorkers().squad).toBe(6);
+  });
+});
+
+describe('the Wardens’ knacks (I8)', () => {
+  /** How far the aim reaches straight out from the Warden in play, and the whistle's reach. */
+  const reach = (sim: Simulation) => {
+    const at = sim.captainTransform;
+    sim.step({ ...NO_INPUT, cursorX: at.x + 40, cursorZ: at.z });
+    return sim.cursor.x - sim.captainTransform.x;
+  };
+  const whistle = (sim: Simulation) => {
+    for (let i = 0; i < 120; i++)
+      sim.step({
+        ...NO_INPUT,
+        whistleHeld: true,
+        cursorX: sim.captainTransform.x,
+        cursorZ: sim.captainTransform.z,
+      });
+    return sim.captainState.whistleRadius;
+  };
+
+  it('has the first throw further and Fern whistle wider, only with both out', () => {
+    const alone = new Simulation(FIELD, { story: true, abilities: abilitiesFor(7) });
+    const plainReach = reach(alone);
+    const plainWhistle = whistle(alone);
+    const both = story();
+    expect(reach(both)).toBeCloseTo(plainReach * KNACKS.throwReach, 1);
+    expect(whistle(both)).toBeCloseTo(plainWhistle, 5);
+    both.switchWarden();
+    expect(reach(both)).toBeCloseTo(plainReach, 1);
+    expect(whistle(both)).toBeCloseTo(plainWhistle * KNACKS.whistleReach, 5);
   });
 });
 

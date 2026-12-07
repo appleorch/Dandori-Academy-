@@ -57,6 +57,8 @@ import { t } from '../../i18n/i18n';
 import { campaignAbilities, caveField, gearOf, type CampaignState } from '../campaign/campaign';
 import { decodeFog } from '../campaign/fog';
 import { boostFor, fieldLimitFor } from '../campaign/homeBase';
+import { castawaysOn } from '../story/castaways';
+import { FieldCastaways } from './FieldCastaways';
 
 /** The story's day: the Clock's gifts so far, and what has been seen of the section already. */
 function storyOptions(state: CampaignState, level: LevelDefinition) {
@@ -68,6 +70,8 @@ function storyOptions(state: CampaignState, level: LevelDefinition) {
     // The home base: training and the Bunkhouse.
     boost: boostFor(state.buildings),
     fieldLimit: fieldLimitFor(state.buildings),
+    // People held by the section's boss, to be found (I8).
+    castaways: castawaysOn(state.section, level, state.rescued ?? []),
   };
 }
 import { PerfOverlay } from '../../ui/PerfOverlay';
@@ -151,6 +155,8 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
   const zoomSpeed = useGameStore((state) => state.settings.zoomSpeed);
   const pauseOnBlur = useGameStore((state) => state.settings.pauseOnBlur);
   const tiltShift = useGameStore((state) => state.settings.tiltShift);
+  // Which Warden is in play (I8): each is drawn as themself.
+  const active = useGameStore((state) => (state.hud?.warden === 1 ? 1 : 0));
   const bindings = useGameStore((state) => state.settings.bindings);
   const whistleToggle = useGameStore((state) => state.settings.whistleToggle);
   const fastToggle = useGameStore((state) => state.settings.fastToggle);
@@ -354,7 +360,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             <FogOfWar sim={sim} />
             <Atmosphere sim={sim} />
             <Weather sim={sim} />
-            <CaptainMesh sim={sim} />
+            <CaptainMesh key={active} sim={sim} who={active} />
             <WorkerInstances sim={sim} />
             <Dewdrops sim={sim} />
             <Fallen sim={sim} />
@@ -362,7 +368,8 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             <Telescope sim={sim} />
             <KindKilns sim={sim} />
             <GhostWarden sim={sim} />
-            <OtherWarden sim={sim} />
+            <OtherWarden sim={sim} aside={active === 0 ? 1 : 0} />
+            <FieldCastaways sim={sim} />
             <Butterflies sim={sim} />
             <CarryableMeshes sim={sim} />
             <EnemyMeshes sim={sim} />

@@ -1,5 +1,7 @@
 import type { CampaignState } from '../campaign/campaign';
 import { Block, Post } from './BuildingMesh';
+import { CASTAWAYS } from '../story/castaways';
+import { PersonFigure } from '../rendering/PersonFigure';
 import { dockCrates, EXPANSIONS, EXPANSION_IDS, groundsOf, type ExpansionId } from './expansions';
 
 /**
@@ -12,6 +14,11 @@ export function Ways({ state }: { state: CampaignState }) {
   return (
     <group>
       <DockHeap crates={dockCrates(grounds.spares)} />
+      {(state.rescued ?? []).map((id) => (
+        <group key={id} position={[CASTAWAYS[id].home.x, 0, CASTAWAYS[id].home.z]}>
+          <PersonFigure colour={CASTAWAYS[id].colour} hat={CASTAWAYS[id].hat} />
+        </group>
+      ))}
       {EXPANSION_IDS.map((id) =>
         grounds.ways.includes(id) ? <Way key={id} id={id} /> : <WaySite key={id} id={id} />,
       )}

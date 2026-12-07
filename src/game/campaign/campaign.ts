@@ -7,7 +7,14 @@ import { defineLevel, type LevelDefinition, type LevelSpec } from '../world/leve
 import type { EnemySpawn, GateSpawn } from '../world/levelTypes';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import { parseGarden } from '../hub/garden';
-import { addSpares, parseGrounds, relicsHome, type HomeGrounds } from '../hub/expansions';
+import {
+  addSpares,
+  parseGrounds,
+  relicsHome,
+  sparesFor,
+  type HomeGrounds,
+} from '../hub/expansions';
+import { CASTAWAY_IDS, type CastawayId } from '../story/castaways';
 import type { Gear } from '../captain/gear';
 import { decodeFog, encodeFog, isSeen, mergeFog, reveal } from './fog';
 import { CAMPAIGN_SECTIONS, sectionById, type CampaignSection } from './sections';
@@ -176,6 +183,8 @@ export interface CampaignState {
    * built to new places, and the places made safe. Missing on a story that has none yet.
    */
   grounds?: HomeGrounds;
+  /** People found held by a boss and brought home (I8, story/castaways.ts), in order. */
+  rescued?: CastawayId[];
   /** Supplies bought at the Trading Post and not yet used, by id. */
   supplies: Partial<Record<SupplyId, number>>;
   /** Supplies packed for the day being played, used up when it is settled. */
@@ -194,6 +203,8 @@ export interface Homecoming {
   coins: number;
   /** Buildings finished while the Warden was out, with the level each now is. */
   built?: { id: BuildingId; level: number }[];
+  /** People found today (I8), coming home with the Warden. */
+  found?: CastawayId[];
 }
 
 /** One day's dandori in three numbers. */
@@ -909,8 +920,18 @@ export function settleDay(
     ...(state.layout ? { layout: state.layout } : {}),
     ...(state.placed ? { placed: state.placed } : {}),
     ...withPhotos(mergePhotos(state.photos ?? {}, sim.photos)),
-    // Every relic comes home in its crate: spare parts for the dock.
-    ...(state.grounds || relicIds.length > 0 ? { grounds: addSpares(state, relicIds.length) } : {}),
+    // Every relic comes home in its crate: spare parts for the dock (Pip sorts out a little extra).
+    ...(state.grounds || relicIds.length > 0
+      ? { grounds: addSpares(state, sparesFor(state, relicIds.length)) }
+      : {}),
+    ...(state.rescued || sim.found.length > 0
+      ? {
+          rescued: [
+            ...(state.rescued ?? []),
+            ...sim.found.filter((id) => !state.rescued?.includes(id)),
+          ],
+        }
+      : {}),
     homecoming: {
       day,
       parts: newParts,
@@ -920,6 +941,7 @@ export function settleDay(
       ) as Record<SproutKind, number>,
       coins: earnedToday,
       ...(built.length > 0 ? { built } : {}),
+      ...(sim.found.length > 0 ? { found: [...sim.found] } : {}),
     },
     sites: {},
     supplies: state.supplies,
@@ -1419,6 +1441,10 @@ export function parseCampaign(value: unknown): CampaignState | null {
     ...parseBase(raw, count, record),
   };
   // A story saved before the grounds grew has the crates of every relic home on the dock.
+  const rescued = Array.isArray(raw.rescued)
+    ? CASTAWAY_IDS.filter((id) => (raw.rescued as unknown[]).includes(id))
+    : [];
+  if (rescued.length > 0) state.rescued = rescued;
   const grounds = parseGrounds(raw.grounds);
   if (grounds) return { ...state, grounds };
   const spares = relicsHome(state);
@@ -1612,6 +1638,9 @@ function parseHomecoming(value: unknown, count: (n: unknown) => number): Homecom
       number
     >,
     coins: count(raw.coins),
+    ...(Array.isArray(raw.found)
+      ? { found: CASTAWAY_IDS.filter((id) => (raw.found as unknown[]).includes(id)) }
+      : {}),
     built: (Array.isArray(raw.built) ? raw.built : [])
       .filter(
         (b): b is { id: BuildingId; level: number } =>

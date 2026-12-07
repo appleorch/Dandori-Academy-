@@ -1,5 +1,6 @@
 import { SHOW_SECONDS, showProgress, startShow } from '../../game/hub/roomShow';
 import { EXPANSIONS, groundsOf, makeSafe, wayBuilt } from '../../game/hub/expansions';
+import { CASTAWAYS } from '../../game/story/castaways';
 import { useTouchDevice } from '../useTouchDevice';
 import { useInputDevice } from '../../game/commands/device';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -53,6 +54,9 @@ import { EndingScreen } from '../EndingScreen';
 import { useHomecoming } from '../Homecoming';
 import { FieldNotes } from './FieldNotes';
 import { RangeGame } from './RangeGame';
+import { PlaceGame } from './PlaceGame';
+import type { PlaceGameId } from '../../game/hub/placeGames';
+import type { ExpansionId } from '../../game/hub/expansions';
 import { PracticeGame } from './PracticeGame';
 import type { EnemyKind } from '../../game/enemies/enemyKinds';
 import { GlobePanel } from './GlobePanel';
@@ -69,6 +73,7 @@ import {
   spotTitle,
   WardrobePanel,
   WayPanel,
+  PersonPanel,
 } from './HubPanels';
 
 const HubCanvas = lazy(() => import('./HubCanvas'));
@@ -89,6 +94,10 @@ function focusFor(spot: HubSpot): Focus | null {
       return { x: LANDMARKS.board.x, y: 1.6, z: LANDMARKS.board.z, back: 5, up: 1.5 };
     case 'garden':
       return { x: LANDMARKS.garden.x, y: 0.5, z: LANDMARKS.garden.z, back: 6, up: 4 };
+    case 'person': {
+      const home = CASTAWAYS[spot.id].home;
+      return { x: home.x, y: 1, z: home.z, back: 4, up: 2 };
+    }
     case 'way': {
       const box = EXPANSIONS[spot.id].box;
       return { x: box.x, y: 1.5, z: box.z, back: 12, up: 7 };
@@ -120,7 +129,7 @@ function verbFor(spot: HubSpot, state: CampaignState): MessageKey {
       ? (`hub.verb.way.${EXPANSIONS[spot.id].way}` as MessageKey)
       : 'hub.verb.site';
   if (spot.kind === 'ship') return 'hub.verb.board';
-  if (spot.kind === 'resident') return 'hub.verb.talk';
+  if (spot.kind === 'resident' || spot.kind === 'person') return 'hub.verb.talk';
   if (hasInterior(spot)) return 'hub.verb.enter';
   return 'hub.verb.look';
 }
@@ -216,6 +225,11 @@ export function HubScreen() {
   const [overview, setOverview] = useState(false);
   const [notes, setNotes] = useState(false);
   const [range, setRange] = useState(false);
+  // A place's little game, or the hill's fight for its event (I3).
+  const [placeGame, setPlaceGame] = useState<{
+    game: PlaceGameId;
+    fight: ExpansionId | null;
+  } | null>(null);
   const [practice, setPractice] = useState<EnemyKind | null>(null);
   const layoutRef = useRef({ layout: state.layout, placed: state.placed });
   layoutRef.current = { layout: state.layout, placed: state.placed };
@@ -264,6 +278,7 @@ export function HubScreen() {
     globe ||
     notes ||
     range ||
+    placeGame !== null ||
     practice !== null ||
     playing ||
     tour.length > 0 ||
@@ -336,6 +351,13 @@ export function HubScreen() {
         if (showProgress() !== null) return;
         audio.play(act.show.sound);
         startShow(act.show);
+      } else if (act.kind === 'game') {
+        audio.play('select');
+        setPlaceGame({ game: act.game, fight: null });
+      } else if (act.kind === 'clear' && act.fight) {
+        // A fight first; the show and the place made safe come once it is won.
+        audio.play('select');
+        setPlaceGame({ game: act.fight, fight: act.place });
       } else if (act.kind === 'clear') {
         // A new place's event: the Sproutlings set to, and when they are done it is safe.
         if (showProgress() !== null) return;
@@ -871,7 +893,9 @@ export function HubScreen() {
         {room && !busy && !looking && roomNear && !roomNear.auto && (
           <button type="button" className="hub-prompt" onClick={() => operate(roomNear)}>
             {device === 'keyboard' && <kbd>E</kbd>}{' '}
-            {roomNear.act.kind === 'show' || roomNear.act.kind === 'clear'
+            {roomNear.act.kind === 'show' ||
+            roomNear.act.kind === 'clear' ||
+            roomNear.act.kind === 'game'
               ? // A building's own thing to do is named by its verb already: “Ring for breakfast”.
                 roomNear.name
               : t(roomNear.act.kind === 'look' ? 'hub.verb.look' : 'hub.verb.use', {
@@ -975,12 +999,16 @@ export function HubScreen() {
               state={state}
               onLedger={() => showScreen('ledger')}
               places={targets.filter(
-                (tg) => tg.spot.kind !== 'board' && tg.spot.kind !== 'resident',
+                (tg) =>
+                  tg.spot.kind !== 'board' &&
+                  tg.spot.kind !== 'resident' &&
+                  tg.spot.kind !== 'person',
               )}
               onTravel={travel}
             />
           )}
           {panel.kind === 'resident' && <ResidentPanel state={state} id={panel.id} />}
+          {panel.kind === 'person' && <PersonPanel id={panel.id} />}
           {panel.kind === 'way' && (
             <WayPanel
               state={state}
@@ -1025,6 +1053,30 @@ export function HubScreen() {
       )}
       {notes && <FieldNotes state={state} onClose={() => setNotes(false)} />}
       {range && <RangeGame state={state} onClose={() => setRange(false)} />}
+      {placeGame && (
+        <PlaceGame
+          state={state}
+          game={placeGame.game}
+          fight={placeGame.fight !== null}
+          onClose={() => setPlaceGame(null)}
+          onWon={() => {
+            const place = placeGame.fight;
+            const station = room?.stations.find(
+              (s) => s.act.kind === 'clear' && s.act.place === place,
+            );
+            setPlaceGame(null);
+            if (!place) return;
+            if (station?.act.kind === 'clear') {
+              audio.play(station.act.show.sound);
+              startShow(station.act.show);
+            }
+            window.setTimeout(() => {
+              audio.play('unlock');
+              change((s) => makeSafe(s, place));
+            }, SHOW_SECONDS * 650);
+          }}
+        />
+      )}
       {practice && <PracticeGame kind={practice} onClose={() => setPractice(null)} />}
       {globe && <GlobePanel state={state} onClose={() => setGlobe(false)} />}
     </main>

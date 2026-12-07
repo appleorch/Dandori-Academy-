@@ -6950,3 +6950,52 @@ button.build-cancel {
     min-height: 0;
   }
 }
+
+/* The way panel's row: spare parts on the dock, and who knows how. */
+.way-costs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+}
+
+/* A place's little game (I3): the field is taller than the range, the bells big to tap. */
+.place-canvas.place-field {
+  aspect-ratio: 1 / 1;
+  max-height: 56vh;
+}
+.bell-row {
+  display: flex;
+  justify-content: space-around;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
+.bell-button {
+  flex: 1 1 0;
+  max-width: 120px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50% 50% 18% 18%;
+  border: 3px solid rgba(0, 0, 0, 0.25);
+  font-size: 2rem;
+  filter: brightness(0.75);
+  transition:
+    filter 0.1s,
+    transform 0.1s;
+  touch-action: none;
+}
+.bell-button.lit {
+  filter: brightness(1.35);
+  transform: scale(1.08) rotate(-6deg);
+}
+.bell-button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+@media (max-width: 640px) {
+  .range-game .place-canvas {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 200px;
+    aspect-ratio: auto;
+    max-height: none;
+  }
+}

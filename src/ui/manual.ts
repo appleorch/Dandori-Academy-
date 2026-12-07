@@ -97,6 +97,8 @@ export const MANUAL: readonly ManualPage[] = [
       'Each day you bring parts of the Great Clock home. What you break, build and beat stays that way. The Kiln keeps everyone who made it home.',
       'Parts brought home give the Clock’s gifts: a radar, a louder whistle, a bridge kit, a lantern for caves and more. At the base camp, plan who goes out and pin spots on the map.',
       'Every relic comes home in a crate, and the spare parts pile up on the dock by the pier. Spend them on a bridge to the pond’s island, a lift up the hill or stairs up the Clock’s tower: the home grows, in any order you like.',
+      'Each new place has a little game: skip stones off Pond Island, guard the Hill Garden’s beds from the grazers, and ring the Clock’s bells back in tune. Each keeps your best, with medals and coins the first time.',
+      'Three people are held by bosses in the story: Pip by the Quad’s, Wick by the Orchard’s and Hob by the Foundry’s. Beat the boss and walk up to them. They come home to live at the base: Pip sorts the crates so each relic brings more spare parts, Wick knows how to build the lift and Hob the stairs.',
     ],
   },
   {
@@ -104,7 +106,7 @@ export const MANUAL: readonly ManualPage[] = [
     title: 'Two Wardens and sprays',
     picture: 'wardens',
     lines: [
-      'With the Clock’s eighth gift a second Warden joins you. H (or clicking in the right stick) switches between them, G (the left stick) sends half the squad over, and walking them together merges the squads. On a phone, tap the other Warden to switch, or flick from yours onto them to split.',
+      'With the Clock’s eighth gift Fern, a second Warden, joins you. With you both out, you throw a little further and Fern’s whistle reaches wider. H (or clicking in the right stick) switches between them, G (the left stick) sends half the squad over, and walking them together merges the squads. On a phone, tap the other Warden to switch, or flick from yours onto them to split.',
       'Berries carried home brew sprays: Emberbrew (B) makes the squad faster and fiercer; Stillwater (N) freezes beasts nearby.',
     ],
   },

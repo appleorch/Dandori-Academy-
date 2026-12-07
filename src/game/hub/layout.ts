@@ -14,6 +14,7 @@ import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import { SPROUT_KINDS } from '../workers/sprouts';
 import { doorSpot, footprint, type Placement } from './placement';
 import { EXPANSIONS, EXPANSION_IDS, type ExpansionId } from './expansions';
+import { CASTAWAYS, type CastawayId } from '../story/castaways';
 
 /**
  * The home base as a place to walk round: the grounds by the lake where the expedition's ship is
@@ -421,7 +422,9 @@ export type HubSpot =
   | { kind: 'ship' }
   | { kind: 'resident'; id: ResidentId }
   /** The way to a place the home grows into (I3): its site, or once built, the way up. */
-  | { kind: 'way'; id: ExpansionId };
+  | { kind: 'way'; id: ExpansionId }
+  /** Someone found held by a boss, at home now (I8). */
+  | { kind: 'person'; id: CastawayId };
 
 export interface HubTarget {
   spot: HubSpot;
@@ -455,6 +458,11 @@ export function hubTargets(state: CampaignState): HubTarget[] {
       spot: { kind: 'resident', id } as const,
       at: { x: RESIDENTS[id].x, z: RESIDENTS[id].z + 1.6 },
       name: id[0].toUpperCase() + id.slice(1),
+    })),
+    ...(state.rescued ?? []).map((id) => ({
+      spot: { kind: 'person', id } as const,
+      at: { x: CASTAWAYS[id].home.x, z: CASTAWAYS[id].home.z + 1.6 },
+      name: CASTAWAYS[id].name,
     })),
     ...EXPANSION_IDS.map((id) => ({
       spot: { kind: 'way', id } as const,

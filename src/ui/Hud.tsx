@@ -572,7 +572,8 @@ export function Hud({
             <p className="chip story-kit" role="status">
               {hud.warden !== null && (
                 <span>
-                  {t('hud.warden', { n: hud.warden + 1 })} <ActionPrompt action="switchWarden" />
+                  {t(hud.warden === 1 ? 'hud.warden.1' : 'hud.warden.0')}{' '}
+                  <ActionPrompt action="switchWarden" />
                 </span>
               )}
               {hud.items.emberbrew > 0 && (

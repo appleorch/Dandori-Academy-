@@ -1,3 +1,4 @@
+import { PLACE_GAME } from './placeGames';
 import { describe, expect, it } from 'vitest';
 import { newCampaign, parseCampaign, type CampaignState } from '../campaign/campaign';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
@@ -14,6 +15,7 @@ import {
   parseGrounds,
   placeSafe,
   relicsHome,
+  sparesFor,
   wayBuilt,
 } from './expansions';
 import { HUB_DEPTH, HUB_WIDTH, hubSolids, hubTargets } from './layout';
@@ -61,12 +63,14 @@ describe('the home grows (I3)', () => {
     });
   });
 
-  it('builds a way for its spare parts, once the Clock parts it needs are home', () => {
+  it('builds a way for its spare parts, once whoever knows how is found', () => {
     const poor = { ...story(0), grounds: { spares: 11, ways: [], safe: [] } };
     expect(cannotBuildWay(poor, 'island')).toEqual({ need: 'spares', short: 1 });
     expect(buildWay(poor, 'island')).toBe(poor);
     const rich = { ...story(0), grounds: { spares: 30, ways: [], safe: [] } };
-    expect(cannotBuildWay(rich, 'hill')).toEqual({ need: 'parts', short: EXPANSIONS.hill.parts });
+    expect(cannotBuildWay(rich, 'hill')).toEqual({ need: 'person', who: 'wick' });
+    expect(cannotBuildWay(rich, 'tower')).toEqual({ need: 'person', who: 'hob' });
+    expect(cannotBuildWay({ ...rich, rescued: ['wick'] }, 'hill')).toBeNull();
     const built = buildWay(rich, 'island');
     expect(wayBuilt(built, 'island')).toBe(true);
     expect(groundsOf(built).spares).toBe(30 - EXPANSIONS.island.spares);
@@ -77,6 +81,7 @@ describe('the home grows (I3)', () => {
     const rich: CampaignState = {
       ...story(0, 12),
       grounds: { spares: 36, ways: [], safe: [] },
+      rescued: ['wick', 'hob'],
     };
     for (const first of EXPANSION_IDS) expect(cannotBuildWay(rich, first)).toBeNull();
     let state = rich;
@@ -90,6 +95,11 @@ describe('the home grows (I3)', () => {
     expect(makeSafe(state, 'island')).toBe(state);
     const safe = makeSafe(buildWay(state, 'island'), 'island');
     expect(placeSafe(safe, 'island')).toBe(true);
+  });
+
+  it('lands a spare part for each relic, and half again once Pip sorts the dock', () => {
+    expect(sparesFor(newCampaign(), 5)).toBe(5);
+    expect(sparesFor({ rescued: ['pip'] }, 5)).toBe(7);
   });
 
   it('heaps the dock with a crate for every two spare parts, up to a heap', () => {
@@ -132,7 +142,10 @@ describe('the home grows (I3)', () => {
 
       const tame = placeFor(id, makeSafe(built, id));
       expect(tame.stations.some((s) => s.act.kind === 'clear')).toBe(false);
-      expect(tame.stations.filter((s) => s.act.kind === 'show').length).toBeGreaterThan(0);
+      // Its own little game (placeGames.ts), and the thing in reach where it stands.
+      const game = tame.stations.find((s) => s.act.kind === 'game');
+      expect(game?.act).toEqual({ kind: 'game', game: PLACE_GAME[id] });
+      expect(game && stationNear(tame, game.x, game.z)).toBe(game);
       const tameWalk = new HubWalker(roomSolids(tame), tame.entry, 0, size);
       expect(tameWalk.routesInto(tame.entry, tame.stations)).not.toContain(null);
     }

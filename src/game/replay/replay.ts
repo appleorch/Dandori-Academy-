@@ -19,7 +19,7 @@ import { snapshotExpedition } from './snapshot';
  * play out differently (any change to the rules, the physics or a field). Logs only replay,
  * and runs are only verified, against the version they were recorded on.
  */
-export const SIM_VERSION = 2;
+export const SIM_VERSION = 3;
 
 /** What happened outside the inputs, and at which step (counted across the whole day). */
 export type ReplayEvent = readonly [

@@ -1,4 +1,6 @@
 import { updateCaptain } from '../captain/captainSystem';
+import type { CastawayId, FieldCastaway } from '../story/castaways';
+
 import type { Gear } from '../captain/gear';
 import { DEEP, heightFieldOf, waterCells, type HeightField } from '../world/terrain';
 import { updateCarrying } from '../carry/carrySystem';
@@ -52,6 +54,9 @@ import type {
 import type { EnemyKind } from '../enemies/enemyKinds';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 import type { SimEvent, SimEventType } from './events';
+
+/** How close the Warden must come to someone held by a boss to bring them away. */
+export const FIND_REACH = 2.2;
 
 /** The sprays and the second Warden: how long, how far, and when two Wardens merge. */
 const ITEM = { brewSeconds: 20, stillSeconds: 8, stillRange: 12, mergeRange: 3 } as const;
@@ -123,6 +128,8 @@ export interface SimOptions {
   boost?: SproutBoost;
   /** Story only: how many Sproutlings the field holds today (the home base's Bunkhouse). */
   fieldLimit?: number;
+  /** Story only: people held by the section's boss, to be found (story/castaways.ts). */
+  castaways?: readonly FieldCastaway[];
   /**
    * Local co-op: a second Warden played by a second player at the same time, with half the
    * squad. Each step takes both players' inputs (see `step`).
@@ -338,6 +345,12 @@ export class Simulation {
   private readonly otherMover = createMover();
   private readonly otherDir = { x: 0, z: 0 };
   activeWarden = 0;
+  /**
+   * Story only: people held by a boss (I8). Each is found when the Warden walks up to them
+   * with the boss beaten; `found` lists them in the order they were found today.
+   */
+  castaways: (FieldCastaway & { found: boolean })[] = [];
+  readonly found: CastawayId[] = [];
   /** Story only: sprays in hand today, and seconds left of an Emberbrew. */
   readonly items = { emberbrew: 0, stillwater: 0 };
   brewTimer = 0;
@@ -545,6 +558,14 @@ export class Simulation {
     for (const pod of level.pods) if (pod.kind) this.knownKinds.add(pod.kind);
     (level.logs ?? []).forEach((log, index) => spawnLog(this, log, index));
     (level.saps ?? []).forEach((sap, index) => spawnSap(this, sap, index));
+    // People to find, stood on open ground beside the beast that holds them.
+    this.castaways = this.story
+      ? (options.castaways ?? []).map((who) => ({
+          ...who,
+          ...this.nav.nearestWalkable(who.x, who.z),
+          found: false,
+        }))
+      : [];
     level.enemies.forEach((enemy, spawn) => {
       spawnEnemy(this, enemy.x, enemy.z, enemy.kind, {
         drop: enemy.drop ?? 0,
@@ -831,6 +852,7 @@ export class Simulation {
       this.emit('spawn', at.x, at.z);
     }
     updateEnemies(this, dt);
+    if (this.castaways.length > 0) this.findCastaways();
     updateDrips(this);
     updateVents(this);
     updateBlooms(this);
@@ -1021,6 +1043,23 @@ export class Simulation {
 
   emit(type: SimEventType, x: number, z: number, amount = 0, kind?: SproutKind): void {
     this.events.push(kind ? { type, x, z, amount, kind } : { type, x, z, amount });
+  }
+
+  /** Anyone held by a beaten boss, with the Warden beside them, is found. */
+  private findCastaways(): void {
+    const at = this.captainTransform;
+    this.castaways.forEach((who, index) => {
+      if (who.found || Math.hypot(who.x - at.x, who.z - at.z) > FIND_REACH) return;
+      if (who.boss !== null) {
+        const held = [...this.enemies.entries()].some(
+          ([, enemy]) => enemy.spawn === who.boss && enemy.hp > 0,
+        );
+        if (held) return;
+      }
+      who.found = true;
+      this.found.push(who.id);
+      this.emit('found', who.x, who.z, index);
+    });
   }
 
   /** The Warden not in play walks on toward where they were sent, and stops there. */

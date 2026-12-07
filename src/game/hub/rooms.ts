@@ -5,6 +5,7 @@ import type { Box, Point } from '../navigation/NavGrid';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 import type { HubSpot } from './layout';
 import { galleries, specimens } from './museum';
+import { BELL_COLOURS, type PlaceGameId } from './placeGames';
 import type { Show } from './roomShow';
 import { placeSafe, type ExpansionId } from './expansions';
 
@@ -102,8 +103,13 @@ export type StationAct =
   | { kind: 'creature'; creature: EnemyKind }
   /** The building's own thing to do, shown and not written (roomShow.ts). */
   | { kind: 'show'; show: Show }
-  /** A new place's event (I3): done once, with a show, and the place is safe for good. */
-  | { kind: 'clear'; place: ExpansionId; show: Show };
+  /**
+   * A new place's event (I3): done once, with a show, and the place is safe for good. With a
+   * fight, the show comes once the fight is won.
+   */
+  | { kind: 'clear'; place: ExpansionId; show: Show; fight?: PlaceGameId }
+  /** A place's own little game (placeGames.ts). */
+  | { kind: 'game'; game: PlaceGameId };
 
 export interface Station {
   id: string;
@@ -1247,14 +1253,7 @@ function island(f: Fitter, safe: boolean): void {
   f.put('barrel', f.right - 2.4, f.back + 3.8);
   f.put('lamp', -2, 3.6);
   f.put('pathway', 0, 4.6, { w: 2, d: 3 });
-  show(f, { x: 5, z: -0.2 }, 'Skip a stone', {
-    motion: 'gather',
-    burst: 'splash',
-    colour: '#bfe4ff',
-    sound: 'splash',
-    tx: 5,
-    tz: -2.4,
-  });
+  f.station(5, -0.2, 'Skip stones', { kind: 'game', game: 'stones' });
   f.look(
     f.right - 2.8,
     f.back + 5,
@@ -1281,6 +1280,7 @@ function hillGarden(f: Fitter, safe: boolean): void {
       kind: 'clear',
       place: 'hill',
       show: { motion: 'bop', burst: 'puff', colour: '#d8d0b8', sound: 'stomp', tx: -4.5, tz: -0.4 },
+      fight: 'grazers',
     });
     return;
   }
@@ -1301,8 +1301,9 @@ function hillGarden(f: Fitter, safe: boolean): void {
     3.4,
     'The view',
     'Below, the fog lies over the grounds like milk in a saucer. The Kiln’s smoke comes up through it in a thread.',
-    'Nothing that crawls can climb this far. The grazers came up the lift, and will not again.',
+    'Nothing that crawls can climb this far. Only the grazers, up out of the fog at dusk, and someone has to see them off.',
   );
+  f.station(-1.6, 0.6, 'Guard the beds at dusk', { kind: 'game', game: 'grazers' });
   f.look(
     -6.2,
     -1.6,
@@ -1351,6 +1352,9 @@ function towerCrown(f: Fitter, safe: boolean): void {
     tx: 0,
     tz: f.back + 2.4,
   });
+  // The four bells of the Clock's tune, low to high, each in its own colour.
+  BELL_COLOURS.forEach((colour, i) => f.put('bell', 3.4 + i * 1.3, -3, { colour }));
+  f.station(5.35, -1.2, 'Ring the bells', { kind: 'game', game: 'bells' });
   f.look(
     f.right - 2.4,
     1.6,

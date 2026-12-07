@@ -8,6 +8,27 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.88.0',
+    date: '2026-12-07',
+    changes: [
+      'Each new place has a little game of its own (I3), with a best score, medals and coins the first time each is won. On Pond Island, skip stones: throw as the meter nears the top, then tap each time the stone touches the water, just as its ring closes. In the Clock’s crown, four coloured bells play a tune; ring it back, a note longer every round.',
+      'The Hill Garden’s grazers are a fight now, not a show: they come up out of the fog for the beds, and a Sproutling thrown at one twice sends it off. Keep a bed or more and the garden is safe. After that they still try at dusk, and guarding the beds is the garden’s game.',
+    ],
+  },
+  {
+    version: '0.87.0',
+    date: '2026-12-07',
+    changes: [
+      'The second Warden is Fern (I8): a slate-blue coat with brass, a hood, a little taller and quicker on her feet. Whichever Warden you are playing, each looks like themself, and the one standing aside is drawn in full.',
+      'Each Warden has a knack on days with both out: you throw a little further, and Fern’s whistle reaches wider. A day with one Warden plays exactly as before.',
+      'Each Warden has a voice: a low hum or Fern’s bright chirp when you switch to them, and the HUD names who you are playing and their knack.',
+      'People to rescue (I8): Pip, Wick and Hob are held by the Quad’s, the Orchard’s and the Foundry’s bosses, waving from a cage with a light over their heads. Beat the boss, walk up, and they are safe.',
+      'The rescued come home and live at the base, where you can walk up and talk to them. Pip sorts the dock, so every two relics bring one more spare part; Wick knows how to build the lift up the hill and Hob the stairs up the tower, which no longer wait on the Clock’s parts.',
+      'The Clock’s eighth gift now has its name and its words; it showed none before.',
+      'The simulation’s version moves to 3 for the knacks: replays and board runs recorded before this show as unchecked. Solo times are not affected.',
+    ],
+  },
+  {
     version: '0.86.0',
     date: '2026-12-07',
     changes: [

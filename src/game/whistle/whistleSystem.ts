@@ -3,6 +3,7 @@ import { WHISTLE } from '../core/config';
 import type { Simulation } from '../simulation/Simulation';
 import { UPGRADE_EFFECT } from '../campaign/upgrades';
 import { joinSquad } from '../workers/squad';
+import { whistleKnack } from '../captain/wardens';
 
 /** While whistle is held, a growing circle at the cursor calls every worker inside to the squad. */
 export function updateWhistle(sim: Simulation, input: InputState, dt: number): void {
@@ -15,7 +16,10 @@ export function updateWhistle(sim: Simulation, input: InputState, dt: number): v
     state.whistleRadius === 0
       ? WHISTLE.startRadius
       : Math.min(
-          WHISTLE.maxRadius * (sim.abilities.has('whistle') ? UPGRADE_EFFECT.whistleReach : 1),
+          WHISTLE.maxRadius *
+            (sim.abilities.has('whistle') ? UPGRADE_EFFECT.whistleReach : 1) *
+            // With both Wardens out, Fern's whistle reaches wider (I8).
+            whistleKnack(sim),
           state.whistleRadius + WHISTLE.growth * dt,
         );
 

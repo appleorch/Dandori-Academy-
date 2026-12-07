@@ -1,4 +1,6 @@
 import { ghostTarget } from '../story/ghostTarget';
+import { CASTAWAYS } from '../story/castaways';
+import { t as say } from '../../i18n/i18n';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { Vector3 } from 'three';
@@ -566,7 +568,21 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
           surface.ended = 'decided';
         }
       }
-      for (const event of sim.events) fx.handle(event);
+      for (const event of sim.events) {
+        fx.handle(event);
+        // Someone held by a boss is found (I8): their name over them, big.
+        if (event.type === 'found') {
+          const who = sim.castaways[event.amount];
+          if (who)
+            fx.popup(
+              say('field.found', { name: CASTAWAYS[who.id].name }),
+              event.x,
+              event.z,
+              '#bfe6ff',
+              true,
+            );
+        }
+      }
       if (sim === surface) headmaster.events(sim.events);
       // Below: a cave that is finished, or a Warden who fell there, settles the visit.
       if (expedition.below) {
@@ -728,7 +744,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
         const leaving = input.walkTo;
         const arriving = sim.otherGoal;
         if (sim.switchWarden()) {
-          audio.play('select');
+          audio.play(sim.activeWarden === 1 ? 'voiceFern' : 'voiceFirst');
           sim.otherGoal = leaving;
           input.walkTo = arriving;
           walker.current = createMover();

@@ -50,6 +50,7 @@ import {
   type ExpansionId,
 } from '../../game/hub/expansions';
 import { PLACE_NAMES, WAY_NAMES } from '../../game/hub/layout';
+import { castawayFor, CASTAWAYS, type CastawayId } from '../../game/story/castaways';
 import { kindPlural, relicDescription, relicName, sectionName } from '../../i18n/gameText';
 import { KindGlyph } from '../KindGlyph';
 import {
@@ -603,6 +604,8 @@ export function spotTitle(spot: HubSpot): string {
       return RESIDENT_NAMES[spot.id];
     case 'way':
       return PLACE_NAMES[spot.id];
+    case 'person':
+      return CASTAWAYS[spot.id].name;
     default:
       return t(`hub.spot.${spot.kind}` as MessageKey);
   }
@@ -667,8 +670,35 @@ export function GardenPanel({ state }: { state: CampaignState }) {
 }
 
 /**
- * The site of a way to a new place (I3): where it goes, what it takes in spare parts (and Clock
- * parts home), and the button to build it, there and then.
+ * Someone found and brought home (I8): who they are, their story in a line or two, and what
+ * they brought with them.
+ */
+export function PersonPanel({ id }: { id: CastawayId }) {
+  const who = CASTAWAYS[id];
+  return (
+    <section className="hub-building">
+      <p className="eyebrow">{who.title}</p>
+      {who.lines.map((line) => (
+        <p key={line}>“{line}”</p>
+      ))}
+      <p className="note">
+        {'way' in who.brings
+          ? t('hub.person.way', { way: WAY_NAMES[who.brings.way] })
+          : t('hub.person.sorting')}
+      </p>
+    </section>
+  );
+}
+
+/** A section's name, by its id. */
+function sectionTitle(id: string): string {
+  const section = CAMPAIGN_SECTIONS.find((s) => s.id === id);
+  return section ? sectionName(section) : id;
+}
+
+/**
+ * The site of a way to a new place (I3): where it goes, what it takes in spare parts, who
+ * knows how to build it (I8), and the button to build it, there and then.
  */
 export function WayPanel({
   state,
@@ -682,14 +712,18 @@ export function WayPanel({
   const change = useGameStore((store) => store.changeCampaign);
   const spec = EXPANSIONS[id];
   const why = cannotBuildWay(state, id);
+  const who = castawayFor(id);
   return (
     <section className="hub-building">
       <p className="eyebrow">{WAY_NAMES[id]}</p>
       <p>{t(`hub.way.${id}` as MessageKey)}</p>
       <p className="way-costs">
         <span className="camp-day">{t('hub.way.have', { count: groundsOf(state).spares })}</span>
-        {spec.parts > 0 && (
-          <span className="camp-day">{t('hub.way.parts', { count: spec.parts })}</span>
+        {who && (
+          <span className="camp-day">
+            {t('hub.way.knows', { name: CASTAWAYS[who].name })}{' '}
+            {(state.rescued ?? []).includes(who) ? '✓' : ''}
+          </span>
         )}
       </p>
       <button
@@ -705,9 +739,13 @@ export function WayPanel({
       </button>
       {why && (
         <p className="note warn">
-          {t(why.need === 'spares' ? 'hub.way.short.spares' : 'hub.way.short.parts', {
-            count: why.short,
-          })}
+          {why.need === 'spares'
+            ? t('hub.way.short.spares', { count: why.short })
+            : t('hub.way.short.person', {
+                name: CASTAWAYS[why.who].name,
+                title: CASTAWAYS[why.who].title,
+                where: sectionTitle(CASTAWAYS[why.who].section),
+              })}
         </p>
       )}
     </section>

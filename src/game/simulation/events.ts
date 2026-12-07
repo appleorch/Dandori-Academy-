@@ -49,7 +49,9 @@ export type SimEventType =
   /** Story: a Sproutling drank a Dewdrop (amount: its growth after). */
   | 'nectar'
   /** Story: the Warden plucked a sprout from the ground. */
-  | 'pluck';
+  | 'pluck'
+  /** Story: someone held by a boss was found (amount: their place in `castaways`). */
+  | 'found';
 
 export interface SimEvent {
   type: SimEventType;
