@@ -8,6 +8,15 @@ export interface Release {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.85.0',
+    date: '2026-12-07',
+    changes: [
+      'Every building has its own thing to do (I2). Walk up to it and press the button: ring for breakfast in the Bunkhouse and the sleepers bounce awake; water the seedlings in the Nursery; trim the lamp in the Rest Ward; fill the nectar trough; ring for a bout in the Sparring Ring; start a haul in the Carry Yard; stoke the green kiln; and in each kind’s hall fan the coal, stir the pool, lift the stone, open the jar or prune the briar.',
+      'The Sproutlings in the room come over to watch, cheer or join in, with a burst of sparks, water, dust, petals or glow and a sound of its own, then go back to what they were doing.',
+      'The E key badge on a room’s button shows only when you play on a keyboard.',
+    ],
+  },
+  {
     version: '0.84.0',
     date: '2026-12-07',
     changes: [

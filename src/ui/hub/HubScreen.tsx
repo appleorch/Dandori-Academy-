@@ -1,3 +1,4 @@
+import { showProgress, startShow } from '../../game/hub/roomShow';
 import { useTouchDevice } from '../useTouchDevice';
 import { useInputDevice } from '../../game/commands/device';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -319,6 +320,11 @@ export function HubScreen() {
       } else if (act.kind === 'look') {
         audio.play('select');
         setLooking({ station, line: 0 });
+      } else if (act.kind === 'show') {
+        // Not again while one is running: the Sproutlings are still at it.
+        if (showProgress() !== null) return;
+        audio.play(act.show.sound);
+        startShow(act.show);
       }
     },
     [insideSpot],
@@ -834,16 +840,20 @@ export function HubScreen() {
         )}
         {near && !busy && !room && (
           <button type="button" className="hub-prompt" onClick={() => enter(near)}>
-            <kbd>E</kbd> {t(verbFor(near.spot, state), { name: near.name })}
+            {device === 'keyboard' && <kbd>E</kbd>}{' '}
+            {t(verbFor(near.spot, state), { name: near.name })}
           </button>
         )}
         {room && !busy && !looking && roomNear && !roomNear.auto && (
           <button type="button" className="hub-prompt" onClick={() => operate(roomNear)}>
-            <kbd>E</kbd>{' '}
-            {t(roomNear.act.kind === 'look' ? 'hub.verb.look' : 'hub.verb.use', {
-              // “Look at the stove”, “Use your field notes”: the name runs on from the verb.
-              name: roomNear.name.replace(/^(The|Your) /, (word) => word.toLowerCase()),
-            })}
+            {device === 'keyboard' && <kbd>E</kbd>}{' '}
+            {roomNear.act.kind === 'show'
+              ? // A building's own thing to do is named by its verb already: “Ring for breakfast”.
+                roomNear.name
+              : t(roomNear.act.kind === 'look' ? 'hub.verb.look' : 'hub.verb.use', {
+                  // “Look at the stove”, “Use your field notes”: the name runs on from the verb.
+                  name: roomNear.name.replace(/^(The|Your) /, (word) => word.toLowerCase()),
+                })}
           </button>
         )}
         {room && insideSpot && !busy && (

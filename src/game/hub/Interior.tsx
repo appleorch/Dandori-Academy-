@@ -12,6 +12,8 @@ import { DOOR_WIDTH, type Prop, type Room, type RoomSprout, type Station } from 
 import { useSproutFigures } from './sproutFigure';
 import { Habitat, PenMesh } from './Habitat';
 import { hubZoom } from './hubZoom';
+import { gatherSpot, roomShow, SHOW_SECONDS, showProgress, type Show } from './roomShow';
+import { MeshBasicMaterial } from 'three';
 
 /** Where the rooms are built: well away from the grounds, out of sight. */
 export const INTERIOR_AT = { x: 0, z: 400 } as const;
@@ -678,8 +680,11 @@ function RoomSproutling({
   room,
   local,
   others,
+  count,
 }: {
   sprout: RoomSprout;
+  /** How many Sproutlings are in the room, to stand them round a show. */
+  count: number;
   figure: ReturnType<typeof useSproutFigures>;
   seed: number;
   room: Room;
@@ -721,6 +726,51 @@ function RoomSproutling({
     const dt = Math.min(delta, 0.1);
     const t = clock.elapsedTime + seed * 1.7;
     const m = me;
+    // The building's show (I2): everyone up and at the work, the sleepers bouncing in bed.
+    const progress = showProgress();
+    const show = progress === null ? null : roomShow.show;
+    if (show && progress !== null) {
+      if (sprout.pose === 'sleep') {
+        if (show.motion === 'wake') {
+          const bounce = Math.abs(Math.sin(progress * Math.PI * 7)) * 0.4 * (1 - progress);
+          g.position.set(m.x, y + bounce, m.z);
+          g.rotation.y = sprout.turn + Math.sin(t * 7) * 0.3;
+          return;
+        }
+      } else {
+        const spot = gatherSpot(seed, count, show);
+        const dx = spot.x - m.x;
+        const dz = spot.z - m.z;
+        const dist = Math.hypot(dx, dz);
+        let hop: number;
+        let lean = 0;
+        const step = Math.min(dist, 3.4 * dt);
+        const nx = m.x + (dx / Math.max(dist, 1e-3)) * step;
+        const nz = m.z + (dz / Math.max(dist, 1e-3)) * step;
+        // On its way, unless furniture is in the way: then it joins in from where it is.
+        if (dist > 0.08 && progress < 0.85 && openFloor(room, nx, nz)) {
+          m.x = nx;
+          m.z = nz;
+          m.facing = turnToward(m.facing, Math.atan2(dx, dz), dt * 9);
+          hop = Math.abs(Math.sin(t * 12)) * 0.1;
+        } else {
+          m.facing = turnToward(m.facing, Math.atan2(show.tx - m.x, show.tz - m.z), dt * 9);
+          if (show.motion === 'bop') {
+            // Set about it: a lunge at the work and back, over and over.
+            lean = Math.max(0, Math.sin(t * 11 + seed)) * 0.28;
+            hop = lean * 0.3;
+          } else {
+            hop = Math.abs(Math.sin(t * 8 + seed)) * 0.32;
+          }
+        }
+        others[seed] = { x: m.x, z: m.z };
+        g.position.set(m.x + Math.sin(m.facing) * lean, y + hop, m.z + Math.cos(m.facing) * lean);
+        g.rotation.y = m.facing;
+        g.rotation.x = lean * 0.8;
+        g.scale.setScalar(m.size);
+        return;
+      }
+    }
     if (sprout.pose === 'sleep') {
       g.scale.set(m.size, m.size * (1 + Math.sin(t * 1.4) * 0.04), m.size);
       // Now and then a roll over in its sleep.
@@ -790,6 +840,17 @@ function RoomSproutling({
           hop = Math.abs(Math.sin(t * 9 * m.pace)) * 0.07;
         }
       }
+    } else if (Math.hypot(sprout.x - m.x, sprout.z - m.z) > 0.05) {
+      // Back to its place after a show.
+      const dx = sprout.x - m.x;
+      const dz = sprout.z - m.z;
+      const dist = Math.hypot(dx, dz);
+      const step = Math.min(dist, 2 * dt);
+      m.x += (dx / dist) * step;
+      m.z += (dz / dist) * step;
+      m.facing = turnToward(m.facing, Math.atan2(dx, dz), dt * 7);
+      moving = true;
+      hop = Math.abs(Math.sin(t * 9)) * 0.07;
     } else if (sprout.pose === 'busy') {
       m.work -= dt;
       if (m.work < 0 && m.rest <= 0) m.rest = 2 + m.rand() * 2;
@@ -1035,6 +1096,85 @@ function Exhibits({
 }
 
 /** A soft ring on the floor under the thing within reach. */
+/** How many bits a show's burst throws, and in how many waves. */
+const BURST_BITS = 18;
+const BURST_WAVES = 2;
+
+/** One bit of a burst, a seconds into its wave: where it is, by the burst's kind. */
+function burstAt(kind: Show['burst'], i: number, a: number): [number, number, number] {
+  const turn = (i / BURST_BITS) * Math.PI * 2 + i * 0.37;
+  const out = 0.6 + ((i * 7) % 5) * 0.12;
+  switch (kind) {
+    case 'sparks':
+      return [
+        Math.sin(turn) * out * 2.6 * a,
+        0.9 + 3.2 * a - 4.9 * a * a,
+        Math.cos(turn) * out * 2.6 * a,
+      ];
+    case 'splash':
+      return [
+        Math.sin(turn) * out * 1.2 * a,
+        0.4 + 4.2 * a - 6 * a * a,
+        Math.cos(turn) * out * 1.2 * a,
+      ];
+    case 'puff':
+      return [Math.sin(turn) * out * 0.7 * a, 0.6 + 1.1 * a, Math.cos(turn) * out * 0.7 * a];
+    case 'petals':
+      return [
+        Math.sin(turn + a * 2) * out * 1.4 * a,
+        1.6 + 1.2 * a - 1.4 * a * a,
+        Math.cos(turn + a * 2) * out * 1.4 * a,
+      ];
+    case 'glow':
+      return [Math.sin(turn) * out * 0.9, 0.3 + 1.6 * a, Math.cos(turn) * out * 0.9];
+  }
+}
+
+/** The burst over the work while a show runs: sparks, a splash, steam, petals or a glow. */
+function ShowBurstFx() {
+  const group = useRef<Group>(null);
+  const bits = useRef<(Mesh | null)[]>([]);
+  const material = useMemo(
+    () => new MeshBasicMaterial({ transparent: true, depthWrite: false }),
+    [],
+  );
+  useFrame(() => {
+    const g = group.current;
+    if (!g) return;
+    const progress = showProgress();
+    const show = roomShow.show;
+    g.visible = progress !== null && show !== null;
+    if (progress === null || !show) return;
+    g.position.set(show.tx, 0, show.tz);
+    const wave = SHOW_SECONDS / BURST_WAVES;
+    const a = ((progress * SHOW_SECONDS) % wave) / wave;
+    material.color.set(show.colour);
+    material.opacity = 0.9 * (1 - a);
+    const size = show.burst === 'puff' ? 1 + a * 2.5 : show.burst === 'glow' ? 0.8 : 1;
+    bits.current.forEach((bit, i) => {
+      if (!bit) return;
+      const [x, y, z] = burstAt(show.burst, i, a * 1.1);
+      bit.position.set(x, Math.max(0.05, y), z);
+      bit.scale.setScalar(size);
+    });
+  });
+  return (
+    <group ref={group} visible={false}>
+      {Array.from({ length: BURST_BITS }, (_, i) => (
+        <mesh
+          key={i}
+          material={material}
+          ref={(mesh) => {
+            bits.current[i] = mesh;
+          }}
+        >
+          <sphereGeometry args={[0.13, 6, 4]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function StationRing({ station }: { station: Station | null }) {
   const ring = useRef<Mesh>(null);
   useFrame(({ clock }) => {
@@ -1207,8 +1347,10 @@ export function Interior({
           room={room}
           local={local}
           others={places}
+          count={room.sprouts.length}
         />
       ))}
+      <ShowBurstFx />
       <StationRing station={near} />
     </group>
   );

@@ -5,6 +5,7 @@ import type { Box, Point } from '../navigation/NavGrid';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 import type { HubSpot } from './layout';
 import { galleries, specimens } from './museum';
+import type { Show } from './roomShow';
 
 /**
  * The insides of the buildings, as places to walk round: each room's furniture (what is drawn,
@@ -97,7 +98,9 @@ export type StationAct =
   /** A relic on its plinth, shown on a placard while near. */
   | { kind: 'relic'; gallery: number; index: number }
   /** A beast on its pedestal, likewise. */
-  | { kind: 'creature'; creature: EnemyKind };
+  | { kind: 'creature'; creature: EnemyKind }
+  /** The building's own thing to do, shown and not written (roomShow.ts). */
+  | { kind: 'show'; show: Show };
 
 export interface Station {
   id: string;
@@ -318,6 +321,19 @@ function residentKinds(state: CampaignState): SproutKind[] {
 }
 
 /** The building's desk, where its page is kept. */
+/** The building's thing to do: used from (x, z), done round the work at (tx, tz). */
+function show(
+  f: Fitter,
+  at: { x: number; z: number },
+  name: string,
+  work: Omit<Show, 'tx' | 'tz'> & { tx?: number; tz?: number },
+): void {
+  f.station(at.x, at.z, name, {
+    kind: 'show',
+    show: { ...work, tx: work.tx ?? at.x, tz: work.tz ?? at.z },
+  });
+}
+
 function desk(f: Fitter, x: number, z: number, name: string): void {
   f.put('desk', x, z);
   f.put('chair', x, z - 1);
@@ -348,6 +364,14 @@ function bunkhouse(f: Fitter, level: number): void {
     'A bottom bunk',
     'Carved into the post: EMBER WAS HERE. Underneath, in smaller letters: SO WAS DEW.',
   );
+  show(f, { x: f.right - 1.4, z: f.back + 3 }, 'Ring for breakfast', {
+    motion: 'wake',
+    burst: 'puff',
+    colour: '#f4efe6',
+    sound: 'knock',
+    tx: f.right - 1.4,
+    tz: f.back + 2.4,
+  });
   desk(f, f.right - 2.6, f.front - 2.4, 'The bunk roster');
   f.sprout(f.right - 4.8, f.front - 2, 'busy', 2.6);
 }
@@ -373,6 +397,14 @@ function nursery(f: Fitter, level: number): void {
     'The rain barrel',
     'Rainwater only. The seedlings sulk if you give them anything from a tap.',
   );
+  show(f, { x: f.left + 5.8, z: f.back + 2.8 }, 'Water the seedlings', {
+    motion: 'gather',
+    burst: 'splash',
+    colour: '#8fd06a',
+    sound: 'grow',
+    tx: f.left + 5.8,
+    tz: f.back + 1.4,
+  });
   desk(f, f.right - 2.6, f.front - 2.4, 'The potting ledger');
   f.sprout(f.left + 4, f.front - 2.6, 'busy', 0.5);
   f.sprout(f.left + 2.2, f.back + 1.4, 'stand', 0, 0.95);
@@ -399,6 +431,14 @@ function restWard(f: Fitter, level: number): void {
     'A moss bed',
     'Soft, damp and a little warm. Whoever is in it snores like a kettle starting.',
   );
+  show(f, { x: f.right - 1, z: f.back + 3.4 }, 'Trim the lamp', {
+    motion: 'wake',
+    burst: 'glow',
+    colour: '#ffd06a',
+    sound: 'bloom',
+    tx: f.right - 1,
+    tz: f.back + 1,
+  });
   desk(f, f.right - 2.6, f.front - 2.4, 'The ward book');
 }
 
@@ -423,6 +463,14 @@ function nectarGarden(f: Fitter, level: number): void {
     'The flower beds',
     'Planted in rings of colour, so the bees can find their way out again.',
   );
+  show(f, { x: f.left + 5, z: f.back + 2.6 }, 'Fill the trough', {
+    motion: 'gather',
+    burst: 'petals',
+    colour: '#ff9ac8',
+    sound: 'nectar',
+    tx: f.left + 3,
+    tz: f.back + 1.4,
+  });
   desk(f, f.right - 2.6, f.front - 2.4, 'The feeding chart');
 }
 
@@ -469,6 +517,14 @@ function sparringRing(f: Fitter, level: number): void {
     'The bell',
     'Ding. Everybody stops. Ding again, and they start. Some of them are still learning which is which.',
   );
+  show(f, { x: -4, z: 1.6 }, 'Ring for a bout', {
+    motion: 'bop',
+    burst: 'puff',
+    colour: '#e8d090',
+    sound: 'slam',
+    tx: -4,
+    tz: -1.6,
+  });
   desk(f, f.right - 2.6, f.front - 2.4, 'The ring master’s desk');
 }
 
@@ -489,6 +545,14 @@ function carryYard(f: Fitter, level: number): void {
     'The finishing bell',
     'Rung at the end of the long track. It has a dent where someone ran into it.',
   );
+  show(f, { x: f.left + 4, z: f.back + 3.4 }, 'Start a haul', {
+    motion: 'bop',
+    burst: 'puff',
+    colour: '#d8c090',
+    sound: 'grab',
+    tx: f.left + 3.2,
+    tz: f.back + 1,
+  });
   desk(f, f.right - 2.6, f.front - 2.4, 'The haulage book');
 }
 
@@ -537,6 +601,14 @@ function thornKiln(f: Fitter): void {
     'The green kiln',
     'The clay is warm even with no fire in it. Lean close and you can hear something growing.',
   );
+  show(f, { x: 2.2, z: 0.6 }, 'Stoke the green kiln', {
+    motion: 'gather',
+    burst: 'glow',
+    colour: '#c8ff7a',
+    sound: 'regrow',
+    tx: 0,
+    tz: -1.2,
+  });
   desk(f, f.right - 2.6, f.front - 2.4, 'The kiln book');
   f.sprout(-2.4, 1.4, 'stand', 0.3);
 }
@@ -563,6 +635,13 @@ function hall(f: Fitter, kind: SproutKind): void {
   f.only(kind);
   f.sprout(-1.6, 1.4, 'busy', Math.PI - 0.3);
   f.sprout(2.2, 0.6, 'busy', Math.PI + 0.5);
+  show(f, { x: 1.8, z: -0.2 }, HALL_SHOWS[kind].name, {
+    motion: 'bop',
+    ...HALL_SHOWS[kind].work,
+    colour: TINT[kind],
+    tx: 0,
+    tz: -1.4,
+  });
   desk(f, f.right - 2.6, f.front - 2.4, 'The hall’s register');
 }
 
@@ -572,6 +651,18 @@ const TINT: Record<SproutKind, string> = {
   stone: '#8a8a96',
   spark: '#f0d020',
   thorn: '#6a3a9a',
+};
+
+/** Each hall's show: its kind at its own work round the pedestal. */
+const HALL_SHOWS: Record<
+  SproutKind,
+  { name: string; work: { burst: Show['burst']; sound: Show['sound'] } }
+> = {
+  ember: { name: 'Fan the coal', work: { burst: 'sparks', sound: 'ignite' } },
+  dew: { name: 'Stir the pool', work: { burst: 'splash', sound: 'splash' } },
+  stone: { name: 'Lift the stone', work: { burst: 'puff', sound: 'stomp' } },
+  spark: { name: 'Open the jar', work: { burst: 'sparks', sound: 'zap' } },
+  thorn: { name: 'Prune the briar', work: { burst: 'petals', sound: 'regrow' } },
 };
 
 const HALL_LOOKS: Record<SproutKind, readonly string[]> = {
