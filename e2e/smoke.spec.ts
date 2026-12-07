@@ -97,6 +97,8 @@ test('a challenge day can be watched again as a replay', async ({ page }) => {
   await page.waitForTimeout(3000);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /End the day now/ }).click();
+  // The replay is among the results card's further choices.
+  await page.getByRole('button', { name: 'More ▾' }).last().click();
   await page.getByRole('button', { name: 'Watch the replay' }).click();
   await expect(page.getByRole('toolbar', { name: 'Replay controls' })).toBeVisible();
   await page.getByRole('button', { name: '8×' }).click();
