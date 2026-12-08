@@ -131,13 +131,15 @@ export class Expedition {
     let cave = this.caves.get(spec.id);
     if (!cave) {
       // Created empty: whoever comes down is the squad. An Expedition's floor with a way down
-      // stays open until left (its last floor ends, and sends everyone up, once emptied).
+      // stays open until left (its last floor ends, and sends everyone up, once emptied). Its
+      // Kiln takes treasure but grows nothing (J1a): the squad taken down is all there is below.
       cave = new Simulation(
         { ...spec, startingWorkers: 0, squad: {} },
         {
           visit: true,
           gear: upper.gear,
           ...(floor && spec.descent ? { endsWhen: 'clock' as const } : {}),
+          ...(floor ? { growth: false } : {}),
         },
       );
       this.caves.set(spec.id, cave);

@@ -22,6 +22,16 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.93.0',
+    date: '2026-12-08',
+    changes: [
+      'The Escort is rebuilt (J1a). Each day starts quiet, to prepare: no beast is out until you lift the relic, so break the gates and build the bridges first. Once it moves, the beasts come in waves.',
+      'Let the relic lie unlifted for five seconds once it has set off and the day is lost. The HUD shows how far home it has come, and counts down when it is down.',
+      'An Escort is scored by how far home the relic came (10 points a percent), and once it is home, the time left. Platinum paces were measured again; old Escort scores and board runs are cleared.',
+      'Expeditions play apart from Time Attack now: the Kilns below take treasure but grow nobody, so the squad you take down is all you have until you come up. Grow it on the surface first. Platinum headcounts were measured again, and old Expedition scores and board runs are cleared.',
+    ],
+  },
+  {
     version: '0.92.0',
     date: '2026-12-07',
     changes: [

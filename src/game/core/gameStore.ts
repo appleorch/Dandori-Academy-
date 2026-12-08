@@ -142,6 +142,11 @@ export type KilnOrder =
   | { type: 'pluck' };
 
 export interface HudSnapshot {
+  /**
+   * Escort (J1a): whether the relic has set off, how far home it has come (percent), and how
+   * long it has lain unlifted since.
+   */
+  escort: { started: boolean; distance: number; down: number } | null;
   timeLeft: number;
   /** Seconds since the day began: the clock shown on a day with no clock of its own. */
   elapsed: number;
@@ -504,6 +509,13 @@ function snapshot(sim: Simulation): HudSnapshot {
     kilnStock: sim.kilnCounts(),
     fieldLimit: sim.fieldLimit,
     chain: sim.chain >= 2 && sim.elapsed - sim.lastDelivery <= CHAIN.window ? sim.chain : 0,
+    escort: sim.escort
+      ? {
+          started: sim.escort.started !== null,
+          distance: sim.escortDistance,
+          down: sim.escort.down,
+        }
+      : null,
   };
 }
 

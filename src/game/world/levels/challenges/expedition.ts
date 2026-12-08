@@ -11,18 +11,18 @@ import type { FieldMeta } from './build';
 
 /** Measured by the test player (`npm run paces`): its headcount at the end, which is Platinum. */
 const PACE: Record<string, number> = {
-  'the-old-well': 20,
-  'rabbit-warren': 28,
+  'the-old-well': 18,
+  'rabbit-warren': 16,
   'the-old-mine': 16,
-  'the-catacombs': 18,
-  'sunken-library': 21,
+  'the-catacombs': 16,
+  'sunken-library': 15,
   'the-pump-house': 17,
-  'glowcap-grotto': 21,
-  'the-clock-pit': 23,
-  'ant-hill': 28,
+  'glowcap-grotto': 19,
+  'the-clock-pit': 17,
+  'ant-hill': 18,
   'crystal-caverns': 20,
-  'the-flooded-vault': 30,
-  'the-deep-garden': 28,
+  'the-flooded-vault': 20,
+  'the-deep-garden': 16,
 };
 
 /** A cave floor's frame: 56 by 44 unless said, the stair and Kiln on the west side. */

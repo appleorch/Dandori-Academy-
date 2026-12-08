@@ -5,7 +5,7 @@ import type { Gear } from '../captain/gear';
 import { DEEP, heightFieldOf, waterCells, type HeightField } from '../world/terrain';
 import { updateCarrying } from '../carry/carrySystem';
 import { NO_INPUT, type InputState } from '../commands/input';
-import { CAPTAIN, KILN, SIM_DT, WORKER } from '../core/config';
+import { CAPTAIN, ESCORT, KILN, SIM_DT, WORKER } from '../core/config';
 import { createMover, moveAgent, steerTo } from '../navigation/steering';
 import type { Conveyor, GateSpawn, TreasureSpawn } from '../world/levelTypes';
 import { HARD } from '../core/difficulty';
@@ -84,7 +84,13 @@ export function startingKinds(level: LevelDefinition): SproutKind[] {
  * was won or lost before the clock ran out.
  */
 export type DayEnd =
-  'timeUp' | 'allCollected' | 'captainDown' | 'wipedOut' | 'endedEarly' | 'decided';
+  | 'timeUp'
+  | 'allCollected'
+  | 'captainDown'
+  | 'wipedOut'
+  | 'endedEarly'
+  | 'decided'
+  | 'relicDropped';
 
 /**
  * When a day ends on its own, besides the clock and disasters: once every Sunshard is home
@@ -360,6 +366,20 @@ export class Simulation {
   squadSorted = false;
   /** Escort: how many of the level's ambushes have arrived. */
   private ambushed = 0;
+  /**
+   * Escort (J1a): the relic, when it was first lifted (the beasts come out then, and the ambushes
+   * are timed from it), the path distance home it set off from, the farthest share of that way it
+   * has come (0 to 1), and how long it has lain unlifted since it set off. Null on other days.
+   */
+  readonly escort: {
+    relic: Entity | null;
+    started: number | null;
+    from: number;
+    best: number;
+    down: number;
+  } | null;
+  /** Escort: the field's beasts, kept back until the relic is lifted. */
+  private heldBeasts: LevelDefinition['enemies'] = [];
   /** Local co-op: whether both Wardens are played at once, and the one not being stepped. */
   readonly coop: boolean;
   private partner: WardenSide | null = null;
@@ -566,7 +586,13 @@ export class Simulation {
           found: false,
         }))
       : [];
-    level.enemies.forEach((enemy, spawn) => {
+    // An Escort starts with time to prepare: its beasts come out when the relic is lifted.
+    const escorting = level.challenge?.mode === 'escort';
+    this.escort = escorting
+      ? { relic: this.findRelic(), started: null, from: 0, best: 0, down: 0 }
+      : null;
+    if (escorting) this.heldBeasts = level.enemies;
+    (escorting ? [] : level.enemies).forEach((enemy, spawn) => {
       spawnEnemy(this, enemy.x, enemy.z, enemy.kind, {
         drop: enemy.drop ?? 0,
         reveals: enemy.reveals,
@@ -839,13 +865,11 @@ export class Simulation {
     // Frost: the ponds thaw at their hour.
     if (this.frozen && this.level.thawAt !== undefined && this.elapsed >= this.level.thawAt)
       this.thaw();
-    // Escort: the day's ambushes arrive on time.
+    // Escort: the relic's way home, and the day's ambushes, timed from when it set off.
+    if (this.escort) this.updateEscort(dt);
     const ambushes = this.level.ambushes;
-    while (
-      ambushes &&
-      this.ambushed < ambushes.length &&
-      this.elapsed >= ambushes[this.ambushed].at
-    ) {
+    const since = this.escort ? this.elapsed - (this.escort.started ?? Infinity) : this.elapsed;
+    while (ambushes && this.ambushed < ambushes.length && since >= ambushes[this.ambushed].at) {
       const ambush = ambushes[this.ambushed++];
       const at = this.nav.nearestWalkable(ambush.x, ambush.z);
       spawnEnemy(this, at.x, at.z, ambush.kind, { drop: 0 });
@@ -909,6 +933,69 @@ export class Simulation {
     } else if (this.timeLeft === 0 && !this.untimed) {
       this.ended = 'timeUp';
     }
+  }
+
+  /** Escort: the field's Lodestone, the relic to bring home. */
+  private findRelic(): Entity | null {
+    for (const [entity, carryable] of this.carryables.entries()) {
+      if (carryable.variant === 'lodestone') return entity;
+    }
+    return null;
+  }
+
+  /** The path distance from a spot to the Kiln, or the straight one where no path is known. */
+  private distanceHome(x: number, z: number): number {
+    const dist = this.kilnField.dist[this.nav.cellIndexAt(x, z)];
+    return Number.isFinite(dist) ? dist : Math.hypot(x - this.level.kiln.x, z - this.level.kiln.z);
+  }
+
+  /**
+   * Escort (J1a): the first lift lets the beasts out; after it, the relic must not lie unlifted
+   * for more than a few seconds (the day is lost), and the farthest it comes counts.
+   */
+  private updateEscort(dt: number): void {
+    const escort = this.escort;
+    if (!escort || escort.relic === null) return;
+    const relic = this.carryables.get(escort.relic);
+    if (!relic) {
+      // Home: the whole way.
+      escort.best = 1;
+      return;
+    }
+    const at = this.transforms.require(escort.relic);
+    if (escort.started === null) {
+      if (!relic.moving) return;
+      escort.started = this.elapsed;
+      escort.from = Math.max(1, this.distanceHome(at.x, at.z));
+      this.emit('escortStart', at.x, at.z);
+      this.heldBeasts.forEach((enemy, spawn) => {
+        spawnEnemy(this, enemy.x, enemy.z, enemy.kind, {
+          drop: enemy.drop ?? 0,
+          reveals: enemy.reveals,
+          spawn,
+        });
+        this.emit('spawn', enemy.x, enemy.z);
+      });
+      this.heldBeasts = [];
+    }
+    const share = 1 - this.distanceHome(at.x, at.z) / escort.from;
+    escort.best = Math.max(escort.best, Math.min(1, share));
+    if (relic.moving) {
+      escort.down = 0;
+      return;
+    }
+    if (escort.down === 0) this.emit('relicDown', at.x, at.z);
+    escort.down += dt;
+    if (escort.down >= ESCORT.dropGrace) this.ended = 'relicDropped';
+  }
+
+  /**
+   * Escort: how far home the relic has come, in whole percent. Home (at the Kiln or a lit beacon)
+   * is the whole way, however short the road it took.
+   */
+  get escortDistance(): number {
+    if (!this.escort) return 0;
+    return this.cleared ? 100 : Math.min(99, Math.floor(this.escort.best * 100));
   }
 
   /** Whether every Sunshard is home. */

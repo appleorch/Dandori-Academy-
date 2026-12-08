@@ -20,6 +20,8 @@ import { MusicPlayer, type DayPhase, type Intensity, type Motif, type TrackName 
 
 export type SoundName =
   | 'throw'
+  | 'escortStart'
+  | 'relicDown'
   | 'land'
   | 'latch'
   | 'grab'
@@ -878,6 +880,16 @@ class AudioManager {
       case 'dug':
         this.burst(out, 0.3, 600, 0.4);
         this.notes(out, [523, 784], 0.08, 0.15, 0.18);
+        break;
+      case 'escortStart':
+        // A horn far off: the beasts are coming.
+        this.tone(out, 196, 185, 0.9, 'sawtooth', 0.2);
+        this.tone(out, 294, 277, 0.9, 'triangle', 0.14, 0.05);
+        break;
+      case 'relicDown':
+        // A thud, and two falling warning notes.
+        this.burst(out, 0.2, 400, 0.4);
+        this.notes(out, [659, 494], 0.12, 0.18, 0.2);
         break;
       case 'crack':
         this.burst(out, 0.08, 5000, 0.45, 0, 'highpass');

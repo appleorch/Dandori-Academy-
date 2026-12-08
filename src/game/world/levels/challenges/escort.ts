@@ -2,26 +2,27 @@ import { byPace, enlarge, Field } from './build';
 import { challengeFields } from './field';
 
 /**
- * Escort fields, each written by hand around the road home. One relic, a crawling Lodestone,
- * must come home; it creeps away from anyone too few to lift it, beasts wait along the way and
- * more arrive as the day goes on. Every field offers a different road, and a different trouble on
+ * Escort fields, each written by hand around the road home. One relic, a slow Lodestone, must
+ * come home. Since 0.93 (J1a) the day starts quiet, to prepare: the field's beasts come out when
+ * the relic is first lifted, and its ambushes are timed from then. Once it has set off it must not
+ * lie unlifted for long, or the day is lost. Every field offers a different road, and a different trouble on
  * it: a stream to bridge, steps to come down, belts, beacons, gates, chasms, a maze.
  */
 
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
-  'garden-gate': 81,
-  'the-footbridge': 112,
+  'garden-gate': 89,
+  'the-footbridge': 98,
   'flowerpot-steps': 99,
   'belt-run': 67,
-  'two-paths': 119,
+  'two-paths': 102,
   'the-crossroads': 147,
-  'lantern-way': 63,
-  'moat-crossing': 107,
-  'spitter-gauntlet': 107,
-  'burrow-road': 126,
+  'lantern-way': 57,
+  'moat-crossing': 67,
+  'spitter-gauntlet': 108,
+  'burrow-road': 109,
   'hedge-labyrinth': 65,
-  'the-long-haul': 206,
+  'the-long-haul': 174,
 };
 
 /** A walled yard with the relic behind a bramble gate, ambushes through the side gaps. */
@@ -57,7 +58,7 @@ function theFootbridge() {
     id: 'the-footbridge',
     name: 'The Footbridge',
     brief:
-      'The relic lies across the stream, and the footbridge is only a site waiting for three logs. Build it while the first beasts gather on the near bank. Nothing heavy crosses the water: the Lodestone comes home over the bridge or not at all.',
+      'The relic lies across the stream, and the footbridge is only a site waiting for three logs. Build it while all is quiet: the beasts come out the moment the Lodestone is lifted. Nothing heavy crosses the water: the Lodestone comes home over the bridge or not at all.',
     theme: 'marsh',
     look: 'root',
     width: 88,
@@ -194,7 +195,7 @@ function theCrossroads() {
     id: 'the-crossroads',
     name: 'The Crossroads',
     brief:
-      'Four hedged arms meet at a crossroads between the Kiln and the relic. Beasts come in down the side arms in turn, so the crossing is the dangerous part: clear it, then carry, and keep a guard on the arm the next wave will come from.',
+      'Four hedged arms meet at a crossroads between the Kiln and the relic. Once the relic moves, beasts come in down the side arms in turn, so the crossing is the dangerous part: keep a guard on the arm the next wave will come from.',
     theme: 'meadow',
     look: 'hedge',
     width: 84,
@@ -259,7 +260,7 @@ function moatCrossing() {
     id: 'moat-crossing',
     name: 'Moat Crossing',
     brief:
-      'The relic is kept in a little moated keep. One bridge site crosses the moat and waits for two logs; behind it, a crystal door only Stonelings crack quickly. Get both open before the Lodestone can leave, while beasts circle the moat.',
+      'The relic is kept in a little moated keep. One bridge site crosses the moat and waits for two logs; behind it, a crystal door only Stonelings crack quickly. Get both open before the Lodestone can leave; no beast is out until it does, and then they circle the moat.',
     theme: 'autumn',
     look: 'brick',
     width: 88,
@@ -294,7 +295,7 @@ function spitterGauntlet() {
     id: 'spitter-gauntlet',
     name: 'Spitter Gauntlet',
     brief:
-      'The road home runs under a ridge of terraces, and Bogspitters stand on them. Carry the Lodestone through and the crew takes spit all the way; climb the ramps and clear them first, and the road is quiet, if slower. More spitters come later.',
+      'The road home runs under a ridge of terraces, and once the Lodestone is lifted Bogspitters stand on them. Carry it through and the crew takes spit all the way, unless a party climbs the ramps and clears them as it goes. More spitters come later.',
     theme: 'autumn',
     look: 'cliff',
     width: 100,
@@ -351,7 +352,7 @@ function hedgeLabyrinth() {
     id: 'hedge-labyrinth',
     name: 'Hedge Labyrinth',
     brief:
-      'The relic lies at the heart of a hedge labyrinth with more than one way out. A Lodestone is too heavy to carry round every corner: find the shortest road before you lift it. Beasts appear at the junctions as the day goes on.',
+      'The relic lies at the heart of a hedge labyrinth with more than one way out. A Lodestone is too heavy to carry round every corner: find the shortest road before you lift it. Once it moves, beasts appear at the junctions.',
     theme: 'autumn',
     look: 'hedge',
     width: 84,

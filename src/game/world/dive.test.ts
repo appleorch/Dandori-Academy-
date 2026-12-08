@@ -29,6 +29,16 @@ describe('the Expedition', () => {
     expect(level.descent?.to).toBe(floors[0].id);
   });
 
+  it('grows nobody below: the squad taken down is all there is (J1a)', () => {
+    const field = fieldFor(level.id, 'normal', 'expedition');
+    if (!field) throw new Error('no field');
+    const day = newDay(field, 'expedition');
+    expect(day.surface.growth).toBe(true);
+    expect(day.descend()).toBe(true);
+    expect(day.cave?.growth).toBe(false);
+    day.dispose();
+  });
+
   it('is dived to the bottom, replays exactly, and verifies for the board', async () => {
     const field = fieldFor(level.id, 'normal', 'expedition');
     if (!field) throw new Error('no field');

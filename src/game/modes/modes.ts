@@ -16,6 +16,7 @@ import {
 } from '../world/level';
 import type { EndsWhen } from '../simulation/Simulation';
 import { TRIAL_TIMES } from './paceTimes';
+import { ESCORT } from '../core/config';
 
 /**
  * The ways to play. The story (`campaign`) is an open expedition kept from one day to the next.
@@ -145,11 +146,12 @@ export const MODES: Record<ModeId, ModeSpec> = {
   escort: {
     id: 'escort',
     name: 'Escort',
-    summary: 'Bring one slow Lodestone relic home through ambush after ambush.',
+    summary: 'Bring one slow Lodestone relic home, and never let it fall.',
     rules: [
-      'One relic, a crawling Lodestone, lies at the far end. It creeps away from anyone too few to lift it.',
-      'Beasts wait along the way, and more arrive as the day goes on, nearer home each time.',
-      'Score: the relic’s treasure, plus 10 for every Sproutling alive at the end, plus 1 for every 2 seconds left on the clock. The day ends when the relic is home.',
+      'Prepare first: no beasts are out until the relic is lifted. Break gates, build bridges and gather the squad while it is quiet.',
+      'Once the relic moves, beasts come out in waves, nearer home each time. Guard the carriers.',
+      `Let the relic lie unlifted for ${ESCORT.dropGrace} seconds once it has set off and the day is lost: it counts as far as it came.`,
+      `Score: ${ESCORT.pointsPerPercent} for every percent of the way home the relic came, and once it is home, 1 for every 2 seconds left on the clock.`,
     ],
     kind: 'challenge',
     endsWhen: 'shards',
@@ -163,7 +165,7 @@ export const MODES: Record<ModeId, ModeSpec> = {
     rules: [
       'There is no clock. A way down leads from the field into a cave, and from each cave to a deeper one.',
       'Stand on the way down with a squad and press E to go down; walk back to where you came in to go up. What is found below counts once it comes up the way it went down.',
-      'Deeper floors hold heavier Sunshards and fiercer beasts. Each floor has a Kiln of its own.',
+      'Deeper floors hold heavier Sunshards and fiercer beasts. Each floor has a Kiln of its own to bring treasure to, but it grows nothing: the squad you take down is all you have below. Grow it on the surface first.',
       `Score: the treasure of every floor, plus ${DIVE_POINTS_PER_SPROUTLING} for every Sproutling alive at the end. The day ends when every floor is emptied, or when you call it.`,
       'Medals go by score. Platinum and Diamond need every floor emptied.',
     ],
@@ -337,8 +339,17 @@ export function challengePar(mode: ChallengeId, level: LevelDefinition): Par {
       }
       return { parScore: Math.ceil(possible * GROWING_PLATINUM_SHARE), diamondScore: possible };
     }
-    case 'hunt':
     case 'escort': {
+      const base = 100 * ESCORT.pointsPerPercent;
+      const home = (time: number) =>
+        base + Math.floor(Math.max(0, day - time) / HUNT_SECONDS_PER_POINT);
+      return {
+        ...pacedRanks(base, platinum, home),
+        parScore: home(platinum),
+        diamondScore: home(diamond),
+      };
+    }
+    case 'hunt': {
       const base = treasure + sproutlingsPossible(level) * HUNT_POINTS_PER_SPROUTLING;
       return {
         ...pacedRanks(
@@ -409,6 +420,8 @@ export interface ChallengeFacts {
   timeLeft: number;
   /** Whether the clock still counts: false if the Warden fell or the squad was lost. */
   survived: boolean;
+  /** Escort: how far home the relic came, in whole percent of the way (100: home). */
+  distance: number;
 }
 
 export interface ScoreRow {
@@ -459,8 +472,25 @@ export function scoreChallenge(
         },
       ];
       break;
+    case 'escort': {
+      const home = facts.distance >= 100;
+      rows = [
+        {
+          label: `Distance home: ${facts.distance}%`,
+          note: `${ESCORT.pointsPerPercent} per percent of the way`,
+          value: facts.distance * ESCORT.pointsPerPercent,
+        },
+        {
+          label: home ? `Time left: ${seconds(facts)}s` : 'Time left',
+          note: home
+            ? `1 point for every ${HUNT_SECONDS_PER_POINT} seconds`
+            : 'Only once the relic is home',
+          value: home ? Math.floor(seconds(facts) / HUNT_SECONDS_PER_POINT) : 0,
+        },
+      ];
+      break;
+    }
     case 'hunt':
-    case 'escort':
       rows = [
         { label: 'Treasure', value: facts.treasureValue - glowValue },
         ...glowcapRow(glowValue),
@@ -595,8 +625,9 @@ export function medalGate(mode: ChallengeId, level?: LevelDefinition): string | 
       return 'Platinum and Diamond need everything collected: every Sunshard, every beast and its carcass.';
     case 'expedition':
       return 'Platinum and Diamond need every floor emptied: every Sunshard on every floor home.';
-    case 'hunt':
     case 'escort':
+      return 'Platinum and Diamond need the relic home at pace.';
+    case 'hunt':
     case 'growing':
       return null;
   }

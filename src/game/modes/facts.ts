@@ -29,6 +29,7 @@ export function challengeFacts(sim: Simulation): ChallengeFacts {
     lost: sim.stats.workersLost,
     timeLeft: sim.timeLeft,
     survived: sim.ended !== 'captainDown' && sim.ended !== 'wipedOut',
+    distance: sim.escortDistance,
   };
 }
 

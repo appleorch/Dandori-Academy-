@@ -79,6 +79,8 @@ export interface RunEntry {
   beastsLeft?: number;
   everything?: boolean;
   survived?: boolean;
+  /** Escort runs (since 0.93): how far home the relic came, in whole percent. */
+  distance?: number;
   /** Played in local co-op, by two Wardens: on a board of its own. */
   coop?: boolean;
 }
@@ -495,6 +497,7 @@ export function makeChallengeRun(
     beastsLeft: facts.beastsLeft,
     everything: facts.everything,
     survived: facts.survived,
+    ...(day.mode === 'escort' ? { distance: facts.distance } : {}),
     at: at.toISOString(),
     ...(day.coop ? { coop: true } : {}),
   };
@@ -541,6 +544,11 @@ function checkChallengeRun(
   if (!RANKS.includes(run.rank)) return 'unknown rank';
   if (run.shardsTotal !== shardCount(level)) return 'wrong Sunshard count';
   if (run.shards > run.shardsTotal) return 'more Sunshards than the lesson has';
+  const distance = run.distance ?? 0;
+  if (!isCount(distance) || distance > 100) return 'malformed distance';
+  if (mode === 'escort' && (distance === 100) !== (run.shards === run.shardsTotal)) {
+    return 'the relic’s way home does not add up';
+  }
   // A field with no clock has no day to run over, and never any time left.
   if (level.untimed) {
     if (run.timeLeft !== 0) return 'time left on a day with no clock';
@@ -580,6 +588,7 @@ function checkChallengeRun(
     lost: run.lost,
     timeLeft: run.timeLeft,
     survived: run.survived,
+    distance,
   });
   if (run.score !== scored.total) return 'score does not add up';
   if (run.rank !== scored.rank) return 'wrong rank for the score';

@@ -3,6 +3,8 @@ import type { SproutKind } from '../workers/sprouts';
 /** Things that happened during a step, for sound, particles and other feedback. */
 export type SimEventType =
   | 'throw'
+  | 'escortStart'
+  | 'relicDown'
   | 'land'
   | 'latch'
   | 'grab'

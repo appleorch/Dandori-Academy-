@@ -228,6 +228,8 @@ export class Feedback {
     if (event.type === 'twin') this.popup(`Twin bonus +${event.amount}`, event.x, event.z + 1.2);
     if (event.type === 'sap') this.popup('Sap! Hauls speed up', event.x, event.z + 1.2);
     if (event.type === 'crack') this.popup('Cracked!', event.x, event.z);
+    if (event.type === 'escortStart') this.popup('Here they come!', event.x, event.z + 1.2);
+    if (event.type === 'relicDown') this.popup('Lift it again!', event.x, event.z + 1.2);
     if (event.type === 'bridgeBuilt') this.popup('Bridge built!', event.x, event.z);
     if (event.type === 'beaconLit') this.popup('Beacon lit!', event.x, event.z);
     if (event.type === 'snuff') this.popup('Snuffed out!', event.x, event.z);

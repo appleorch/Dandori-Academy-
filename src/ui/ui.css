@@ -7306,3 +7306,23 @@ details.mode-rules > summary {
     overflow: hidden;
   }
 }
+
+/* Escort (J1a): the relic's way home, and the warning when it lies unlifted. */
+.chip.escort-chip.down {
+  background: rgba(200, 60, 40, 0.85);
+  color: #fff;
+  animation: escort-pulse 0.6s ease-in-out infinite alternate;
+}
+@keyframes escort-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip.escort-chip.down {
+    animation: none;
+  }
+}

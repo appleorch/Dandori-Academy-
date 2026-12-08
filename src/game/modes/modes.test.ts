@@ -47,6 +47,7 @@ function perfect(level: LevelDefinition, timeLeft: number): ChallengeFacts {
     lost: 0,
     timeLeft,
     survived: true,
+    distance: 100,
   };
 }
 
@@ -72,6 +73,20 @@ describe('every challenge', () => {
         expect(par.parScore).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe('the Escort (J1a)', () => {
+  const field = CHALLENGE_LEVELS.find((level) => level.challenge?.mode === 'escort');
+  if (!field) throw new Error('no escort field');
+
+  it('scores the way home the relic came, and time only once it is home', () => {
+    const halfway = { ...perfect(field, 60), shardsHome: 0, distance: 50 };
+    const score = scoreChallenge('escort', field, halfway);
+    expect(score.total).toBe(500);
+    expect(score.rank).toBe('Bronze');
+    const home = scoreChallenge('escort', field, perfect(field, 60));
+    expect(home.total).toBe(1000 + 30);
   });
 });
 

@@ -118,6 +118,8 @@ export const MANUAL: readonly ManualPage[] = [
     lines: [
       'Time Attack: the lessons, for medals against the clock and a ghost of your fastest run. Press R to restart at once.',
       'Challenges: five rules, each with fields of its own, scored to medals from Copper to Diamond. Battles: race a rival Academy on a field of your own.',
+      'Expedition: the Kilns below grow nobody. The squad you take down is all you have, so grow it on the surface first.',
+      'Escort: no beasts are out until the relic is lifted, so prepare the way first. Once it sets off, never let it lie unlifted for more than five seconds.',
       'The Challenges door opens a row of doors, one for each way to play. Behind a challenge’s door, point at a field (or tap it once) to see its medals and the Academy board’s best; click or tap again to play.',
     ],
   },

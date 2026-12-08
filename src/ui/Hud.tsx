@@ -12,6 +12,7 @@ import { STORY_CAVES } from '../game/campaign/sections';
 import type { InputController } from '../game/commands/input';
 import { SPROUT_KINDS, SPROUTS } from '../game/workers/sprouts';
 import { isChallenge, medalTargets, MODES } from '../game/modes/modes';
+import { ESCORT } from '../game/core/config';
 import { levelById, type LevelDefinition } from '../game/world/level';
 import { RacePanel } from './RacePanel';
 import { ClockDial, KindWheel, useHudDetails } from './HudParts';
@@ -412,6 +413,20 @@ export function Hud({
                 title={mode === 'lessons' ? t('hud.shardsLesson') : t('hud.shardsHome')}
               >
                 {t('hud.shards', { got: hud.treasuresCollected, of: hud.treasuresTotal })}
+              </div>
+            )}
+            {hud.escort && (
+              <div
+                className={hud.escort.down > 0 ? 'chip escort-chip down' : 'chip escort-chip'}
+                role="status"
+              >
+                {!hud.escort.started
+                  ? t('hud.escort.quiet')
+                  : hud.escort.down > 0
+                    ? t('hud.escort.down', {
+                        seconds: Math.max(0, Math.ceil(ESCORT.dropGrace - hud.escort.down)),
+                      })
+                    : t('hud.escort.way', { distance: hud.escort.distance })}
               </div>
             )}
             {live && (

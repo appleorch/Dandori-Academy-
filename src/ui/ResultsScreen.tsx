@@ -39,6 +39,7 @@ const HEADLINES: Record<DayEnd, string> = {
   wipedOut: 'No Sproutlings remain',
   endedEarly: 'The day was ended early',
   decided: 'The race is decided',
+  relicDropped: 'The relic fell',
 };
 
 /** Counts from 0 up to `target` once `delay` seconds have passed, easing out. */

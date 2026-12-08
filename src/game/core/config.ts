@@ -54,6 +54,11 @@ export const DEWGLASS_BONUS_PER_WEIGHT = 50;
 export const BLOOM_VALUE_PER_WEIGHT = 150;
 /** A Lodestone crawls with a minimum crew and needs up to triple its weight to run. */
 export const LODESTONE = { crew: 3, baseSpeed: 1, bonusSpeed: 2.8 } as const;
+/**
+ * Escort (J1a): seconds the relic may lie unlifted once it has set off before the day is lost,
+ * and the points for each percent of the way home it comes.
+ */
+export const ESCORT = { dropGrace: 5, pointsPerPercent: 10 } as const;
 export const SAP = { weight: 1, maxCarriers: 2, radius: 0.4, seconds: 30, speedUp: 1.4 } as const;
 export const LOG = { weight: 2, maxCarriers: 4, radius: 0.6 } as const;
 /** Twins delivered this close together earn this fraction of both values as a bonus. */
