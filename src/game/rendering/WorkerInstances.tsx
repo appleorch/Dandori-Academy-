@@ -92,6 +92,20 @@ const CROWN_SHAPE: Record<
   spark: { on: 'stalk', y: 0.13, size: 1.45, spin: 0, glow: 1.6 },
   thorn: { on: 'stalk', y: 0.12, size: 1.3, spin: 0.6, glow: 1.4 },
 };
+/**
+ * How each kind walks (J10): bounce is the hop in each step, sway the side-to-side waddle,
+ * stomp the squash as a foot lands, jitter a quick skitter on top, lean how far forward.
+ */
+const GAIT: Record<
+  SproutKind,
+  { bounce: number; sway: number; stomp: number; jitter: number; lean: number }
+> = {
+  ember: { bounce: 0.11, sway: 0.04, stomp: 0, jitter: 0, lean: 0.1 },
+  dew: { bounce: 0.05, sway: 0.16, stomp: 0, jitter: 0, lean: 0.04 },
+  stone: { bounce: 0.03, sway: 0.05, stomp: 0.09, jitter: 0, lean: 0.02 },
+  spark: { bounce: 0.06, sway: 0, stomp: 0, jitter: 0.03, lean: 0.16 },
+  thorn: { bounce: 0.06, sway: 0, stomp: 0.03, jitter: 0, lean: -0.02 },
+};
 /** Stonelings are a size bigger. */
 const BULK: Record<SproutKind, number> = {
   ember: 1,
@@ -269,6 +283,8 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
   const weave = gameTextures().weave;
   const crownShapes = useMemo(() => crownGeometries(), []);
   const palette = useGameStore((state) => state.settings.palette);
+  // Accessibility (J10): crowns half as big again, to tell the kinds by shape.
+  const crownScale = useGameStore((state) => (state.settings.bigCrowns ? 1.5 : 1));
   const tints = useMemo(() => tintsFor(palette), [palette]);
   // The story's scarves, if one is worn: in two colours, every other Sproutling in the trim.
   const scarfLook = useGameStore((state) =>
@@ -479,9 +495,16 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         pitch = Math.sin(time * 1.6 + entity) * 0.06;
       } else {
         if (moving) {
-          lift = Math.abs(Math.sin(anim.phase)) * 0.07 * gait;
-          pitch = 0.08 + 0.18 * gait;
+          // Each kind walks its own way (J10): a bounce, a waddle, a stomp, a skitter, a march.
+          const walk = GAIT[worker.kind];
+          const step = Math.abs(Math.sin(anim.phase));
+          lift = step * walk.bounce * gait;
+          pitch = walk.lean + 0.18 * gait;
           roll = Math.max(-0.35, Math.min(0.35, -anim.turn * 0.06 * gait));
+          roll += Math.sin(anim.phase) * walk.sway * gait;
+          squashY = 1 - (1 - step) * walk.stomp * gait;
+          squashXZ = 1 + (1 - step) * walk.stomp * 0.6 * gait;
+          if (walk.jitter > 0) lift += Math.abs(Math.sin(time * 41 + entity)) * walk.jitter * gait;
         }
         if (state === 'carrying') {
           // The whole crew heaves on the same beat: the beat belongs to the haul.
@@ -726,9 +749,9 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         0,
         turn,
         0,
-        flicker * shape.size,
-        flicker * shape.size * (kind === 'ember' ? 1.15 : 1),
-        flicker * shape.size,
+        flicker * shape.size * crownScale,
+        flicker * shape.size * crownScale * (kind === 'ember' ? 1.15 : 1),
+        flicker * shape.size * crownScale,
         shape.on === 'stalk' ? stalk : body,
       );
       const [hot, cold] = tints[kind].crowns;

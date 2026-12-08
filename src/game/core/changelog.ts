@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.99.0',
+    date: '2026-12-08',
+    changes: [
+      'More character in the Sproutlings (J10): each kind walks its own way. Emberlings bounce, Dewlings waddle, Stonelings stomp, Sparklings skitter, Thornlings march upright.',
+      'Big kind crowns, a new Accessibility setting, draws each kind’s crown (flame, droplet, cap, bolt, burr) half as big again, to tell the kinds apart by shape.',
+    ],
+  },
+  {
     version: '0.98.0',
     date: '2026-12-08',
     changes: [

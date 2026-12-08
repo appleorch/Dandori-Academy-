@@ -52,6 +52,7 @@ export const MANUAL: readonly ManualPage[] = [
     picture: 'kinds',
     lines: [
       'Emberlings are fireproof and hit hard. Dewlings wade through water. Stonelings lift like two and crack crystal. Sparklings shrug off sparks and fly farthest.',
+      'Each kind walks its own way (Emberlings bounce, Dewlings waddle, Stonelings stomp, Sparklings skitter, Thornlings march) and wears its own crown. Big kind crowns, in Settings, draws the crowns half as big again.',
       'Choose the kind to throw with 1 to 5 (6 throws whoever is nearest), cycle with X and C, or on a pad hold D-pad right and point the right stick at the kind wheel. On a phone, tap Kind for the next, swipe up or down on it to step through, or hold it for the wheel.',
     ],
   },

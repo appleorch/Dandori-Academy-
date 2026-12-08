@@ -82,6 +82,8 @@ export interface Settings {
   reducedMotion: boolean;
   /** Solid, outlined HUD panels for reading over busy ground. */
   highContrast: boolean;
+  /** Each kind's crown drawn half as big again: its outline told at a glance (J10). */
+  bigCrowns: boolean;
   /** Press once to whistle (or fast-forward) and again to stop, instead of holding. */
   whistleToggle: boolean;
   fastToggle: boolean;
@@ -141,6 +143,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiScale: 1,
   reducedMotion: false,
   highContrast: false,
+  bigCrowns: false,
   whistleToggle: false,
   fastToggle: false,
   alwaysShowArc: false,
@@ -180,6 +183,7 @@ export function parseSettings(value: unknown, defaults: Settings = DEFAULT_SETTI
     'aimAssist',
     'reducedMotion',
     'highContrast',
+    'bigCrowns',
     'whistleToggle',
     'fastToggle',
     'alwaysShowArc',

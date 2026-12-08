@@ -28,6 +28,7 @@ type ToggleKey =
   | 'briefings'
   | 'reducedMotion'
   | 'highContrast'
+  | 'bigCrowns'
   | 'whistleToggle'
   | 'fastToggle'
   | 'alwaysShowArc'
@@ -72,6 +73,11 @@ const COMFORT_TOGGLES: readonly Toggle[] = [
     'No camera shake, punch or freeze-frames, calmer bursts, and no pulsing or sliding menus.',
   ],
   ['highContrast', 'High-contrast HUD', 'Solid black panels with bright outlines over the field.'],
+  [
+    'bigCrowns',
+    'Big kind crowns',
+    'Each Sproutling’s crown (flame, droplet, cap, bolt or burr) half as big again, to tell the kinds apart by shape.',
+  ],
   [
     'haptics',
     'Vibration',
