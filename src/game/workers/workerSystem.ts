@@ -164,7 +164,7 @@ function fly(
   }
   transform.x = worker.throwFromX + (worker.throwToX - worker.throwFromX) * u;
   transform.z = worker.throwFromZ + (worker.throwToZ - worker.throwFromZ) * u;
-  transform.y = 0.6 + 4 * THROW.arcHeight * u * (1 - u);
+  transform.y = 0.6 + 4 * (worker.lob ? THROW.arcHeight : THROW.flatArc) * u * (1 - u);
 }
 
 /**

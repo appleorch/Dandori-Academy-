@@ -5,6 +5,34 @@ import { NO_ENTITY } from '../core/ecs';
 import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
 import { THROW_LIFT, throwLanding } from '../world/terrain';
+import { heightAt } from '../world/heightMap';
+
+/**
+ * Whether a throw from one spot to another goes as a lob (L3): up onto higher ground, or over
+ * a wall or a crest in the way. Anything else is thrown flat and fast. Chosen by the throw
+ * itself, so it needs no input of its own; the aim arc shows which is coming.
+ */
+export function isLob(
+  sim: Simulation,
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+): boolean {
+  const level = sim.level;
+  const feet = heightAt(level, fromX, fromZ);
+  const land = heightAt(level, toX, toZ);
+  if (land - feet > THROW.lobRise) return true;
+  if (!sim.wadeNav.lineOfSight(fromX, fromZ, toX, toZ)) return true;
+  const ends = Math.max(feet, land) + THROW.lobRise;
+  const dist = Math.hypot(toX - fromX, toZ - fromZ);
+  const steps = Math.ceil(dist / 0.5);
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (heightAt(level, fromX + (toX - fromX) * t, fromZ + (toZ - fromZ) * t) > ends) return true;
+  }
+  return false;
+}
 
 /** The kinds of Sproutling in the squad right now, ready to throw. */
 function readyKinds(sim: Simulation): Set<SproutKind> {
@@ -109,6 +137,7 @@ export function updateThrowing(sim: Simulation, input: InputState, dt: number): 
   worker.throwToX = landing.x;
   worker.throwToZ = landing.z;
   worker.throwTime = 0;
+  worker.lob = isLob(sim, from.x, from.z, landing.x, landing.z);
   worker.throwDuration = Math.max(
     THROW.minDuration,
     Math.hypot(landing.x - from.x, landing.z - from.z) / THROW.speed,

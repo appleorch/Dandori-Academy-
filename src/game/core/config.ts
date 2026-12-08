@@ -37,6 +37,11 @@ export const THROW = {
   scatter: 0.35,
   /** A throw aimed this close to an enemy homes in on it. */
   aimAssist: 2.2,
+  /** A flat throw's arc (L3): low and quick to read. A lob keeps `arcHeight`. Either takes the
+   * same time, so the choice is only how the throw looks and reads. */
+  flatArc: 1.1,
+  /** Ground this much higher than the Warden's, or a crest this high in the way, takes a lob. */
+  lobRise: 0.6,
 } as const;
 
 export const WHISTLE = {

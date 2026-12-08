@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.111.0',
+    date: '2026-12-08',
+    changes: [
+      'A lob without a new input (L3): the throw picks its arc. Aimed up onto a ledge, over a wall or over a rise in the way, a Sproutling goes in a high lob; anywhere else it is thrown flat and low. Both land in the same time. The aim arc shows which is coming: tall, big and gold for a lob, low and pale for a flat throw.',
+    ],
+  },
+  {
     version: '0.110.0',
     date: '2026-12-08',
     changes: [

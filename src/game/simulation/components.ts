@@ -61,6 +61,8 @@ export interface Worker {
   throwToZ: number;
   throwTime: number;
   throwDuration: number;
+  /** Thrown in a high arc (L3): up onto a ledge or over a wall. Only how it flies, not when it lands. */
+  lob: boolean;
   /** Story only: shot out of its Kiln as a seed, it lands planted rather than on its feet. */
   seed: boolean;
   /** Where a charge order sent the worker, and how long it may keep running. */
