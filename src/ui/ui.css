@@ -7411,7 +7411,10 @@ details.mode-rules > summary {
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
-.pinned-goals {
+.pinned-goals,
+button.pinned-goals,
+button.pinned-goals:hover,
+button.pinned-goals:focus-visible {
   display: block;
   width: auto;
   max-width: min(360px, 90vw);
@@ -7423,7 +7426,11 @@ details.mode-rules > summary {
   color: var(--ink);
   text-align: left;
   font-weight: 600;
+  box-shadow: none;
   pointer-events: auto;
+}
+button.pinned-goals:focus-visible {
+  outline: 2px solid var(--accent);
 }
 .pinned-goals-list {
   display: grid;
