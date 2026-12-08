@@ -4,6 +4,7 @@ import { DoubleSide, type Group, type Mesh, type MeshStandardMaterial } from 'th
 import {
   CLOCK_SLOTS,
   PART_FLIGHT,
+  PART_STAGGER,
   slotColour,
   storyPartIds,
   type ClockSlot,
@@ -302,8 +303,9 @@ function FittedPart({ id, slot, ghost }: { id: string; slot: ClockSlot; ghost: b
 
 /**
  * The Great Clock, at the home base: every part has its place, a faint outline until it is home
- * and brass after. `flying` is a part coming home now: it flies up from `from` (in the Clock's own
- * units, from its foot) into its place, then glints. `onLanded` is told when it is in.
+ * and brass after. `flying` are the parts coming home now: they fly up together, each a little
+ * after the one before, from `from` (in the Clock's own units, from its foot) into their places,
+ * then glint. `onLanded` is told as each one is in.
  */
 export function ClockModel({
   installed,
@@ -312,7 +314,7 @@ export function ClockModel({
   onLanded,
 }: {
   installed: ReadonlySet<string>;
-  flying: string | null;
+  flying: readonly string[];
   from?: readonly [number, number, number];
   onLanded?: (id: string) => void;
 }) {
@@ -323,54 +325,71 @@ export function ClockModel({
     model && (['case', 'trim', 'roof', 'detail'] as const).map((p) => model[`clock-${p}`]);
   const modelledCase = caseParts?.every(Boolean) ? caseParts : null;
   const pendulum = useRef<Group>(null);
-  const flyer = useRef<Group>(null);
-  const glint = useRef<Mesh>(null);
-  const landed = useRef<Group>(null);
-  const waiting = useRef<Group>(null);
-  const start = useRef<{ id: string; at: number; told: boolean } | null>(null);
+  // Per part in flight: the part flying, its glint, and its place fitted or still an outline.
+  const flyers = useRef(new Map<string, Group>());
+  const glints = useRef(new Map<string, Mesh>());
+  const landed = useRef(new Map<string, Group>());
+  const waiting = useRef(new Map<string, Group>());
+  const told = useRef(new Set<string>());
+  const batch = useRef<{ key: string; at: number } | null>(null);
+  const key = flying.join(',');
+  const into =
+    <T,>(map: Map<string, T>, id: string) =>
+    (node: T | null) => {
+      if (node) map.set(id, node);
+      else map.delete(id);
+    };
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     if (pendulum.current && installed.has('part-pendulum')) {
       pendulum.current.rotation.z = Math.sin(t * 2.2) * 0.22;
     }
-    const fly = flyer.current;
-    if (!fly) return;
-    if (!flying || !CLOCK_SLOTS[flying]) {
-      fly.visible = false;
-      start.current = null;
+    if (flying.length === 0) {
+      batch.current = null;
       return;
     }
-    if (start.current?.id !== flying) start.current = { id: flying, at: t, told: false };
-    const u = Math.min(1, (t - start.current.at) / PART_FLIGHT);
-    const slot = CLOCK_SLOTS[flying];
-    const to = { x: slot.x * SCALE, y: slot.y * SCALE, z: slot.z * SCALE + 0.05 };
-    const ease = u * u * (3 - 2 * u);
-    fly.visible = u < 1;
-    if (landed.current) landed.current.visible = u >= 1;
-    if (waiting.current) waiting.current.visible = u < 1;
-    fly.position.set(
-      from[0] + (to.x - from[0]) * ease,
-      from[1] + (to.y - from[1]) * ease + Math.sin(u * Math.PI) * 4,
-      from[2] + (to.z - from[2]) * ease,
-    );
-    fly.rotation.set(0, (1 - u) * Math.PI * 4, (1 - u) * Math.PI * 2);
-    fly.scale.setScalar(SCALE * (1 + (1 - u) * 0.8));
-    const g = glint.current;
-    if (g) {
-      const after = (t - start.current.at - PART_FLIGHT) / GLINT;
-      g.visible = after > 0 && after < 1;
-      g.position.set(to.x, to.y, to.z + 0.1);
-      g.scale.setScalar(0.4 + Math.max(0, after) * 2.2);
-      (g.material as MeshStandardMaterial).opacity = 1 - Math.max(0, after);
-      if (after >= 1 && !start.current.told) {
-        start.current.told = true;
-        onLanded?.(flying);
-      }
+    if (batch.current?.key !== key) {
+      batch.current = { key, at: t };
+      told.current = new Set();
     }
+    flying.forEach((id, i) => {
+      const slot = CLOCK_SLOTS[id];
+      const fly = flyers.current.get(id);
+      if (!slot || !fly || !batch.current) return;
+      const since = t - batch.current.at - i * PART_STAGGER;
+      const u = Math.min(1, Math.max(0, since / PART_FLIGHT));
+      const to = { x: slot.x * SCALE, y: slot.y * SCALE, z: slot.z * SCALE + 0.05 };
+      const ease = u * u * (3 - 2 * u);
+      fly.visible = since > 0 && u < 1;
+      const fitted = landed.current.get(id);
+      if (fitted) fitted.visible = u >= 1;
+      const outline = waiting.current.get(id);
+      if (outline) outline.visible = u < 1;
+      fly.position.set(
+        from[0] + (to.x - from[0]) * ease,
+        from[1] + (to.y - from[1]) * ease + Math.sin(u * Math.PI) * 4,
+        from[2] + (to.z - from[2]) * ease,
+      );
+      fly.rotation.set(0, (1 - u) * Math.PI * 4, (1 - u) * Math.PI * 2);
+      fly.scale.setScalar(SCALE * (1 + (1 - u) * 0.8));
+      const g = glints.current.get(id);
+      if (g) {
+        const after = (since - PART_FLIGHT) / GLINT;
+        g.visible = after > 0 && after < 1;
+        g.position.set(to.x, to.y, to.z + 0.1);
+        g.scale.setScalar(0.4 + Math.max(0, after) * 2.2);
+        (g.material as MeshStandardMaterial).opacity = 1 - Math.max(0, after);
+        if (after >= 1 && !told.current.has(id)) {
+          told.current.add(id);
+          onLanded?.(id);
+        }
+      }
+    });
   });
 
-  const fitted = (id: string) => installed.has(id) && id !== flying;
+  const inFlight = (id: string) => flying.includes(id);
+  const fitted = (id: string) => installed.has(id) && !inFlight(id);
   return (
     <ClockParts.Provider value={model}>
       <group>
@@ -421,13 +440,13 @@ export function ClockModel({
             const slot = CLOCK_SLOTS[id];
             if (id === 'part-pendulum' || id === 'part-pendulum-rod' || id === 'part-regulator')
               return null;
-            if (id === flying)
+            if (inFlight(id))
               return (
                 <group key={id}>
-                  <group ref={landed} visible={false}>
+                  <group ref={into(landed.current, id)} visible={false}>
                     <FittedPart id={id} slot={slot} ghost={false} />
                   </group>
-                  <group ref={waiting}>
+                  <group ref={into(waiting.current, id)}>
                     <FittedPart id={id} slot={slot} ghost />
                   </group>
                 </group>
@@ -442,7 +461,7 @@ export function ClockModel({
                 return (
                   <group key={id} position={[slot.x, slot.y - 4.0, slot.z]}>
                     <group rotation={[0, 0, slot.angle ?? 0]}>
-                      <PartShape slot={slot} ghost={!fitted(id) && !(id === flying)} />
+                      <PartShape slot={slot} ghost={!fitted(id) && !inFlight(id)} />
                     </group>
                   </group>
                 );
@@ -450,23 +469,27 @@ export function ClockModel({
             </group>
           </group>
         </group>
-        <group ref={flyer} visible={false}>
-          {flying && CLOCK_SLOTS[flying] && (
-            <group rotation={[0, 0, CLOCK_SLOTS[flying].angle ?? 0]}>
-              <PartShape slot={{ ...CLOCK_SLOTS[flying], x: 0, y: 0, z: 0 }} ghost={false} />
+        {flying.map((id) =>
+          CLOCK_SLOTS[id] ? (
+            <group key={id}>
+              <group ref={into(flyers.current, id)} visible={false}>
+                <group rotation={[0, 0, CLOCK_SLOTS[id].angle ?? 0]}>
+                  <PartShape slot={{ ...CLOCK_SLOTS[id], x: 0, y: 0, z: 0 }} ghost={false} />
+                </group>
+              </group>
+              <mesh ref={into(glints.current, id)} visible={false}>
+                <ringGeometry args={[0.5, 0.7, 32]} />
+                <meshStandardMaterial
+                  color="#fff2b0"
+                  emissive="#ffd257"
+                  emissiveIntensity={2}
+                  transparent
+                  depthWrite={false}
+                />
+              </mesh>
             </group>
-          )}
-        </group>
-        <mesh ref={glint} visible={false}>
-          <ringGeometry args={[0.5, 0.7, 32]} />
-          <meshStandardMaterial
-            color="#fff2b0"
-            emissive="#ffd257"
-            emissiveIntensity={2}
-            transparent
-            depthWrite={false}
-          />
-        </mesh>
+          ) : null,
+        )}
       </group>
     </ClockParts.Provider>
   );

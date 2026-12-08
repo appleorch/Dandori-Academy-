@@ -38,7 +38,12 @@ export interface ClockSlot {
 }
 
 /** Seconds a part takes to fly up into its place on the Clock, at the home base. */
-export const PART_FLIGHT = 2.2;
+export const PART_FLIGHT = 1.3;
+/**
+ * Seconds between one part setting off and the next, when a day brings several home: they fly
+ * together, a little apart (J4), so a big day is no longer a long wait.
+ */
+export const PART_STAGGER = 0.3;
 
 const BRASS = '#d9aa4c';
 const STEEL = '#b8c2cc';

@@ -207,7 +207,7 @@ function ClockTower({
   onLanded,
 }: {
   installed: ReadonlySet<string>;
-  flying: string | null;
+  flying: readonly string[];
   onLanded?: (id: string) => void;
 }) {
   const { clock } = LANDMARKS;
@@ -661,7 +661,7 @@ export interface HubWorldProps {
   focus: MutableRefObject<HubFocus | null>;
   near: HubTarget | null;
   installed: ReadonlySet<string>;
-  flying: string | null;
+  flying: readonly string[];
   onLanded?: (id: string) => void;
   onGround: (x: number, z: number) => void;
   onBuilding: (id: BuildingId) => void;

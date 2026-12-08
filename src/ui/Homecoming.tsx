@@ -10,7 +10,7 @@ import { relicName } from '../i18n/gameText';
 import { SPROUT_KINDS, type SproutKind } from '../game/workers/sprouts';
 import type { BuildingId } from '../game/campaign/homeBase';
 import { CAMPAIGN_SECTIONS } from '../game/campaign/sections';
-import { PART_FLIGHT } from '../game/campaign/greatClock';
+import { PART_FLIGHT, PART_STAGGER } from '../game/campaign/greatClock';
 
 /**
  * A day's haul arriving at the home base, after the day: each Clock part flies up into its place
@@ -19,6 +19,8 @@ import { PART_FLIGHT } from '../game/campaign/greatClock';
  */
 
 export type HomecomingStage = 'parts' | 'vault' | 'sprouts' | 'done';
+
+const NONE: readonly string[] = [];
 
 /** Where things go on the grounds (the map's own units). */
 export const KILN_AT = { x: 400, y: 350 };
@@ -52,7 +54,6 @@ function after(stage: HomecomingStage, hc: Homecoming): HomecomingStage {
 /** Runs a homecoming: which part is flying, what is said, and when each stage is over. */
 export function useHomecoming(hc: Homecoming | null, partsBefore: number, onDone: () => void) {
   const [stage, setStage] = useState<HomecomingStage>(() => firstStage(hc));
-  const [index, setIndex] = useState(0);
   const [landed, setLanded] = useState<ReadonlySet<string>>(new Set());
   const timer = useRef<number | null>(null);
   const done = useRef(false);
@@ -66,7 +67,6 @@ export function useHomecoming(hc: Homecoming | null, partsBefore: number, onDone
     if (!hc || next === 'done') finish();
     else {
       setStage(next);
-      setIndex(0);
     }
   };
   useEffect(() => {
@@ -77,25 +77,27 @@ export function useHomecoming(hc: Homecoming | null, partsBefore: number, onDone
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // Each part flies for as long as the Clock's animation takes, then is in; the next follows.
+  // The day's parts fly up together, each a little after the one before (J4); each chimes as it
+  // is in, and the vault follows the last.
   useEffect(() => {
     if (!hc || stage !== 'parts') return;
-    const part = hc.parts[index];
-    if (!part) return;
-    const land = window.setTimeout(
-      () => {
-        audio.sting('part');
-        setLanded((before) => new Set([...before, part]));
-        timer.current = window.setTimeout(() => {
-          if (index + 1 < hc.parts.length) setIndex(index + 1);
-          else go(after('parts', hc));
-        }, 1600);
-      },
-      (PART_FLIGHT + 0.5) * 1000,
+    const timers = hc.parts.map((part, i) =>
+      window.setTimeout(
+        () => {
+          audio.sting('part');
+          setLanded((before) => new Set([...before, part]));
+        },
+        (i * PART_STAGGER + PART_FLIGHT + 0.3) * 1000,
+      ),
     );
-    return () => window.clearTimeout(land);
+    const last = (hc.parts.length - 1) * PART_STAGGER + PART_FLIGHT + 1.2;
+    timer.current = window.setTimeout(() => go(after('parts', hc)), last * 1000);
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, index, hc]);
+  }, [stage, hc]);
   // The vault and the Sproutlings run on the clock, as long as their markers take.
   useEffect(() => {
     if (!hc || (stage !== 'vault' && stage !== 'sprouts')) return;
@@ -115,19 +117,28 @@ export function useHomecoming(hc: Homecoming | null, partsBefore: number, onDone
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, hc]);
   if (!hc || done.current)
-    return { stage: 'done' as const, flying: null, caption: null, landed, skip: finish };
-  const flying =
-    stage === 'parts' && !landed.has(hc.parts[index]) ? (hc.parts[index] ?? null) : null;
+    return { stage: 'done' as const, flying: NONE, caption: null, landed, skip: finish };
+  const flying = stage === 'parts' ? hc.parts : NONE;
 
   let caption: { who: string; text: string; title: string } | null = null;
-  if (stage === 'parts' && flying) {
-    const owner = CAMPAIGN_SECTIONS.find((section) => section.parts.includes(flying));
-    const name = relicFor(owner?.level.id ?? '', flying).name;
-    const line = partScene(partsBefore + index + 1, name, flying).lines[1];
+  const partName = (part: string) => {
+    const owner = CAMPAIGN_SECTIONS.find((section) => section.parts.includes(part));
+    return relicFor(owner?.level.id ?? '', part).name;
+  };
+  if (stage === 'parts' && hc.parts.length === 1) {
+    const part = hc.parts[0];
+    const name = partName(part);
+    const line = partScene(partsBefore + 1, name, part).lines[1];
     caption = {
       title: t('home.partFitted', { name }),
       who: SPEAKER_NAMES[line.who],
       text: line.text,
+    };
+  } else if (stage === 'parts') {
+    caption = {
+      title: t('home.partsFitted', { count: hc.parts.length }),
+      who: '',
+      text: hc.parts.map(partName).join(', '),
     };
   } else if (stage === 'vault') {
     caption = {

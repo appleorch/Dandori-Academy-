@@ -42,45 +42,25 @@ const HEADLINES: Record<DayEnd, string> = {
   relicDropped: 'The relic fell',
 };
 
-/** Counts from 0 up to `target` once `delay` seconds have passed, easing out. */
-function useCountUp(target: number, delay: number, seconds = 0.7): number {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    let frame = 0;
-    const start = performance.now() + delay * 1000;
-    const tick = (now: number): void => {
-      const t = Math.min(1, Math.max(0, (now - start) / (seconds * 1000)));
-      setValue(Math.round(target * (1 - (1 - t) ** 3)));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, delay, seconds]);
-  return value;
-}
-
-/** One row of a challenge's tally: it counts up in its turn. */
+/** One row of a challenge's tally: shown at once, so a replay is never kept waiting (J4). */
 function TallyRow({
   label,
   note,
   value,
-  delay,
   total = false,
 }: {
   label: string;
   note?: string;
   value: number;
-  delay: number;
   total?: boolean;
 }) {
-  const shown = useCountUp(value, delay);
   return (
-    <tr className={total ? 'tally total' : 'tally'} style={{ animationDelay: `${delay}s` }}>
+    <tr className={total ? 'tally total' : 'tally'}>
       <th>
         {label}
         {note && <small className="tally-note">{note}</small>}
       </th>
-      <td>{shown}</td>
+      <td>{value}</td>
     </tr>
   );
 }
@@ -358,14 +338,8 @@ function ChallengeBody({ result, level }: { result: DayResult; level: LevelDefin
       />
       <table>
         <tbody>
-          {rows.map((row, i) => (
-            <TallyRow
-              key={row.label}
-              label={row.label}
-              note={row.note}
-              value={row.value}
-              delay={0.1 + i * 0.2}
-            />
+          {rows.map((row) => (
+            <TallyRow key={row.label} label={row.label} note={row.note} value={row.value} />
           ))}
           <TallyRow
             label={t('ui.resultsScreen.total')}
@@ -375,7 +349,6 @@ function ChallengeBody({ result, level }: { result: DayResult; level: LevelDefin
                 : undefined
             }
             value={challenge.total}
-            delay={0.1 + rows.length * 0.2}
             total
           />
         </tbody>
@@ -684,9 +657,17 @@ export function ResultsScreen({ level }: { level: LevelDefinition }) {
     if (more) moreRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }, [more]);
   const stinger = result ? stingerFor(result) : null;
-  // The fanfare lands with the stamp, after the tally has counted up.
+  // A story day keeps its ceremony: the fanfare lands with the stamp, after the tally has counted
+  // up. Anything played for a better time comes up at once, fanfare and all (J4).
+  const quick = result !== null && result.campaign === null;
   useEffect(() => {
     if (!stinger) return;
+    if (quick) {
+      audio.play(stinger);
+      const unlocked = (result?.achievements.length ?? 0) > 0;
+      const chime = window.setTimeout(() => unlocked && audio.play('unlock'), 400);
+      return () => window.clearTimeout(chime);
+    }
     const fanfare = window.setTimeout(() => audio.play(stinger), 1050);
     const thump = window.setTimeout(() => audio.play('logPlaced'), 1500);
     // An achievement unlocked gets its own chime, once the stamp has landed.
@@ -696,7 +677,7 @@ export function ResultsScreen({ level }: { level: LevelDefinition }) {
       window.setTimeout(() => audio.play('tick', { gain: 0.5 }), at * 1000),
     );
     return () => [fanfare, thump, chime, ...ticks].forEach((timer) => window.clearTimeout(timer));
-  }, [stinger, result]);
+  }, [stinger, result, quick]);
   // Focus the main button for keyboard players without scrolling the stamp out of view.
   useEffect(() => {
     document.querySelector<HTMLElement>('.results [data-primary]')?.focus({ preventScroll: true });
@@ -741,7 +722,7 @@ export function ResultsScreen({ level }: { level: LevelDefinition }) {
   return (
     <div className="screen overlay">
       <div
-        className={more ? 'panel results open' : 'panel results'}
+        className={`panel results${more ? ' open' : ''}${quick ? ' quick' : ''}`}
         role="dialog"
         aria-labelledby="results-eyebrow"
         aria-describedby="results-summary"

@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.94.0',
+    date: '2026-12-08',
+    changes: [
+      'Ceremonies are kept for the big moments (J4). Back at camp, the day’s Clock parts fly up together, each just after the one before, instead of one at a time.',
+      'Results after a challenge, a Time Attack lesson or a battle come up at once: the medal, the stamp and the tally are there straight away, so another try is one tap off. A story day keeps its full ceremony.',
+    ],
+  },
+  {
     version: '0.93.0',
     date: '2026-12-08',
     changes: [

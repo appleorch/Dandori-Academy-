@@ -303,6 +303,7 @@ export const EN = {
   'base.raise': 'Raise a level',
   'base.owned': 'Owned',
   'home.partFitted': '{name}, fitted to the Great Clock',
+  'home.partsFitted': '{count} Clock parts fitted',
   'home.vaultOne': 'A relic for the vault',
   'home.vaultMany': '{count} relics for the vault',
   'home.sproutsOne': 'A new Sproutling settling in',

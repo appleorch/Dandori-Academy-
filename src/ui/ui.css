@@ -2256,6 +2256,14 @@ tr.tally {
   animation: tally-in 0.3s ease-out both;
 }
 
+/* Anything played for a better time comes up at once (J4): the stamp and medal land at once. */
+.results.quick .rank.stamp,
+.results.quick .medal-disc,
+.results.quick .medal-rays {
+  animation-delay: 0s;
+  animation-duration: 0.3s;
+}
+
 @keyframes tally-in {
   from {
     opacity: 0;
