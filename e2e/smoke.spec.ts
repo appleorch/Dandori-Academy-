@@ -147,6 +147,21 @@ test('once opened, the game loads and starts a day offline', async ({ page, cont
   await inDay(page);
 });
 
+test('an invite link opens the battles and looks for its room', async ({ page }) => {
+  // No relay to find the room on: it is enough that the link was taken up.
+  await page.route('https://ntfy.sh/**', (route) => route.abort());
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'dandori-academy-settings',
+      JSON.stringify({ graphics: 'low', graphicsTuned: true, seenIntro: true }),
+    );
+  });
+  await page.goto('./?join=K7QX2M');
+  await expect(page.getByText(/Looking for the room|Could not/).first()).toBeVisible();
+  // The link is taken off the address, so a reload starts clean.
+  expect(new URL(page.url()).search).toBe('');
+});
+
 test('two browsers can play a battle online, in step', async ({ browser }) => {
   // The relay, kept in memory: the two pages find each other through it, then talk directly.
   const topics = new Map<string, string[]>();

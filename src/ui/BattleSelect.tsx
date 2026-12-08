@@ -1,6 +1,7 @@
+import { joinLink, pendingInvite, shareLink, type ShareOutcome } from './share';
 import { t } from '../i18n/i18n';
 import { MenuMoth } from './MenuMoth';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Transport } from '../game/net/lockstep';
 import { cleanRoomCode, hostRoom, joinRoom, newRoomCode } from '../game/net/rtc';
 import { useGameStore } from '../game/core/gameStore';
@@ -37,6 +38,20 @@ type Online =
  * Online: host a room (a code to read out to a friend) or join one. Once joined, the host picks
  * the field below and both go straight in; the guest waits for the host's pick.
  */
+/** Sends a friend the room: a link that opens the game and joins it (J13). */
+function InviteButton({ code }: { code: string }) {
+  const [outcome, setOutcome] = useState<ShareOutcome | null>(null);
+  return (
+    <button
+      type="button"
+      className="secondary small"
+      onClick={() => void shareLink(joinLink(code), t('share.inviteTitle')).then(setOutcome)}
+    >
+      {outcome === 'copied' ? t('share.copied') : t('share.invite')}
+    </button>
+  );
+}
+
 function OnlinePanel({
   online,
   setOnline,
@@ -78,6 +93,14 @@ function OnlinePanel({
         }),
     );
   };
+  // Opened on an invite link (J13): the room is joined at once.
+  useEffect(() => {
+    const code = pendingInvite.code;
+    if (!code || !supported) return;
+    pendingInvite.code = null;
+    connect(false, code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <section className="online-panel">
       <h2>{t('ui.battleSelect.playOnline')}</h2>
@@ -131,6 +154,7 @@ function OnlinePanel({
               <strong className="room-code-shown selectable">{online.code}</strong>
             </p>
           )}
+          {online.state === 'hosting' && <InviteButton code={online.code} />}
           <p className="note">{online.status}</p>
           <button
             type="button"

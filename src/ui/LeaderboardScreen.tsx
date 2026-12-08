@@ -1,3 +1,4 @@
+import { shareLink, watchLink, type ShareOutcome } from './share';
 import { t } from '../i18n/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { DIFFICULTIES, type Difficulty } from '../game/core/difficulty';
@@ -55,6 +56,20 @@ function WatchBest({
   );
 }
 
+/** A link to a kept run's replay, for anyone to watch (J13). */
+function ShareRunButton({ hash, title }: { hash: string; title: string }) {
+  const [outcome, setOutcome] = useState<ShareOutcome | null>(null);
+  return (
+    <button
+      type="button"
+      className="secondary small"
+      onClick={() => void shareLink(watchLink(hash), title).then(setOutcome)}
+    >
+      {outcome === 'copied' ? t('share.copied') : t('share.run')}
+    </button>
+  );
+}
+
 /** Watch a board run's replay, or race its ghost on the same field. */
 export function RunReplayButtons({
   entry,
@@ -89,6 +104,9 @@ export function RunReplayButtons({
       >
         {t('ui.leaderboardScreen.watch')}
       </button>
+      {entry.logHash && replays.kept.has(entry.logHash) && (
+        <ShareRunButton hash={entry.logHash} title={title} />
+      )}
       {entry.mode && (
         <button
           type="button"

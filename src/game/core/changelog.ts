@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.98.0',
+    date: '2026-12-08',
+    changes: [
+      'Sharing (J13). Hosting an online room, Invite a friend sends a link that opens the game and joins the room: on a phone through the share sheet, elsewhere copied.',
+      'A run kept on the Academy board has a Share button beside Watch: the link opens the game straight into that run’s replay.',
+    ],
+  },
+  {
     version: '0.97.0',
     date: '2026-12-08',
     changes: [

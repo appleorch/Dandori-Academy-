@@ -31,6 +31,7 @@ import { TouchControls } from './ui/TouchControls';
 import { useTouchDevice } from './ui/useTouchDevice';
 import { useFocusMemory } from './ui/useFocusMemory';
 import { usePadNavigation } from './ui/usePadNavigation';
+import { useOpenedLink } from './ui/useOpenedLink';
 import { noteDevice, useInputDevice } from './game/commands/device';
 import { applyPalette } from './game/rendering/palette';
 
@@ -155,6 +156,8 @@ export function App() {
   }, [backdrop]);
   usePadNavigation();
   useFocusMemory();
+  // A shared link opened: a run's replay, or an invite to a room (J13).
+  useOpenedLink();
   // New personal bests go to the Academy board by themselves.
   useBoardPoster();
   // Every change of the save goes to the synced file, if one is chosen.
