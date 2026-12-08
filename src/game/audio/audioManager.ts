@@ -1,5 +1,6 @@
 import type { SproutKind } from '../workers/sprouts';
 import type { EnemyKind } from '../enemies/enemyKinds';
+import type { HaulJingle } from '../simulation/events';
 import {
   admit,
   CREATURE_VOICES,
@@ -513,7 +514,7 @@ class AudioManager {
     this.lastVoice.set(key, now);
     const out = this.channel(options, this.sfx);
     const voice = VOICES[kind];
-    const pitch = voice.pitch * rand(0.9, 1.12);
+    const pitch = voice.pitch * (options?.pitch ?? 1) * rand(0.9, 1.12);
     const volume = line === 'death' ? 0.1 : 0.07;
     for (const [from, to, length, delay] of LINES[line]) {
       const start = now + delay;
@@ -547,6 +548,44 @@ class AudioManager {
     }
     // A lost Sproutling's spirit leaves with a soft bell.
     if (line === 'death') this.bell(out, 1319, 1.4, 0.07, 0.3);
+  }
+
+  /**
+   * A haul's own short jingle home (L13), placed where it lands: a Sunshard's bright run, a
+   * Clock part's low bell and full chime, a relic's music box, Dewglass ringing like a glass,
+   * a Lodestone's iron clang, a Glowcap's soft rising flute.
+   */
+  jingle(haul: HaulJingle, options?: PlayOptions): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfx || ctx.state !== 'running') return;
+    if (haul === 'shard') {
+      this.play('deliver', options);
+      return;
+    }
+    const out = this.channel(options, this.sfx);
+    switch (haul) {
+      case 'part':
+        this.bell(out, 262, 1.4, 0.22);
+        [523, 659, 784, 1047, 1319].forEach((hz, i) =>
+          this.bell(out, hz, 0.7, 0.18, 0.12 + i * 0.08),
+        );
+        break;
+      case 'relic':
+        [1047, 1319, 1568, 1319, 1760].forEach((hz, i) => this.bell(out, hz, 0.28, 0.11, i * 0.11));
+        break;
+      case 'dewglass':
+        [1568, 2093, 2637].forEach((hz, i) => this.tone(out, hz, hz, 0.6, 'sine', 0.1, i * 0.06));
+        this.burst(out, 0.25, 6000, 0.05, 0.02, 'highpass');
+        break;
+      case 'lodestone':
+        [196, 294, 392].forEach((hz, i) => this.bell(out, hz, 0.9, 0.2, i * 0.09));
+        break;
+      case 'bloom':
+        [659, 880, 1175].forEach((hz, i) =>
+          this.tone(out, hz * 0.97, hz, 0.22, 'sine', 0.12, i * 0.09),
+        );
+        break;
+    }
   }
 
   /**

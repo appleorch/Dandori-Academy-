@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.108.0',
+    date: '2026-12-08',
+    changes: [
+      'Readable at every zoom (L14): on the map, Sproutlings draw as blobs in their kind’s colour, one per crowd and bigger the more there are, and beasts as red rings with a dark heart (a boss’s bigger), only where the Warden has seen. The full Sproutling models are not drawn on the map, which is lighter on a phone.',
+      'A carry chant nearby (L13): the carriers’ heave is louder and higher the fuller the crew, still heard only near the Warden. Each kind of haul has its own short jingle home: Sunshards, Clock parts, relics, Dewglass, Lodestones and Glowcaps.',
+    ],
+  },
+  {
     version: '0.107.0',
     date: '2026-12-08',
     changes: [

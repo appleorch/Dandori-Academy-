@@ -32,6 +32,7 @@ import { Minimap } from './Minimap';
 import { WalkMarkers } from './WalkMarkers';
 import { SunsetMarks } from './SunsetMarks';
 import { IdleMarks } from './IdleMarks';
+import { HiddenOnMap, MapBlobs } from './MapBlobs';
 import { PlanPins } from './PlanPins';
 import { SafeRings } from './SafeRings';
 import { PhotoCamera, PhotoShot } from './PhotoMode';
@@ -364,7 +365,11 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             <Atmosphere sim={sim} />
             <Weather sim={sim} />
             <CaptainMesh key={active} sim={sim} who={active} />
-            <WorkerInstances sim={sim} />
+            {/* At the map zoom the Sproutlings draw as blobs instead (L14). */}
+            <HiddenOnMap>
+              <WorkerInstances sim={sim} />
+            </HiddenOnMap>
+            <MapBlobs sim={sim} />
             <IdleMarks sim={sim} />
             <Dewdrops sim={sim} />
             <Fallen sim={sim} />

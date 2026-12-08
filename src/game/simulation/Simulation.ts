@@ -53,7 +53,7 @@ import type {
 } from './components';
 import type { EnemyKind } from '../enemies/enemyKinds';
 import { SPROUT_KINDS, type SproutKind } from '../workers/sprouts';
-import type { SimEvent, SimEventType } from './events';
+import type { HaulJingle, SimEvent, SimEventType } from './events';
 
 /** How close the Warden must come to someone held by a boss to bring them away. */
 export const FIND_REACH = 2.2;
@@ -1131,8 +1131,17 @@ export class Simulation {
     return this.bridges.some((site) => !site.built && inside(site.box));
   }
 
-  emit(type: SimEventType, x: number, z: number, amount = 0, kind?: SproutKind): void {
-    this.events.push(kind ? { type, x, z, amount, kind } : { type, x, z, amount });
+  emit(
+    type: SimEventType,
+    x: number,
+    z: number,
+    amount = 0,
+    kind?: SproutKind,
+    haul?: HaulJingle,
+  ): void {
+    const event: SimEvent = kind ? { type, x, z, amount, kind } : { type, x, z, amount };
+    if (haul) event.haul = haul;
+    this.events.push(event);
   }
 
   /** Anyone held by a beaten boss, with the Warden beside them, is found. */

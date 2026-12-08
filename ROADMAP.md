@@ -725,8 +725,15 @@ fewer buttons, less text, more done by touching the world itself.
 - **L13. A carry chant nearby.** Carriers hum as they go, louder and higher with a fuller crew.
   Each treasure type has its own short jingle home. The chant is heard only near the Warden:
   it fades out as they walk away, so a busy field never turns into noise.
+  - _Done in 0.108:_ the existing heave beat (nearest moving haul within range, fading with
+    distance) now scales with crew fullness, in gain and pitch; deliveries carry their haul
+    type on the event (`SimEvent.haul`) and play `audio.jingle` for it.
 - **L14. Readable at every zoom.** At the map zoom, crowds of Sproutlings and beasts draw as clear
   coloured blobs and icons, not specks. This is also cheaper to draw on a phone (H2).
+  - _Done in 0.108:_ `MapBlobs` clusters Sproutlings by 6-unit cells into discs in the
+    palette's kind colour (sized by count and camera height), beasts as dark-hearted red rings
+    (bosses larger, gates, mounds and mimics left out, unseen ground skipped); the worker models
+    are hidden at the map zoom.
 - **L15. One art direction pass.** One palette per section, the same outline and lighting rules,
   a golden-hour sunset that matches K3, and silhouettes that read at a glance (with K6).
 
@@ -753,6 +760,10 @@ fewer buttons, less text, more done by touching the world itself.
 - **L19. Phone checks on every build (agreed).** Every build is screenshot at a phone's size for
   the main screens (home, field, map zoom, menus). Buttons off screen, overlaps and text that
   doesn't fit are flagged before the owner sees them.
+  - _Done in 0.108:_ `e2e/phone.spec.ts` runs with every e2e: menu, challenges, settings, home,
+    globe and field at 390×844 with touch, each screenshot kept in the test results, failing on a
+    button off the side, text wider than its button, or two buttons overlapping (inside the
+    topmost dialog when one is open).
 
 ---
 
@@ -776,4 +787,4 @@ fewer buttons, less text, more done by touching the world itself.
 | 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | I1 done: sites show the work, buildings pop up on the tour, Building… state, phone room bar (0.80); I4 done: map by zooming out, no Map button (0.81); I5a long press (0.82); I5 gestures, action button, stragglers join, I2/I2a build mode, I6 less text (0.83); I7 controls per device (0.84); I2 each building's own thing to do (0.85); I3 spare parts, three ways and places (0.86); I8 Fern, the Wardens' knacks and people to rescue (0.87); I3 the places' games and the hill's fight (0.88), the places' buildings (0.89): I done, but for I5's leftover buttons, which wait on the owner trying the gestures |
 | 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1 done (0.90–0.91); J1a: Treasure Hunt merge (0.92), Escort and Expedition reworked (0.93); J2 (0.96, first part), J3 (0.95), J4 (0.94), J6 and J7's goals (0.97), J10 (0.99), J13 (0.98); next J1a's rebuilt maps and second Escort, J2's gate and later hints                                                                                                                                                                                                                                                                                                                |
 | 16    | K1–K9 Further proposals                  | J          | agreed: K1–K4, K6, K8 (K5, K7, K9 dropped); K1, K4 done (0.100); K2 (0.101); K8 (0.102); K3 (0.103); K6 (0.104): K done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| 17    | L1–L19 Critic's pass                     |            | agreed with the owner (L16 already in the game, L17 dropped, L18 reworked to learn from the owner's runs); L2 (0.105), L5 (0.106), L6 (0.107) done                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 17    | L1–L19 Critic's pass                     |            | agreed with the owner (L16 already in the game, L17 dropped, L18 reworked to learn from the owner's runs); L2 (0.105), L5 (0.106), L6 (0.107), L13, L14 and L19 (0.108) done                                                                                                                                                                                                                                                                                                                                                                                                                                            |

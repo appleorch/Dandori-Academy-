@@ -933,6 +933,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       heaveBeat.current = beat;
       let nearest = HEAVE_RANGE;
       let crew: SproutKind | null = null;
+      let full = 0;
       for (const [entity, haul] of sim.carryables.entries()) {
         if (!haul.moving || haul.carriers.length === 0) continue;
         const at = sim.transforms.require(entity);
@@ -940,9 +941,15 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
         if (dist < nearest) {
           nearest = dist;
           crew = sim.workers.require(haul.carriers[0]).kind;
+          full = haul.carriers.length / Math.max(1, haul.maxCarriers);
         }
       }
-      if (crew) audio.voice(crew, 'heave', { gain: 1 - nearest / HEAVE_RANGE });
+      // The carry chant (L13): heard only near the Warden, louder and higher as the crew fills.
+      if (crew)
+        audio.voice(crew, 'heave', {
+          gain: (1 - nearest / HEAVE_RANGE) * (0.55 + 0.45 * full),
+          pitch: 0.92 + 0.25 * full,
+        });
     }
 
     frame.current++;

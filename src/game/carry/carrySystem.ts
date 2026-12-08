@@ -1,5 +1,6 @@
 import { CARRY, CHAIN, DEWGLASS_BONUS_PER_WEIGHT, SAP, TWIN } from '../core/config';
 import type { Entity } from '../core/ecs';
+import type { HaulJingle } from '../simulation/events';
 import type { NavGrid, Point } from '../navigation/NavGrid';
 import { moveAgent } from '../navigation/steering';
 import type { FlowField } from '../pathfinding/flowField';
@@ -224,7 +225,14 @@ function deliver(sim: Simulation, entity: Entity, carryable: Carryable, to: Dest
       sim.stats.bonus.dewglassPoints += carryable.weight * DEWGLASS_BONUS_PER_WEIGHT;
     }
     extendChain(sim, to);
-    sim.emit('deliver', to.x, to.z, carryable.value, mostCommon(crew));
+    const jingle: HaulJingle = carryable.id.startsWith('part-')
+      ? 'part'
+      : carryable.variant !== 'shard'
+        ? carryable.variant
+        : sim.story
+          ? 'relic'
+          : 'shard';
+    sim.emit('deliver', to.x, to.z, carryable.value, mostCommon(crew), jingle);
     settleTwin(sim, carryable, to);
   } else if (carryable.kind === 'bloom') {
     // Bonus score: it counts towards the total but not towards clearing the lesson.
@@ -233,7 +241,7 @@ function deliver(sim: Simulation, entity: Entity, carryable: Carryable, to: Dest
     sim.stats.bonus.glowcaps++;
     sim.stats.bonus.glowcapPoints += carryable.value;
     extendChain(sim, to);
-    sim.emit('deliver', to.x, to.z, carryable.value, mostCommon(crew));
+    sim.emit('deliver', to.x, to.z, carryable.value, mostCommon(crew), 'bloom');
   } else if (carryable.kind === 'sap') {
     sim.sapTimer = SAP.seconds;
     sim.emit('sap', to.x, to.z, SAP.seconds);

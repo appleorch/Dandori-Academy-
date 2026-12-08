@@ -26,11 +26,17 @@ const FIELD: LevelDefinition = {
   beacons: [{ x: 24, z: 0 }],
 };
 
+/** Each delivery's jingle home (L13), in order, from every `run`. */
+const jingles: string[] = [];
+
 function run(sim: Simulation, steps: number, input: Partial<InputState> = {}) {
   const seen = new Map<SimEventType, number>();
   for (let i = 0; i < steps && !sim.ended; i++) {
     sim.step({ ...NO_INPUT, cursorX: sim.captainTransform.x, cursorZ: 0, ...input });
-    for (const event of sim.events) seen.set(event.type, (seen.get(event.type) ?? 0) + 1);
+    for (const event of sim.events) {
+      seen.set(event.type, (seen.get(event.type) ?? 0) + 1);
+      if (event.haul) jingles.push(event.haul);
+    }
   }
   return seen;
 }
@@ -103,6 +109,8 @@ describe('beacons', () => {
     const seen = run(sim, 60 * 20, { cursorX: 30, cursorZ: 0, throwHeld: true });
     expect(seen.get('deliver')).toBe(1);
     expect(sim.stats.treasuresCollected).toEqual(['far']);
+    // A Sunshard outside the story comes home to the Sunshard's jingle.
+    expect(jingles).toEqual(['shard']);
     run(sim, 60 * 20, { cursorX: 28, cursorZ: -3, throwHeld: true });
     // The new Emberlings appear at the beacon, not back at the Kiln.
     const nearBeacon = [...sim.workers.entries()].filter(([entity]) => {

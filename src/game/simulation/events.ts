@@ -66,4 +66,9 @@ export interface SimEvent {
   kind?: SproutKind;
   /** `workerLost` only: what took it, for the icon that floats up where it fell (J6). */
   cause?: DeathCause;
+  /** `deliver` only: what came home, for its own short jingle (L13). */
+  haul?: HaulJingle;
 }
+
+/** What a delivery was, by its jingle home (L13). */
+export type HaulJingle = 'shard' | 'part' | 'relic' | 'dewglass' | 'lodestone' | 'bloom';

@@ -185,7 +185,10 @@ export class Feedback {
     // Placed where it happened; the distance fades it (see audio.setListener).
     void dx;
     void distance;
-    audio.play(event.type, { at: { x: event.x, z: event.z }, pitch: event.amount });
+    // A delivery plays its haul's own jingle home (L13); everything else its event's sound.
+    if (event.type === 'deliver' && event.haul)
+      audio.jingle(event.haul, { at: { x: event.x, z: event.z } });
+    else audio.play(event.type, { at: { x: event.x, z: event.z }, pitch: event.amount });
     this.haptics.buzz(event.type, this.clock);
     const line = VOICED[event.type];
     if (line && event.kind) {
