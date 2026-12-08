@@ -18,6 +18,7 @@ import type { Worker, WorkerState } from '../simulation/components';
 import { SPROUT_KINDS, stageOf, type SproutKind } from '../workers/sprouts';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
+import { IDLE_SETTLE } from './idleClock';
 import { butterflySpots } from './Butterflies';
 import { inDanger } from './danger';
 import { useModelParts } from './models/modelParts';
@@ -173,6 +174,8 @@ interface Anim {
   /** Idle fidgets: seconds left sitting down, and of a cheer when a haul came home. */
   sit: number;
   cheer: number;
+  /** Seconds idle so far: past `IDLE_SETTLE` it sits down to wait (L2). */
+  idleFor: number;
   trail: { x: number; y: number; z: number }[];
 }
 
@@ -214,6 +217,7 @@ function newAnim(x: number, z: number, facing: number, state: WorkerState): Anim
     hop: 0,
     chatWith: -1,
     sit: 0,
+    idleFor: 0,
     cheer: 0,
     trail: [],
   };
@@ -392,6 +396,7 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
         anim.cheer = 1.2;
       anim.cheer = Math.max(0, anim.cheer - dt);
       anim.sit = state === 'idle' ? Math.max(0, anim.sit - dt) : 0;
+      anim.idleFor = state === 'idle' ? anim.idleFor + dt : 0;
       if (state === 'idle' && !dazed) {
         anim.glanceTimer -= dt;
         if (anim.glanceTimer <= 0) {
@@ -519,7 +524,8 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
           lift = anim.hop > 0 ? Math.sin((anim.hop / 0.35) * Math.PI) * 0.22 : 0;
           if (chatting) squashY = 1 + Math.sin(time * 9 + entity) * 0.05;
           else lift += Math.abs(Math.sin(time * 2.5 + entity)) * 0.02;
-          if (anim.sit > 0) {
+          // Left idle a moment, it sits down to wait (L2), unless chatting with a friend.
+          if (anim.sit > 0 || (anim.idleFor > IDLE_SETTLE && !chatting && anim.hop <= 0)) {
             squashY *= 0.8;
             squashXZ *= 1.08;
             pitch = -0.18;

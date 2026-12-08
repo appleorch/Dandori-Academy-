@@ -31,6 +31,7 @@ import { HazardMeshes } from './HazardMeshes';
 import { Minimap } from './Minimap';
 import { WalkMarkers } from './WalkMarkers';
 import { SunsetMarks } from './SunsetMarks';
+import { IdleMarks } from './IdleMarks';
 import { SafeRings } from './SafeRings';
 import { PhotoCamera, PhotoShot } from './PhotoMode';
 import { ParticleField } from './ParticleField';
@@ -363,6 +364,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             <Weather sim={sim} />
             <CaptainMesh key={active} sim={sim} who={active} />
             <WorkerInstances sim={sim} />
+            <IdleMarks sim={sim} />
             <Dewdrops sim={sim} />
             <Fallen sim={sim} />
             <Conveyors sim={sim} />

@@ -90,6 +90,7 @@ export const MANUAL: readonly ManualPage[] = [
     lines: [
       'Every day has a clock. In Time Attack, bring every Sunshard home as fast as you can; in the story, everyone away from the Kiln and the lit beacons at sunset is lost.',
       'Listen as well as look: a bright two-note chime means a crew has lifted its haul, a falling note means a Sproutling has stood idle since its last job, and a sharp double beep means one is in danger. Each is heard from where it happens.',
+      'A Sproutling left with nothing to do sits down with a “?” over it, big enough to spot from the map. The Idle count shows only while someone is idle.',
       'Hold Shift (View) to fast-forward while everyone is busy (on a phone, tap ▶▶ when it shows), Tab to look at idle Sproutlings and M for the full map. Zoom out as far as it goes and keep going (pinch, wheel or the D-pad) to jump out to the map of the whole field; there a tap or click sends the Warden walking. Zoom back in to come down again.',
     ],
   },

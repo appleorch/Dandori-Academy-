@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.105.0',
+    date: '2026-12-08',
+    changes: [
+      'Idle you can see (L2): a Sproutling left idle sits down after a moment with a small “?” over it, which grows as the camera rises so it can be spotted from the map zoom. The Idle count on the HUD folds away while nobody is idle.',
+    ],
+  },
+  {
     version: '0.104.0',
     date: '2026-12-08',
     changes: [

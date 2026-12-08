@@ -378,9 +378,12 @@ export function Hud({
           {t('hud.any')}
         </button>
       )}
-      <div className={hud.idle > 0 ? 'chip idle-warning' : 'chip'}>
-        <span className="dot idle" /> {t('hud.idle', { count: hud.idle })}
-      </div>
+      {/* Folds away to nothing while nobody is idle (L2): the "?" in the field says where. */}
+      {(hud.idle > 0 || details) && (
+        <div className={hud.idle > 0 ? 'chip idle-warning' : 'chip'}>
+          <span className="dot idle" /> {t('hud.idle', { count: hud.idle })}
+        </div>
+      )}
       {squadSize >= FORMATION_HINT && !hud.sorted && !touch && (
         <div className="chip formation-hint" role="status">
           {t('hud.formation', { key: keyLabel(bindings, 'sortSquad') || '—' })}
