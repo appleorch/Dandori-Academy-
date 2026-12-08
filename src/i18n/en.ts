@@ -597,6 +597,11 @@ export const EN = {
   'ui.fieldGuide.complete': 'Complete!',
   'ui.fieldGuide.completeItFor': 'Complete it for',
   'ui.fieldGuide.beasts': 'Beasts',
+  'ui.fieldGuide.rareSights': 'Rare sights',
+  'ui.fieldGuide.rareSightsCount': '{n} of {of} spotted.',
+  'ui.fieldGuide.rareSightsNone':
+    'Nothing yet. Keep your eyes open: once in a long while a Sproutling turns up golden, or a beast in a pale coat.',
+  'ui.rareSight.spotted': 'A rare sight: {name}!',
   'ui.fieldGuide.wardenSNote': 'Warden’s note:',
   'ui.fieldGuide.theHeadmasterAdds': 'The Headmaster adds:',
   'ui.fieldGuide.notYetBeatenBeat': 'Not yet beaten. Beat one to learn its ways.',

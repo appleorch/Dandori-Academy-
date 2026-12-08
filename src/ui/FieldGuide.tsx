@@ -15,6 +15,29 @@ import { MenuNav } from './MenuNav';
 import { SproutlingGuide } from './SquadRoster';
 import { ENEMY_SPECS } from '../game/enemies/enemyKinds';
 import { BESTIARY } from '../game/story/bestiary';
+import { rareSightName, RARE_SIGHT_COUNT } from '../game/rendering/rareSights';
+
+/** The rare sights the Warden has spotted (L12): a short list, kept like a birder's notes. */
+function RareSightsSection() {
+  const sights = useGameStore((state) => state.save.rareSights);
+  return (
+    <section className="sprout-guide">
+      <h2>{t('ui.fieldGuide.rareSights')}</h2>
+      <p>{t('ui.fieldGuide.rareSightsCount', { n: sights.length, of: RARE_SIGHT_COUNT })}</p>
+      {sights.length > 0 ? (
+        <ul className="roster">
+          {sights.map((sight) => (
+            <li key={sight}>
+              <strong>{rareSightName(sight)}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="unknown">{t('ui.fieldGuide.rareSightsNone')}</p>
+      )}
+    </section>
+  );
+}
 
 const MATERIAL_NAMES: Record<Relic['material'], string> = {
   brass: 'Brass',
@@ -138,6 +161,7 @@ export function FieldGuide() {
             )}
           </ul>
         </section>
+        <RareSightsSection />
         <div className="guide">
           <figure className="guide-stage">
             <div className="guide-canvas">

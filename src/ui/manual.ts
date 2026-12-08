@@ -94,6 +94,7 @@ export const MANUAL: readonly ManualPage[] = [
       'On the day’s card, ▶ Watch the day plays your route over the map in a few seconds, with each haul flashing as it lands at the Kiln.',
       'Plan the day on the map: hold a finger still on a spot (or right-click it) to drop a numbered pin, up to three. They show faintly in the field, and each clears itself when the Warden gets there; tap one on the map to take it away.',
       'On the map the Sproutlings show as coloured blobs, one per crowd, and beasts you have seen as red rings.',
+      'Keep your eyes open: once in a long while a Sproutling turns up golden, or a beast in a pale coat. Walk near enough to see one and the Field Guide notes it under Rare sights. They are only a look; they play like any other.',
       'A Sproutling left with nothing to do sits down with a “?” over it, big enough to spot from the map. The Idle count shows only while someone is idle.',
       'Hold Shift (View) to fast-forward while everyone is busy (on a phone, tap ▶▶ when it shows), Tab to look at idle Sproutlings and M for the full map. Zoom out as far as it goes and keep going (pinch, wheel or the D-pad) to jump out to the map of the whole field; there a tap or click sends the Warden walking. Zoom back in to come down again.',
     ],

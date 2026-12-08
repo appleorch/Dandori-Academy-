@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.109.0',
+    date: '2026-12-08',
+    changes: [
+      'Rare sights (L12): once in a long while a Sproutling turns up golden (about 1 in 800), or a beast in a pale, silvery coat (about 1 in 60). Walk near enough to see one and the Headmaster says so, and the Field Guide notes it in a new Rare sights section. Only a look: they play like any other.',
+    ],
+  },
+  {
     version: '0.108.0',
     date: '2026-12-08',
     changes: [

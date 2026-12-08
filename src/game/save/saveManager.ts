@@ -127,6 +127,8 @@ export interface SaveData {
   ghosts: Record<string, string>;
   /** Kinds of beast beaten at least once, which open their Field Guide entries. */
   beastsBeaten: string[];
+  /** Rare sights spotted (L12): a golden Sproutling, beasts in a pale coat. */
+  rareSights: string[];
 }
 
 export interface StoryProgress {
@@ -273,6 +275,7 @@ export function emptySave(): SaveData {
     scenesSeen: [],
     secrets: [],
     beastsBeaten: [],
+    rareSights: [],
     ghosts: {},
   };
 }
@@ -420,6 +423,9 @@ export function parseSave(value: unknown): SaveData | null {
       : [],
     beastsBeaten: Array.isArray(value.beastsBeaten)
       ? value.beastsBeaten.filter((id): id is string => typeof id === 'string')
+      : [],
+    rareSights: Array.isArray(value.rareSights)
+      ? value.rareSights.filter((id): id is string => typeof id === 'string')
       : [],
   };
 }
@@ -709,6 +715,7 @@ export function recordDay(save: SaveData, day: DayRecord): SaveData {
     bossIntros: save.bossIntros,
     scenesSeen: save.scenesSeen,
     secrets: save.secrets,
+    rareSights: save.rareSights,
     // A new fastest clear keeps its path for the ghost.
     ghosts:
       story && day.track && fasterSplits(save.bestSplits, key, day.splits) !== save.bestSplits

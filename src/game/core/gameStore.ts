@@ -65,6 +65,8 @@ import { Lockstep, type Transport } from '../net/lockstep';
 import type { Scene } from '../story/scenes';
 import { encodeTrack, TRACK_EVERY } from '../modes/timeAttack';
 import { splitKey } from '../save/saveManager';
+import { t } from '../../i18n/i18n';
+import { rareSightName } from '../rendering/rareSights';
 import {
   loadSettings,
   newPlayerId,
@@ -359,6 +361,8 @@ interface GameStore {
   closeSquare: () => void;
   /** Records a secret found (or a page the moth was caught on), once. */
   discover: (id: string) => void;
+  /** Notes rare sights the Warden can see (L12); a new one goes in the save and is named once. */
+  noteRareSights: (sights: readonly string[]) => void;
   /** An online battle: the lockstep with the other browser, which side this is, and news. */
   online: { lockstep: Lockstep; host: boolean; status: string | null } | null;
   startOnline: (transport: Transport, host: boolean, levelId: string, mode: BattleId) => void;
@@ -698,6 +702,19 @@ export const useGameStore = create<GameStore>((set, get) => {
     squareOpen: false,
     openSquare: () => set({ squareOpen: true }),
     closeSquare: () => set({ squareOpen: false }),
+    noteRareSights: (sights) => {
+      const before = get().save;
+      const fresh = [...new Set(sights)].filter((sight) => !before.rareSights.includes(sight));
+      if (fresh.length === 0) return;
+      const save = { ...before, rareSights: [...before.rareSights, ...fresh] };
+      persist(save);
+      set({ save });
+      if (get().settings.commentary)
+        get().say({
+          text: t('ui.rareSight.spotted', { name: rareSightName(fresh[0]) }),
+          mood: 'cheer',
+        });
+    },
     discover: (id) => {
       const before = get().save;
       if (before.secrets.includes(id)) return;

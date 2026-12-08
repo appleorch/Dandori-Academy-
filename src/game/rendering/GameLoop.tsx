@@ -43,6 +43,7 @@ const HEAVE_SECONDS = 1.1;
 const HEAVE_RANGE = 16;
 import { PLUCK_INTERVAL, pluck, sproutsNear } from '../workers/growth';
 import { Recorder, replayable } from '../replay/replay';
+import { spotted } from './rareSights';
 import { bestKey, LAST_KEY, putReplay } from '../replay/replayStore';
 import { GAME_VERSION } from '../core/changelog';
 import type { ModeId } from '../modes/modes';
@@ -968,6 +969,8 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
         if (sim.story) storyGuide(sim, seconds);
         const line = headmaster.update(seconds);
         if (line && store.settings.commentary) store.say(line);
+        const sights = spotted(sim);
+        if (sights.length > 0) store.noteRareSights(sights);
       }
       const { boss, intensity } = mood(sim);
       audio.playMusic(boss ? 'boss' : sim.level.theme);

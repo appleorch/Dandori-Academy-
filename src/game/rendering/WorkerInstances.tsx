@@ -19,6 +19,7 @@ import { SPROUT_KINDS, stageOf, type SproutKind } from '../workers/sprouts';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
 import { IDLE_SETTLE } from './idleClock';
+import { GOLD, GOLDEN_ODDS, isRare } from './rareSights';
 import { butterflySpots } from './Butterflies';
 import { inDanger } from './danger';
 import { useModelParts } from './models/modelParts';
@@ -127,6 +128,8 @@ const BLOOM_PETAL: Record<SproutKind, Color> = {
   thorn: new Color('#e8d4ff'),
 };
 const DANGER = new Color('#ffffff');
+/** A golden Sproutling's coat (L12): bright enough to catch the eye across the field. */
+const GOLDEN = new Color(GOLD).multiplyScalar(1.15);
 const dummy = new Object3D();
 const part = new Matrix4();
 const flame = new Color();
@@ -567,7 +570,9 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       const color =
         worker.peril === 'fire' && Math.sin(time * 20) > 0
           ? FIRE
-          : bodyColor(state, worker.kind, tints);
+          : isRare(sim, entity, GOLDEN_ODDS)
+            ? GOLDEN
+            : bodyColor(state, worker.kind, tints);
       mesh.body.setColorAt(
         index,
         threatened && Math.sin(time * 30) > 0 ? tint.copy(color).lerp(DANGER, 0.7) : color,

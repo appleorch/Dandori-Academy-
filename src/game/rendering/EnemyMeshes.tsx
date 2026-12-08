@@ -4,7 +4,7 @@ import {
   type BufferGeometry,
   DoubleSide,
   RingGeometry,
-  type Color,
+  Color,
   type Group,
   type Mesh,
   type MeshBasicMaterial,
@@ -20,6 +20,7 @@ import { flightHeight, isDormant, isOpen } from '../enemies/beasts';
 import { useOverlayLayer } from './overlay';
 import { TextSprite } from './TextSprite';
 import { gameTextures } from './textures';
+import { isRare, PALE_COAT_ODDS, PALE_KINDS } from './rareSights';
 import { ENEMY, ENEMY_SPECS, type EnemyKind } from '../enemies/enemyKinds';
 import type { Box } from '../navigation/NavGrid';
 import type { Enemy } from '../simulation/components';
@@ -31,6 +32,9 @@ import { useModelParts, type ModelParts } from './models/modelParts';
 const BAR_WIDTH = 2.2;
 /** Seconds a hit makes an enemy glow. */
 const HIT_FLASH = 0.15;
+/** The silver a pale coat (L12) is washed toward. */
+const PALE_COAT = new Color('#dfe6f2');
+const hsl = { h: 0, s: 0, l: 0 };
 /** The hunting radius fades in when the Warden is this close to its edge. */
 const AGGRO_HINT = 6;
 const ALERT_TEXT = (): string => '!';
@@ -2555,11 +2559,19 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
 
   // Remember every body material's own glow, so a hit flash can be undone exactly. Again when
   // the modelled parts arrive (or go), since they bring their own materials.
+  // A beast in a pale coat (L12) is washed toward silver; its eyes and glows keep their colour.
+  const pale = PALE_KINDS.has(enemy.kind) && isRare(sim, entity, PALE_COAT_ODDS);
   useLayoutEffect(() => {
     tinted.current = [];
     body.current?.traverse((object) => {
       const material = (object as Mesh).material as MeshStandardMaterial | undefined;
       if (material?.isMeshStandardMaterial) {
+        if (pale && material.emissive.getHSL(hsl).l < 0.1 && !material.userData.pale) {
+          material.userData.pale = true;
+          material.color.lerp(PALE_COAT, material.vertexColors ? 0.25 : 0.7);
+          material.emissive.copy(PALE_COAT);
+          material.emissiveIntensity = material.vertexColors ? 0.35 : 0.18;
+        }
         tinted.current.push({
           material,
           emissive: material.emissive.clone(),
@@ -2567,7 +2579,7 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
         });
       }
     });
-  }, [creatures]);
+  }, [creatures, pale]);
 
   useFrame(({ clock }, delta) => {
     const node = group.current;
