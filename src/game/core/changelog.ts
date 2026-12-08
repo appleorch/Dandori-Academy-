@@ -22,6 +22,15 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.95.0',
+    date: '2026-12-08',
+    changes: [
+      'A calm HUD (J3). The squad chip shows the kind you throw and your total; changing kind (or tapping it) opens each kind’s count for a moment, then it folds back.',
+      'The shard count opens on a delivery, coins show when earned, and health shows when it changes or runs low; the rest of the time they fold away. A boss’s bar shows only in a fight, and the medal marks on the day bar only as their time nears.',
+      'More, at the top, opens everything at once and keeps it open.',
+    ],
+  },
+  {
     version: '0.94.0',
     date: '2026-12-08',
     changes: [

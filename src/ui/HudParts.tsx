@@ -1,5 +1,5 @@
 import { t } from '../i18n/i18n';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { wheelDirection, type InputController } from '../game/commands/input';
 import { SPROUT_KINDS, SPROUTS, type SproutKind } from '../game/workers/sprouts';
 import { KindGlyph } from './KindGlyph';
@@ -113,4 +113,25 @@ export function useHudDetails(): [boolean, () => void] {
       return !was;
     });
   return [open, toggle];
+}
+
+/**
+ * A calm HUD (J3): true for `ms` after `key` changes (not when first shown), so a chip opens on
+ * news and folds back. Poking it (a tap on the folded chip) opens it the same way.
+ */
+export function useFlash(key: unknown, ms: number): [boolean, () => void] {
+  const [open, setOpen] = useState(false);
+  const [pokes, setPokes] = useState(0);
+  const seen = useRef(key);
+  const poked = useRef(0);
+  useEffect(() => {
+    const changed = !Object.is(seen.current, key) || poked.current !== pokes;
+    seen.current = key;
+    poked.current = pokes;
+    if (!changed) return;
+    setOpen(true);
+    const timer = window.setTimeout(() => setOpen(false), ms);
+    return () => window.clearTimeout(timer);
+  }, [key, pokes, ms]);
+  return [open, () => setPokes((count) => count + 1)];
 }

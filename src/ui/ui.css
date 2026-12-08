@@ -4617,6 +4617,21 @@ button.chip.any-kind.chosen {
   border-color: var(--accent);
   color: var(--accent);
 }
+/* A calm HUD (J3): the squad folded to the chosen kind and its total; a tap opens it. */
+button.chip.squad-kinds.folded,
+button.chip.squad-kinds.folded:hover,
+button.chip.squad-kinds.folded:focus-visible {
+  width: auto;
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid rgba(255, 246, 220, 0.3);
+  font-weight: 700;
+}
+.chip.health.low {
+  color: #ff8a7a;
+}
 .chip.formation-hint {
   font-size: var(--text-sm);
   color: var(--ink-soft);

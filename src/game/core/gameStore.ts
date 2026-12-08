@@ -166,6 +166,8 @@ export interface HudSnapshot {
   glowcapsGot: number;
   glowcapsOf: number;
   captainHp: number;
+  /** The most health the Warden can have today. */
+  captainMaxHp: number;
   /** Story only: the Warden's gear, as its icons. */
   gear: string;
   /** Story only: sprays in hand, seconds of Emberbrew left, and which Warden is played (or null). */
@@ -497,6 +499,7 @@ function snapshot(sim: Simulation): HudSnapshot {
     glowcapsGot: sim.stats.bonus.glowcaps,
     glowcapsOf: bonusParts(sim.level).glowcaps,
     captainHp: sim.captainState.hp,
+    captainMaxHp: sim.captainMaxHp,
     gear: [...sim.gear].map((gear) => GEAR_ICON[gear]).join(''),
     boss: bossSnapshot(sim),
     split: null,
@@ -531,18 +534,18 @@ function withEnding<T extends { state: CampaignState }>(settled: T): T {
   return { ...settled, state: { ...settled.state, ending, endingShown: false } };
 }
 
-/** Distance within which a boss's health bar appears before it has been touched. */
+/** Distance within which a hurt boss keeps its health bar while it is not roused. */
 const BOSS_BAR_RANGE = 32;
 
 function bossSnapshot(sim: Simulation): BossSnapshot | null {
   for (const [entity, enemy] of sim.enemies.entries()) {
     const spec = ENEMY_SPECS[enemy.kind];
     if (!spec.boss) continue;
-    // A boss far across a big map keeps its bar to itself until it is met or hurt.
+    // The bar shows only in a fight (J3): a boss roused, or one hurt and close by.
     const at = sim.transforms.require(entity);
     const captain = sim.captainTransform;
     const far = Math.hypot(at.x - captain.x, at.z - captain.z) > BOSS_BAR_RANGE;
-    if (far && enemy.hp >= enemy.maxHp && !enemy.alert) continue;
+    if (!enemy.alert && (far || enemy.hp >= enemy.maxHp)) continue;
     const taken = damageTaken(sim, entity, enemy);
     return {
       name: spec.name,

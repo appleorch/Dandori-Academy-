@@ -15,7 +15,7 @@ import { isChallenge, medalTargets, MODES } from '../game/modes/modes';
 import { ESCORT } from '../game/core/config';
 import { levelById, type LevelDefinition } from '../game/world/level';
 import { RacePanel } from './RacePanel';
-import { ClockDial, KindWheel, useHudDetails } from './HudParts';
+import { ClockDial, KindWheel, useFlash, useHudDetails } from './HudParts';
 import { KindGlyph } from './KindGlyph';
 import { ActionPrompt } from './Glyph';
 import { SPEAKER_NAMES, type Speaker } from '../game/story/scenes';
@@ -151,6 +151,11 @@ function KilnPanel({
   );
 }
 
+/** Whether a pace mark is near: half a minute before its time, and a moment after (J3). */
+function nearPace(at: number, spent: number): boolean {
+  return at - spent < 30 && spent - at < 3;
+}
+
 /** The name of the place a way down leads to, wherever it is written. */
 function placeName(id: string, level: LevelDefinition | null): string {
   return (
@@ -200,6 +205,12 @@ export function Hud({
   const below = nearDescent ? { name: placeName(nearDescent, level) } : undefined;
   const campaign = useGameStore((state) => state.save.campaign);
   const [details, toggleDetails] = useHudDetails();
+  // A calm HUD (J3): each count opens when it changes, then folds back out of the way. The
+  // details toggle opens them all.
+  const [kindsFlash, openKinds] = useFlash(`${hud?.selected}-${hud?.throwAny}`, 2500);
+  const [shardsFlash] = useFlash(hud?.treasuresCollected, 3000);
+  const [moneyFlash] = useFlash(hud?.treasureValue, 3000);
+  const [healthFlash] = useFlash(hud?.captainHp, 3000);
   // The Kiln's panel opens on a tap (its chip, or the action button on a phone) and closes
   // when the Warden walks away.
   const [kilnOpen, setKilnOpen] = useState(false);
@@ -294,32 +305,57 @@ export function Hud({
     : [];
   const live = hud.challenge;
   const squadSize = SPROUT_KINDS.reduce((sum, kind) => sum + hud.squadKinds[kind], 0);
+  const kindsOpen = details || kindsFlash;
+  const shardsOpen = details || shardsFlash;
+  const moneyOpen = details || moneyFlash;
+  const lowHealth = hud.captainHp <= Math.max(1, Math.floor(hud.captainMaxHp / 3));
+  const healthOpen = details || healthFlash || lowHealth;
+  const spent = level.dayLength - hud.timeLeft;
+  const nearMarks = details ? marks : marks.filter((mark) => nearPace(mark.at, spent));
   // Where the workforce is: along the bottom on a desktop; on touch, up top, clear of the controls.
   const counts = (
     <div className={touch ? 'hud-row counts' : 'hud-row bottom'}>
-      <div className="chip squad-kinds" aria-label={t('hud.squadByKind')}>
-        {SPROUT_KINDS.map((kind, i) =>
-          hud.squadKinds[kind] > 0 || hud.selected === kind ? (
-            <button
-              key={kind}
-              type="button"
-              className={hud.selected === kind ? `kind ${kind} chosen` : `kind ${kind}`}
-              onClick={() => input?.queueSelect(kind)}
-              aria-label={`${hud.squadKinds[kind]} ${SPROUTS[kind].plural}${hud.selected === kind ? t('hud.chosenToThrow') : ''}`}
-              aria-pressed={hud.selected === kind}
-              title={`${SPROUTS[kind].plural}: ${SPROUTS[kind].knack}${
-                touch || !keyLabel(bindings, KIND_ACTIONS[i])
-                  ? ''
-                  : ` (${keyLabel(bindings, KIND_ACTIONS[i])})`
-              }`}
-            >
-              <KindGlyph kind={kind} /> {hud.squadKinds[kind]}
-              {hud.selected === kind && <small>{SPROUTS[kind].plural}</small>}
-            </button>
-          ) : null,
-        )}
-      </div>
-      {squadSize > 1 && (
+      {!kindsOpen && (
+        <button
+          type="button"
+          className="chip squad-kinds folded"
+          onClick={openKinds}
+          aria-label={t('hud.squadFolded', { count: squadSize })}
+          title={t('hud.squadFoldedTitle')}
+        >
+          {hud.throwAny ? (
+            <small>{t('hud.any')}</small>
+          ) : (
+            hud.selected && <KindGlyph kind={hud.selected} />
+          )}{' '}
+          {squadSize}
+        </button>
+      )}
+      {kindsOpen && (
+        <div className="chip squad-kinds" aria-label={t('hud.squadByKind')}>
+          {SPROUT_KINDS.map((kind, i) =>
+            hud.squadKinds[kind] > 0 || hud.selected === kind ? (
+              <button
+                key={kind}
+                type="button"
+                className={hud.selected === kind ? `kind ${kind} chosen` : `kind ${kind}`}
+                onClick={() => input?.queueSelect(kind)}
+                aria-label={`${hud.squadKinds[kind]} ${SPROUTS[kind].plural}${hud.selected === kind ? t('hud.chosenToThrow') : ''}`}
+                aria-pressed={hud.selected === kind}
+                title={`${SPROUTS[kind].plural}: ${SPROUTS[kind].knack}${
+                  touch || !keyLabel(bindings, KIND_ACTIONS[i])
+                    ? ''
+                    : ` (${keyLabel(bindings, KIND_ACTIONS[i])})`
+                }`}
+              >
+                <KindGlyph kind={kind} /> {hud.squadKinds[kind]}
+                {hud.selected === kind && <small>{SPROUTS[kind].plural}</small>}
+              </button>
+            ) : null,
+          )}
+        </div>
+      )}
+      {squadSize > 1 && kindsOpen && (
         <button
           type="button"
           className={hud.throwAny ? 'chip any-kind chosen' : 'chip any-kind'}
@@ -403,16 +439,21 @@ export function Hud({
                     {t('hud.parts', { got: partsHome, of: section.parts.length })}
                   </div>
                 )}
-                <div className="chip money-chip" title={t('hud.moneyTitle')}>
-                  {t('hud.money', { coins: hud.treasureValue })}
-                </div>
+                {moneyOpen && (
+                  <div className="chip money-chip" title={t('hud.moneyTitle')}>
+                    {t('hud.money', { coins: hud.treasureValue })}
+                  </div>
+                )}
               </>
             ) : (
               <div
                 className="chip"
                 title={mode === 'lessons' ? t('hud.shardsLesson') : t('hud.shardsHome')}
               >
-                {t('hud.shards', { got: hud.treasuresCollected, of: hud.treasuresTotal })}
+                {t(shardsOpen ? 'hud.shards' : 'hud.shardsShort', {
+                  got: hud.treasuresCollected,
+                  of: hud.treasuresTotal,
+                })}
               </div>
             )}
             {hud.escort && (
@@ -460,10 +501,15 @@ export function Hud({
             {t('hud.chain')} <strong>×{hud.chain}</strong>
           </div>
         )}
-        <div className="chip" aria-label={t('hud.health', { hp: hud.captainHp })}>
-          {'♥'.repeat(hud.captainHp) || '0'}
-          {hud.gear && <span className="gear"> {hud.gear}</span>}
-        </div>
+        {(healthOpen || hud.gear) && (
+          <div
+            className={lowHealth ? 'chip health low' : 'chip health'}
+            aria-label={t('hud.health', { hp: hud.captainHp })}
+          >
+            {healthOpen && ('♥'.repeat(hud.captainHp) || '0')}
+            {hud.gear && <span className="gear"> {hud.gear}</span>}
+          </div>
+        )}
         <button
           type="button"
           className={details ? 'chip details-toggle open' : 'chip details-toggle'}
@@ -567,7 +613,7 @@ export function Hud({
           aria-label={t('hud.dayOver', { percent: Math.round(elapsed * 100) })}
         >
           <div className="daybar-fill" style={{ width: `${elapsed * 100}%` }} />
-          {marks.map((mark) => (
+          {nearMarks.map((mark) => (
             <span
               key={mark.rank}
               className={`daybar-mark rank-${mark.rank.toLowerCase()}`}
