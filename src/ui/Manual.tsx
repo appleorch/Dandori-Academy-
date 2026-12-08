@@ -3,9 +3,10 @@ import { useState, type ReactNode } from 'react';
 import { SPROUT_KINDS } from '../game/workers/sprouts';
 import { KindGlyph } from './KindGlyph';
 import { MANUAL, type ManualPicture } from './manual';
+import { KIND_BODY } from '../game/rendering/palette';
 
 const WARDEN = '#ffb347';
-const SPROUT = '#ff7a3d';
+const SPROUT = KIND_BODY.ember;
 const INK = '#fff6dc';
 
 /** A small sprout figure for the pictures. */

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { useGameStore } from '../../game/core/gameStore';
+import { KIND_BODY } from '../../game/rendering/palette';
 
 /** Sproutlings milling about the courtyard: where each starts, how far it wanders, its pace. */
 const MILLERS = Array.from({ length: 16 }, (_, i) => ({
@@ -11,13 +12,7 @@ const MILLERS = Array.from({ length: 16 }, (_, i) => ({
   kind: (['ember', 'dew', 'stone', 'spark'] as const)[i % 4],
 }));
 
-const KIND_COLOURS = {
-  ember: '#ff7a3d',
-  dew: '#5cc4ff',
-  stone: '#b9a48a',
-  spark: '#ffe066',
-  thorn: '#9a6ad0',
-};
+const KIND_COLOURS = KIND_BODY;
 
 /** The courtyard in 3D, loaded only when it will be shown. */
 const TitleScene3D = lazy(() => import('../TitleScene3D'));

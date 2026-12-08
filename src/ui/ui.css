@@ -2652,6 +2652,9 @@ button.guide-entry.chosen {
 .kind-glyph.spark {
   color: var(--kind-spark-text, #ffe68a);
 }
+.kind-glyph.thorn {
+  color: var(--kind-thorn-text, #c8a8f0);
+}
 
 .chip.squad-kinds {
   gap: 4px;
@@ -2695,6 +2698,9 @@ button.kind.stone {
 }
 button.kind.spark {
   color: var(--kind-spark-text, #ffe68a);
+}
+button.kind.thorn {
+  color: var(--kind-thorn-text, #c8a8f0);
 }
 
 /* The one action button on a phone (I5): whatever is at hand, above the thumb's buttons. */
@@ -2875,6 +2881,9 @@ button.touch-button.cycle {
 }
 .roster .spark strong {
   color: var(--kind-spark-text, #ffe68a);
+}
+.roster .thorn strong {
+  color: var(--kind-thorn-text, #c8a8f0);
 }
 .sprout-guide h2 {
   margin: 12px 0 4px;

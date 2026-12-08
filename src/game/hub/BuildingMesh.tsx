@@ -32,6 +32,7 @@ import {
   SparkTower,
 } from './Silhouettes';
 import type { Plot, PlotLook } from './layout';
+import { KIND_BODY } from '../rendering/palette';
 
 /**
  * The home base's buildings, drawn from simple shapes by what stands on each plot: a run-down
@@ -274,13 +275,7 @@ const STYLES: Record<BuildingId, Style> = {
 };
 
 /** Kind colours for the halls' banners and the Sproutling shapes. */
-export const KIND_TINT: Record<string, string> = {
-  ember: '#d8402a',
-  dew: '#3a7ae0',
-  stone: '#8a8a96',
-  spark: '#f0d020',
-  thorn: '#6a3a9a',
-};
+export const KIND_TINT: Readonly<Record<string, string>> = KIND_BODY;
 
 /** The house itself, at a level: storeys, chimney, turret, flag and vane as it rises. */
 function House({

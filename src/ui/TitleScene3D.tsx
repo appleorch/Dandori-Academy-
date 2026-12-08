@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Group, Mesh, MeshStandardMaterial } from 'three';
+import { KIND_BODY } from '../game/rendering/palette';
 
 /**
  * The title's courtyard in 3D: the Clock tower between the Academy's halls at dusk, its hands
@@ -9,7 +10,7 @@ import type { Group, Mesh, MeshStandardMaterial } from 'three';
  * underneath shows until this is ready, and stays for Low graphics or without WebGL.
  */
 
-const KIND_COLOURS = ['#ff7a3d', '#5cc4ff', '#b9a48a', '#ffe066'] as const;
+const KIND_COLOURS = (['ember', 'dew', 'stone', 'spark'] as const).map((k) => KIND_BODY[k]);
 
 /** Sproutlings on the lawn: where each wanders round, how far and how fast. */
 const MILLERS = Array.from({ length: 18 }, (_, i) => ({

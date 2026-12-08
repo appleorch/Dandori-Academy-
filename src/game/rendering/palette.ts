@@ -177,6 +177,14 @@ export const PALETTE_SETS: Record<PaletteName, Palette> = {
   },
 };
 
+/**
+ * Each kind's body colour in the standard palette (K6): the one place a kind's colour comes
+ * from for anything drawn outside the field (the home base, menus, the manual's pictures).
+ */
+export const KIND_BODY: Readonly<Record<SproutKind, string>> = Object.fromEntries(
+  SPROUT_KINDS.map((k) => [k, PALETTE_SETS.default.kinds[k].body]),
+) as Record<SproutKind, string>;
+
 /** Sets the palette's colours as CSS custom properties, which the stylesheet reads. */
 export function applyPalette(name: PaletteName, root: HTMLElement): void {
   const palette = PALETTE_SETS[name];

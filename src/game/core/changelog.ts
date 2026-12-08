@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.104.0',
+    date: '2026-12-08',
+    changes: [
+      'One matching style (K6): each kind is the same colour everywhere, in the field, at the home base, on the menus and in the manual, all from the player’s palette. Thornlings’ names and glyphs now show in their own colour on the HUD and in the roster, like the other kinds. A short style guide (docs-design/STYLE_GUIDE.md) sets out the colours, icons, buttons and panels for new screens.',
+    ],
+  },
+  {
     version: '0.103.0',
     date: '2026-12-08',
     changes: [

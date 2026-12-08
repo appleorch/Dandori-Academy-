@@ -9,6 +9,7 @@ import { BELL_COLOURS, type PlaceGameId } from './placeGames';
 import type { Show } from './roomShow';
 import { placeSafe, type ExpansionId } from './expansions';
 import { PLACE_BUILDINGS, placeBuilding, type PlaceBuildingId } from './placeBuildings';
+import { KIND_BODY } from '../rendering/palette';
 
 /**
  * The insides of the buildings, as places to walk round: each room's furniture (what is drawn,
@@ -669,13 +670,7 @@ function hall(f: Fitter, kind: SproutKind): void {
   desk(f, f.right - 2.6, f.front - 2.4, 'The hall’s register');
 }
 
-const TINT: Record<SproutKind, string> = {
-  ember: '#d8402a',
-  dew: '#3a7ae0',
-  stone: '#8a8a96',
-  spark: '#f0d020',
-  thorn: '#6a3a9a',
-};
+const TINT = KIND_BODY;
 
 /** Each hall's show: its kind at its own work round the pedestal. */
 const HALL_SHOWS: Record<
