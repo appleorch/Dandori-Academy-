@@ -30,6 +30,7 @@ export function leadText(lead: DayLead): string {
   const vars = { ...lead.vars };
   if (typeof vars.gear === 'string') vars.gear = t(`gear.${vars.gear}.name` as MessageKey);
   if (typeof vars.gift === 'string') vars.gift = t(`gift.${vars.gift}.name` as MessageKey);
+  if (typeof vars.dir === 'string') vars.dir = t(`compass.${vars.dir}` as MessageKey);
   return t(lead.key, vars);
 }
 
