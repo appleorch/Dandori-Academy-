@@ -1,3 +1,4 @@
+import { DayReplay } from './DayReplay';
 import { CAUSE_ICONS, CAUSES } from '../game/workers/causes';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GEAR_ICON } from '../game/captain/gear';
@@ -761,6 +762,8 @@ export function ResultsScreen({ level }: { level: LevelDefinition }) {
               {line}
             </p>
           ))}
+          {/* The day's path, on a tap (L6). */}
+          {campaign && <DayReplay state={save.campaign} />}
           <div className="results-actions">
             {story && level.id === 'restoration-day' && result.tally.cleared && (
               <button type="button" onClick={() => showStory('epilogue')} data-primary>

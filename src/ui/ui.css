@@ -7538,3 +7538,43 @@ button.sunset-tally:focus-visible {
     animation: none;
   }
 }
+
+/* See your day afterwards (L6): the Warden's path over the section's map, on a tap. */
+button.day-replay-open {
+  display: block;
+  margin: var(--space-2) auto 0;
+}
+.day-replay {
+  margin-top: var(--space-2);
+}
+.day-replay .camp-map {
+  max-height: 46vh;
+}
+.replay-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.replay-warden {
+  fill: #fff6dc;
+  stroke: #1c1410;
+  stroke-width: 2;
+}
+.replay-flash {
+  fill: none;
+  stroke: #7fe0b0;
+  stroke-width: 4;
+}
+.replay-count {
+  margin: var(--space-1) 0;
+  text-align: center;
+  font-weight: 600;
+}
+.replay-buttons {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}

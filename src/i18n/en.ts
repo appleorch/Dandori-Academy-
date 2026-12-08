@@ -48,6 +48,10 @@ export const EN = {
   'hud.clock.story':
     'Daylight left. At sunset everyone away from the Kiln and the lit beacons is lost',
   'hud.sunset': 'Sunset: back to the Kiln or a lit beacon!',
+  'replay.watch': '▶ Watch the day',
+  'replay.again': '↻ Again',
+  'replay.close': 'Close',
+  'replay.home': '{count} home',
   'sunset.title': 'The sun has set',
   'sunset.safe': '{n} safe',
   'sunset.kept': '{n} brought in all the same',

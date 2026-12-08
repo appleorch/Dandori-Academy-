@@ -57,13 +57,13 @@ import type { SupplyId } from '../campaign/homeBase';
 import { dayFeats } from '../progression/feats';
 import { GAME_VERSION } from './changelog';
 import type { SproutKind } from '../workers/sprouts';
-import { CHAIN, TWIN } from './config';
+import { CHAIN, SIM_DT, TWIN } from './config';
 import { twinStyle } from '../world/twins';
 import { penaltyPerLoss, type Difficulty } from './difficulty';
 import { ReplayRun, type DayLog } from '../replay/replay';
 import { Lockstep, type Transport } from '../net/lockstep';
 import type { Scene } from '../story/scenes';
-import { encodeTrack } from '../modes/timeAttack';
+import { encodeTrack, TRACK_EVERY } from '../modes/timeAttack';
 import { splitKey } from '../save/saveManager';
 import {
   loadSettings,
@@ -307,6 +307,11 @@ interface GameStore {
    * shown for a moment before the day's card. `skip` once the player has tapped on.
    */
   sunset: { fates: readonly (readonly [number, SunsetFate])[]; skip: boolean } | null;
+  /**
+   * The story day just played, to watch again on its card (L6): the Warden's path, (x, z) every
+   * `every` seconds, and when each haul came home.
+   */
+  dayPath: { track: readonly number[]; every: number; deliveries: readonly number[] } | null;
   /** The day's plan (L5): up to three numbered pins dropped on the map, for this day only. */
   dayPlan: readonly PlanPin[];
   setDayPlan: (plan: readonly PlanPin[]) => void;
@@ -636,6 +641,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     hint: null,
     guide: null,
     sunset: null,
+    dayPath: null,
     dayPlan: [],
     setDayPlan: (plan) => {
       if (plan !== get().dayPlan) set({ dayPlan: plan });
@@ -795,6 +801,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         sunset: null,
         sunsetShown: false,
         dayPlan: [],
+        dayPath: null,
         nearSecret: false,
         nearKiln: false,
         nearSprouts: 0,
@@ -1166,6 +1173,14 @@ export const useGameStore = create<GameStore>((set, get) => {
         phase: 'results',
         paused: false,
         sunset: null,
+        dayPath:
+          mode === 'campaign'
+            ? {
+                track: [...sim.track],
+                every: TRACK_EVERY * SIM_DT,
+                deliveries: [...stats.deliveryTimes],
+              }
+            : null,
         hint: null,
         nearSecret: false,
         nearKiln: false,

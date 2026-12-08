@@ -1,6 +1,6 @@
 import { adviceFor } from '../game/campaign/advice';
 import { CoopSwitch } from './CoopSwitch';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   allPartsHome,
   campaignAbilities,
@@ -67,9 +67,15 @@ const SCALE = 4;
 export function SectionMap({
   state,
   onPin,
+  overlay,
+  view,
 }: {
   state: CampaignState;
   onPin?: (x: number, z: number) => void;
+  /** Drawn over the map, in its own coordinates (the day's path, L6). */
+  overlay?: (px: (x: number) => number, pz: (z: number) => number) => ReactNode;
+  /** Only this part of the field, in world units, instead of all of it. */
+  view?: { x: number; z: number; w: number; d: number };
 }) {
   const section = currentSection(state);
   const level = section.level;
@@ -98,7 +104,9 @@ export function SectionMap({
   return (
     <svg
       className="camp-map"
-      viewBox={`0 0 ${w} ${h}`}
+      viewBox={
+        view ? `${px(view.x)} ${pz(view.z)} ${view.w * SCALE} ${view.d * SCALE}` : `0 0 ${w} ${h}`
+      }
       role="img"
       aria-label={t('camp.mapLabel', { section: sectionName(section) })}
       onClick={(event) => {
@@ -232,6 +240,7 @@ export function SectionMap({
       >
         {t('camp.kilnMark')}
       </text>
+      {overlay?.(px, pz)}
     </svg>
   );
 }

@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.107.0',
+    date: '2026-12-08',
+    changes: [
+      'See your day afterwards (L6): a story day’s card has ▶ Watch the day, which plays the Warden’s route over the section’s map in eight seconds, framed round where you went, with each haul flashing at the Kiln as it lands and the count going up. Only on a tap.',
+    ],
+  },
+  {
     version: '0.106.0',
     date: '2026-12-08',
     changes: [
