@@ -34,7 +34,7 @@ import { useGameStore } from '../../game/core/gameStore';
 import { OUTFITS } from '../../game/progression/outfits';
 import { relicFor, type Relic } from '../../game/story/relics';
 import { SPROUT_KINDS } from '../../game/workers/sprouts';
-import { residentLines, RESIDENT_NAMES } from '../../game/hub/talk';
+import { personRemark, residentLines, RESIDENT_NAMES } from '../../game/hub/talk';
 import { type HubSpot, type HubTarget, type ResidentId } from '../../game/hub/layout';
 import type { MessageKey } from '../../i18n/en';
 import { t } from '../../i18n/i18n';
@@ -680,7 +680,7 @@ export function GardenPanel({ state }: { state: CampaignState }) {
  * Someone found and brought home (I8): who they are, their story in a line or two, and what
  * they brought with them.
  */
-export function PersonPanel({ id }: { id: CastawayId }) {
+export function PersonPanel({ state, id }: { state: CampaignState; id: CastawayId }) {
   const who = CASTAWAYS[id];
   return (
     <section className="hub-building">
@@ -688,6 +688,7 @@ export function PersonPanel({ id }: { id: CastawayId }) {
       {who.lines.map((line) => (
         <p key={line}>“{line}”</p>
       ))}
+      <p>“{personRemark(state, id)}”</p>
       <p className="note">
         {'way' in who.brings
           ? t('hub.person.way', { way: WAY_NAMES[who.brings.way] })

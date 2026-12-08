@@ -17,7 +17,7 @@ import {
   plotLook,
   targetNear,
 } from './layout';
-import { lastDayLine, residentLines } from './talk';
+import { lastDayLine, personRemark, residentLines, storyStage } from './talk';
 import { HubWalker } from './walk';
 
 const overlap = (a: Box, b: Box) =>
@@ -216,5 +216,41 @@ describe('residents on the day just gone', () => {
   it('says nothing of it before the first day, or once a newer day has begun', () => {
     expect(lastDayLine(newCampaign(), 'tindle')).toBeNull();
     expect(lastDayLine({ ...after(0, [], 0), day: 4 }, 'tindle')).toBeNull();
+  });
+
+  it('notice someone brought home, the next morning and after (K8)', () => {
+    const base = after(0, [], 0);
+    const found: CampaignState = {
+      ...base,
+      rescued: ['pip'],
+      homecoming: {
+        ...(base.homecoming as NonNullable<CampaignState['homecoming']>),
+        found: ['pip'],
+      },
+    };
+    for (const who of ['tindle', 'ashwick', 'sprocket'] as const) {
+      expect(residentLines(found, who).slice(0, 3).join(' ')).toContain('Pip');
+      // Later on, a standing remark about Pip instead of the news.
+      const later = residentLines({ ...found, day: 5 }, who);
+      expect(later.filter((line) => line.includes('Pip'))).toHaveLength(1);
+    }
+  });
+
+  it('change their remarks as the story moves on, and notice the ways built (K8)', () => {
+    const fresh = newCampaign();
+    expect(storyStage(fresh)).toBe('start');
+    const opening = residentLines(fresh, 'tindle');
+    const grown: CampaignState = {
+      ...fresh,
+      grounds: { spares: 3, ways: ['island'], safe: [] },
+    };
+    const withBridge = residentLines(grown, 'ashwick');
+    expect(withBridge[withBridge.length - 1]).toContain('bridge');
+    expect(opening.join(' ')).not.toContain('bridge');
+    expect(personRemark(grown, 'pip')).toContain('3 spare parts');
+    expect(personRemark(grown, 'wick')).toContain('should be a lift');
+    expect(
+      personRemark({ ...grown, grounds: { spares: 0, ways: ['hill'], safe: [] } }, 'wick'),
+    ).toContain('lift runs');
   });
 });

@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.102.0',
+    date: '2026-12-08',
+    changes: [
+      'Residents who notice (K8): Tindle, Ashwick and Sprocket each have a remark that moves on with the story, and they notice a new building, the newest way out of the base and every friend brought home. Pip, Wick and Hob notice too: the dock, the lift and the stairs.',
+    ],
+  },
+  {
     version: '0.101.0',
     date: '2026-12-08',
     changes: [

@@ -10,6 +10,8 @@ import {
 import { BUILDING_ORDER, BUILDINGS, cannotBuild, holdSlots, levelOf } from '../campaign/homeBase';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import { nextUpgrade } from '../campaign/upgrades';
+import { CASTAWAYS, type CastawayId } from '../story/castaways';
+import type { ExpansionId } from './expansions';
 import { AREA_GATES, areaOpen, type ResidentId } from './layout';
 
 /** Who the residents are, for the dialogue box. */
@@ -29,6 +31,8 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
   const lines: string[] = [];
   const said = lastDayLine(state, who);
   if (said) lines.push(said);
+  lines.push(...noticed(state, who));
+  lines.push(STAGE_LINES[who][storyStage(state)]);
   if (who === 'tindle') {
     lines.push(
       home === 0
@@ -112,8 +116,123 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
       'Don’t build for the look of it. Well, a little for the look of it. But mostly for the field.',
     );
   }
+  const friend = state.rescued?.[state.rescued.length - 1];
+  const news = state.homecoming?.day === state.day ? state.homecoming.found : undefined;
+  if (friend && !news?.includes(friend)) lines.push(FRIEND_LINES[who][friend]);
+  const way = state.grounds?.ways[state.grounds.ways.length - 1];
+  if (way) lines.push(WAY_LINES[who][way]);
   return lines;
 }
+
+/** How far the story has come, for remarks that move on with it (K8). */
+export type StoryStage = 'start' | 'early' | 'middle' | 'late' | 'whole';
+
+export function storyStage(state: CampaignState): StoryStage {
+  const home = allPartsHome(state);
+  const total = totalParts();
+  if (home >= total) return 'whole';
+  if (home === 0) return 'start';
+  return home < total / 3 ? 'early' : home < (total * 2) / 3 ? 'middle' : 'late';
+}
+
+/** Each resident's mood as the Clock fills (K8). */
+const STAGE_LINES: Record<ResidentId, Record<StoryStage, string>> = {
+  tindle: {
+    start: 'Some mornings I wind it anyway. Nothing happens. It’s the principle.',
+    early:
+      'The pendulum moved by itself this morning. Only a little. I pretended not to notice, so as not to scare it.',
+    middle:
+      'Half a Clock, and the whole town sets its tea by it already. Mostly wrong. They don’t mind.',
+    late: 'Hardly a gap left in it. I can hear where the last parts go: it hums there, like a missing tooth.',
+    whole: 'Ten past, quarter past, twenty past. I never get tired of it. You shouldn’t either.',
+  },
+  ashwick: {
+    start: 'A new crew, a new shore. I’ve seen worse beginnings, Warden. Not many.',
+    early: 'The crew stand straighter on the gangplank now. They’ve seen what they can carry.',
+    middle: 'They sing on the way home now. Badly. I’ve stopped telling them not to.',
+    late: 'The far shores are the hard ones, and you’re out on them. I’d not have said that a season ago.',
+    whole: 'The ship still wants sailing, Clock or no Clock. Every shore has something left on it.',
+  },
+  sprocket: {
+    start:
+      'A field school with no field, no school and a Clock that won’t go. Lovely! Plenty to build.',
+    early:
+      'Visitors! Well, one. He was lost. But he said the place looked busy, and I wrote that down.',
+    middle:
+      'I had the town measured. It’s grown a third since spring. I had it measured again to be sure.',
+    late: 'People are asking to move here. I tell them to bring a hammer. Most of them do!',
+    whole:
+      'A whole Clock and a whole town. I’m having a plaque made. Then another for the first plaque.',
+  },
+};
+
+/**
+ * What a resident has noticed since yesterday besides the day itself (K8): someone brought
+ * home, and a new building, each in their own words.
+ */
+function noticed(state: CampaignState, who: ResidentId): string[] {
+  const back = state.homecoming;
+  if (!back || back.day !== state.day) return [];
+  const lines: string[] = [];
+  for (const id of back.found ?? []) lines.push(FOUND_LINES[who](CASTAWAYS[id].name));
+  // Sprocket opens with the building already; the others notice it too.
+  const built = back.built?.[0];
+  if (built && who !== 'sprocket') {
+    const name = BUILDINGS[built.id].name;
+    lines.push(
+      who === 'tindle'
+        ? `There’s a new ${name} by the path. Sprocket walked me round it four times.`
+        : `I saw the ${name} from the deck as we came in. The crew cheered it. So did I, quietly.`,
+    );
+  }
+  return lines;
+}
+
+const FOUND_LINES: Record<ResidentId, (name: string) => string> = {
+  tindle: (name) => `${name}’s home! I’ve set another cup out. The Clock ticked twice, I swear it.`,
+  ashwick: (name) => `You brought ${name} back. I’d stopped saying the name aloud. I can again.`,
+  sprocket: (name) => `${name}! A room, ${name} needs a room. I have three drawn already.`,
+};
+
+/** A standing remark about the friend most lately brought home. */
+const FRIEND_LINES: Record<ResidentId, Record<CastawayId, string>> = {
+  tindle: {
+    pip: 'Pip asked me how many teeth a cog has. All of them, I said. Pip wrote that down.',
+    wick: 'Wick and I argue about weights and pulleys over supper. It’s the best supper I’ve had in years.',
+    hob: 'Hob rang the hour on a saucepan this morning. Close enough. The Clock didn’t mind.',
+  },
+  ashwick: {
+    pip: 'Pip counts the crates off the ship with me now. Pip is faster. Don’t tell anyone.',
+    wick: 'Wick says the cliff’s easier than a rope ladder. Wick has never seen my knees.',
+    hob: 'Hob stands on the dock and listens for the ship’s bell. Hears it before I do.',
+  },
+  sprocket: {
+    pip: 'Pip sorted my drawings by size. Then by colour. I’ve never been so organised!',
+    wick: 'Wick knows how everything here was built the first time. I take notes. So many notes.',
+    hob: 'Hob wants a bell tower. I said yes before Hob finished asking. Where shall we put it?',
+  },
+};
+
+/** A standing remark about the newest way out of the base. */
+const WAY_LINES: Record<ResidentId, Record<ExpansionId, string>> = {
+  tindle: {
+    island:
+      'I walk out to the island of an evening and listen to the Clock over the water. Sounds different. Better.',
+    hill: 'You can see the Clock’s face from the Hill Garden. I check it from there. And from here. And from there.',
+    tower: 'They let me up the tower. The works! From inside! I may never come down.',
+  },
+  ashwick: {
+    island: 'The bridge holds. I tested it myself, with the whole crew on it. Don’t tell Sprocket.',
+    hill: 'From up the hill I can see the ship and the field at once. A good lookout. I’ve taken to it.',
+    tower: 'From the Crown I can see three shores. Next season, four.',
+  },
+  sprocket: {
+    island:
+      'A bridge, Warden! An actual bridge! I’ve been walking across it to see if it’s still there.',
+    hill: 'The lift! The lift! I’ve been up and down eleven times. For inspection. Purely inspection.',
+    tower: 'Stairs inside the Clock! We can sell tickets. We won’t. But we could.',
+  },
+};
 
 /**
  * What a resident makes of the day just gone, from the homecoming and the day's form: each has
@@ -150,4 +269,27 @@ export function lastDayLine(state: CampaignState, who: ResidentId): string | nul
   return back.coins > 0
     ? `${back.coins} coins from yesterday’s haul! I’ve stacked them by size. Then by shine. Then by size again.`
     : 'Not a coin yesterday. Never mind! Tomorrow’s haul is always the big one. I read that somewhere.';
+}
+
+/**
+ * What someone brought home makes of the base as it is now (K8): Pip of the dock, Wick and Hob
+ * of the way each knows how to build.
+ */
+export function personRemark(state: CampaignState, id: CastawayId): string {
+  const grounds = state.grounds;
+  if (id === 'pip') {
+    const spares = grounds?.spares ?? 0;
+    return spares > 0
+      ? `${spares} spare ${spares === 1 ? 'part' : 'parts'} on the dock, sorted. I sorted them twice to be sure.`
+      : 'The dock’s empty. Bring me crates! I’ve nothing to sort and I’m sorting the pebbles.';
+  }
+  const way = id === 'wick' ? 'hill' : 'tower';
+  const built = grounds?.ways.includes(way) ?? false;
+  if (id === 'wick')
+    return built
+      ? 'The lift runs sweeter than it did in my day. Don’t tell the old one I said so.'
+      : 'Every morning I look at that cliff and think: there should be a lift there. There was.';
+  return built
+    ? 'You can hear the bells from the stairs now. I go up and down just to hear them change.'
+    : 'Those stairs are still under the plaster. I tap the wall as I go by, to let them know.';
 }

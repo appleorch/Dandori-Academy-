@@ -1064,7 +1064,7 @@ export function HubScreen() {
             />
           )}
           {panel.kind === 'resident' && <ResidentPanel state={state} id={panel.id} />}
-          {panel.kind === 'person' && <PersonPanel id={panel.id} />}
+          {panel.kind === 'person' && <PersonPanel state={state} id={panel.id} />}
           {panel.kind === 'way' && (
             <WayPanel
               state={state}
