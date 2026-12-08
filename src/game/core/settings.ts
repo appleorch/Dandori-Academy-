@@ -56,8 +56,10 @@ export interface Settings {
   hints: boolean;
   /** Headmaster Sprocket's running commentary. */
   commentary: boolean;
-  /** The story briefing shown before each day begins. */
+  /** The Time Attack briefing shown before each day begins. */
   briefings: boolean;
+  /** Goals the player has pinned (J7), by id (see ui/goals), oldest first. */
+  pinnedGoals: string[];
   /** Set once the prologue has been read or skipped. */
   seenIntro: boolean;
   /** The Warden's outfit (see progression/outfits). */
@@ -127,6 +129,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hints: true,
   commentary: true,
   briefings: true,
+  pinnedGoals: ['story:lead'],
   seenIntro: false,
   outfit: 'cadet',
   postRuns: true,
@@ -186,6 +189,11 @@ export function parseSettings(value: unknown, defaults: Settings = DEFAULT_SETTI
   }
   settings.locale = LOCALES.find((locale) => locale === raw.locale) ?? settings.locale;
   if (typeof raw.outfit === 'string') settings.outfit = raw.outfit;
+  if (Array.isArray(raw.pinnedGoals)) {
+    settings.pinnedGoals = raw.pinnedGoals
+      .filter((id): id is string => typeof id === 'string')
+      .slice(-3);
+  }
   if (typeof raw.wardenName === 'string')
     settings.wardenName = cleanWardenName(raw.wardenName) ?? '';
   if (typeof raw.playerId === 'string' && /^[0-9a-f]{16}$/.test(raw.playerId)) {

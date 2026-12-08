@@ -1,3 +1,4 @@
+import { CAUSE_ICONS, CAUSES } from '../game/workers/causes';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { GEAR_ICON } from '../game/captain/gear';
 import { audio, type SoundName } from '../game/audio/audioManager';
@@ -28,7 +29,8 @@ import { bestKey, getReplay, LAST_KEY } from '../game/replay/replayStore';
 import { splitKey } from '../game/save/saveManager';
 import { SIM_DT } from '../game/core/config';
 import { awardFor, MedalCeremony, ShareCardButton } from './ResultCeremony';
-import { dayLead, type DayLead } from '../game/campaign/dayLead';
+import { dayLead } from '../game/campaign/dayLead';
+import { leadText } from './goals';
 import { weatherFor } from '../game/campaign/weather';
 import { resultNumbers } from './resultNumbers';
 
@@ -425,14 +427,6 @@ function BattleBody({ result, level }: { result: DayResult; level: LevelDefiniti
 }
 
 /** A story day: what came home, who made it back by sunset, and how the expedition stands. */
-/** The day's lead, its names in words. */
-function leadText(lead: DayLead): string {
-  const vars = { ...lead.vars };
-  if (typeof vars.gear === 'string') vars.gear = t(`gear.${vars.gear}.name` as MessageKey);
-  if (typeof vars.gift === 'string') vars.gift = t(`gift.${vars.gift}.name` as MessageKey);
-  return t(lead.key, vars);
-}
-
 function CampaignBody({ result, level }: { result: DayResult; level: LevelDefinition }) {
   const report = result.campaign;
   const campaign = useGameStore((state) => state.save.campaign);
@@ -610,6 +604,22 @@ function NumberRow({ result }: { result: DayResult }) {
   );
 }
 
+/** The day's losses by what took them, as pictures (J6); nothing on a day nobody was lost. */
+function LossRow({ result }: { result: DayResult }) {
+  const causes = CAUSES.filter((cause) => (result.lostTo?.[cause] ?? 0) > 0);
+  if (causes.length === 0) return null;
+  return (
+    <ul className="result-losses" aria-label={t('results.lostTitle')}>
+      {causes.map((cause) => (
+        <li key={cause} title={t(`results.lost.${cause}`)}>
+          <span aria-hidden="true">{CAUSE_ICONS[cause]}</span> {result.lostTo[cause]}
+          <span className="sr-only"> {t(`results.lost.${cause}`)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The one or two short lines worth reading without opening More. */
 function highlights(result: DayResult, level: LevelDefinition, next?: LevelDefinition): string[] {
   const lines: string[] = [];
@@ -739,6 +749,7 @@ export function ResultsScreen({ level }: { level: LevelDefinition }) {
           {award && <MedalCeremony award={award} />}
           <Stamp result={result} />
           <NumberRow result={result} />
+          <LossRow result={result} />
           {highlights(result, level, next).map((line) => (
             <p key={line} className="result-line">
               {line}

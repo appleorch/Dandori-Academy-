@@ -172,6 +172,8 @@ export interface SimStats {
   treasuresCollected: string[];
   treasuresTotal: number;
   workersLost: number;
+  /** Sproutlings lost today, by what took them (J6): for the day's card. */
+  lostTo: Record<DeathCause, number>;
   /** Story only: berries carried home today, by kind. */
   berries: { ember: number; still: number };
   enemiesDefeated: number;
@@ -496,6 +498,7 @@ export class Simulation {
       treasuresCollected: [],
       treasuresTotal: shardCount(level),
       workersLost: 0,
+      lostTo: { fire: 0, water: 0, shock: 0, crushed: 0, eaten: 0 },
       enemiesDefeated: 0,
       berries: { ember: 0, still: 0 },
       beatenKinds: [],

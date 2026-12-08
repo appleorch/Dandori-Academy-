@@ -1,3 +1,4 @@
+import { CAUSE_ICONS } from '../workers/causes';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { Vector3 } from 'three';
@@ -11,6 +12,9 @@ import { FOG_CELL, fogSize } from '../campaign/fog';
 
 const MAP_WIDTH = 190;
 const REDRAW_FRAMES = 4;
+
+/** How long a loss stays marked on the map: three seconds of play. */
+const LOSS_TICKS = 180;
 /** Idle Sproutlings this close together share one off-screen marker. */
 const IDLE_CELL = 16;
 const probe = new Vector3();
@@ -301,6 +305,14 @@ export function Minimap({
       const at = sim.transforms.require(entity);
       const danger = inDanger(sim, at.x, at.z);
       dot(at.x, at.z, 1.1, danger ? '#ffffff' : worker.state === 'idle' ? '#d9a79c' : '#ff6a4a');
+    }
+    // Losses of the last few seconds, by what took them (J6): where the trouble is.
+    ink.font = '9px sans-serif';
+    ink.textAlign = 'center';
+    ink.textBaseline = 'middle';
+    for (const lost of sim.fallen) {
+      if (sim.tick - lost.tick > LOSS_TICKS) continue;
+      ink.fillText(CAUSE_ICONS[lost.cause], toX(lost.x), toY(lost.z));
     }
     const captain = sim.captainTransform;
     dot(captain.x, captain.z, 3.2, '#7fe3ff');

@@ -112,6 +112,9 @@ describe('Bogspitter', () => {
     expect(seen.get('splat')).toBeGreaterThanOrEqual(1);
     expect(sim.stats.workersLost).toBeGreaterThan(0);
     expect(sim.stats.workersLost).toBeLessThanOrEqual(2 * HAZARDS.glob.kills);
+    // Every loss is counted by what took it, for the day's card (J6).
+    const byCause = Object.values(sim.stats.lostTo).reduce((sum, n) => sum + n, 0);
+    expect(byCause).toBe(sim.stats.workersLost);
     expect(sim.captainState.hp).toBeLessThan(CAPTAIN.maxHp);
     expect(Math.abs(sim.captainTransform.x) + Math.abs(sim.captainTransform.z)).toBeGreaterThan(1);
     sim.dispose();

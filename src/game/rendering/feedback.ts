@@ -1,3 +1,4 @@
+import { CAUSE_ICONS } from '../workers/causes';
 import { audio, type VoiceLine } from '../audio/audioManager';
 import type { SproutKind } from '../workers/sprouts';
 import type { SimEvent, SimEventType } from '../simulation/events';
@@ -189,6 +190,10 @@ export class Feedback {
     const line = VOICED[event.type];
     if (line && event.kind) {
       audio.voice(event.kind, line, { at: { x: event.x, z: event.z } });
+    }
+    if (event.type === 'workerLost' && event.cause) {
+      // What took it, floating up where it fell and gone in a second (J6): read, never paused.
+      this.popup(CAUSE_ICONS[event.cause], event.x, event.z, '#ffffff');
     }
     if (event.type === 'workerLost' && event.kind) {
       // Its spirit rises in its kind's colour, slow enough to be seen from the camera.

@@ -4632,6 +4632,17 @@ button.chip.squad-kinds.folded:focus-visible {
 .chip.health.low {
   color: #ff8a7a;
 }
+/* Losses you can read (J6): the day's losses by cause, as small pictures under the numbers. */
+.result-losses {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
 .chip.formation-hint {
   font-size: var(--text-sm);
   color: var(--ink-soft);
@@ -7370,4 +7381,71 @@ details.mode-rules > summary {
     animation: none;
     box-shadow: 0 0 0 4px rgba(127, 255, 212, 0.7);
   }
+}
+
+/* Goals the player picks (J7). */
+.goals-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.goals-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 246, 220, 0.06);
+}
+.goals-list li.pinned {
+  outline: 1px solid var(--accent);
+}
+.goals-list button {
+  width: auto;
+  margin: 0;
+}
+.goal-progress {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.pinned-goals {
+  display: block;
+  width: auto;
+  max-width: min(360px, 90vw);
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  text-align: left;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.pinned-goals-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.pinned-goals-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px;
+  align-items: baseline;
+}
+button.chip.pinned-goals-pick {
+  width: auto;
+  margin: 0;
+  color: var(--ink);
+  pointer-events: auto;
+}
+.hub-goals {
+  flex-basis: 100%;
+  display: flex;
 }

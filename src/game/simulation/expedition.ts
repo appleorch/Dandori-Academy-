@@ -1,4 +1,4 @@
-import { removeWorker } from '../workers/squad';
+import { removeWorker, type DeathCause } from '../workers/squad';
 import type { SproutKind } from '../workers/sprouts';
 import { defineLevel, LEVELS, type LevelDefinition } from '../world/level';
 import { STORY_CAVES } from '../campaign/sections';
@@ -46,6 +46,8 @@ export class Expedition {
   private readonly pooledDeliveries = new Map<string, number>();
   /** Per cave: the running counts already carried up to the surface's day. */
   private readonly carried = new Map<string, Record<CarriedStat, number>>();
+  /** Per cave: its losses by cause already carried up (J6). */
+  private readonly carriedLost = new Map<string, Record<DeathCause, number>>();
   readonly haul: Haul = { relics: [], value: 0, caves: [], emptied: [] };
 
   /**
@@ -151,6 +153,7 @@ export class Expedition {
         rescued: 0,
         perilLosses: 0,
       });
+      this.carriedLost.set(spec.id, { ...cave.stats.lostTo });
     } else {
       cave.physics.placeCaptain(spec.captain);
       cave.captainTransform.x = spec.captain.x;
@@ -214,6 +217,13 @@ export class Expedition {
       for (const stat of CARRIED_STATS) {
         this.surface.stats[stat] += cave.stats[stat] - carried[stat];
         carried[stat] = cave.stats[stat];
+      }
+    }
+    const lost = this.carriedLost.get(id);
+    if (lost) {
+      for (const cause of Object.keys(lost) as DeathCause[]) {
+        this.surface.stats.lostTo[cause] += cave.stats.lostTo[cause] - lost[cause];
+        lost[cause] = cave.stats.lostTo[cause];
       }
     }
     if (!this.haul.caves.includes(id)) this.haul.caves.push(id);

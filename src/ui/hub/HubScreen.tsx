@@ -1,3 +1,4 @@
+import { GoalsPanel, PinnedGoals } from '../GoalsPanel';
 import { SHOW_SECONDS, showProgress, startShow } from '../../game/hub/roomShow';
 import { EXPANSIONS, groundsOf, makeSafe, wayBuilt } from '../../game/hub/expansions';
 import { CASTAWAYS } from '../../game/story/castaways';
@@ -238,6 +239,8 @@ export function HubScreen() {
   const nearRef = useRef<HubTarget | null>(null);
   const [panel, setPanel] = useState<HubSpot | null>(null);
   const [globe, setGlobe] = useState(false);
+  // The goals the player has pinned, and the list to pin them from (J7).
+  const [goals, setGoals] = useState(false);
   const [overview, setOverview] = useState(false);
   const [notes, setNotes] = useState(false);
   const [range, setRange] = useState(false);
@@ -294,6 +297,7 @@ export function HubScreen() {
   const busy =
     panel !== null ||
     globe ||
+    goals ||
     notes ||
     range ||
     placeGame !== null ||
@@ -881,6 +885,11 @@ export function HubScreen() {
             {t('hub.ledger')}
           </button>
         </span>
+        {!playing && !build && (
+          <div className="hub-goals">
+            <PinnedGoals onOpen={() => setGoals(true)} />
+          </div>
+        )}
       </header>
       {/*
         Everything along the foot of the screen, stacked in one column so nothing covers anything
@@ -1124,6 +1133,7 @@ export function HubScreen() {
       )}
       {practice && <PracticeGame kind={practice} onClose={() => setPractice(null)} />}
       {globe && <GlobePanel state={state} onClose={() => setGlobe(false)} />}
+      {goals && <GoalsPanel onClose={() => setGoals(false)} />}
     </main>
   );
 }

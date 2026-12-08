@@ -1,3 +1,4 @@
+import { PinnedGoals } from './GoalsPanel';
 import { GhostFinger } from './GhostFinger';
 import { ENEMY_SPECS, type EnemyKind } from '../game/enemies/enemyKinds';
 import { fieldAction, type FieldAction } from './fieldAction';
@@ -536,6 +537,9 @@ export function Hud({
           </button>
         )}
       </div>
+      {/* Pinned goals (J7): the player's own short list, on a story day. On a phone they wait
+          behind More, as the HUD keeps calm there. */}
+      {story && (!touch || details) && <PinnedGoals />}
       {details && (
         <div className="hud-details" id="hud-details">
           {level.difficulty === 'hard' && <div className="chip hard-chip">{t('hud.hard')}</div>}

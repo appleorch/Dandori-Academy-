@@ -1,4 +1,5 @@
 import type { SproutKind } from '../workers/sprouts';
+import type { DeathCause } from '../workers/squad';
 
 /** Things that happened during a step, for sound, particles and other feedback. */
 export type SimEventType =
@@ -63,4 +64,6 @@ export interface SimEvent {
   amount: number;
   /** The Sproutling's kind, for events one Sproutling makes: its voice. */
   kind?: SproutKind;
+  /** `workerLost` only: what took it, for the icon that floats up where it fell (J6). */
+  cause?: DeathCause;
 }

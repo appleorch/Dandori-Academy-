@@ -1,3 +1,4 @@
+import type { DeathCause } from '../workers/squad';
 import type { GhostMove, HintGrade } from '../story/guide';
 import { create } from 'zustand';
 import { GEAR_ICON } from '../captain/gear';
@@ -248,6 +249,8 @@ export interface DayResult {
   tally: DayTally;
   enemiesDefeated: number;
   workersAlive: number;
+  /** Sproutlings lost, by what took them (J6). */
+  lostTo: Record<DeathCause, number>;
   /** Ids of achievements earned by this day. */
   achievements: string[];
   difficulty: Difficulty;
@@ -1174,6 +1177,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           tally,
           enemiesDefeated: stats.enemiesDefeated,
           workersAlive,
+          lostTo: { ...stats.lostTo },
           difficulty: level.difficulty,
           achievements: unlocked.map((achievement) => achievement.id),
           mode,

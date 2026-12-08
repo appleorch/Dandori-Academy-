@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.97.0',
+    date: '2026-12-08',
+    changes: [
+      'Losses you can read, without stopping (J6). Where a Sproutling is lost, a small picture of what got it floats up and fades: 🔥 fire, 💧 water, ⚡ a shock, 💥 a crushing blow, 🦷 a beast’s bite. Nothing pauses.',
+      'The map marks each loss of the last few seconds the same way, so you can see where the trouble is, and the day’s card counts the day’s losses by what took them.',
+    ],
+  },
+  {
     version: '0.96.0',
     date: '2026-12-08',
     changes: [

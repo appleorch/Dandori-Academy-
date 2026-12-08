@@ -41,6 +41,7 @@ export const MANUAL: readonly ManualPage[] = [
       'Whistle (right mouse, Space, LT) to call every Sproutling inside the ring back into the squad. Hold it and the ring grows.',
       'A Sproutling on fire or out of its depth can be saved by a whistle in time.',
       'Dismiss (Q, B) sets the squad down where it stands. Idle Sproutlings wait; the HUD counts them, and markers at the screen edge show where they are. Walk right past one later and it falls in behind you.',
+      'Where a Sproutling is lost, a picture of what took it floats up for a moment: 🔥 fire, 💧 water, ⚡ a shock, 💥 a crushing blow, 🦷 a bite. The map marks it too, and the day’s card counts them.',
       'The HUD keeps calm: the squad shows the kind you throw and its total, and opens to each kind’s count when you change kind or tap it. Shards, coins and health open when they change, and the medal marks on the day bar show only as their time nears. More opens everything.',
       'On a phone, press and hold the Warden to whistle (drag to carry the ring out) and double-tap the Warden to dismiss.',
     ],

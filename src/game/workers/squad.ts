@@ -133,9 +133,10 @@ export function killWorker(
   const at = sim.transforms.require(entity);
   sim.fallen.push({ x: at.x, z: at.z, kind: worker.kind, cause, tick: sim.tick });
   if (sim.fallen.length > FALLEN_KEPT) sim.fallen.shift();
-  sim.emit('workerLost', at.x, at.z, 0, worker.kind);
+  sim.events.push({ type: 'workerLost', x: at.x, z: at.z, amount: 0, kind: worker.kind, cause });
   sim.ecs.destroy(entity);
   sim.stats.workersLost++;
+  sim.stats.lostTo[cause]++;
 }
 
 /**
