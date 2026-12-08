@@ -32,6 +32,7 @@ import { Minimap } from './Minimap';
 import { WalkMarkers } from './WalkMarkers';
 import { SunsetMarks } from './SunsetMarks';
 import { IdleMarks } from './IdleMarks';
+import { PlanPins } from './PlanPins';
 import { SafeRings } from './SafeRings';
 import { PhotoCamera, PhotoShot } from './PhotoMode';
 import { ParticleField } from './ParticleField';
@@ -381,6 +382,8 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             <Beacons sim={sim} />
             <SafeRings sim={sim} />
             <SunsetMarks sim={sim} />
+            {/* The plan is for the day's field, not a cave below it. */}
+            <PlanPins sim={sim} onField={sim.level.id === level.id} />
             <WalkMarkers sim={sim} input={input} />
             <Minimap sim={sim} mapHeld={() => input.held('map')} />
             {battle && <Minimap sim={battle.rival} rival={RIVAL_NAMES[battle.rivalLevel]} />}

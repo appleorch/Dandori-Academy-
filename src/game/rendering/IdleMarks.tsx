@@ -67,7 +67,7 @@ export function IdleMarks({ sim }: { sim: Simulation }) {
   });
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, WORKER.maxOnField]} renderOrder={4}>
+    <instancedMesh ref={mesh} args={[undefined, undefined, WORKER.maxOnField]} renderOrder={60}>
       <planeGeometry args={[1, 1]} />
       <meshBasicMaterial
         map={texture}

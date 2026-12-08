@@ -62,6 +62,7 @@ import {
   type GuideProgress,
 } from '../story/guide';
 import { currentSection, sunsetFates } from '../campaign/campaign';
+import { dropPin, pinAt, pinsLeft } from '../commands/plan';
 import type { DayPhase } from '../audio/music';
 import { STORY_SUNSET_SECONDS } from './SkyLight';
 import { ambientEmitters, nearestEmitters } from '../audio/spatial';
@@ -422,14 +423,25 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
     const aim = input.aimOffset;
     let cursorX = aim ? sim.captainTransform.x + aim.x : camera.position.x + probe.x * t;
     let cursorZ = aim ? sim.captainTransform.z + aim.z : camera.position.z + probe.z * t;
-    // A tap on the map sends the Warden walking to the ground under it.
+    // A tap on the map sends the Warden walking to the ground under it, or takes away the
+    // plan pin it lands on; a press held there drops one (L5).
+    const mapX = camera.position.x + probe.x * t;
+    const mapZ = camera.position.z + probe.z * t;
     if (input.takeTap()) {
-      const spot = sim.nav.nearestWalkable(
-        camera.position.x + probe.x * t,
-        camera.position.z + probe.z * t,
-      );
-      input.walkTo = spot;
-      walker.current = createMover();
+      const on = pinAt(store.dayPlan, mapX, mapZ);
+      if (on >= 0) {
+        store.setDayPlan(store.dayPlan.filter((_, i) => i !== on));
+        audio.play('mapIn');
+      } else {
+        const spot = sim.nav.nearestWalkable(mapX, mapZ);
+        input.walkTo = spot;
+        walker.current = createMover();
+      }
+    }
+    // Pins are for the field above: down in a cave a held press does nothing.
+    if (input.takeHold() && !expedition.below) {
+      store.setDayPlan(dropPin(store.dayPlan, Math.round(mapX), Math.round(mapZ)));
+      audio.play('mapOut');
     }
     if (input.padOwnsAim && input.aimAssist && live) {
       const from = sim.captainTransform;
@@ -706,6 +718,9 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
 
     // Footsteps, by distance walked rather than by time, so they keep pace with the Warden.
     const spot = sim.captainTransform;
+    // A plan pin the Warden reaches is done (L5). Read afresh: a pin may have dropped this frame.
+    const plan = useGameStore.getState().dayPlan;
+    if (plan.length > 0 && !expedition.below) store.setDayPlan(pinsLeft(plan, spot.x, spot.z));
     const stride = Math.hypot(spot.x - lastSpot.current.x, spot.z - lastSpot.current.z);
     lastSpot.current.x = spot.x;
     lastSpot.current.z = spot.z;

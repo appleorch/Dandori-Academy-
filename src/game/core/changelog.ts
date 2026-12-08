@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.106.0',
+    date: '2026-12-08',
+    changes: [
+      'Plan on the map (L5): in the map zoom, hold a press still (or right-click) to drop a numbered pin, up to three, the oldest going first. Pins show in the field as faint mint markers, clear themselves when the Warden reaches them, and a tap on one in the map takes it away.',
+    ],
+  },
+  {
     version: '0.105.0',
     date: '2026-12-08',
     changes: [

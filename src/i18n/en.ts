@@ -42,9 +42,9 @@ export const EN = {
   'hud.clock.below': 'The day above waits until you come back up',
   'hud.clock.untimed': 'No clock today: time taken, for your own interest',
   'hud.mapHint.touch':
-    'Map: drag to look round, tap to send the Warden walking there, pinch in to go back',
+    'Map: drag to look round, tap to send the Warden walking there, hold to pin a plan, pinch in to go back',
   'hud.mapHint.keys':
-    'Map: move or drag to look round, click to send the Warden walking there, wheel in to go back',
+    'Map: move or drag to look round, click to send the Warden walking there, right-click to pin a plan, wheel in to go back',
   'hud.clock.story':
     'Daylight left. At sunset everyone away from the Kiln and the lit beacons is lost',
   'hud.sunset': 'Sunset: back to the Kiln or a lit beacon!',

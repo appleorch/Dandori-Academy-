@@ -51,6 +51,7 @@ import {
   type StoryDifficulty,
   type SunsetFate,
 } from '../campaign/campaign';
+import type { PlanPin } from '../commands/plan';
 import { sectionById } from '../campaign/sections';
 import type { SupplyId } from '../campaign/homeBase';
 import { dayFeats } from '../progression/feats';
@@ -306,6 +307,9 @@ interface GameStore {
    * shown for a moment before the day's card. `skip` once the player has tapped on.
    */
   sunset: { fates: readonly (readonly [number, SunsetFate])[]; skip: boolean } | null;
+  /** The day's plan (L5): up to three numbered pins dropped on the map, for this day only. */
+  dayPlan: readonly PlanPin[];
+  setDayPlan: (plan: readonly PlanPin[]) => void;
   setSunset: (fates: readonly (readonly [number, SunsetFate])[]) => void;
   /** Whether the day just ended had its sunset shown in the field, for the day's card. */
   sunsetShown: boolean;
@@ -632,6 +636,10 @@ export const useGameStore = create<GameStore>((set, get) => {
     hint: null,
     guide: null,
     sunset: null,
+    dayPlan: [],
+    setDayPlan: (plan) => {
+      if (plan !== get().dayPlan) set({ dayPlan: plan });
+    },
     sunsetShown: false,
     setSunset: (fates) => set({ sunset: { fates, skip: false }, sunsetShown: true }),
     skipSunset: () => {
@@ -786,6 +794,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         sprocket: null,
         sunset: null,
         sunsetShown: false,
+        dayPlan: [],
         nearSecret: false,
         nearKiln: false,
         nearSprouts: 0,

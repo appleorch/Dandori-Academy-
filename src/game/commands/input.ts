@@ -116,6 +116,9 @@ function shouldSwallow(code: string): boolean {
   return code !== RESERVED_KEY && !/^F\d{1,2}$/.test(code);
 }
 
+/** How long a press on the map is held, still, to drop a plan pin instead of walking (L5). */
+export const MAP_HOLD_MS = 450;
+
 /**
  * Collects keyboard, mouse, gamepad and touch state and turns it into InputState, through the
  * player's bindings (see bindings.ts).
@@ -209,6 +212,8 @@ export class InputController {
   private mapDrag = { x: 0, y: 0 };
   /** A tap on the map, waiting for the game loop to find the ground under the pointer. */
   private mapTapped = false;
+  /** A press held still on the map (or a right click there): a plan pin to drop (L5). */
+  private mapHeld = false;
   /** The player's bindings, from the settings. */
   bindings: Bindings = DEFAULT_BINDINGS;
   /** Press once to start whistling or fast-forwarding and again to stop, instead of holding. */
@@ -381,6 +386,7 @@ export class InputController {
     this.mapPan = null;
     this.mapDrag = { x: 0, y: 0 };
     this.mapTapped = false;
+    this.mapHeld = false;
     this.touchDown = false;
     this.gesture.cancel();
   }
@@ -414,6 +420,13 @@ export class InputController {
     const tapped = this.mapTapped;
     this.mapTapped = false;
     return tapped;
+  }
+
+  /** True once per press held on the map, or right click there: a plan pin (L5). */
+  takeHold(): boolean {
+    const held = this.mapHeld;
+    this.mapHeld = false;
+    return held;
   }
 
   private pressCode(code: string): void {
@@ -508,13 +521,14 @@ export class InputController {
     let pinchDistance = 1;
     let pinchZoom = this.zoom;
     /** On the map: where the press began and whether it has moved far enough to be a drag. */
-    const press = { x: 0, y: 0, lastX: 0, lastY: 0, down: false, dragged: false };
+    const press = { x: 0, y: 0, lastX: 0, lastY: 0, down: false, dragged: false, at: 0 };
     const DRAG_START = 12;
     const mapPress = (event: PointerEvent): void => {
       press.x = press.lastX = event.clientX;
       press.y = press.lastY = event.clientY;
       press.down = true;
       press.dragged = false;
+      press.at = this.now();
     };
     const mapMove = (event: PointerEvent): void => {
       if (!press.down) return;
@@ -528,7 +542,11 @@ export class InputController {
       press.lastY = event.clientY;
     };
     const mapRelease = (): void => {
-      if (press.down && !press.dragged && this.tactical && this.live) this.mapTapped = true;
+      if (press.down && !press.dragged && this.tactical && this.live) {
+        // Held still a moment: a pin for the day's plan (L5) rather than a walk.
+        if (this.now() - press.at >= MAP_HOLD_MS) this.mapHeld = true;
+        else this.mapTapped = true;
+      }
       press.down = false;
     };
     /** Which Warden, if either, is under a touch (on screen, in pixels). */
@@ -627,6 +645,11 @@ export class InputController {
       mouseAims();
       aimAt(event);
       if (this.tactical && event.button === 0) mapPress(event);
+      // A right click on the map drops a plan pin (L5); it does not whistle there.
+      if (this.tactical && event.button === 2) {
+        if (this.live) this.mapHeld = true;
+        return;
+      }
       const code = `Mouse${event.button}`;
       // The middle button would otherwise start the browser's autoscroll.
       if (event.button === 1) event.preventDefault();
