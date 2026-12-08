@@ -27,6 +27,7 @@ export function BuildTray({
   onPlace,
   onCancel,
   onClose,
+  onUndo,
 }: {
   state: CampaignState;
   carrying: Carrying | null;
@@ -35,6 +36,8 @@ export function BuildTray({
   onPlace: () => void;
   onCancel: () => void;
   onClose: () => void;
+  /** Puts the last building moved back where it was (K4), when there is one to undo. */
+  onUndo?: () => void;
 }) {
   const [hint, setHint] = useState<BuildingId | null>(null);
   const timer = useRef(0);
@@ -138,6 +141,11 @@ export function BuildTray({
           );
         })}
       </div>
+      {onUndo && (
+        <button type="button" className="secondary build-undo" onClick={onUndo}>
+          ↶ {t('build.undo')}
+        </button>
+      )}
       <button type="button" className="secondary build-done" onClick={onClose}>
         {t('build.done')}
       </button>

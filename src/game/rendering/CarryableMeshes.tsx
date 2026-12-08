@@ -405,7 +405,12 @@ function CarryableMesh({ sim, entity, carryable }: CarryableMeshProps) {
       {showCount && (
         <TextSprite
           y={radius * 2 + 1.3}
-          getText={() => `${carryable.carriers.length}/${carryable.weight}`}
+          // The crew count while it is staffed, gone once it moves (K1): a moving haul says it.
+          getText={() =>
+            carryable.moving && carryable.carriers.length > 0
+              ? ''
+              : `${carryable.carriers.length}/${carryable.weight}`
+          }
         />
       )}
     </group>

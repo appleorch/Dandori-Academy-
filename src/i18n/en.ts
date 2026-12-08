@@ -1194,6 +1194,7 @@ export const EN = {
   'share.copied': 'Link copied',
   'share.run': 'Share',
   'share.sharedRun': 'A shared run',
+  'build.undo': 'Undo move',
   'goals.parts': 'Bring home the Clock parts still out in {section}',
   'goals.relics': 'Find the relics still hidden in {section}',
   'goals.title': 'Goals',

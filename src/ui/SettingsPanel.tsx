@@ -40,7 +40,11 @@ type ToggleKey =
 type Toggle = readonly [ToggleKey, string, string];
 
 const PLAY_TOGGLES: readonly Toggle[] = [
-  ['carrierCounts', 'Carrier counts', 'Show carriers held and needed above each Sunshard.'],
+  [
+    'carrierCounts',
+    'Carrier counts',
+    'Show carriers held and needed above each haul until its crew lifts it.',
+  ],
   ['healthBars', 'Health bars', 'Show a wounded enemy’s health.'],
   ['pauseOnBlur', 'Pause when away', 'Pause the day when you switch to another tab or window.'],
   ['hints', 'Advice from Ashwick', 'Short tips during a day about what you may be missing.'],

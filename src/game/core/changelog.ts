@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.100.0',
+    date: '2026-12-08',
+    changes: [
+      'Shown in the world (K1): a gold ring round the haul or beast a throw at the cursor would join, and a haul’s crew count (2/4) only while it is being staffed, gone once it moves.',
+      'Free moves at home (K4): moving a building never cost anything, and now the last move can be undone (Undo move, in build mode), so trying a layout is free.',
+    ],
+  },
+  {
     version: '0.99.0',
     date: '2026-12-08',
     changes: [

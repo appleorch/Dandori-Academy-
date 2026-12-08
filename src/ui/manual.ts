@@ -101,6 +101,7 @@ export const MANUAL: readonly ManualPage[] = [
       'Each day you bring parts of the Great Clock home, and back at camp they all fly up to it together. What you break, build and beat stays that way. The Kiln keeps everyone who made it home.',
       'Pin up to three goals at the home base (tap the goal under the buttons): the story’s lead, the parts and relics still out, achievements under way. They show at home and on the field.',
       'Parts brought home give the Clock’s gifts: a radar, a louder whistle, a bridge kit, a lantern for caves and more. At the base camp, plan who goes out and pin spots on the map.',
+      'In build mode, moving a building is free, and Undo move puts the last one back.',
       'Every relic comes home in a crate, and the spare parts pile up on the dock by the pier. Spend them on a bridge to the pond’s island, a lift up the hill or stairs up the Clock’s tower: the home grows, in any order you like.',
       'Each new place has a plot for a building of its own, one of two: on the island a fish weir or a boat shed, in the garden a beehive or an herb terrace, in the crown a clockmaker’s bench or a cradle loft. They help at home overnight, and the other can go up later instead.',
       'Each new place has a little game: skip stones off Pond Island, guard the Hill Garden’s beds from the grazers, and ring the Clock’s bells back in tune. Each keeps your best, with medals and coins the first time.',

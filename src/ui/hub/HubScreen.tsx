@@ -717,10 +717,22 @@ export function HubScreen() {
         : was,
     );
   };
+  // The last building moved, and where it stood, so the move can be undone (K4). A move costs
+  // nothing, so trying a layout is free; a new building cannot be unbuilt this way.
+  const [lastMove, setLastMove] = useState<{ id: BuildingId; from: Placement } | null>(null);
+  const undoMove = () => {
+    if (!lastMove) return;
+    change((s) => placeBuilding(s, lastMove.id, lastMove.from));
+    audio.play('logPlaced');
+    setLastMove(null);
+  };
   const setDown = () => {
     const carried = build?.carrying;
     if (!carried || !ghost || ghost.problem) return;
     const at = ghost.at;
+    setLastMove(
+      carried.blueprint ? null : { id: carried.id, from: placementOf(state, carried.id) },
+    );
     change((s) => {
       const placed = placeBuilding(s, carried.id, at);
       return carried.blueprint ? buildAtBase(placed, carried.id) : placed;
@@ -732,6 +744,7 @@ export function HubScreen() {
   const buildKeys = useRef({ turn: () => {}, place: () => {} });
   buildKeys.current = { turn: () => build?.carrying && turnCarried(), place: setDown };
   const closeBuild = () => {
+    setLastMove(null);
     setGhost(null);
     setBuild(null);
     focus.current = overview ? OVERVIEW : null;
@@ -1091,6 +1104,7 @@ export function HubScreen() {
               setBuild({ carrying: null });
             }}
             onClose={closeBuild}
+            onUndo={lastMove ? undoMove : undefined}
           />
         </>
       )}

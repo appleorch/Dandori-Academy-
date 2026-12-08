@@ -13,7 +13,8 @@ import { canBeHit, onImpact } from '../enemies/beasts';
 import { BREW } from '../simulation/Simulation';
 import type { NavGrid } from '../navigation/NavGrid';
 
-const LANDING_SCAN_RANGE = 2.5;
+/** How far from where a thrown Sproutling lands it looks for a job (also the aim ring's, K1). */
+export const LANDING_SCAN_RANGE = 2.5;
 const RUSH_SCAN_INTERVAL = 0.15;
 /** Rings at least this wide are the slow boss slams and stomps that workers flee on their own. */
 const BIG_RING = 3;
