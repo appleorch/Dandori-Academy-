@@ -61,7 +61,7 @@ import {
   SUNSET_WARNING,
   type GuideProgress,
 } from '../story/guide';
-import { currentSection } from '../campaign/campaign';
+import { currentSection, sunsetFates } from '../campaign/campaign';
 import type { DayPhase } from '../audio/music';
 import { STORY_SUNSET_SECONDS } from './SkyLight';
 import { ambientEmitters, nearestEmitters } from '../audio/spatial';
@@ -72,6 +72,8 @@ const HUD_INTERVAL_FRAMES = 6;
 const LAST_CALL_SECONDS = 30;
 /** In the story, the Headmaster calls sunset with this much daylight left. */
 const SUNSET_CALL = 60;
+/** How long the field shows who is safe at sunset before the day's card (K3), unless tapped. */
+export const SUNSET_SHOW_MS = 3200;
 /** The clock ticks aloud through the final seconds. */
 const TICKING_SECONDS = 10;
 /** Simulation speed while fast-forward is held. */
@@ -281,6 +283,8 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
   const decided = useRef<BattleOutcome | null>(null);
   // Starts true if the scene remounts after the day already ended (a settings change).
   const finished = useRef(surface.ended !== null);
+  // When the story's sunset began showing in the field (K3), in page time.
+  const sunsetAt = useRef<number | null>(null);
   // The splits of the best clear, kept from before this day started.
   const bestSplits = useRef(
     useGameStore.getState().save.bestSplits[splitKey(surface.level.id, surface.level.difficulty)] ??
@@ -714,8 +718,23 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
 
     if (surface.ended) {
       if (!finished.current) {
+        // The story's sunset is shown in the field first (K3): who is safe, who is left.
+        const showSunset =
+          store.playMode === 'campaign' &&
+          !expedition.below &&
+          surface.workers.size > 0 &&
+          (surface.ended === 'timeUp' || surface.ended === 'endedEarly');
+        if (showSunset) {
+          if (sunsetAt.current === null) {
+            sunsetAt.current = performance.now();
+            audio.play('dayEnd');
+            store.setSunset([...sunsetFates(store.save.campaign, surface)]);
+          }
+          const shown = useGameStore.getState().sunset;
+          if (shown && !shown.skip && performance.now() - sunsetAt.current < SUNSET_SHOW_MS) return;
+        }
         finished.current = true;
-        audio.play('dayEnd');
+        if (!showSunset) audio.play('dayEnd');
         let outcome = decided.current ?? undefined;
         if (battle && !outcome) {
           // Sunset, or the Warden or squad lost, is judged as it stands. Ending the day early

@@ -12,6 +12,7 @@ import {
   parseCampaign,
   SAFE_RADIUS,
   settleDay,
+  sunsetFates,
   switchSection,
   type CampaignState,
 } from './campaign';
@@ -153,6 +154,13 @@ describe('a story day', () => {
     expect(state.stock.ember).toBe(8);
     expect(state.totals.leftBehind).toBe(2);
     expect(state.day).toBe(2);
+    // The field shows the same judgement at sunset (K3), Sproutling by Sproutling.
+    const fates = sunsetFates(later, sim);
+    expect(fates.get(workers[0][0])).toBe('left');
+    expect(fates.get(byKiln)).toBe('safe');
+    expect([...fates.values()].filter((fate) => fate === 'left')).toHaveLength(2);
+    // On the first night Ashwick's lantern brings the stragglers in.
+    expect(sunsetFates({ ...later, day: 0 }, sim).get(workers[0][0])).toBe('lantern');
     sim.dispose();
   });
 

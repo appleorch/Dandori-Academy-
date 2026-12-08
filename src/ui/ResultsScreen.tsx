@@ -430,6 +430,7 @@ function BattleBody({ result, level }: { result: DayResult; level: LevelDefiniti
 function CampaignBody({ result, level }: { result: DayResult; level: LevelDefinition }) {
   const report = result.campaign;
   const campaign = useGameStore((state) => state.save.campaign);
+  const shownInField = useGameStore((state) => state.sunsetShown);
   if (!report) return null;
   const lead = dayLead(campaign);
   const home = SPROUT_KINDS.reduce((sum, kind) => sum + report.survivors[kind], 0);
@@ -513,15 +514,20 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
               <td>{report.fed}</td>
             </tr>
           )}
-          <tr>
-            <th scope="row">{t('ui.resultsScreen.sproutlingsHomeBySunset')}</th>
-            <td>{home}</td>
-          </tr>
-          {report.leftBehind > 0 && (
-            <tr className="missed">
-              <th scope="row">{t('ui.resultsScreen.leftOutAtSunset')}</th>
-              <td>−{report.leftBehind}</td>
-            </tr>
+          {/* Who was safe at sunset was shown in the field (K3); a day ended from below is not. */}
+          {shownInField ? null : (
+            <>
+              <tr>
+                <th scope="row">{t('ui.resultsScreen.sproutlingsHomeBySunset')}</th>
+                <td>{home}</td>
+              </tr>
+              {report.leftBehind > 0 && (
+                <tr className="missed">
+                  <th scope="row">{t('ui.resultsScreen.leftOutAtSunset')}</th>
+                  <td>−{report.leftBehind}</td>
+                </tr>
+              )}
+            </>
           )}
           {report.lost > 0 && (
             <tr className="missed">

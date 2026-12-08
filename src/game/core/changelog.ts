@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.103.0',
+    date: '2026-12-08',
+    changes: [
+      'Sunset shown in the field (K3): when the story’s day ends, a ring pops up under every Sproutling still out, mint for the safe and red for those left to the night, with the count over the field. A tap goes straight on. The day’s card no longer repeats the count.',
+    ],
+  },
+  {
     version: '0.102.0',
     date: '2026-12-08',
     changes: [

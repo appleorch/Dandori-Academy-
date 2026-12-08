@@ -49,6 +49,7 @@ import {
   type CampaignReport,
   type CampaignState,
   type StoryDifficulty,
+  type SunsetFate,
 } from '../campaign/campaign';
 import { sectionById } from '../campaign/sections';
 import type { SupplyId } from '../campaign/homeBase';
@@ -300,6 +301,15 @@ interface GameStore {
     control?: 'stick' | 'action' | null;
   } | null;
   setGuide: (guide: GameStore['guide']) => void;
+  /**
+   * The story's sunset shown in the field (K3): each Sproutling out there and how it fares,
+   * shown for a moment before the day's card. `skip` once the player has tapped on.
+   */
+  sunset: { fates: readonly (readonly [number, SunsetFate])[]; skip: boolean } | null;
+  setSunset: (fates: readonly (readonly [number, SunsetFate])[]) => void;
+  /** Whether the day just ended had its sunset shown in the field, for the day's card. */
+  sunsetShown: boolean;
+  skipSunset: () => void;
   /** The Headmaster's latest remark; `id` changes with every new one. */
   sprocket: (Line & { id: number }) | null;
   /** True while the Warden stands at the little door. */
@@ -621,6 +631,13 @@ export const useGameStore = create<GameStore>((set, get) => {
     briefing: false,
     hint: null,
     guide: null,
+    sunset: null,
+    sunsetShown: false,
+    setSunset: (fates) => set({ sunset: { fates, skip: false }, sunsetShown: true }),
+    skipSunset: () => {
+      const sunset = get().sunset;
+      if (sunset && !sunset.skip) set({ sunset: { ...sunset, skip: true } });
+    },
     setGuide: (guide) => {
       const was = get().guide;
       if (
@@ -767,6 +784,8 @@ export const useGameStore = create<GameStore>((set, get) => {
         race: null,
         hint: null,
         sprocket: null,
+        sunset: null,
+        sunsetShown: false,
         nearSecret: false,
         nearKiln: false,
         nearSprouts: 0,
@@ -1137,6 +1156,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       set({
         phase: 'results',
         paused: false,
+        sunset: null,
         hint: null,
         nearSecret: false,
         nearKiln: false,

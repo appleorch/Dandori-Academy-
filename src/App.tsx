@@ -13,6 +13,7 @@ import { CanvasErrorBoundary } from './ui/CanvasErrorBoundary';
 import { setLocale, t } from './i18n/i18n';
 import { Briefing } from './ui/Briefing';
 import { Hud, ScenePanel } from './ui/Hud';
+import { SunsetTally } from './ui/SunsetTally';
 import { BattleSelect } from './ui/BattleSelect';
 import { ChallengeSelect } from './ui/ChallengeSelect';
 import { MainMenu } from './ui/MainMenu';
@@ -278,6 +279,7 @@ export function App() {
           {touch && phase === 'playing' && !paused && !briefing && <TouchControls input={input} />}
           {phase === 'playing' && briefing && <Briefing level={level} />}
           {phase === 'playing' && paused && !pokerOpen && !photo && <PauseMenu level={level} />}
+          {phase === 'playing' && <SunsetTally />}
           {phase === 'results' && <ResultsScreen level={level} />}
         </div>
       )}

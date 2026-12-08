@@ -48,6 +48,11 @@ export const EN = {
   'hud.clock.story':
     'Daylight left. At sunset everyone away from the Kiln and the lit beacons is lost',
   'hud.sunset': 'Sunset: back to the Kiln or a lit beacon!',
+  'sunset.title': 'The sun has set',
+  'sunset.safe': '{n} safe',
+  'sunset.kept': '{n} brought in all the same',
+  'sunset.left': '{n} left to the night',
+  'sunset.goOn': 'Tap to go on',
   'hud.below': 'Below: {place} · Relics {got}/{of}',
   'hud.floor': '{place} · Sunshards {got}/{of}',
   'hud.partsTitle': 'Parts of the Great Clock home, today and on earlier days',

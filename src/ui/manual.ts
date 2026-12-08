@@ -99,6 +99,7 @@ export const MANUAL: readonly ManualPage[] = [
     picture: 'story',
     lines: [
       'A new story starts straight on the field. On the first morning a mint ring shows the next thing to do; if it is still not done after a while, a finger shows the move (on a phone), and only then does Ashwick say it. Skip the guide whenever you like.',
+      'When the sun sets, the field shows who is safe: a mint ring under everyone inside the Kiln’s or a lit beacon’s circle, a red one under those left to the night. Nobody runs home on their own. Tap to go on.',
       'Each day you bring parts of the Great Clock home, and back at camp they all fly up to it together. What you break, build and beat stays that way. The Kiln keeps everyone who made it home.',
       'Pin up to three goals at the home base (tap the goal under the buttons): the story’s lead, the parts and relics still out, achievements under way. They show at home and on the field.',
       'Parts brought home give the Clock’s gifts: a radar, a louder whistle, a bridge kit, a lantern for caves and more. At the base camp, plan who goes out and pin spots on the map.',

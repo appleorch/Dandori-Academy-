@@ -690,6 +690,36 @@ function safe(sim: Simulation, x: number, z: number, radius = SAFE_RADIUS): bool
 }
 
 /**
+ * How each Sproutling out in the field fares at sunset (K3): `safe` inside a Kiln's or a lit
+ * beacon's circle (or following the Warden, except on Hard), `spared` on Relaxed for one not
+ * idle far from safety, `lantern` on the first night (Ashwick fetches the stragglers), and
+ * `left` to the night.
+ */
+export type SunsetFate = 'safe' | 'spared' | 'lantern' | 'left';
+
+export function sunsetFates(state: CampaignState, sim: Simulation): Map<number, SunsetFate> {
+  // The Evening Bell carries further.
+  const homeRadius = campaignAbilities(state).has('sunset')
+    ? SAFE_RADIUS * UPGRADE_EFFECT.sunsetRadius
+    : SAFE_RADIUS;
+  const { difficulty } = state;
+  const radius = difficulty === 'hard' ? homeRadius * HARD_SAFE : homeRadius;
+  // The first night nobody is lost: Ashwick goes out with a lantern for the stragglers.
+  const firstNight = state.day === 0;
+  const fates = new Map<number, SunsetFate>();
+  for (const [entity, worker] of sim.workers.entries()) {
+    const at = sim.transforms.require(entity);
+    const home =
+      (worker.state === 'follow' && difficulty !== 'hard') || safe(sim, at.x, at.z, radius);
+    // Relaxed: only an idle Sproutling far from any safety is lost to the night.
+    const spared =
+      difficulty === 'relaxed' && !(worker.state === 'idle' && !safe(sim, at.x, at.z, RELAXED_FAR));
+    fates.set(entity, home ? 'safe' : spared ? 'spared' : firstNight ? 'lantern' : 'left');
+  }
+  return fates;
+}
+
+/**
  * Settles a finished day into the story. Everything taken out of the world stays out, and the
  * Sproutlings in the squad or near the Kiln or a lit beacon are counted into the Kiln, with
  * any it had not yet grown. Everyone else is lost to the night. If the whole squad was lost,
@@ -819,10 +849,7 @@ export function settleDay(
   used('log', origin.logs);
   used('sap', origin.saps);
 
-  // Sunset: who made it home. The Evening Bell carries further.
-  const homeRadius = campaignAbilities(state).has('sunset')
-    ? SAFE_RADIUS * UPGRADE_EFFECT.sunsetRadius
-    : SAFE_RADIUS;
+  // Sunset: who made it home (the same judgement the field shows as the sun goes down, K3).
   const survivors: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
   const grownHome: Record<SproutKind, number[]> = {
     ember: [],
@@ -833,26 +860,16 @@ export function settleDay(
   };
   let leftBehind = 0;
   let rescued = 0;
-  const { difficulty } = state;
-  const radius = difficulty === 'hard' ? homeRadius * HARD_SAFE : homeRadius;
-  // The first night nobody is lost: Ashwick goes out with a lantern for the stragglers.
-  const firstNight = state.day === 0;
   if (sim.ended !== 'wipedOut') {
-    for (const [entity, worker] of sim.workers.entries()) {
-      const at = sim.transforms.require(entity);
-      const home =
-        (worker.state === 'follow' && difficulty !== 'hard') || safe(sim, at.x, at.z, radius);
-      // Relaxed: only an idle Sproutling far from any safety is lost to the night.
-      const spared =
-        difficulty === 'relaxed' &&
-        !(worker.state === 'idle' && !safe(sim, at.x, at.z, RELAXED_FAR));
-      if (home || spared || firstNight) {
-        survivors[worker.kind]++;
-        grownHome[worker.kind].push(worker.growth);
-        if (!home && !spared) rescued++;
-      } else {
+    for (const [entity, fate] of sunsetFates(state, sim)) {
+      const worker = sim.workers.require(entity);
+      if (fate === 'left') {
         leftBehind++;
+        continue;
       }
+      survivors[worker.kind]++;
+      grownHome[worker.kind].push(worker.growth);
+      if (fate === 'lantern') rescued++;
     }
     // The Kiln keeps whatever it had not yet grown, and everyone waiting inside it.
     for (const kind of sim.kiln.queue) {
