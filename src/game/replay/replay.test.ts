@@ -72,6 +72,37 @@ describe('replays', () => {
     live.dispose();
   });
 
+  it('replays crews sent in one gesture (L1) exactly', async () => {
+    const level = CHALLENGE_LEVELS.find((l) => l.challenge?.mode === 'hunt') ?? CHALLENGE_LEVELS[0];
+    const mode = level.challenge?.mode ?? 'hunt';
+    const field = fieldFor(level.id, 'normal', mode);
+    if (!field) throw new Error('no field');
+    const live = newDay(field, mode);
+    const sim = live.surface;
+    const player = greedyPlayer(sim);
+    const recorder = new Recorder();
+    let sent = 0;
+    for (let tick = 0; tick < 60 * 40 && !sim.ended; tick++) {
+      sim.step(recorder.input(player.input(tick)));
+      if (tick % 90 === 45) {
+        const ask = tick % 180 === 45 ? 'crew' : 'crewFull';
+        sent += sim.sendCrew(ask === 'crewFull');
+        recorder.event(ask);
+      }
+    }
+    expect(sent).toBeGreaterThan(0);
+    const log = await recorder.log({ level: level.id, difficulty: 'normal', mode }, 'test');
+    const run = await replayToEnd(JSON.parse(JSON.stringify(log)));
+    if (!run) throw new Error('could not replay');
+    const again = run.expedition.surface;
+    expect(again.elapsed).toBe(sim.elapsed);
+    expect(again.stats.treasuresCollected).toEqual(sim.stats.treasuresCollected);
+    expect(again.captainTransform.x).toBe(sim.captainTransform.x);
+    expect(challengeFacts(again)).toEqual(challengeFacts(sim));
+    run.dispose();
+    live.dispose();
+  });
+
   it('refuses a log from another simulation version', async () => {
     const log = {
       v: 1 as const,

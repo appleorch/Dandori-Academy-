@@ -30,6 +30,7 @@ export const MANUAL: readonly ManualPage[] = [
     lines: [
       'Your squad follows the Warden. Aim with the mouse or the right stick and throw (left mouse, RT) to send the Sproutling at the head of the line where the cursor points.',
       'Hold to keep throwing. A Sproutling thrown at treasure picks it up; thrown at a beast, it clings on and fights.',
+      'Send a whole crew at once: double-click (or double-tap) a haul to send just enough to lift it, or hold still on it for a moment to send a full crew, the fastest. The squad’s nearest go, Dewlings if it is in the water.',
       'Charge (F, A) sends the whole squad running to the cursor at once.',
     ],
   },

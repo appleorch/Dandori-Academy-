@@ -18,6 +18,7 @@ import {
 import { noteDevice } from './device';
 import { PadReader, type PadFrame, type PadSnapshot, type Vec } from './gamepad';
 import { KindSwipe, type KindStep } from './kindSwipe';
+import { CrewGesture, type CrewAsk } from './crewGesture';
 import { hitWarden, WardenGesture, type WardenAction, type WardenHit } from './wardenGesture';
 
 /** One simulation step's worth of player commands. */
@@ -230,6 +231,8 @@ export class InputController {
   /** A finger on the play field, which throws. */
   private touchDown = false;
   private readonly queued = new Set<OneShot>();
+  /** A double press or a still hold on the throw: a crew sent in one go (L1). */
+  private readonly crew = new CrewGesture();
   private selectQueued: SproutKind | 'any' | null = null;
   private whistleLatched = false;
   private fastLatched = false;
@@ -357,7 +360,18 @@ export class InputController {
     this.keys.clear();
     this.touchDown = false;
     this.gesture.cancel();
+    this.crew.cancel();
     this.clearPresses();
+  }
+
+  /** What the throw press asked of a crew this frame (L1), if anything. Read once a frame. */
+  takeCrew(): CrewAsk | null {
+    if (!this.live || this.tactical) {
+      this.crew.cancel();
+      return null;
+    }
+    const held = this.held('throw') || this.touchDown;
+    return this.crew.update(held, this.pointerX, this.pointerY, this.now());
   }
 
   /** What a press of an action does at once: queue it for the next step, or flip a toggle. */

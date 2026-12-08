@@ -1,4 +1,4 @@
-import { hasRoute } from '../carry/carrySystem';
+import { crewStrength, hasRoute } from '../carry/carrySystem';
 import { WORKER } from '../core/config';
 import { approachPoint, enemyReach, isTargetable } from '../enemies/combat';
 import type { Entity } from '../core/ecs';
@@ -85,6 +85,65 @@ export function rushSquad(sim: Simulation): void {
     sent = true;
   }
   if (sent) sim.emit('rush', sim.captainTransform.x, sim.captainTransform.z);
+}
+
+/** A crew send (L1) picks the haul this near the cursor, and only one this near the Warden. */
+export const CREW_PICK = 1.6;
+export const CREW_RANGE = 22;
+
+/**
+ * Sends a crew to the haul under the cursor in one go (L1): just enough to lift it, or with
+ * `full` as many as it takes (the fastest). Those already holding it, on their way or in the air
+ * towards it count; the rest are the squad's nearest that can reach it. Either way the held
+ * throw stops, so the press that asked for the crew throws no more. Returns how many were sent.
+ */
+export function sendCrew(sim: Simulation, full: boolean): number {
+  const { cursor, captainTransform: warden } = sim;
+  let haul: Entity = NO_ENTITY;
+  let nearest = Infinity;
+  for (const [entity, carryable] of sim.carryables.entries()) {
+    const at = sim.transforms.require(entity);
+    const gap = Math.hypot(at.x - cursor.x, at.z - cursor.z) - carryable.radius;
+    if (gap > CREW_PICK || gap >= nearest) continue;
+    if (Math.hypot(at.x - warden.x, at.z - warden.z) > CREW_RANGE) continue;
+    haul = entity;
+    nearest = gap;
+  }
+  if (haul === NO_ENTITY) return 0;
+  const carryable = sim.carryables.require(haul);
+  const at = sim.transforms.require(haul);
+  const wet = sim.inWater(at.x, at.z) || !hasRoute(sim, carryable, at);
+  if (wet && !hasRoute(sim, carryable, at, true)) return 0;
+  // In the air towards it already: they will take hold when they land.
+  const flying: Entity[] = [];
+  for (const [entity, worker] of sim.workers.entries()) {
+    if (worker.state !== 'thrown') continue;
+    const gap = Math.hypot(worker.throwToX - at.x, worker.throwToZ - at.z);
+    if (gap <= carryable.radius + 1) flying.push(entity);
+  }
+  const goal = full ? carryable.maxCarriers : carryable.weight;
+  let strength = crewStrength(sim, carryable.claimed) + crewStrength(sim, flying);
+  let room = carryable.maxCarriers - carryable.claimed.length - flying.length;
+  const ready: { entity: Entity; worker: Worker; dist: number }[] = [];
+  for (const [entity, worker] of sim.workers.entries()) {
+    if (worker.state !== 'follow' || worker.stun > 0 || worker.party !== sim.activeWarden) continue;
+    if (wet && !SPROUTS[worker.kind].wades) continue;
+    const where = sim.transforms.require(entity);
+    ready.push({ entity, worker, dist: Math.hypot(where.x - at.x, where.z - at.z) });
+  }
+  ready.sort((a, b) => a.dist - b.dist || a.entity - b.entity);
+  let sent = 0;
+  for (const { entity, worker } of ready) {
+    if (strength >= goal || room <= 0) break;
+    assignTask(sim, entity, worker, haul);
+    worker.scan = 0;
+    strength += SPROUTS[worker.kind].strength;
+    room--;
+    sent++;
+  }
+  sim.captainState.throwLatched = true;
+  if (sent > 0) sim.emit('rush', warden.x, warden.z);
+  return sent;
 }
 
 /** Assigns a worker to haul or attack `target`, whichever kind of entity it is. */

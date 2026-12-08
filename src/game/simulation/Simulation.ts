@@ -27,7 +27,7 @@ import { NavGrid, type Box, type Point } from '../navigation/NavGrid';
 import { FlowField } from '../pathfinding/flowField';
 import { updateSelection, updateThrowing } from '../throwing/throwSystem';
 import { updateWhistle } from '../whistle/whistleSystem';
-import { dismissSquad, removeWorker, rushSquad, type DeathCause } from '../workers/squad';
+import { dismissSquad, removeWorker, rushSquad, sendCrew, type DeathCause } from '../workers/squad';
 import { updateWorkers } from '../workers/workerSystem';
 import { shardCount, type LevelDefinition } from '../world/level';
 import { Beacon, updateBeacons } from '../carry/beacon';
@@ -802,6 +802,11 @@ export class Simulation {
     const counts: Record<SproutKind, number> = { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 };
     for (const sprout of this.kilnStore) counts[sprout.kind]++;
     return counts;
+  }
+
+  /** Sends a crew to the haul under the cursor (L1): just enough, or with `full` the fastest. */
+  sendCrew(full: boolean): number {
+    return sendCrew(this, full);
   }
 
   sortSquad(): void {

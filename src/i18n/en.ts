@@ -111,6 +111,8 @@ export const EN = {
   'hud.photo': 'Photograph the {name}',
   'photo.new': '📷 {name}: {goals}!',
   'photo.again': '📷 {name}',
+  'crew.sent': '{n} sent to lift it',
+  'crew.full': 'Full crew: {n} sent',
   'photo.goal.portrait': 'portrait',
   'photo.goal.close': 'close-up',
   'photo.goal.action': 'in action',

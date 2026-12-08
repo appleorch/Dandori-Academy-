@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.110.0',
+    date: '2026-12-08',
+    changes: [
+      'Send a crew in one gesture (L1): double-click or double-tap a haul to send just the crew it needs, or hold still on it for a moment to send a full crew (the fastest). The squad’s nearest go, Dewlings for a haul in the water, counting any already on it or flying to it. A single tap still throws one, and holding anywhere else still keeps throwing. Replays keep the crews sent.',
+    ],
+  },
+  {
     version: '0.109.0',
     date: '2026-12-08',
     changes: [

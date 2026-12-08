@@ -547,6 +547,23 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       const all = ambientEmitters(sim.level);
       audio.startEmitters(nearestEmitters(all, sim.captainTransform.x, sim.captainTransform.z));
     }
+    // A crew sent in one gesture (L1): a double press on a haul, or a press held still on it.
+    // Read before the steps, so the press that asked throws no more. Noted for the replay; not
+    // offered online, where only the inputs go between the browsers.
+    const ask = store.online ? null : input.takeCrew();
+    if (ask) {
+      const sent = sim.sendCrew(ask === 'crewFull');
+      recorder?.event(ask);
+      if (sent > 0) {
+        audio.play('select');
+        fx.popup(
+          tr(ask === 'crewFull' ? 'crew.full' : 'crew.sent', { n: sent }),
+          sim.captainTransform.x,
+          sim.captainTransform.z,
+          '#c8f0a0',
+        );
+      }
+    }
     let switched = false;
     const stepStart = performance.now();
     for (let i = 0; i < steps && !sim.ended; i++) {

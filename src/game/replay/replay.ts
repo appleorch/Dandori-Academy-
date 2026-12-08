@@ -24,7 +24,7 @@ export const SIM_VERSION = 3;
 /** What happened outside the inputs, and at which step (counted across the whole day). */
 export type ReplayEvent = readonly [
   step: number,
-  kind: 'down' | 'up' | 'end' | 'emberbrew' | 'stillwater' | 'sort',
+  kind: 'down' | 'up' | 'end' | 'emberbrew' | 'stillwater' | 'sort' | 'crew' | 'crewFull',
 ];
 
 export interface DayLog {
@@ -159,6 +159,8 @@ export class ReplayRun {
         else if (kind === 'emberbrew') this.expedition.active.sprayEmberbrew();
         else if (kind === 'stillwater') this.expedition.active.sprayStillwater();
         else if (kind === 'sort') this.expedition.active.sortSquad();
+        else if (kind === 'crew' || kind === 'crewFull')
+          this.expedition.active.sendCrew(kind === 'crewFull');
         else this.expedition.surface.endNow();
       }
       if (this.done) break;
