@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.101.0',
+    date: '2026-12-08',
+    changes: [
+      'Sound as information (K2): a crew lifting its haul, a Sproutling left standing idle after a job, and one in danger each have their own short cue, heard from where it happens, so fewer things need watching on screen.',
+    ],
+  },
+  {
     version: '0.100.0',
     date: '2026-12-08',
     changes: [

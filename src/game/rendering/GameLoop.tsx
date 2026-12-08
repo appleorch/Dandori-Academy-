@@ -1,3 +1,4 @@
+import { SoundCues } from './soundCues';
 import { ghostTarget, guideRing } from '../story/ghostTarget';
 import { CASTAWAYS } from '../story/castaways';
 import { t as say } from '../../i18n/i18n';
@@ -268,6 +269,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
   const warned = useRef(false);
   const warnFor = useRef(0);
   const heard = useRef(new Map<number, { alert: boolean; state: string; hp: number }>());
+  const cues = useRef(new SoundCues());
   const emitting = useRef<Simulation | null>(null);
   // The field's ambient emitters stop with the day.
   useEffect(() => () => audio.stopEmitters(), []);
@@ -621,6 +623,8 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
               : null,
       );
     }
+    // Sound as information (K2): a crew lifting its haul, one left idle, one in peril.
+    if (steps > 0) cues.current.update(sim);
     // The beasts, heard: a call when one notices you, its tell as it winds up, a yelp when hurt,
     // and now and then an idle grumble.
     if (steps > 0) {

@@ -211,13 +211,14 @@ describe('graded hints (J2)', () => {
 
   it('start again from a highlight the moment a step is done', () => {
     const { sim } = idleDay(newCampaign(), 0, false);
-    let guide = newGuide(sim);
-    guide = advanceGuide(guide, sim, TEXT_SECONDS.touch + 1)!;
-    expect(hintGrade(GUIDE_STEPS[guide.step], guide.shownFor, true)).toBe('text');
+    const waited = advanceGuide(newGuide(sim), sim, TEXT_SECONDS.touch + 1);
+    if (!waited) throw new Error('the guide ended early');
+    expect(hintGrade(GUIDE_STEPS[waited.step], waited.shownFor, true)).toBe('text');
     sim.captainTransform.x += 10;
-    guide = advanceGuide(guide, sim, 0.1)!;
-    expect(GUIDE_STEPS[guide.step]).toBe('pluck');
-    expect(hintGrade(GUIDE_STEPS[guide.step], guide.shownFor, true)).toBe('highlight');
+    const moved = advanceGuide(waited, sim, 0.1);
+    if (!moved) throw new Error('the guide ended early');
+    expect(GUIDE_STEPS[moved.step]).toBe('pluck');
+    expect(hintGrade(GUIDE_STEPS[moved.step], moved.shownFor, true)).toBe('highlight');
   });
 
   it('highlight the thing to do on the field, or the phone control it is done with', () => {

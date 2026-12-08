@@ -90,6 +90,10 @@ export type SoundName =
   | 'knock'
   | 'doorOpen'
   | 'shuffle'
+  /** Sound as information (K2): a haul's crew lifts it, one left idle, one in peril. */
+  | 'staffed'
+  | 'idled'
+  | 'peril'
   /** Each Warden's voice on being taken up (I8): a low hum, and Fern's bright two-note chirp. */
   | 'voiceFirst'
   | 'voiceFern'
@@ -885,6 +889,18 @@ class AudioManager {
         // A horn far off: the beasts are coming.
         this.tone(out, 196, 185, 0.9, 'sawtooth', 0.2);
         this.tone(out, 294, 277, 0.9, 'triangle', 0.14, 0.05);
+        break;
+      case 'staffed':
+        // Two quick rising notes: the crew is full and the haul is off.
+        this.notes(out, [523 * d, 784 * d], 0.07, 0.1, 0.16);
+        break;
+      case 'idled':
+        // A soft falling hum: someone stood about with nothing to do.
+        this.tone(out, 330 * d, 247, 0.28, 'sine', 0.1);
+        break;
+      case 'peril':
+        // A sharp double blip, heard from where the trouble is.
+        this.notes(out, [988, 988], 0.05, 0.09, 0.2);
         break;
       case 'relicDown':
         // A thud, and two falling warning notes.
