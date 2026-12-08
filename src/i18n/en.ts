@@ -552,14 +552,8 @@ export const EN = {
   'ui.battleSelect.onTheClock': 'on the clock',
 
   // Briefing (moved out of the JSX).
-  'ui.briefing.storyDay': 'Story · Day',
   'ui.briefing.proctorAshwick': 'Proctor Ashwick',
-  'ui.briefing.clockPartsHome': 'Clock parts home:',
-  'ui.briefing.of': 'of',
-  'ui.briefing.relics': '· Relics:',
-  'ui.briefing.beastsBeaten': '· Beasts beaten:',
   'ui.briefing.beginTheDay': 'Begin the day',
-  'ui.briefing.backToBaseCamp': 'Back to base camp',
   'ui.briefing.hard': '· Hard',
   'ui.briefing.back': 'Back',
 

@@ -22,6 +22,15 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.96.0',
+    date: '2026-12-08',
+    changes: [
+      'A new story is played, not read (J2): Begin the story goes straight onto the field and its opening scene, and no story day opens on a briefing any more. Set off from the ship and you are in.',
+      'The guided morning’s hints come at your own pace. First a ring on the thing to do (and, on a phone, a glow on the stick or the button); still not done after a while, a finger shows the move; only then does Ashwick say it. Do it and the hint goes at once.',
+      'The Briefings setting is now for Time Attack only.',
+    ],
+  },
+  {
     version: '0.95.0',
     date: '2026-12-08',
     changes: [

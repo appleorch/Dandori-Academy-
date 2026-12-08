@@ -4,3 +4,6 @@
  * frame, read by the HUD's ghost finger; `on` is false when there is nothing to point at.
  */
 export const ghostTarget: { x: number; y: number; on: boolean } = { x: 0, y: 0, on: false };
+
+/** Where the guided morning's highlight ring sits on the field (J2), written by the game loop. */
+export const guideRing: { x: number; z: number; on: boolean } = { x: 0, z: 0, on: false };

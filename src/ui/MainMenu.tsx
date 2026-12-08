@@ -61,6 +61,7 @@ export function MainMenu() {
   const lastPlayed = useGameStore((state) => state.levelId);
   const startDay = useGameStore((state) => state.startDay);
   const showScreen = useGameStore((state) => state.showScreen);
+  const setOff = useGameStore((state) => state.setOff);
   const showTitle = useGameStore((state) => state.showTitle);
   const graphics = useGameStore((state) => state.settings.graphics);
   // Coming back from a screen opened here lands on the choice that opened it.
@@ -89,7 +90,8 @@ export function MainMenu() {
       icon: 'story',
       label: fresh ? t('menu.beginStory') : t('menu.continueStory'),
       sub: t('menu.storyWhere', { section: sectionName(section), day: save.campaign.day + 1 }),
-      select: () => showScreen('camp'),
+      // A new story starts on the field, with its opening scene (J2); the home base comes after.
+      select: () => (fresh ? setOff(section.id, []) : showScreen('camp')),
       detail: (
         <>
           <p className="eyebrow">

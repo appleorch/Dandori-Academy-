@@ -1,4 +1,4 @@
-import { ghostTarget } from '../story/ghostTarget';
+import { ghostTarget, guideRing } from '../story/ghostTarget';
 import { CASTAWAYS } from '../story/castaways';
 import { t as say } from '../../i18n/i18n';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -51,7 +51,10 @@ import {
   FIRST_DAY_WARNING,
   GUIDE_STEPS,
   ghostMove,
+  guideControl,
+  guideFocus,
   guideText,
+  hintGrade,
   KIND_TRIES,
   newGuide,
   SUNSET_WARNING,
@@ -301,6 +304,13 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       ]);
     }
     if (guide.current) guide.current = advanceGuide(guide.current, sim, seconds);
+    // The step's highlight on the field, from its first moment until it is done (J2).
+    const focus = guide.current ? guideFocus(GUIDE_STEPS[guide.current.step], sim) : null;
+    guideRing.on = focus !== null;
+    if (focus) {
+      guideRing.x = focus.x;
+      guideRing.z = focus.z;
+    }
     // The first of a kind brought in: a short scene, then something to try with it.
     for (const [, worker] of sim.workers.entries()) {
       const kind = worker.kind;
@@ -334,12 +344,15 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       store.setGuide({ text: SUNSET_WARNING, step: 0, of: 0, skippable: false });
     } else if (guide.current) {
       const step = guide.current.step;
+      const grade = hintGrade(GUIDE_STEPS[step], guide.current.shownFor, coach.touch);
       store.setGuide({
         text: guideText(GUIDE_STEPS[step], liveControls, coach.touch),
         step: step + 1,
         of: GUIDE_STEPS.length,
         skippable: GUIDE_STEPS[step] !== 'open',
-        ghost: coach.touch ? ghostMove(GUIDE_STEPS[step]) : null,
+        ghost: coach.touch && grade !== 'highlight' ? ghostMove(GUIDE_STEPS[step]) : null,
+        grade,
+        control: coach.touch ? guideControl(GUIDE_STEPS[step]) : null,
       });
     } else if (kindTry.current) {
       store.setGuide({ text: KIND_TRIES[kindTry.current.kind], step: 0, of: 0, skippable: false });

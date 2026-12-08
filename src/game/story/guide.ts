@@ -157,6 +157,71 @@ export function ghostMove(step: GuideStep): GhostMove | null {
   }
 }
 
+/**
+ * Graded hints (J2), at the player's own pace: first a highlight on the thing to do; if it is
+ * still not done after a while, the ghost finger doing the move (phones); only then the line.
+ * Doing the thing moves the guide on, so its hints go at once and the next step starts again
+ * from a highlight. A quick player never waits, and a slow one is never left without help.
+ */
+export type HintGrade = 'highlight' | 'hand' | 'text';
+
+/** Seconds on a step before the ghost finger shows the move (phones). */
+export const HAND_SECONDS = 4;
+/** Seconds on a step before the line shows: later on a phone, where the finger came first. */
+export const TEXT_SECONDS = { touch: 10, other: 6 } as const;
+
+export function hintGrade(step: GuideStep, shownFor: number, touch: boolean): HintGrade {
+  // The gate opening is news, not a hint: it is said at once.
+  if (step === 'open') return 'text';
+  if (shownFor >= TEXT_SECONDS[touch ? 'touch' : 'other']) return 'text';
+  if (touch && shownFor >= HAND_SECONDS && ghostMove(step)) return 'hand';
+  return 'highlight';
+}
+
+/** The phone control a step is done with, if it is one: it glows from the step's start. */
+export function guideControl(step: GuideStep): 'stick' | 'action' | null {
+  const at = ghostMove(step)?.at;
+  return at === 'stick' || at === 'action' ? at : null;
+}
+
+/** The nearest loose haul of a kind to the Warden, matching `pick`, if any. */
+function nearestHaul(sim: Simulation, pick: (id: string, kind: string) => boolean) {
+  let best: { x: number; z: number } | null = null;
+  let bestDistance = Infinity;
+  for (const [entity, carryable] of sim.carryables.entries()) {
+    if (carryable.carriers.length > 0 || !pick(carryable.id, carryable.kind)) continue;
+    const at = sim.transforms.get(entity);
+    if (!at) continue;
+    const distance = Math.hypot(at.x - sim.captainTransform.x, at.z - sim.captainTransform.z);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = { x: at.x, z: at.z };
+    }
+  }
+  return best;
+}
+
+/** Where a step's highlight goes on the field, or null for a step with nothing to point at. */
+export function guideFocus(step: GuideStep, sim: Simulation): { x: number; z: number } | null {
+  const warden = { x: sim.captainTransform.x, z: sim.captainTransform.z };
+  switch (step) {
+    case 'move':
+    case 'whistle':
+      return warden;
+    case 'pluck':
+      return { ...sim.level.kiln };
+    case 'throw':
+    case 'carry':
+      return nearestHaul(sim, (_, kind) => kind === 'treasure');
+    case 'pod':
+      return nearestHaul(sim, (_, kind) => kind === 'pod') ?? { ...sim.level.kiln };
+    case 'part':
+      return nearestHaul(sim, (id) => id.startsWith('part-'));
+    case 'open':
+      return null;
+  }
+}
+
 /** The line for a kind met for the first time in the story, and what to try with it. */
 export const KIND_TRIES: Record<Exclude<SproutKind, 'ember'>, string> = {
   dew: 'Dewlings wade where others drown. I have dropped a shard in the water nearby: send a Dewling for it.',

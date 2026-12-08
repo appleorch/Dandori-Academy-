@@ -227,6 +227,17 @@ export function Hud({
     if (sprocket) audio.speak('sprocket', sprocket.text);
   }, [sprocket]);
 
+  // The guided morning's highlight on a control of the phone's own (J2): the stick or the
+  // action button glows until the step is done.
+  const control = guide?.control ?? null;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (control) root.dataset.guideGlow = control;
+    else delete root.dataset.guideGlow;
+    return () => {
+      delete root.dataset.guideGlow;
+    };
+  }, [control]);
   // The Headmaster's banner leaves once it has faded, so it never sits in the way unseen.
   const remark = sprocket?.id;
   useEffect(() => {
@@ -720,7 +731,8 @@ export function Hud({
                   {t('hud.guideStep', { step: guide.step, of: guide.of })}
                 </small>
               )}
-              <p>
+              {/* Graded (J2): the line waits until the highlight and the finger have had a go. */}
+              <p className={!guide.grade || guide.grade === 'text' ? undefined : 'sr-only'}>
                 <strong>{t('hud.ashwick')}</strong> {guide.text}
               </p>
               {guide.skippable && (

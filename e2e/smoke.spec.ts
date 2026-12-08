@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { RETURNING_SAVE } from './returningPlayer';
 
 /** The title screen waits for any key; press one to reach the main menu. */
 async function passTitle(page: Page): Promise<void> {
@@ -48,17 +49,12 @@ test('the main menu has three doors: the story, the challenges and the settings'
   expect(errors).toEqual([]);
 });
 
-test('a story day is set off from the ship, played, called, and comes home', async ({ page }) => {
+test('a new story starts on the field, is called, comes home and sets off again', async ({
+  page,
+}) => {
   const errors = await freshPlayer(page);
   await page.getByRole('menuitem', { name: /Begin the story/ }).click();
-  // The home base, walked round in 3D; the ship's globe is a button away.
-  await expect(page.getByRole('heading', { name: 'The Home Base' })).toBeVisible();
-  await page.getByRole('button', { name: 'To the ship' }).click();
-  await expect(page.getByRole('dialog', { name: 'The ship’s globe' })).toBeVisible();
-  await page.getByRole('button', { name: /Begin the expedition/ }).click();
-  await expect(page.getByRole('button', { name: /Begin the day/ })).toBeVisible();
-  await page.getByRole('button', { name: /Begin the day/ }).click();
-  // The first morning opens with a scene; skip it, as a player may.
+  // No briefing to read (J2): the first morning opens with a scene; skip it, as a player may.
   await page.getByRole('button', { name: 'Skip' }).click({ timeout: 45_000 });
   await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -68,9 +64,11 @@ test('a story day is set off from the ship, played, called, and comes home', asy
   await page.getByRole('button', { name: 'Home', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The Home Base' })).toBeVisible();
   await expect(page.getByText('Day 2', { exact: true })).toBeVisible();
-  // The ledger keeps the list view.
-  await page.getByRole('button', { name: 'Ledger' }).click();
-  await expect(page.getByRole('heading', { name: 'Story' })).toBeVisible();
+  // The next day is set off from the ship's globe, straight onto the field.
+  await page.getByRole('button', { name: 'To the ship' }).click();
+  await expect(page.getByRole('dialog', { name: 'The ship’s globe' })).toBeVisible();
+  await page.getByRole('button', { name: /Sail for/ }).click();
+  await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible({ timeout: 45_000 });
   expect(errors).toEqual([]);
 });
 
@@ -232,12 +230,14 @@ async function untranslated(page: Page): Promise<string[]> {
 }
 
 test('in the pseudo-locale, the converted screens show no untranslated text', async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((save) => {
     localStorage.setItem(
       'dandori-academy-settings',
       JSON.stringify({ graphics: 'low', graphicsTuned: true, seenIntro: true, locale: 'pseudo' }),
     );
-  });
+    // One day in, so the story opens on the home base.
+    localStorage.setItem('dandori-academy-save', save);
+  }, RETURNING_SAVE);
   await page.goto('./');
   await expect(page.locator('.title-logo')).toContainText('⟦');
   expect(await untranslated(page)).toEqual([]);

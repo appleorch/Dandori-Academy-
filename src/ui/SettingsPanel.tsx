@@ -51,7 +51,7 @@ const PLAY_TOGGLES: readonly Toggle[] = [
   [
     'briefings',
     'Briefings',
-    'Show the briefing and the day’s goals before each story and Time Attack day begins.',
+    'Show the briefing and the day’s goals before each Time Attack day begins.',
   ],
   [
     'ghosts',

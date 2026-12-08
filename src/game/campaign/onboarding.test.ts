@@ -12,7 +12,19 @@ import {
   type CampaignState,
 } from './campaign';
 import { adviceFor, weakness } from './advice';
-import { advanceGuide, ghostMove, GUIDE_STEPS, guideText, newGuide } from '../story/guide';
+import {
+  advanceGuide,
+  ghostMove,
+  guideControl,
+  guideFocus,
+  GUIDE_STEPS,
+  guideText,
+  HAND_SECONDS,
+  hintGrade,
+  newGuide,
+  TEXT_SECONDS,
+} from '../story/guide';
+import { briefingFor } from '../core/gameStore';
 import { KEYBOARD_CONTROLS } from '../story/coach';
 import { canBeHit } from '../enemies/beasts';
 
@@ -180,5 +192,55 @@ describe('the base camp’s advice', () => {
     const settled = settleDay({ ...newCampaign(), tutorial: 'done' }, field, sim);
     expect(settled.state.form).toHaveLength(1);
     expect(settled.state.form[0].idle).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('graded hints (J2)', () => {
+  it('start with a highlight, then the finger on a phone, and only then the line', () => {
+    expect(hintGrade('throw', 0, true)).toBe('highlight');
+    expect(hintGrade('throw', HAND_SECONDS, true)).toBe('hand');
+    expect(hintGrade('throw', TEXT_SECONDS.touch, true)).toBe('text');
+    // No finger off a phone: the highlight, then the line.
+    expect(hintGrade('throw', HAND_SECONDS, false)).toBe('highlight');
+    expect(hintGrade('throw', TEXT_SECONDS.other, false)).toBe('text');
+    // A step with no move to show goes from the highlight straight to the line.
+    expect(hintGrade('carry', HAND_SECONDS, true)).toBe('highlight');
+    // The gate opening is news, said at once.
+    expect(hintGrade('open', 0, true)).toBe('text');
+  });
+
+  it('start again from a highlight the moment a step is done', () => {
+    const { sim } = idleDay(newCampaign(), 0, false);
+    let guide = newGuide(sim);
+    guide = advanceGuide(guide, sim, TEXT_SECONDS.touch + 1)!;
+    expect(hintGrade(GUIDE_STEPS[guide.step], guide.shownFor, true)).toBe('text');
+    sim.captainTransform.x += 10;
+    guide = advanceGuide(guide, sim, 0.1)!;
+    expect(GUIDE_STEPS[guide.step]).toBe('pluck');
+    expect(hintGrade(GUIDE_STEPS[guide.step], guide.shownFor, true)).toBe('highlight');
+  });
+
+  it('highlight the thing to do on the field, or the phone control it is done with', () => {
+    const { sim } = idleDay(newCampaign(), 0, false);
+    expect(guideFocus('pluck', sim)).toEqual(sim.level.kiln);
+    expect(guideFocus('move', sim)).toEqual({
+      x: sim.captainTransform.x,
+      z: sim.captainTransform.z,
+    });
+    expect(guideFocus('throw', sim)).not.toBeNull();
+    expect(guideFocus('open', sim)).toBeNull();
+    expect(guideControl('move')).toBe('stick');
+    expect(guideControl('pluck')).toBe('action');
+    expect(guideControl('throw')).toBeNull();
+  });
+});
+
+describe('a story day is played, not read (J2)', () => {
+  it('opens on the field: only Time Attack, challenges and battles open on a briefing', () => {
+    expect(briefingFor('campaign', true, false)).toBe(false);
+    expect(briefingFor('lessons', true, false)).toBe(true);
+    expect(briefingFor('lessons', true, true)).toBe(false);
+    expect(briefingFor('lessons', false, false)).toBe(false);
+    expect(briefingFor('hunt', false, false)).toBe(true);
   });
 });

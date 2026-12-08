@@ -1,4 +1,4 @@
-import type { GhostMove } from '../story/guide';
+import type { GhostMove, HintGrade } from '../story/guide';
 import { create } from 'zustand';
 import { GEAR_ICON } from '../captain/gear';
 import { evaluateDay, type ScoreBreakdown } from '../dandori/scoring';
@@ -291,6 +291,10 @@ interface GameStore {
     skippable: boolean;
     /** How a phone's ghost finger shows the step, if it has a move to show. */
     ghost?: GhostMove | null;
+    /** How far the step's graded hint has come (J2); a line with none is shown at once. */
+    grade?: HintGrade;
+    /** A phone control the step is done with, to glow from the first moment: stick or button. */
+    control?: 'stick' | 'action' | null;
   } | null;
   setGuide: (guide: GameStore['guide']) => void;
   /** The Headmaster's latest remark; `id` changes with every new one. */
@@ -534,6 +538,13 @@ function withEnding<T extends { state: CampaignState }>(settled: T): T {
   return { ...settled, state: { ...settled.state, ending, endingShown: false } };
 }
 
+/** Whether a day opens on its briefing: never the story's; Time Attack's unless turned off. */
+export function briefingFor(mode: ModeId, briefings: boolean, restart: boolean): boolean {
+  if (mode === 'campaign') return false;
+  if (mode === 'lessons') return briefings && !restart;
+  return true;
+}
+
 /** Distance within which a hurt boss keeps its health bar while it is not roused. */
 const BOSS_BAR_RANGE = 32;
 
@@ -609,7 +620,13 @@ export const useGameStore = create<GameStore>((set, get) => {
     guide: null,
     setGuide: (guide) => {
       const was = get().guide;
-      if (was?.text === guide?.text && was?.step === guide?.step) return;
+      if (
+        was?.text === guide?.text &&
+        was?.step === guide?.step &&
+        was?.grade === guide?.grade &&
+        was?.control === guide?.control
+      )
+        return;
       set({ guide });
     },
     sprocket: null,
@@ -736,17 +753,14 @@ export const useGameStore = create<GameStore>((set, get) => {
         runId: state.runId + 1,
         endRequested: false,
         paused: false,
-        // Challenges and battles always open on their rules; Time Attack's and the story's
-        // briefings can be turned off.
-        // A Time Attack restart of the same lesson goes straight back in.
-        briefing:
-          (state.settings.briefings &&
-            !(
-              (mode ?? state.playMode) === 'lessons' &&
-              levelId === state.levelId &&
-              (state.phase === 'playing' || state.phase === 'results')
-            )) ||
-          ((mode ?? state.playMode) !== 'lessons' && (mode ?? state.playMode) !== 'campaign'),
+        // Challenges and battles always open on their rules; Time Attack's briefing can be
+        // turned off, and a restart of the same lesson goes straight back in. A story day is
+        // played, not read (J2): it opens on the field, with its scene if it has one.
+        briefing: briefingFor(
+          mode ?? state.playMode,
+          state.settings.briefings,
+          levelId === state.levelId && (state.phase === 'playing' || state.phase === 'results'),
+        ),
         race: null,
         hint: null,
         sprocket: null,

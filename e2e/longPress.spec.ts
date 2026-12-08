@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { RETURNING_SAVE } from './returningPlayer';
 
 // On a phone (touch, a phone's screen), as the owner plays.
 test.use({ ...devices['Pixel 7'] });
@@ -42,12 +43,13 @@ async function pressResult(page: Page): Promise<{ through: number; selected: str
 test('a long press never selects text, opens the copy menu or drags, on menus and at home', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((save) => {
     localStorage.setItem(
       'dandori-academy-settings',
       JSON.stringify({ graphics: 'low', graphicsTuned: true, seenIntro: true, commentary: false }),
     );
-  });
+    localStorage.setItem('dandori-academy-save', save);
+  }, RETURNING_SAVE);
   await page.goto('./');
   await expect(page.locator('.title-screen')).toBeVisible();
   await page.keyboard.press('Enter');

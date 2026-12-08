@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { t } from '../i18n/i18n';
-import type { MessageKey } from '../i18n/en';
 import { useGameStore } from '../game/core/gameStore';
 import { chapterOf, LESSON_STORY } from '../game/story/story';
 import { shardCount, type LevelDefinition } from '../game/world/level';
@@ -9,13 +8,11 @@ import { MODES } from '../game/modes/modes';
 import { ModeTargets } from './ModeTargets';
 import { kindsOf, OptionalTreasure, SquadRoster } from './SquadRoster';
 import { fieldTitle, formatTime } from './format';
-import { CAMPAIGN_INTRO } from '../game/story/story';
-import { currentSection, sectionProgress } from '../game/campaign/campaign';
 import { MenuPrompt } from './Glyph';
 import { PAD } from '../game/commands/bindings';
 import { KindGlyph } from './KindGlyph';
 import { SPROUTS } from '../game/workers/sprouts';
-import { afterFirstSentence, firstSentence, weatherIcon } from './glance';
+import { afterFirstSentence, firstSentence } from './glance';
 
 /** One thing the day holds, as a picture and a number: no sentence needed. */
 function Chip({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
@@ -80,75 +77,18 @@ function Actions({
 }
 
 /**
- * Shown over the waiting field before a day starts. At a glance (I6): the field's name, what
+ * Shown over the waiting field before a Time Attack, challenge or battle day starts (a story
+ * day opens straight on the field, J2). At a glance (I6): the field's name, what
  * the day holds as pictures and numbers, and one line. Proctor Ashwick's word, the squad's
  * knacks, the rules and the medals wait behind More.
  */
 export function Briefing({ level }: { level: LevelDefinition }) {
   const mode = useGameStore((state) => state.playMode);
   const rival = useGameStore((state) => state.rival);
-  const campaign = useGameStore((state) => state.save.campaign);
   const [more, setMore] = useState(false);
   const chapter = chapterOf(level.stage);
   // Ashwick's word on the lesson belongs to the story; the other modes open on their rules.
   const story = mode === 'lessons' ? LESSON_STORY[level.id] : undefined;
-  const weather = t(`weather.${level.weather ?? 'clear'}` as MessageKey);
-
-  if (mode === 'campaign') {
-    const section = currentSection(campaign);
-    const progress = sectionProgress(campaign);
-    // The first day of the story keeps the Proctor's welcome in view: it is the story's opening.
-    const welcome = campaign.day === 0;
-    return (
-      <div className="screen overlay briefing">
-        <div className="panel" role="dialog" aria-labelledby="briefing-title">
-          <p className="eyebrow">
-            {t('ui.briefing.storyDay')} {campaign.day + 1}
-          </p>
-          <h1 id="briefing-title">{section.name}</h1>
-          {welcome && (
-            <figure className="speech">
-              <AshwickPortrait />
-              <div>
-                <blockquote>{CAMPAIGN_INTRO}</blockquote>
-                <figcaption>{t('ui.briefing.proctorAshwick')}</figcaption>
-              </div>
-            </figure>
-          )}
-          <ul className="glance">
-            {progress.partsTotal > 0 && (
-              <Chip
-                icon="⚙"
-                value={`${progress.parts}/${progress.partsTotal}`}
-                label={t('ui.briefing.clockPartsHome')}
-              />
-            )}
-            <Chip icon={weatherIcon(weather)} value="" label={weather} />
-            <Chip icon="⏱" value={formatTime(level.dayLength)} label={t('results.n.time')} />
-          </ul>
-          <p className="brief">{firstSentence(section.brief)}</p>
-          <Actions back={t('ui.briefing.backToBaseCamp')} more={more} setMore={setMore} />
-          {more && (
-            <div className="briefing-more">
-              {afterFirstSentence(section.brief) && (
-                <p className="brief">{afterFirstSentence(section.brief)}</p>
-              )}
-              <p className="forecast">
-                <strong>{t('weather.title')}:</strong> {weather}
-              </p>
-              <p className="day-stats">
-                {t('ui.briefing.relics')} {progress.relics} {t('ui.briefing.of')}{' '}
-                {progress.relicsTotal} {t('ui.briefing.beastsBeaten')} {progress.beasts}{' '}
-                {t('ui.briefing.of')} {progress.beastsTotal}
-              </p>
-              <SquadRoster level={level} />
-              <ModeTargets level={level} mode={mode} />
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="screen overlay briefing">
