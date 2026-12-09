@@ -111,6 +111,7 @@ export const MANUAL: readonly ManualPage[] = [
       'When the sun sets, the field shows who is safe: a mint ring under everyone inside the Kiln’s or a lit beacon’s circle, a red one under those left to the night. Nobody runs home on their own. Tap to go on.',
       'Each day you bring parts of the Great Clock home, and back at camp they all fly up to it together. What you break, build and beat stays that way. The Kiln keeps everyone who made it home.',
       'Pin up to three goals at the home base (tap the goal under the buttons): the story’s lead, the parts and relics still out, achievements under way. They show at home and on the field.',
+      'Once the Clock is whole, every section has a second round: its beasts have moved, two last relics are out where its first Clock parts lay, and the weather is rougher.',
       'From day 6 you can go at dusk instead: a short, dim day with every beast beaten there back, glowing and fiercer, and every Glowcap worth double. At nightfall only the safe rings count, not following the Warden. Then it waits three days.',
       'Now and then a section you have been to before has an event for the day, told with the weather: a nectar shower, a migration of beasts, or a glowing fog full of Glowcaps. Some evenings a trader visits the base with supplies at half price.',
       'Parts brought home give the Clock’s gifts: a radar, a louder whistle, a bridge kit, a lantern for caves and more. At the base camp, plan who goes out and pin spots on the map.',

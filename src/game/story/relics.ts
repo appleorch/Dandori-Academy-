@@ -3,6 +3,7 @@ import { LEVELS } from '../world/level';
 import { SET_RELICS, setsField } from './relicSets';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import { GROUNDS_RELICS } from './groundsRelics';
+import { AFTER_RELICS } from './afterRelics';
 
 /**
  * The Relics of Harmony. Every Sunshard in the valley turned up set into some small lost
@@ -763,6 +764,7 @@ export function relicFor(levelId: string, treasureId: string, variant?: ShardVar
   const secret = SECRET_RELICS[treasureId];
   if (levelId.startsWith('campaign-') && secret) return secret;
   if (levelId.startsWith('campaign-') && CLOCK_PARTS[treasureId]) return CLOCK_PARTS[treasureId];
+  if (levelId.startsWith('campaign-') && AFTER_RELICS[treasureId]) return AFTER_RELICS[treasureId];
   const boss = BOSS_RELICS[treasureId];
   if (boss) return boss;
   const known =
@@ -783,6 +785,7 @@ export function allRelics(): Relic[] {
     ...Object.values(SECRET_RELICS),
     ...SET_RELICS,
     ...GROUNDS_RELICS,
+    ...Object.values(AFTER_RELICS),
   ];
 }
 

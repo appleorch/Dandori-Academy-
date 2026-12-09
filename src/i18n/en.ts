@@ -1113,6 +1113,8 @@ export const EN = {
   'hub.globe.noSupplies': 'The stores are bare. The Trading Post sells supplies.',
   'hub.globe.setOff': 'Sail for {place} · day {day}',
   'hub.globe.dusk': '🌙 Go at dusk · day {day}',
+  'hub.globe.after':
+    'The second round: with the Clock whole, the beasts here have moved, two last relics are out, and the weather is rougher.',
   'hub.globe.duskNote':
     'A dusk run: a short day, fiercer glowing beasts all back on the field, and every Glowcap up and worth double. At nightfall only the safe rings count, not following the Warden.',
   'hub.globe.look': 'How to see it',

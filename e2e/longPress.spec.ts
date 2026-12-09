@@ -1,6 +1,11 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { RETURNING_SAVE } from './returningPlayer';
 
+// No test posts to the real leaderboard: the relay is cut off unless a test stands in for it.
+test.beforeEach(async ({ context }) => {
+  await context.route('https://ntfy.sh/**', (route) => route.abort());
+});
+
 // On a phone (touch, a phone's screen), as the owner plays.
 test.use({ ...devices['Pixel 7'] });
 

@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.116.0',
+    date: '2026-12-09',
+    changes: [
+      'After the Clock (L9): once every part of the Great Clock is home, each section plays a second round. The beasts that wander back have moved to each other’s places, two last relics are out in each section (ten in all, where its first Clock parts lay), and a clear or misty sky gives way to the section’s rough weather. The globe says so. The Field Guide now counts 257 relics.',
+      'The board is cleared of runs the game’s own browser tests posted by mistake (two-second Treasure Hunts by nine passing “Wardens”), and the tests no longer reach the relay.',
+    ],
+  },
+  {
     version: '0.115.0',
     date: '2026-12-09',
     changes: [

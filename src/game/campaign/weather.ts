@@ -1,4 +1,5 @@
 import type { LevelSpec } from '../world/levelTypes';
+import { harderWeather } from './afterClock';
 
 /**
  * The day's weather (ROADMAP D3), told at the start of the day and part of the plan:
@@ -30,14 +31,18 @@ export const RAIN_RISE = 0.45;
 /** Seconds into the day when the frost thaws. */
 export const THAW_AT = 150;
 
-/** The weather on a day of the story (counting from 1) in a section. */
-export function weatherFor(section: string, day: number): WeatherKind {
+/**
+ * The weather on a day of the story (counting from 1) in a section. After the Clock (L9, `after`)
+ * a clear or misty sky turns to the section's rough weather.
+ */
+export function weatherFor(section: string, day: number, after = false): WeatherKind {
   if (day <= 1) return 'clear';
   const skies = SKIES[section] ?? SKIES.quad;
   // A small integer hash of the section and the day, so neighbouring days differ.
   let h = day * 2654435761;
   for (let i = 0; i < section.length; i++) h = Math.imul(h ^ section.charCodeAt(i), 16777619);
-  return skies[(h >>> 0) % skies.length];
+  const weather = skies[(h >>> 0) % skies.length];
+  return after ? harderWeather(weather, skies, day) : weather;
 }
 
 /** The day's field under its weather. */

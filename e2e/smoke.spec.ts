@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { RETURNING_SAVE } from './returningPlayer';
 
+// No test posts to the real leaderboard: the relay is cut off unless a test stands in for it.
+test.beforeEach(async ({ context }) => {
+  await context.route('https://ntfy.sh/**', (route) => route.abort());
+});
+
 /** The title screen waits for any key; press one to reach the main menu. */
 async function passTitle(page: Page): Promise<void> {
   await expect(page.locator('.title-screen')).toBeVisible();

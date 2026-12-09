@@ -7,11 +7,11 @@ import { RELIC_SETS, SET_RELICS, setsField } from '../story/relicSets';
 import { ESCORT_FIELDS } from '../world/levels/challenges/escort';
 
 describe('the collection', () => {
-  it('has 247 relics (150, the Grounds Collection’s 96 and the Wilds’ secret), each its own, eight sets of eight', () => {
+  it('has 257 relics (150, the Grounds Collection’s 96, the Wilds’ secret and the ten found after the Clock), each its own, eight sets of eight', () => {
     const relics = allRelics();
-    expect(relics).toHaveLength(247);
-    expect(new Set(relics.map((r) => r.id)).size).toBe(247);
-    expect(new Set(relics.map((r) => r.name)).size).toBe(247);
+    expect(relics).toHaveLength(257);
+    expect(new Set(relics.map((r) => r.id)).size).toBe(257);
+    expect(new Set(relics.map((r) => r.name)).size).toBe(257);
     expect(RELIC_SETS).toHaveLength(8);
     for (const relicSet of RELIC_SETS) expect(relicSet.relics).toHaveLength(8);
   });

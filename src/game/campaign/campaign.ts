@@ -1,6 +1,7 @@
 import { WORKER } from '../core/config';
 import { weatherFor, withWeather } from './weather';
 import { duskOpen, withDusk } from './dusk';
+import { afterTreasures, remixBeasts } from './afterClock';
 import {
   fieldEventFor,
   supplyPrice,
@@ -349,6 +350,11 @@ function newGiftsFor(state: CampaignState, parts: Record<string, number>): Abili
 }
 
 /** Parts home in every section. */
+/** Every part of the Great Clock is home: the sections play their second round (L9). */
+export function clockWhole(state: CampaignState): boolean {
+  return allPartsHome(state) >= totalParts();
+}
+
 export function allPartsHome(state: CampaignState): number {
   let count = Object.keys(state.parts).length;
   for (const [id, record] of Object.entries(state.others)) {
@@ -565,8 +571,10 @@ export function dayField(state: CampaignState): DayField {
   const event = dusk ? null : dayEvent(state);
   // A migration (L7) or a dusk run brings every beaten small beast back at once.
   const enemyWait = event === 'migration' || dusk ? 0 : REGROW_DAYS.enemy;
+  // After the Clock (L9) the wanderers have moved, and the last relics are out.
+  const after = clockWhole(state);
   const enemies = remaining(
-    base.enemies,
+    after ? remixBeasts(base.enemies, section.id, returns) : base.enemies,
     'enemy',
     done,
     (enemy, index) => returns(enemy) && regrown(state, `enemy:${index}`, next, enemyWait),
@@ -608,7 +616,7 @@ export function dayField(state: CampaignState): DayField {
       ]),
     ),
     // Parts that need an ability not yet granted are not reachable yet (a return trip later).
-    treasures: base.treasures.filter(
+    treasures: [...base.treasures, ...(after ? afterTreasures(section) : [])].filter(
       (treasure) => !done.has(`treasure:${treasure.id}`) && !outOfReach.has(treasure.id),
     ),
     enemies: enemies.kept,
@@ -657,7 +665,7 @@ export function dayField(state: CampaignState): DayField {
     })),
   };
   // The day's weather and field event, forecast the evening before (weather.ts, fieldEvents.ts).
-  const weathered = withWeather(spec, weatherFor(state.section, next));
+  const weathered = withWeather(spec, weatherFor(state.section, next, after));
   const level = defineLevel(
     dusk ? withDusk(weathered) : withFieldEvent(weathered, event, base.pods),
   );
@@ -795,7 +803,8 @@ export function settleDay(
   const newParts: string[] = [];
   const relicIds: { level: string; id: string }[] = [];
   let relics = 0;
-  for (const treasure of base.treasures) {
+  const finds = [...base.treasures, ...(clockWhole(state) ? afterTreasures(section) : [])];
+  for (const treasure of finds) {
     if (!home.has(treasure.id) || !add(`treasure:${treasure.id}`)) continue;
     if (section.parts.includes(treasure.id)) {
       parts[treasure.id] = day;

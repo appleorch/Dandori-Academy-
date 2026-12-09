@@ -31,7 +31,7 @@ import { splitKey } from '../game/save/saveManager';
 import { SIM_DT } from '../game/core/config';
 import { awardFor, MedalCeremony, ShareCardButton } from './ResultCeremony';
 import { dayLead } from '../game/campaign/dayLead';
-import { dayEvent } from '../game/campaign/campaign';
+import { clockWhole, dayEvent } from '../game/campaign/campaign';
 import { leadText } from './goals';
 import { weatherFor } from '../game/campaign/weather';
 import { traderVisits } from '../game/campaign/fieldEvents';
@@ -563,7 +563,9 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
       </p>
       <p className="forecast">
         <strong>{t('weather.tomorrow')}:</strong>{' '}
-        {t(`weather.${weatherFor(campaign.section, campaign.day + 1)}` as MessageKey)}
+        {t(
+          `weather.${weatherFor(campaign.section, campaign.day + 1, clockWhole(campaign))}` as MessageKey,
+        )}
       </p>
       {event && <p className="forecast">{t(`event.${event}` as MessageKey)}</p>}
       {traderVisits(campaign.day + 1) && <p className="forecast">{t('event.trader')}</p>}

@@ -8,6 +8,7 @@ import {
   STORY_DIFFICULTIES,
   switchSection,
   dayEvent,
+  clockWhole,
   type CampaignState,
 } from '../../game/campaign/campaign';
 import { holdSlots, SUPPLIES, SUPPLY_IDS, type SupplyId } from '../../game/campaign/homeBase';
@@ -182,10 +183,11 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
         {!open || <p className="note">{sectionBrief(section)}</p>}
         {open && (
           <p className="note forecast">
-            {t(`weather.${weatherFor(section.id, state.day + 1)}` as MessageKey)}
+            {t(`weather.${weatherFor(section.id, state.day + 1, clockWhole(view))}` as MessageKey)}
           </p>
         )}
         {open && event && <p className="note forecast">{t(`event.${event}` as MessageKey)}</p>}
+        {open && clockWhole(view) && <p className="note">{t('hub.globe.after')}</p>}
         <fieldset className="globe-pack">
           <legend>{t('hub.globe.hold', { slots })}</legend>
           {owned.length === 0 ? (

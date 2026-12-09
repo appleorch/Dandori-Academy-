@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { RETURNING_SAVE } from './returningPlayer';
 
+// No test posts to the real leaderboard: the relay is cut off unless a test stands in for it.
+test.beforeEach(async ({ context }) => {
+  await context.route('https://ntfy.sh/**', (route) => route.abort());
+});
+
 /**
  * Phone checks on every build (L19): the main screens at a phone's size, each screenshot kept
  * with the test results, and checked for what a phone shows up first: buttons off the side of
