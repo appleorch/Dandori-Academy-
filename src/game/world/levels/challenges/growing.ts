@@ -10,10 +10,10 @@ import { challengeFields } from './field';
 /** Measured by the test player (`npm run paces`): its headcount at sunset, which is Platinum. */
 const PACE: Record<string, number> = {
   'raised-beds': 30,
-  'mound-meadow': 31,
+  'mound-meadow': 30,
   'pod-islands': 28,
   'kind-garden': 26,
-  'beast-country': 41,
+  'beast-country': 37,
   'far-nursery': 20,
   'seed-belt': 28,
   'glasshouse-aisles': 25,
@@ -60,32 +60,40 @@ function raisedBeds() {
 
 /** A meadow of mounds, every one with a pod inside, and idle Sproutlings to dig them. */
 function moundMeadow() {
-  return new Field({
-    id: 'mound-meadow',
-    name: 'Mound Meadow',
-    brief:
-      'A meadow humped with soft mounds, a seed pod in every one. Idle Sproutlings dig by themselves: drop a few by each mound, move on, and send carriers back for what comes up. A Bogspitter keeps watch over the far end.',
-    theme: 'autumn',
-    look: 'hedge',
-    width: 84,
-    depth: 64,
-    dayLength: 240,
-    seed: 1502,
-    squad: { stone: 4, ember: 4 },
-    kiln: { x: -36, z: 0 },
-  })
-    .mound(-22, -16)
-    .mound(-20, 14)
-    .mound(-6, -4)
-    .mound(4, 20)
-    .mound(8, -22)
-    .mound(20, 4)
-    .mound(28, -18)
-    .mound(30, 22)
-    .pod(-26, 0)
-    .pod(-10, 24)
-    .beast('spitter', 36, 0)
-    .done(PACE['mound-meadow']);
+  return (
+    new Field({
+      id: 'mound-meadow',
+      name: 'Mound Meadow',
+      brief:
+        'A meadow humped with soft mounds, a seed pod in every one. Idle Sproutlings dig by themselves: drop a few by each mound, move on, and send carriers back for what comes up. A Bogspitter keeps watch over the far end.',
+      theme: 'autumn',
+      look: 'hedge',
+      width: 84,
+      depth: 64,
+      dayLength: 240,
+      seed: 1502,
+      squad: { stone: 4, ember: 4 },
+      kiln: { x: -36, z: 0 },
+    })
+      .mound(-22, -16)
+      .mound(-20, 14)
+      .mound(-6, -4)
+      .mound(4, 20)
+      .mound(8, -22)
+      .mound(20, 4)
+      .mound(28, -18)
+      .mound(30, 22)
+      .pod(-26, 0)
+      .pod(-10, 24)
+      // The Bogspitter keeps watch from a rise at the far end (J1a, on the new kit), seeing the
+      // further for it: take the near mounds first, then go up at it.
+      .terrace([32, -8, 41, 8], 2, [
+        { side: 'w', from: -3, to: 3, kind: 'ramp' },
+        { side: 'n', from: 35, to: 39, kind: 'ledge' },
+      ])
+      .beast('spitter', 36, 0)
+      .done(PACE['mound-meadow'])
+  );
 }
 
 /** Pods on islands in a lake, bridges to build and Dewlings who wade. */
@@ -163,31 +171,39 @@ function kindGarden() {
 
 /** Open country of grazing beasts, each worth a crowd of Sproutlings when carried home. */
 function beastCountry() {
-  return new Field({
-    id: 'beast-country',
-    name: 'Beast Country',
-    brief:
-      'Open country with beasts grazing across it and hardly a pod in sight. Every carcass the Kiln takes in comes back as Sproutlings, the bigger the beast the more: start on the small ones, and take the big ones once the squad has grown.',
-    theme: 'autumn',
-    look: 'ruin',
-    width: 92,
-    depth: 72,
-    dayLength: 300,
-    seed: 1505,
-    squad: { stone: 8, ember: 6 },
-    kiln: { x: -40, z: 0 },
-  })
-    .hline(-12, -24, 10)
-    .hline(14, 6, 40)
-    .beast('skitter', -20, -26)
-    .beast('skitter', -18, 26)
-    .beast('slug', 0, 0)
-    .beast('mossback', 14, -26)
-    .beast('mossback', 24, 26)
-    .beast('ramhorn', 34, -4)
-    .pod(-30, -20)
-    .pod(-28, 20)
-    .done(PACE['beast-country']);
+  return (
+    new Field({
+      id: 'beast-country',
+      name: 'Beast Country',
+      brief:
+        'Open country with beasts grazing across it and hardly a pod in sight. Every carcass the Kiln takes in comes back as Sproutlings, the bigger the beast the more: start on the small ones, and take the big ones once the squad has grown.',
+      theme: 'autumn',
+      look: 'ruin',
+      width: 92,
+      depth: 72,
+      dayLength: 300,
+      seed: 1505,
+      squad: { stone: 8, ember: 6 },
+      kiln: { x: -40, z: 0 },
+    })
+      .hline(-12, -24, 10)
+      .hline(14, 6, 40)
+      .beast('skitter', -20, -26)
+      .beast('skitter', -18, 26)
+      .beast('slug', 0, 0)
+      .beast('mossback', 14, -26)
+      // A high pasture behind the south wall (J1a, on the new kit): the Mossback grazing up there
+      // is the best carcass on the field, and comes down quickest off the drop.
+      .terrace([8, 15, 45, 35], 2, [
+        { side: 'w', from: 18, to: 24, kind: 'ramp' },
+        { side: 'w', from: 28, to: 32, kind: 'ledge' },
+      ])
+      .beast('mossback', 24, 26)
+      .beast('ramhorn', 34, -4)
+      .pod(-30, -20)
+      .pod(-28, 20)
+      .done(PACE['beast-country'])
+  );
 }
 
 /** A far nursery of pods, with beacons on the way that bring the Kiln nearer. */

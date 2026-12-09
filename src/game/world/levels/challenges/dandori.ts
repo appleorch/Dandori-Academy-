@@ -10,11 +10,11 @@ import type { FieldSpec } from './field';
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
   'split-shift': 152,
-  'the-sap-works': 131,
+  'the-sap-works': 143,
   'gate-ring': 110,
   'herd-and-harvest': 165,
   'twin-kitchens': 83,
-  'mound-field': 144,
+  'mound-field': 145,
   'the-waterworks': 110,
   'beacon-chain': 95,
   'chasm-garden': 109,
@@ -78,50 +78,62 @@ function splitShift() {
 
 /** Sapdrops in the far corners speed up every haul: fetch them first, carry heavy after. */
 function theSapWorks() {
-  return new Field({
-    id: 'the-sap-works',
-    name: 'The Sap Works',
-    brief:
-      'Gear-walled workshops full of heavy shards, far too slow to carry at a walk. Sapdrops sit in the far corners: bring one home and every haul speeds up for a while. Fetch a sap, then send every crew out at once while it lasts.',
-    theme: 'terrarium',
-    look: 'gear',
-    width: 88,
-    depth: 64,
-    dayLength: 440,
-    seed: 1302,
-    squad: { stone: 10, ember: 8, spark: 4 },
-    kiln: { x: -38, z: 0 },
-  })
-    .pen([-20, -28, 4, -6], { s: [[-12, -6]], w: [[-20, -14]] })
-    .pen([12, -28, 38, -6], { s: [[20, 26]], w: [[-14, -8]] })
-    .pen([-20, 6, 4, 28], { n: [[-12, -6]], w: [[14, 20]] })
-    .pen([12, 6, 38, 28], { n: [[20, 26]], w: [[8, 14]] })
-    .sap(-36, -26)
-    .sap(36, 0)
-    .sap(-36, 26)
-    .shards(
-      [
-        [-12, -18],
-        [-2, -14],
-        [20, -18],
-        [30, -14],
-        [-12, 18],
-        [-2, 14],
-        [20, 18],
-        [30, 14],
-      ],
-      4,
-    )
-    .shards(
-      [
-        [0, 0],
-        [20, 0],
-      ],
-      2,
-    )
-    .beast('hedgehog', 26, -20)
-    .beast('skitter', -8, 22)
-    .done(PACE['the-sap-works']);
+  return (
+    new Field({
+      id: 'the-sap-works',
+      name: 'The Sap Works',
+      brief:
+        'Gear-walled workshops full of heavy shards, far too slow to carry at a walk. Sapdrops sit in the far corners: bring one home and every haul speeds up for a while. Fetch a sap, then send every crew out at once while it lasts.',
+      theme: 'terrarium',
+      look: 'gear',
+      width: 88,
+      depth: 64,
+      dayLength: 440,
+      seed: 1302,
+      squad: { stone: 10, ember: 8, spark: 4 },
+      kiln: { x: -38, z: 0 },
+    })
+      .pen([-20, -28, 4, -6], { s: [[-12, -6]], w: [[-20, -14]] })
+      .pen([12, -28, 38, -6], { s: [[20, 26]], w: [[-14, -8]] })
+      .pen([-20, 6, 4, 28], { n: [[-12, -6]], w: [[14, 20]] })
+      .pen([12, 6, 38, 28], { n: [[20, 26]], w: [[8, 14]] })
+      // The two Sapdrops on the Kiln's side are kept up in lofts (J1a, on the new kit): a ramp up
+      // from the yard, and a drop straight down towards the Kiln to bring them home quick.
+      .terrace([-43, -31, -30, -20], 2, [
+        { side: 'e', from: -28, to: -23, kind: 'ramp' },
+        { side: 's', from: -40, to: -34, kind: 'ledge' },
+      ])
+      .terrace([-43, 20, -30, 31], 2, [
+        { side: 'e', from: 23, to: 28, kind: 'ramp' },
+        { side: 'n', from: -40, to: -34, kind: 'ledge' },
+      ])
+      .sap(-36, -26)
+      .sap(36, 0)
+      .sap(-36, 26)
+      .shards(
+        [
+          [-12, -18],
+          [-2, -14],
+          [20, -18],
+          [30, -14],
+          [-12, 18],
+          [-2, 14],
+          [20, 18],
+          [30, 14],
+        ],
+        4,
+      )
+      .shards(
+        [
+          [0, 0],
+          [20, 0],
+        ],
+        2,
+      )
+      .beast('hedgehog', 26, -20)
+      .beast('skitter', -8, 22)
+      .done(PACE['the-sap-works'])
+  );
 }
 
 /** Six pockets round the Kiln, each behind a bramble gate of a different strength. */
@@ -286,51 +298,59 @@ function twinKitchens() {
 
 /** Mounds everywhere: some hide pods, some hide shards, all need digging. */
 function moundField() {
-  return new Field({
-    id: 'mound-field',
-    name: 'Mound Field',
-    brief:
-      'The field is bumpy with soft mounds. Some hide seed pods, and the shards here are buried under mounds of their own: idle Sproutlings dig by themselves, so leave a few by each mound and move on, and come back for what comes up.',
-    theme: 'dusk',
-    look: 'root',
-    width: 84,
-    depth: 64,
-    dayLength: 480,
-    seed: 1306,
-    squad: { stone: 10, ember: 10 },
-    kiln: { x: -36, z: 0 },
-  })
-    .rock(-10, -10, 4, 'root')
-    .rock(12, 12, 4, 'root')
-    .rock(24, -18, 4, 'root')
-    .shards(
-      [
-        [-20, -22],
-        [-4, 22],
-        [10, -24],
-        [26, 4],
-        [36, -24],
-        [36, 22],
-      ],
-      3,
-      { buried: true },
-    )
-    .shards(
-      [
-        [-24, 16],
-        [0, -4],
-        [18, 26],
-      ],
-      2,
-      { buried: true },
-    )
-    .mound(-22, 0)
-    .mound(4, 10)
-    .mound(20, -6, 'sap')
-    .mound(30, 18)
-    .beast('skitter', 10, 0)
-    .beast('mossback', 30, -10)
-    .done(PACE['mound-field']);
+  return (
+    new Field({
+      id: 'mound-field',
+      name: 'Mound Field',
+      brief:
+        'The field is bumpy with soft mounds. Some hide seed pods, and the shards here are buried under mounds of their own: idle Sproutlings dig by themselves, so leave a few by each mound and move on, and come back for what comes up.',
+      theme: 'dusk',
+      look: 'root',
+      width: 84,
+      depth: 64,
+      dayLength: 480,
+      seed: 1306,
+      squad: { stone: 10, ember: 10 },
+      kiln: { x: -36, z: 0 },
+    })
+      .rock(-10, -10, 4, 'root')
+      .rock(12, 12, 4, 'root')
+      .rock(24, -18, 4, 'root')
+      // An old barrow in the north-east corner (J1a, on the new kit), a buried shard on top: a
+      // ramp up from the west, and a drop on its south side.
+      .terrace([31, -30, 41, -17], 2, [
+        { side: 'w', from: -27, to: -22, kind: 'ramp' },
+        { side: 's', from: 33, to: 38, kind: 'ledge' },
+      ])
+      .shards(
+        [
+          [-20, -22],
+          [-4, 22],
+          [10, -24],
+          [26, 4],
+          [36, -24],
+          [36, 22],
+        ],
+        3,
+        { buried: true },
+      )
+      .shards(
+        [
+          [-24, 16],
+          [0, -4],
+          [18, 26],
+        ],
+        2,
+        { buried: true },
+      )
+      .mound(-22, 0)
+      .mound(4, 10)
+      .mound(20, -6, 'sap')
+      .mound(30, 18)
+      .beast('skitter', 10, 0)
+      .beast('mossback', 30, -10)
+      .done(PACE['mound-field'])
+  );
 }
 
 /** Streams, vents and coils: each kind has its own job, and they all run at once. */

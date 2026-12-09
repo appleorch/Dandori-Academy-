@@ -192,67 +192,78 @@ function rabbitWarren() {
 
 function theOldMine() {
   const id = 'the-old-mine';
-  return surface({
-    id,
-    name: 'The Old Mine',
-    brief:
-      'A quarry with a mine shaft at its foot. The first gallery still has its ore belts, running back towards the shaft; the seam below is walled with crystal doors only Stonelings crack quickly. Bring plenty of Stonelings.',
-    theme: 'autumn',
-    look: 'rock',
-    width: 76,
-    depth: 56,
-    seed: 1703,
-    squad: { stone: 10, ember: 6 },
-    kiln: { x: -32, z: 0 },
-  })
-    .rock(-8, -10, 5)
-    .rock(6, 12, 5)
-    .rock(18, -14, 4)
-    .shards(
-      [
-        [-14, 16],
-        [0, -22],
-        [24, 4],
-        [12, 24],
-      ],
-      2,
-    )
-    .descent(30, 0, `${id}-1`)
-    .floors(
-      floor(
-        cave(`${id}-1`, 'The Ore Gallery', { look: 'gear', width: 64 })
-          .conveyor([-14, -14, 26, -10], -1, 0)
-          .conveyor([-14, 10, 26, 14], -1, 0)
-          .shards(
-            [
-              [22, -12],
-              [22, 12],
-              [8, -12],
-              [8, 12],
-            ],
-            3,
-          )
-          .shard(12, 0, 2)
-          .descent(28, 0, `${id}-2`),
-      ),
-      floor(
-        cave(`${id}-2`, 'The Crystal Seam', { look: 'glass' })
-          .vline(0, -22, 22, [[-3, 3]])
-          .gate([-1, -3, 1, 3], 90, 'crystal')
-          .vline(14, -22, 22, [[10, 16]])
-          .gate([13, 10, 15, 16], 90, 'crystal')
-          .shards(
-            [
-              [8, -14],
-              [8, 14],
-              [22, -10],
-              [22, 10],
-            ],
-            4,
-          ),
-      ),
-    )
-    .done(PACE[id]);
+  return (
+    surface({
+      id,
+      name: 'The Old Mine',
+      brief:
+        'A quarry with a mine shaft at its foot. The first gallery still has its ore belts, running back towards the shaft; the seam below is walled with crystal doors only Stonelings crack quickly. Bring plenty of Stonelings.',
+      theme: 'autumn',
+      look: 'rock',
+      width: 76,
+      depth: 56,
+      seed: 1703,
+      squad: { stone: 10, ember: 6 },
+      kiln: { x: -32, z: 0 },
+    })
+      .rock(-8, -10, 5)
+      .rock(6, 12, 5)
+      .rock(18, -14, 4)
+      // Quarry benches (J1a, on the new kit), each a shard up on it: a ramp up, a drop down.
+      .terrace([-20, -28, 20, -18], 2, [
+        { side: 's', from: -4, to: 2, kind: 'ramp' },
+        { side: 'w', from: -26, to: -21, kind: 'ledge' },
+      ])
+      .terrace([4, 18, 24, 28], 2, [
+        { side: 'n', from: 14, to: 20, kind: 'ramp' },
+        { side: 'w', from: 20, to: 25, kind: 'ledge' },
+      ])
+      .shards(
+        [
+          [-14, 16],
+          [0, -22],
+          [24, 4],
+          [12, 24],
+        ],
+        2,
+      )
+      .descent(30, 0, `${id}-1`)
+      .floors(
+        floor(
+          cave(`${id}-1`, 'The Ore Gallery', { look: 'gear', width: 64 })
+            .conveyor([-14, -14, 26, -10], -1, 0)
+            .conveyor([-14, 10, 26, 14], -1, 0)
+            .shards(
+              [
+                [22, -12],
+                [22, 12],
+                [8, -12],
+                [8, 12],
+              ],
+              3,
+            )
+            .shard(12, 0, 2)
+            .descent(28, 0, `${id}-2`),
+        ),
+        floor(
+          cave(`${id}-2`, 'The Crystal Seam', { look: 'glass' })
+            .vline(0, -22, 22, [[-3, 3]])
+            .gate([-1, -3, 1, 3], 90, 'crystal')
+            .vline(14, -22, 22, [[10, 16]])
+            .gate([13, 10, 15, 16], 90, 'crystal')
+            .shards(
+              [
+                [8, -14],
+                [8, 14],
+                [22, -10],
+                [22, 10],
+              ],
+              4,
+            ),
+        ),
+      )
+      .done(PACE[id])
+  );
 }
 
 function theCatacombs() {

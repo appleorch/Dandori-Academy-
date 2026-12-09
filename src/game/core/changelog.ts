@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.143.0',
+    date: '2026-12-09',
+    changes: [
+      'More challenge maps on the new kit (J1a): Wasp Grove hangs two of its nests over rock shelves, with a drop to get a crew out of the swarm’s way; Mound Meadow’s Bogspitter watches from a rise at the far end; Beast Country has a high pasture behind its south wall where the best carcass grazes; The Old Mine’s quarry has two benches to climb, a shard on each; The Sap Works keeps two Sapdrops up in lofts with a drop towards the Kiln; The Crossroads’ relic waits on a dais, down the ramp the long way or off the drop towards the crossing; and Mound Field has an old barrow with a buried shard on top.',
+      'Re-measured: Wasp Grove now asks for at most 1 loss, Mound Meadow 30 at sunset, Beast Country 37, The Sap Works 143 seconds and Mound Field 145. Board runs on the seven from before no longer verify.',
+    ],
+  },
+  {
     version: '0.142.0',
     date: '2026-12-09',
     changes: [

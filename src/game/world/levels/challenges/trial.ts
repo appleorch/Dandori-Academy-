@@ -20,7 +20,7 @@ const PACE: Record<string, number> = {
   'skitter-warren': 0,
   'the-crucible': 0,
   'shellback-shallows': 1,
-  'wasp-grove': 2,
+  'wasp-grove': 1,
   'two-roads': 3,
 };
 
@@ -546,48 +546,60 @@ function shellbackShallows() {
 
 /** A grove of rocks and three wasp nests: the swarms rise when a nest is touched. */
 function waspGrove() {
-  return new Field({
-    id: 'wasp-grove',
-    name: 'Wasp Grove',
-    brief:
-      'A grove of stones with three wasp nests hung among them, their shards beneath. Touch a nest and its Sparkwasps rise; their sting knocks down anything but a Sparkling. Bring the nests down with Sparklings and keep the others back until the air is clear.',
-    theme: 'meadow',
-    look: 'rock',
-    width: 80,
-    depth: 64,
-    dayLength: 0,
-    seed: 1411,
-    squad: { spark: 5, ember: 3, stone: 3 },
-    kiln: { x: -34, z: 0 },
-  })
-    .rock(-14, -14, 4)
-    .rock(-6, 16, 4)
-    .rock(10, -4, 4)
-    .rock(22, 20, 4)
-    .rock(26, -20, 4)
-    .beast('waspnest', -4, -20)
-    .beast('waspnest', 14, 14)
-    .beast('waspnest', 32, -8)
-    .beast('skitter', -20, 2)
-    .beast('skitter', 24, 0)
-    .shards(
-      [
-        [-2, -24],
-        [16, 18],
-        [34, -12],
-      ],
-      2,
-    )
-    .shards(
-      [
-        [-20, 6],
-        [0, 2],
-        [24, 4],
-        [36, 24],
-      ],
-      2,
-    )
-    .done(PACE['wasp-grove']);
+  return (
+    new Field({
+      id: 'wasp-grove',
+      name: 'Wasp Grove',
+      brief:
+        'A grove of stones with three wasp nests hung among them, their shards beneath. Touch a nest and its Sparkwasps rise; their sting knocks down anything but a Sparkling. Bring the nests down with Sparklings and keep the others back until the air is clear.',
+      theme: 'meadow',
+      look: 'rock',
+      width: 80,
+      depth: 64,
+      dayLength: 0,
+      seed: 1411,
+      squad: { spark: 5, ember: 3, stone: 3 },
+      kiln: { x: -34, z: 0 },
+    })
+      .rock(-14, -14, 4)
+      .rock(-6, 16, 4)
+      .rock(10, -4, 4)
+      .rock(22, 20, 4)
+      .rock(26, -20, 4)
+      // Two of the nests hang over rock shelves (J1a, on the new kit): up a ramp to them, and a
+      // drop back down for a crew getting out of the swarm's way.
+      .terrace([-9, -29, 3, -16], 2, [
+        { side: 's', from: -6, to: 0, kind: 'ramp' },
+        { side: 'w', from: -26, to: -21, kind: 'ledge' },
+      ])
+      .terrace([28, -16, 39, -4], 2, [
+        { side: 'w', from: -12, to: -7, kind: 'ramp' },
+        { side: 's', from: 30, to: 36, kind: 'ledge' },
+      ])
+      .beast('waspnest', -4, -20)
+      .beast('waspnest', 14, 14)
+      .beast('waspnest', 32, -8)
+      .beast('skitter', -20, 2)
+      .beast('skitter', 24, 0)
+      .shards(
+        [
+          [-2, -24],
+          [16, 18],
+          [34, -12],
+        ],
+        2,
+      )
+      .shards(
+        [
+          [-20, 6],
+          [0, 2],
+          [24, 4],
+          [36, 24],
+        ],
+        2,
+      )
+      .done(PACE['wasp-grove'])
+  );
 }
 
 /** Two roads to the prize: one past hazards that need the right kinds, one past beasts. */

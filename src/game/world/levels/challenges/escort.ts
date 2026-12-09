@@ -203,31 +203,39 @@ function twoPaths() {
 
 /** The relic beyond a crossroads where beasts come in from every arm. */
 function theCrossroads() {
-  return new Field({
-    id: 'the-crossroads',
-    name: 'The Crossroads',
-    brief:
-      'Four hedged arms meet at a crossroads between the Kiln and the relic. Once the relic moves, beasts come in down the side arms in turn, so the crossing is the dangerous part: keep a guard on the arm the next wave will come from.',
-    theme: 'meadow',
-    look: 'hedge',
-    width: 84,
-    depth: 84,
-    dayLength: 240,
-    seed: 1606,
-    squad: { ember: 8, stone: 6 },
-    kiln: { x: -36, z: 36 },
-  })
-    .pen([-30, -30, -8, -8], {})
-    .pen([8, -30, 30, -8], {})
-    .pen([-30, 8, -8, 30], {})
-    .pen([8, 8, 30, 30], {})
-    .shard(34, -34, 9, { variant: 'lodestone' })
-    .beast('skitter', 0, -24)
-    .ambush('skitter', 0, -38, 21)
-    .ambush('mossback', 38, 0, 42)
-    .ambush('skitter', -38, 0, 63)
-    .ambush('spitter', 0, 38, 84)
-    .done(PACE['the-crossroads']);
+  return (
+    new Field({
+      id: 'the-crossroads',
+      name: 'The Crossroads',
+      brief:
+        'Four hedged arms meet at a crossroads between the Kiln and the relic. Once the relic moves, beasts come in down the side arms in turn, so the crossing is the dangerous part: keep a guard on the arm the next wave will come from.',
+      theme: 'meadow',
+      look: 'hedge',
+      width: 84,
+      depth: 84,
+      dayLength: 240,
+      seed: 1606,
+      squad: { ember: 8, stone: 6 },
+      kiln: { x: -36, z: 36 },
+    })
+      .pen([-30, -30, -8, -8], {})
+      .pen([8, -30, 30, -8], {})
+      .pen([-30, 8, -8, 30], {})
+      .pen([8, 8, 30, 30], {})
+      // The relic waits on a dais in its corner (J1a, on the new kit): down the ramp the long way,
+      // or off the drop straight towards the crossing, which keeps its crew.
+      .terrace([28, -41, 41, -28], 2, [
+        { side: 'w', from: -38, to: -32, kind: 'ramp' },
+        { side: 's', from: 32, to: 38, kind: 'ledge' },
+      ])
+      .shard(34, -34, 9, { variant: 'lodestone' })
+      .beast('skitter', 0, -24)
+      .ambush('skitter', 0, -38, 21)
+      .ambush('mossback', 38, 0, 42)
+      .ambush('skitter', -38, 0, 63)
+      .ambush('spitter', 0, 38, 84)
+      .done(PACE['the-crossroads'])
+  );
 }
 
 /** A dark way lined with cold beacons: a lit beacon is home too. */
