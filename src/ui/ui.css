@@ -6992,6 +6992,14 @@ button.build-cancel {
     min-height: 0;
   }
 }
+/* A finger needs room (H1): the home base's buttons are a full 44px tall on a touch screen. */
+@media (pointer: coarse) {
+  .hub-hud button,
+  .hub-hud-actions > button,
+  button.coop-players {
+    min-height: 44px;
+  }
+}
 
 /* The way panel's row: spare parts on the dock, and who knows how. */
 .way-costs {

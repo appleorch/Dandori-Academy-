@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.128.0',
+    date: '2026-12-09',
+    changes: [
+      'On a touch screen the home base’s buttons, and the globe’s Players switch, are a full 44 pixels tall (H1), so a thumb finds them first time.',
+    ],
+  },
+  {
     version: '0.127.0',
     date: '2026-12-09',
     changes: [
