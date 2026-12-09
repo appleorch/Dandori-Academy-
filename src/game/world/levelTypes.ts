@@ -153,6 +153,23 @@ export interface EnemySpawn extends Point {
   reveals?: 'pod' | 'sap';
   /** Story only: a boss carrying a piece of the Warden's gear, kept for good once it is beaten. */
   gear?: Gear;
+  /** Bosses only: how the ground round it changes as it reaches each phase (C7). */
+  arena?: readonly ArenaShift[];
+}
+
+/**
+ * A boss arena's change at a phase (C7): lakes rising or falling, belts set running, spark lines
+ * put out. For the day only: the next morning the ground is as it was, unless the boss is beaten.
+ */
+export interface ArenaShift {
+  /** The phase it comes with: 1 at the first threshold, 2 at the second. */
+  phase: number;
+  /** Lakes (indexes into `lakes`) and how far each rises (or, below zero, falls) from where it is. */
+  lakes?: readonly { lake: number; by: number }[];
+  /** Belts (indexes into `conveyors`) set running. */
+  starts?: readonly number[];
+  /** Spark lines (indexes into `coils`) put out. */
+  cuts?: readonly number[];
 }
 
 /** A belt over a box of ground that carries what is on it in direction (dx, dz), a unit vector. */

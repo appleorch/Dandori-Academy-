@@ -90,6 +90,47 @@ describe('three phases', () => {
   });
 });
 
+describe('boss arenas (C7)', () => {
+  it('changes the ground at each phase: the Mire Lord’s pond rises round it', () => {
+    const sim = field('mirelord', {
+      lakes: [{ x: 0, z: 0, w: 16, d: 16, surface: -0.2 }],
+      enemies: [
+        {
+          x: 0,
+          z: 0,
+          kind: 'mirelord',
+          arena: [
+            { phase: 1, lakes: [{ lake: 0, by: 0.25 }] },
+            { phase: 2, lakes: [{ lake: 0, by: 0.25 }] },
+          ],
+        },
+      ],
+    });
+    const { enemy } = boss(sim);
+    expect(sim.lakeLevels[0]).toBeCloseTo(-0.2);
+    enemy.hp = enemy.maxHp * 0.5;
+    steps(sim, 0.05);
+    expect(enemy.phase).toBe(1);
+    expect(sim.lakeLevels[0]).toBeCloseTo(0.05);
+    // Straight past both marks at once still makes both changes.
+    const again = field('mirelord', {
+      lakes: [{ x: 0, z: 0, w: 16, d: 16, surface: -0.2 }],
+      enemies: [{ x: 0, z: 0, kind: 'mirelord', arena: sim.level.enemies[0].arena }],
+    });
+    boss(again).enemy.hp = boss(again).enemy.maxHp * 0.2;
+    steps(again, 0.05);
+    expect(again.lakeLevels[0]).toBeCloseTo(0.3);
+  });
+
+  it('gives the story’s Mire Lord its rising pond', async () => {
+    const { SUNKEN_ORCHARD, MIRE_LAKE } = await import('../campaign/orchard');
+    const lord = SUNKEN_ORCHARD.enemies.find((e) => e.kind === 'mirelord');
+    expect(lord?.arena?.flatMap((s) => s.lakes ?? []).every((l) => l.lake === MIRE_LAKE)).toBe(
+      true,
+    );
+  });
+});
+
 describe('the Galewing', () => {
   it('circles out of walking reach, dives on the crowd, and lies open after', () => {
     const sim = field('galewing');

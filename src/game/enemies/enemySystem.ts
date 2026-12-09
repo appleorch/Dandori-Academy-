@@ -507,10 +507,26 @@ function updatePhase(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transfo
   const fraction = enemy.hp / enemy.maxHp;
   const phase = spec.phases.filter((threshold) => fraction <= threshold).length;
   if (phase > enemy.phase) {
+    const before = enemy.phase;
     enemy.phase = phase;
     sim.emit('phase', at.x, at.z);
+    shiftArena(sim, enemy, before, phase);
     if (enemy.kind === 'snuffer') snuff(sim, at);
     if (phase >= 2) callBrood(sim, enemy, at);
+  }
+}
+
+/** The boss's ground changes with its phase (C7): every shift from just past `before` to `now`. */
+function shiftArena(sim: Simulation, enemy: Enemy, before: number, now: number): void {
+  const shifts = sim.level.enemies[enemy.spawn]?.arena ?? [];
+  for (const shift of shifts) {
+    if (shift.phase <= before || shift.phase > now) continue;
+    for (const { lake, by } of shift.lakes ?? []) {
+      const now = sim.lakeLevels[lake];
+      if (now !== undefined) sim.setLakeLevel(lake, now + by);
+    }
+    if (shift.starts) sim.startBelts(shift.starts);
+    if (shift.cuts) sim.cutCoils(shift.cuts);
   }
 }
 

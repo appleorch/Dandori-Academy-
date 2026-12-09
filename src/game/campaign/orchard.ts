@@ -1,6 +1,6 @@
 import { cornerLedge, terrace, terraces } from '../world/course';
 import { shiftBy } from './grow';
-import type { LevelSpec } from '../world/levelTypes';
+import type { ArenaShift, LevelSpec } from '../world/levelTypes';
 import type { Lake, TerrainFeature } from '../world/terrain';
 
 /**
@@ -480,6 +480,16 @@ export const CISTERN_LAKE = 4;
 export const MIRE_LAKE = 5;
 
 /**
+ * The Mire Lord's arena (C7): hurt, it calls the marsh in, and its pond rises round it at each
+ * phase, the shallows going deep and the dry shore going under. Drained by the sluice first, the
+ * pond starts low and the rising never reaches the shore.
+ */
+export const MIRE_ARENA: readonly ArenaShift[] = [
+  { phase: 1, lakes: [{ lake: MIRE_LAKE, by: 0.25 }] },
+  { phase: 2, lakes: [{ lake: MIRE_LAKE, by: 0.25 }] },
+];
+
+/**
  * The Sunken Orchard, grown (0.53). The old Orchard is whole in the south-west; beyond it:
  *
  * - **The Cider Press** (north-west, behind the orchard's north wall): the press house with the
@@ -643,7 +653,9 @@ export const SUNKEN_ORCHARD: LevelSpec = {
   ],
   enemies: [
     // The old Orchard's beasts in their old order; two moths and the shellback moved out.
-    ...was.enemies.map((enemy, i) => (MOVED_BEASTS[i] ? { ...enemy, ...MOVED_BEASTS[i] } : enemy)),
+    ...was.enemies
+      .map((enemy, i) => (MOVED_BEASTS[i] ? { ...enemy, ...MOVED_BEASTS[i] } : enemy))
+      .map((enemy) => (enemy.kind === 'mirelord' ? { ...enemy, arena: MIRE_ARENA } : enemy)),
     // New (0.53).
     { x: -120, z: -60, kind: 'ramhorn' },
     { x: -70, z: -80, kind: 'slug' },

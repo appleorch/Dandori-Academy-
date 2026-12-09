@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.130.0',
+    date: '2026-12-09',
+    changes: [
+      'Boss arenas change between phases (C7): hurt, the Mire Lord calls the marsh in and its pond rises round it at each phase, the shallows going deep. Drain the pond by its sluice first and the water never reaches the shore.',
+    ],
+  },
+  {
     version: '0.129.0',
     date: '2026-12-09',
     changes: [

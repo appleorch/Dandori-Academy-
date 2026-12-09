@@ -111,6 +111,7 @@ export const MANUAL: readonly ManualPage[] = [
       'When the sun sets, the field shows who is safe: a mint ring under everyone inside the Kiln’s or a lit beacon’s circle, a red one under those left to the night. Nobody runs home on their own. Tap to go on.',
       'Each day you bring parts of the Great Clock home, and back at camp they all fly up to it together. What you break, build and beat stays that way. The Kiln keeps everyone who made it home.',
       'Pin up to three goals at the home base (tap the goal under the buttons): the story’s lead, the parts and relics still out, achievements under way. They show at home and on the field.',
+      'Some bosses change their ground as they weaken: the Mire Lord’s pond rises at each phase, unless its sluice has let it down.',
       'Ivy creeps up the stopped Clock a little each day; every part brought home cuts some back.',
       'To go back where you were last, walk out through the gate in the south hedge, past the pond. Board the ship to choose anywhere else on the globe, or to pack supplies.',
       'Story scenes play while the day goes on: Tindle speaks in a bubble over your Warden, the others on the radio. Walk away to skip the rest.',
