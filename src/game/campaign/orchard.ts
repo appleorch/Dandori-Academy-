@@ -679,14 +679,31 @@ export const SUNKEN_ORCHARD: LevelSpec = {
   ],
 };
 
-/** The Root Cellar, under the great tree in the Root Hollow: two parts lie here. */
+/**
+ * The Root Cellar's shelf (C5): the Kiln stands on a raised shelf of packed earth at the west end.
+ * The way down is a drop in its middle, like a shaft; the way back up is a ramp at its south end,
+ * so whatever comes home goes round the cellar to it.
+ */
+const ROOT_SHELF = terraces(
+  terrace([-35, -23, -20, 23], 2, [
+    { side: 'e', from: -4, to: 4, kind: 'ledge' },
+    { side: 'e', from: 13, to: 19, kind: 'ramp' },
+  ]),
+);
+
+/**
+ * The cellar of roots under the great tree, rebuilt as a puzzle (C5): the Kiln on a shelf above
+ * the cellar floor, a wading pool among the roots that slows whoever carries through it, and the
+ * Pallet Fork in a root-walled pocket behind a tangle that has to be broken.
+ */
 export const ORCHARD_ROOTS: LevelSpec = {
   id: 'campaign-orchard-roots',
   stage: 0,
   side: true,
   name: 'The Root Cellar',
   theme: 'cave',
-  brief: 'A cellar of roots under the great tree, cold and dripping.',
+  brief:
+    'A cellar of roots under the great tree: the Kiln on a shelf above, a wading pool below, and a pocket walled in by roots.',
   wallLook: 'root',
   width: 70,
   depth: 46,
@@ -699,27 +716,37 @@ export const ORCHARD_ROOTS: LevelSpec = {
   // A second way down, to the Sunken Cistern under the cellar.
   descent: { x: 28, z: -4, to: 'campaign-orchard-deep' },
   obstacles: [
-    { x: -10, z: -10, w: 3, d: 22 },
-    { x: 10, z: 12, w: 3, d: 22 },
-    { x: 24, z: -12, w: 3, d: 14 },
+    ...ROOT_SHELF.walls,
+    { x: -6, z: -10, w: 3, d: 22 },
+    // The pocket's root wall, west of the Pallet Fork; the old pillar closes its east side.
+    { x: 12, z: -14.5, w: 2, d: 17 },
+    { x: 24, z: -14, w: 3, d: 18 },
   ],
-  water: [{ x: 0, z: 18, w: 14, d: 8 }],
+  plateaus: ROOT_SHELF.plateaus,
+  ramps: ROOT_SHELF.ramps,
+  ledges: ROOT_SHELF.ledges,
+  terrain: [{ type: 'basin', x: 0, z: 15, radius: 7, depth: 0.6, edge: 3 }],
+  lakes: [{ x: 0, z: 15, w: 18, d: 14, surface: -0.1 }],
+  gates: [
+    // The tangle of roots across the pocket's mouth.
+    { x: 18, z: -6, w: 10, d: 2, hp: 120 },
+  ],
   drips: [
-    { x: -4, z: -16, period: 4, offset: 0 },
+    { x: -12, z: 16, period: 4, offset: 0 },
     { x: 17, z: -12, period: 3, offset: 1 },
   ],
   beacons: [{ x: 4, z: -4 }],
   treasures: [
     { id: 'part-pallet-fork', x: 18, z: -16, weight: 3 },
-    { id: 'relic-27', x: -18, z: 14, weight: 2 },
-    { id: 'relic-28', x: 0, z: 18, weight: 2 },
+    { id: 'relic-27', x: -10, z: 18, weight: 2 },
+    { id: 'relic-28', x: 0, z: 15, weight: 2 },
     { id: 'relic-29', x: 0, z: -16, weight: 2 },
   ],
   pods: [],
   enemies: [
     { x: 4, z: 8, kind: 'skitter' },
     { x: 6, z: 10, kind: 'skitter' },
-    { x: 22, z: 4, kind: 'slug' },
+    { x: 22, z: 12, kind: 'slug' },
   ],
 };
 

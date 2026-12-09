@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.132.0',
+    date: '2026-12-09',
+    changes: [
+      'The Root Cellar is rebuilt as a puzzle cave (C5): the Kiln stands on a shelf above the cellar, with a drop down in its middle and the only ramp back up at its south end; a wading pool among the roots slows whoever carries through it, and the Pallet Fork lies in a root-walled pocket behind a tangle to break.',
+    ],
+  },
+  {
     version: '0.131.0',
     date: '2026-12-09',
     changes: [
