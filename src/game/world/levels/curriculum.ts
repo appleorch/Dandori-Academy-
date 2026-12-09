@@ -171,7 +171,7 @@ const CRYSTAL_CONSERVATORY: LevelSpec = {
   width: 180,
   depth: 120,
   dayLength: 800,
-  platinumTime: 415,
+  platinumTime: 377,
   seed: 25,
   startingWorkers: 20,
   squad: { ember: 10, stone: 6, spark: 4 },

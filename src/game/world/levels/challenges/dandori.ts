@@ -10,16 +10,16 @@ import type { FieldSpec } from './field';
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
   'split-shift': 152,
-  'the-sap-works': 143,
+  'the-sap-works': 130,
   'gate-ring': 110,
-  'herd-and-harvest': 165,
+  'herd-and-harvest': 126,
   'twin-kitchens': 83,
   'mound-field': 145,
   'the-waterworks': 110,
   'beacon-chain': 95,
   'chasm-garden': 109,
-  'bailey-and-keep': 250,
-  'the-clockworks': 93,
+  'bailey-and-keep': 239,
+  'the-clockworks': 88,
   'grand-bazaar': 97,
 };
 

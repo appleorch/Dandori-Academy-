@@ -20,11 +20,11 @@ const PACE: Record<string, number> = {
   'flowerpot-terraces': 212,
   'the-scullery': 119,
   'hedge-maze': 192,
-  'drip-grotto': 98,
+  'drip-grotto': 85,
   'island-keep': 276,
-  'the-spiral': 309,
-  'night-market': 130,
-  'clock-face': 280,
+  'the-spiral': 300,
+  'night-market': 119,
+  'clock-face': 248,
 };
 
 /** A picnic blanket's tiled cross splits the lawn in four, each quarter open at a different place. */

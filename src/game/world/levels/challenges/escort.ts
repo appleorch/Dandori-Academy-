@@ -24,8 +24,8 @@ const PACE: Record<string, number> = {
   'hedge-labyrinth': 65,
   'the-long-haul': 174,
   'wicks-survey': 74,
-  'pips-gathering': 121,
-  'hobs-errand': 76,
+  'pips-gathering': 120,
+  'hobs-errand': 75,
 };
 
 /** A walled yard with the relic behind a bramble gate, ambushes through the side gaps. */

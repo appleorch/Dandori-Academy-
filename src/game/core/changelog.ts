@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.144.0',
+    date: '2026-12-09',
+    changes: [
+      'The test player learned to plan (C8): it can now start the long hauls first, weighing each haul’s way home against the walk to it, so every crew comes home at about the same time, as a strong player schedules a day. Two planning styles join the eight it already had.',
+      'Fifteen fields beat their old times and are re-paced to match: Over the Wall 55 seconds, Long Haul 216, The Span 379, Graduation Day 506 and Crystal Conservatory 377; on the Hunt, The Clockworks 88, Drip Grotto 85, Night Market 119, The Sap Works 130, Herd and Harvest 126, Bailey and Keep 239, Clock Face 248 and The Spiral 300; on the Escort, Hob’s Errand 75 and Pip’s Gathering 120. Medal times on those fields move with them, and board runs on them from before no longer verify.',
+    ],
+  },
+  {
     version: '0.143.0',
     date: '2026-12-09',
     changes: [

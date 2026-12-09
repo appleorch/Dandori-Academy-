@@ -67,6 +67,12 @@ export interface BotStyle {
    * hands to spare, as a strong player does, instead of just enough to lift it.
    */
   fullCrews?: boolean;
+  /**
+   * Plans ahead (C8): weighs how far each haul is from home against the walk to it, and starts
+   * the long hauls first so that every crew comes home at about the same time, as a strong
+   * player schedules a day. The weight given to the way home; none plays nearest-first.
+   */
+  plans?: number;
 }
 
 export const BOT_STYLES: readonly BotStyle[] = [
@@ -87,6 +93,9 @@ export const EXPERT_STYLES: readonly BotStyle[] = [
   { throwDistance: 8.5, threatDistance: 6, onTheMove: true, fullCrews: true },
   { throwDistance: 7, threatDistance: 6.5, onTheMove: true, fullCrews: true },
   { throwDistance: 6, threatDistance: 6.5, onTheMove: true, fullCrews: true },
+  // Planners (C8): the long hauls first.
+  { throwDistance: 8.5, threatDistance: 6, onTheMove: true, fullCrews: true, plans: 0.6 },
+  { throwDistance: 7, threatDistance: 6.5, onTheMove: true, plans: 0.4 },
 ];
 
 /**
@@ -384,6 +393,7 @@ function chooseJob(
   total: number,
   prefer?: (carryable: Carryable) => boolean,
   skip: ReadonlySet<Entity> = new Set(),
+  plans = 0,
 ): Entity {
   const nearest = (candidates: Entity[]): Entity => {
     let best: Entity = NO_ENTITY;
@@ -394,7 +404,12 @@ function chooseJob(
       const foe = sim.enemies.get(entity);
       const wet = sim.inWater(at.x, at.z);
       const spot = foe ? reachSpot(sim, foe, at) : wet ? bankSpot(sim, at) : at;
-      const dist = walkDistance(sim, spot.x, spot.z);
+      let dist = walkDistance(sim, spot.x, spot.z);
+      // A planner starts the long hauls first: their way home counts against the walk there.
+      if (plans > 0 && !foe) {
+        const home = sim.kilnField.dist[sim.nav.cellIndexAt(at.x, at.z)];
+        if (Number.isFinite(home)) dist -= plans * home;
+      }
       if (dist < bestDist) {
         best = entity;
         bestDist = dist;
@@ -732,7 +747,7 @@ export function greedyPlayer(
       }
     }
     if (!unfinished(sim, job, style) || (squad === 0 && !bossFight(sim, job))) {
-      job = chooseJob(sim, squad, total, prefer, skipped);
+      job = chooseJob(sim, squad, total, prefer, skipped, style.plans);
     }
     // An enemy this close is dealt with first: fought with a squad, avoided without one.
     const threat = nearestEnemy(sim);
