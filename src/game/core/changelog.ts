@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.134.0',
+    date: '2026-12-09',
+    changes: [
+      'The Flue is rebuilt as a puzzle cave (C5): the Crutch lies at the flue’s high mouth, two tiers of brickwork up, with only a drop back down; vents breathe in turn at the foot of the climb and where the drop lands.',
+    ],
+  },
+  {
     version: '0.133.0',
     date: '2026-12-09',
     changes: [

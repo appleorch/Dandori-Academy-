@@ -436,7 +436,28 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
   ],
 };
 
-/** The Flue, down the coal chute: soot, heat, and the Crutch. */
+/**
+ * The Flue's climb (C5): a broad ledge of brickwork up a ramp from the west, and on it the flue's
+ * high mouth, up a second ramp; from the top only a drop back to the ledge. The vents breathe in
+ * turn at the foot of the first ramp and where the drop lands, like a shaft drawing.
+ */
+const FLUE_CLIMB = terraces(
+  terrace([16, 4, 36, 23], 2, [{ side: 'w', from: 8, to: 14, kind: 'ramp' }]),
+  terrace(
+    [26, 10, 36, 23],
+    4,
+    [
+      { side: 'w', from: 16, to: 22, kind: 'ramp' },
+      { side: 'n', from: 28, to: 34, kind: 'ledge' },
+    ],
+    2,
+  ),
+);
+
+/**
+ * The foundry's old flue, rebuilt as a puzzle (C5): the Crutch lies at the flue's high mouth, two
+ * ramps up through vents that breathe in turn, so a squad climbs between the gusts.
+ */
 export const FOUNDRY_FLUE: LevelSpec = {
   id: 'campaign-foundry-flue',
   stage: 0,
@@ -444,7 +465,7 @@ export const FOUNDRY_FLUE: LevelSpec = {
   name: 'The Flue',
   theme: 'cave',
   brief:
-    'The foundry’s old flue, down the coal chute: soot, heat and the roar of the furnaces above.',
+    'The foundry’s old flue, down the coal chute: a climb of brickwork up to its high mouth, through vents that breathe in turn.',
   wallLook: 'brick',
   width: 72,
   depth: 46,
@@ -454,19 +475,19 @@ export const FOUNDRY_FLUE: LevelSpec = {
   startingWorkers: 0,
   captain: { x: -30, z: 0 },
   kiln: { x: -33, z: 0 },
-  obstacles: [
-    { x: -12, z: -10, w: 3, d: 22 },
-    { x: 6, z: 12, w: 3, d: 20 },
-    { x: 22, z: -8, w: 3, d: 18 },
-  ],
+  obstacles: [...FLUE_CLIMB.walls, { x: -12, z: -10, w: 3, d: 22 }, { x: 22, z: -10, w: 3, d: 18 }],
+  plateaus: FLUE_CLIMB.plateaus,
+  ramps: FLUE_CLIMB.ramps,
+  ledges: FLUE_CLIMB.ledges,
   vents: [
     { x: 10, z: -15, period: 4, offset: 0 },
-    { x: 14, z: 2, period: 3, offset: 1 },
+    { x: 12, z: 11, period: 4, offset: 1 },
+    { x: 31, z: 7, period: 4, offset: 3 },
   ],
   conveyors: [{ x: 0, z: -18, w: 30, d: 4, dx: -1, dz: 0 }],
   beacons: [{ x: 8, z: -2 }],
   treasures: [
-    { id: 'part-crutch', x: 30, z: 14, weight: 3 },
+    { id: 'part-crutch', x: 31, z: 17, weight: 3 },
     { id: 'relic-27', x: -20, z: 16, weight: 2 },
     { id: 'relic-28', x: 14, z: -16, weight: 2 },
     { id: 'relic-29', x: 30, z: -14, weight: 3 },
@@ -475,7 +496,7 @@ export const FOUNDRY_FLUE: LevelSpec = {
   enemies: [
     { x: -2, z: 16, kind: 'skitter' },
     { x: -4, z: 18, kind: 'skitter' },
-    { x: 28, z: 2, kind: 'spitter' },
+    { x: 20, z: 8, kind: 'spitter' },
   ],
 };
 

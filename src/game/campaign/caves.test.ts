@@ -3,6 +3,7 @@ import { initPhysics } from '../simulation/physics';
 import { Simulation } from '../simulation/Simulation';
 import { defineLevel } from '../world/level';
 import { QUAD_ICEHOUSE } from './quad';
+import { FOUNDRY_FLUE } from './foundry';
 import { ORCHARD_DEEP, ORCHARD_ROOTS } from './orchard';
 
 beforeAll(async () => {
@@ -62,5 +63,17 @@ describe('the caves rebuilt as puzzles (C5)', () => {
       true,
     );
     sim.dispose();
+  });
+
+  it('the Flue: two tiers up through breathing vents, the part at the top', () => {
+    const level = defineLevel(FOUNDRY_FLUE);
+    const top = level.plateaus?.find((p) => p.height === 4);
+    const part = level.treasures.find((t) => t.id === 'part-crutch');
+    if (!top || !part) throw new Error('no top');
+    expect(Math.abs(part.x - top.x) <= top.w / 2 && Math.abs(part.z - top.z) <= top.d / 2).toBe(
+      true,
+    );
+    expect(level.ramps?.length).toBe(2);
+    expect(new Set(level.vents?.map((v) => v.offset)).size).toBeGreaterThan(2);
   });
 });
