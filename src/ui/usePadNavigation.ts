@@ -191,17 +191,41 @@ const ARROWS: Record<string, Direction> = {
   ArrowRight: 'right',
 };
 
-function back(): void {
-  if (hubPad.back?.()) return;
-  if (screenPad.back?.()) return;
+/** Goes back one step, as Escape, a pad's B and a phone's back gesture all do; false if none. */
+function back(gesture = false): boolean {
+  if (hubPad.back?.()) return true;
+  if (screenPad.back?.()) return true;
   const store = useGameStore.getState();
-  if (store.pokerOpen) return;
+  if (store.pokerOpen) return false;
   if (store.phase === 'playing') {
+    // The phone's back gesture pauses a running day; Escape and B resume a paused one.
     if (store.paused) store.resume();
-    return;
+    else if (gesture) store.pause();
+    return true;
   }
-  if (store.phase === 'results' || store.phase === 'story' || store.phase === 'menu') return;
+  if (store.phase === 'results' || store.phase === 'story' || store.phase === 'menu') return false;
   store.showScreen(backScreen(store.phase));
+  return true;
+}
+
+/**
+ * A phone's back gesture (J11): it does what Escape and B do, as long as there is somewhere in
+ * the game to go back to; on the main menu, with nothing open, it leaves the page as usual.
+ */
+function useBackGesture(): void {
+  useEffect(() => {
+    const keep = () => window.history.pushState({ dandoriBack: true }, '');
+    if (!(window.history.state as { dandoriBack?: boolean } | null)?.dandoriBack) keep();
+    const onPop = (): void => {
+      if (document.querySelector('[role="alertdialog"]')) {
+        keep();
+        return;
+      }
+      if (back(true)) keep();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 }
 
 /** Arrow keys and Q / E on the menu-only screens, unless a text box, list or slider has focus. */
@@ -223,6 +247,7 @@ function menuKey(event: KeyboardEvent): void {
 }
 
 export function usePadNavigation(): void {
+  useBackGesture();
   useEffect(() => {
     const reader = new PadReader();
     let raf = 0;

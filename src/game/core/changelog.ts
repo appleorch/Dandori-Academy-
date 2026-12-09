@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.121.0',
+    date: '2026-12-09',
+    changes: [
+      'The phone’s back gesture works like Escape and a pad’s B (J11): it closes what is open, goes back a screen, and pauses a running day. Only from the main menu, with nothing open, does it leave the game.',
+    ],
+  },
+  {
     version: '0.120.0',
     date: '2026-12-09',
     changes: [

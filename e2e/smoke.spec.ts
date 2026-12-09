@@ -54,6 +54,18 @@ test('the main menu has three doors: the story, the challenges and the settings'
   expect(errors).toEqual([]);
 });
 
+test('the back gesture goes back like Escape, and only leaves from the main menu', async ({
+  page,
+}) => {
+  const errors = await freshPlayer(page);
+  await page.locator('.front-item', { hasText: 'Challenges' }).first().click();
+  await expect(page.locator('.front-item', { hasText: 'Challenges' })).toHaveCount(0);
+  await page.goBack();
+  await expect(page.locator('.front-item', { hasText: 'Challenges' }).first()).toBeVisible();
+  expect(page.url()).toContain('localhost');
+  expect(errors).toEqual([]);
+});
+
 test('a new story starts on the field, is called, comes home and sets off again', async ({
   page,
 }) => {
