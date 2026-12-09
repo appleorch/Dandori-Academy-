@@ -104,10 +104,15 @@ export function rankedBonusTotal(level: Pick<LevelDefinition, 'treasures' | 'blo
   return parts.twinPoints + parts.dewglassPoints;
 }
 
+/** A Lanternroot's own carcass and the two Bogspitters it always sprouts (see `callBrood`). */
+const LANTERNROOT_YIELD =
+  ENEMY_SPECS.lanternroot.carcassYield + 2 * ENEMY_SPECS.spitter.carcassYield;
+
 /**
  * Most Sproutlings a lesson can end with: the starting squad, two from every seed pod (and
- * every mound hiding one), and every carcass of the beasts placed in it. Sproutlings grown
- * from beasts a boss calls in mid-fight come on top.
+ * every mound hiding one), and every carcass of the beasts placed in it. A Lanternroot always
+ * sprouts two Bogspitters in its last phase, so their carcasses count too. The kin the
+ * Galewing and the Mire Lord call leave no carcass.
  */
 export function sproutlingsPossible(
   level: Pick<
@@ -121,10 +126,10 @@ export function sproutlingsPossible(
     total += sproutlingsPossible({ ...floor, startingWorkers: 0 });
   for (const enemy of level.enemies) {
     if (enemy.kind === 'mound') total += enemy.reveals === 'pod' ? POD.workerYield : 0;
+    else if (enemy.kind === 'lanternroot') total += LANTERNROOT_YIELD;
     else total += ENEMY_SPECS[enemy.kind].carcassYield;
   }
-  for (let i = 0; i < (level.roots ?? []).length; i++)
-    total += ENEMY_SPECS.lanternroot.carcassYield;
+  for (let i = 0; i < (level.roots ?? []).length; i++) total += LANTERNROOT_YIELD;
   // Escort's ambushes are beasts too, carried home like any other.
   for (const ambush of level.ambushes ?? []) total += ENEMY_SPECS[ambush.kind].carcassYield;
   return total;

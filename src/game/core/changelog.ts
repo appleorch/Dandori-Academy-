@@ -22,10 +22,18 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.113.0',
+    date: '2026-12-09',
+    changes: [
+      'One use for each currency (L11): coins build the home base and buy supplies; spare parts build the new places and the buildings on them, which no longer cost coins as well (they ask for a few more parts instead); sprays are brewed from berries only, as the Trading Post no longer sells them. The full list of what comes from where is in docs-design/CURRENCIES.md.',
+    ],
+  },
+  {
     version: '0.112.0',
     date: '2026-12-09',
     changes: [
       'Fights with a rhythm (L4): a Sproutling thrown onto a beast’s back staggers it for a moment, with stars round its head and a bonk; it cannot be staggered again for a few seconds. While any beast is open (staggered, winded after a charge or a slam, flipped, surfaced or curled) a thrown Sproutling lands twice as hard. Bosses and the beasts with openings of their own keep their own rules. A charge now sends the squad in a wedge, its point where you aim. Runs posted before this version show as unchecked on the board, as fights now play differently.',
+      'Every Platinum time and challenge pace was measured again for the new fights (C8). The two Bogspitters a Lanternroot sprouts in its last phase now count in what a field can grow, so a field with one asks for their Sproutlings in the rank too.',
     ],
   },
   {
