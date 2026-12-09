@@ -20,6 +20,14 @@ export interface ChallengeField {
 }
 
 /** A seed pod lying in the field. */
+/** Escort's guest (J1a): who, and the route they take, from where they wait to where they are going. */
+export interface GuestSpawn {
+  who: 'pip' | 'wick' | 'hob';
+  /** What they are out for, in a few words, for the HUD: "measuring the stream". */
+  errand: string;
+  route: (Point & { stay?: number })[];
+}
+
 export interface PodSpawn extends Point {
   kind?: SproutKind;
 }
@@ -329,6 +337,12 @@ export interface LevelDefinition {
   items?: { emberbrew: number; stillwater: number };
   /** Glass floors over drops: walkable panes, drawn over the dark below (art only). */
   glassFloors?: { x: number; z: number; w: number; d: number }[];
+  /**
+   * Escort's second form (J1a): a person from the story to see along a route, instead of a relic.
+   * They set off when the Warden comes to them, walk each leg while the Warden keeps close, and
+   * stop `stay` seconds at a point to study or gather. Beasts come for them.
+   */
+  guest?: GuestSpawn;
   /** Escort: beasts that arrive during the day, each `at` seconds in (see Simulation.step). */
   ambushes?: (EnemySpawn & { at: number })[];
   gates?: GateSpawn[];

@@ -461,7 +461,7 @@ export function Hud({
                   </div>
                 )}
               </>
-            ) : (
+            ) : hud.guest ? null : (
               <div
                 className="chip"
                 title={mode === 'lessons' ? t('hud.shardsLesson') : t('hud.shardsHome')}
@@ -472,7 +472,22 @@ export function Hud({
                 })}
               </div>
             )}
-            {hud.escort && (
+            {hud.guest && hud.escort && (
+              <div
+                className={
+                  hud.guest.held === 'beast' ? 'chip escort-chip down' : 'chip escort-chip'
+                }
+                role="status"
+              >
+                {t(`hud.guest.${hud.guest.held ?? 'way'}`, {
+                  who: hud.guest.who,
+                  errand: hud.guest.errand,
+                  distance: hud.escort.distance,
+                  hearts: '♥'.repeat(Math.max(0, hud.guest.hp)),
+                })}
+              </div>
+            )}
+            {hud.escort && !hud.guest && (
               <div
                 className={hud.escort.down > 0 ? 'chip escort-chip down' : 'chip escort-chip'}
                 role="status"

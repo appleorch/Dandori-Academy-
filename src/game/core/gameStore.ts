@@ -1,3 +1,4 @@
+import { CASTAWAYS } from '../story/castaways';
 import type { DeathCause } from '../workers/squad';
 import type { GhostMove, HintGrade } from '../story/guide';
 import { create } from 'zustand';
@@ -152,6 +153,13 @@ export interface HudSnapshot {
    * long it has lain unlifted since.
    */
   escort: { started: boolean; distance: number; down: number } | null;
+  /** Escort's second form (J1a): the guest's name, errand, hearts, and why they are held up. */
+  guest: {
+    who: string;
+    errand: string;
+    hp: number;
+    held: 'waiting' | 'warden' | 'beast' | 'studying' | null;
+  } | null;
   timeLeft: number;
   /** Seconds since the day began: the clock shown on a day with no clock of its own. */
   elapsed: number;
@@ -547,6 +555,14 @@ function snapshot(sim: Simulation): HudSnapshot {
           started: sim.escort.started !== null,
           distance: sim.escortDistance,
           down: sim.escort.down,
+        }
+      : null,
+    guest: sim.guest
+      ? {
+          who: CASTAWAYS[sim.guest.who].name,
+          errand: sim.guest.errand,
+          hp: sim.guest.hp,
+          held: sim.guest.held,
         }
       : null,
   };

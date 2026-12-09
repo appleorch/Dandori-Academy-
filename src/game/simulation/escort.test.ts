@@ -74,3 +74,91 @@ describe('the Escort (J1a)', () => {
     expect(sim.escortDistance).toBeLessThan(100);
   });
 });
+
+/** The second form: a guest walking a route instead of a relic, a beast held back, an ambush. */
+const GUEST_FIELD: LevelDefinition = {
+  ...FIELD,
+  id: 'escort-guest-test',
+  startingWorkers: 4,
+  squad: { ember: 4 },
+  captain: { x: -36, z: 10 },
+  treasures: [],
+  enemies: [{ kind: 'skitter', x: 20, z: -16 }],
+  ambushes: [],
+  guest: {
+    who: 'wick',
+    errand: 'testing',
+    route: [
+      { x: -30, z: 0 },
+      { x: -10, z: 0, stay: 2 },
+      { x: 10, z: 0 },
+    ],
+  },
+};
+
+function stepAt(sim: Simulation, x: number, z: number, seconds: number): void {
+  for (let i = 0; i < seconds * 60 && !sim.ended; i++) {
+    sim.captainTransform.x = x;
+    sim.captainTransform.z = z;
+    sim.physics.placeCaptain({ x, z });
+    sim.step({ ...NO_INPUT, cursorX: x, cursorZ: z });
+  }
+}
+
+describe('the Escort’s second form: a guest (J1a)', () => {
+  it('waits for the Warden, then sets off and lets the beasts out', () => {
+    const sim = new Simulation(GUEST_FIELD);
+    expect(sim.guest?.started).toBe(false);
+    stepAt(sim, -36, 10, 2);
+    expect(sim.guest?.started).toBe(false);
+    expect(beasts(sim)).toBe(0);
+    stepAt(sim, -31, 1, 0.5);
+    expect(sim.guest?.started).toBe(true);
+    expect(beasts(sim)).toBe(1);
+    sim.dispose();
+  });
+
+  it('walks only while the Warden keeps close, stops where the route says, and ends the day there', () => {
+    const sim = new Simulation(GUEST_FIELD);
+    stepAt(sim, -31, 1, 0.5);
+    const guest = sim.guest;
+    if (!guest) throw new Error('no guest');
+    // Left behind: they wait.
+    stepAt(sim, -40, 15, 2);
+    expect(guest.held).toBe('warden');
+    const x = guest.x;
+    stepAt(sim, -40, 15, 1);
+    expect(guest.x).toBe(x);
+    // Walked with: on to the first stop, where they study a while.
+    for (let i = 0; i < 60 * 12 && guest.held !== 'studying'; i++)
+      stepAt(sim, guest.x - 1, guest.z + 1, 1 / 60);
+    expect(guest.held).toBe('studying');
+    expect(Math.round(guest.x)).toBe(-10);
+    expect(sim.escortDistance).toBe(50);
+    for (let i = 0; i < 60 * 20 && !sim.ended; i++) stepAt(sim, guest.x - 1, guest.z + 1, 1 / 60);
+    expect(guest.arrived).toBe(true);
+    expect(sim.ended).toBe('allCollected');
+    expect(sim.escortDistance).toBe(100);
+    sim.dispose();
+  });
+
+  it('is hurt by blows that land by them, and the day is lost when they are out of hearts', async () => {
+    const { hurtGuestNear } = await import('./guest');
+    const sim = new Simulation(GUEST_FIELD);
+    stepAt(sim, -31, 1, 0.5);
+    const guest = sim.guest;
+    if (!guest) throw new Error('no guest');
+    const hp = guest.hp;
+    hurtGuestNear(sim, guest.x, guest.z, 1);
+    expect(guest.hp).toBe(hp - 1);
+    // Safe for a moment after a hit.
+    hurtGuestNear(sim, guest.x, guest.z, 1);
+    expect(guest.hp).toBe(hp - 1);
+    guest.hp = 1;
+    guest.invuln = 0;
+    hurtGuestNear(sim, guest.x, guest.z, 1);
+    stepAt(sim, guest.x, guest.z + 2, 1 / 60);
+    expect(sim.ended).toBe('guestLost');
+    sim.dispose();
+  });
+});

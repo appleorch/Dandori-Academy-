@@ -21,6 +21,8 @@ import { PACE_STYLE } from './paceStyles';
 const wardenFields = new WeakMap<Simulation, { field: FlowField; version: number; at: number }>();
 
 /** On a field this big (in cells), the map is refreshed only every few steps: it is slow. */
+/** Escort's guest: a beast this near them is gone after first. */
+const GUEST_GUARD = 9;
 const BIG_FIELD = 20000;
 const BIG_FIELD_EVERY = 15;
 
@@ -740,6 +742,22 @@ export function greedyPlayer(
       threatDist = Math.hypot(at.x - from.x, at.z - from.z);
       if (threatDist < style.threatDistance && squad > 0) job = threat;
     }
+    // Escort's guest (J1a): no hauls, only the beasts that come for them, and keeping close.
+    const guest = sim.guest && !sim.guest.arrived ? sim.guest : null;
+    const escorting = guest !== null && (guest.started || squad >= total);
+    if (guest) {
+      if (!sim.enemies.has(job)) job = NO_ENTITY;
+      let nearDist: number = GUEST_GUARD;
+      for (const [entity, enemy] of sim.enemies.entries()) {
+        if (enemy.hp <= 0 || enemy.kind === 'gate' || enemy.kind === 'mound') continue;
+        const at = sim.transforms.require(entity);
+        const dist = Math.hypot(at.x - guest.x, at.z - guest.z);
+        if (dist < nearDist && squad > 0) {
+          job = entity;
+          nearDist = dist;
+        }
+      }
+    }
     const input: InputState = { ...NO_INPUT, cursorX: from.x, cursorZ: from.z };
     const goal = job !== NO_ENTITY ? job : nearestIdle(sim, wantedKind(sim));
     const foe = sim.enemies.get(job);
@@ -775,6 +793,20 @@ export function greedyPlayer(
         input.cursorZ = at.z;
         input.whistleHeld = true;
       }
+    } else if (guest && escorting && job === NO_ENTITY) {
+      // Walk at the guest's shoulder, a little ahead on their way, tapping the whistle.
+      const next = sim.level.guest?.route[guest.leg] ?? guest;
+      const ahead = Math.hypot(next.x - guest.x, next.z - guest.z) || 1;
+      const spot = sim.nav.nearestWalkable(
+        guest.x + ((next.x - guest.x) / ahead) * 1.5,
+        guest.z + ((next.z - guest.z) / ahead) * 1.5,
+      );
+      if (Math.hypot(spot.x - from.x, spot.z - from.z) > 1) {
+        steerTo(sim.nav, mover, sim.anchor, spot.x, spot.z, 1 / 60, dir);
+        input.moveX = dir.x;
+        input.moveZ = dir.z;
+      }
+      input.whistleHeld = tick % 2 === 0;
     } else if (goal !== NO_ENTITY) {
       const at = sim.transforms.require(goal);
       // A gate is reached at its near face, not its centre; a haul in the water from the bank.

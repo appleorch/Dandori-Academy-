@@ -45,6 +45,7 @@ const HEADLINES: Record<DayEnd, string> = {
   endedEarly: 'The day was ended early',
   decided: 'The race is decided',
   relicDropped: 'The relic fell',
+  guestLost: 'Your guest was hurt too badly to go on',
 };
 
 /** One row of a challenge's tally: shown at once, so a replay is never kept waiting (J4). */

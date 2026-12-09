@@ -1,3 +1,4 @@
+import { hurtGuestNear } from '../simulation/guest';
 import type { InputState } from '../commands/input';
 import { throwKnack } from './wardens';
 import { CAPTAIN } from '../core/config';
@@ -92,6 +93,7 @@ export function hurtWardensNear(
   if (Math.hypot(captain.x - x, captain.z - z) <= range) damageCaptain(sim, fromX, fromZ);
   const partner = sim.partnerWarden;
   if (partner && Math.hypot(partner.x - x, partner.z - z) <= range) sim.hurtPartner();
+  hurtGuestNear(sim, x, z, range);
 }
 
 /**

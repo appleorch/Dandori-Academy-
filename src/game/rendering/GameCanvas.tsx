@@ -64,6 +64,7 @@ import { decodeFog } from '../campaign/fog';
 import { boostFor, fieldLimitFor } from '../campaign/homeBase';
 import { castawaysOn } from '../story/castaways';
 import { FieldCastaways } from './FieldCastaways';
+import { FieldGuest } from './FieldGuest';
 
 /** The story's day: the Clock's gifts so far, and what has been seen of the section already. */
 function storyOptions(state: CampaignState, level: LevelDefinition) {
@@ -380,6 +381,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             <GhostWarden sim={sim} />
             <OtherWarden sim={sim} aside={active === 0 ? 1 : 0} />
             <FieldCastaways sim={sim} />
+            {sim.guest && <FieldGuest sim={sim} />}
             <Butterflies sim={sim} />
             <CarryableMeshes sim={sim} />
             <EnemyMeshes sim={sim} />

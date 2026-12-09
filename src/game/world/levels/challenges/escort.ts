@@ -23,6 +23,9 @@ const PACE: Record<string, number> = {
   'burrow-road': 109,
   'hedge-labyrinth': 65,
   'the-long-haul': 174,
+  'wicks-survey': 74,
+  'pips-gathering': 121,
+  'hobs-errand': 76,
 };
 
 /** A walled yard with the relic behind a bramble gate, ambushes through the side gaps. */
@@ -404,6 +407,123 @@ function theLongHaul() {
     .done(PACE['the-long-haul']);
 }
 
+/**
+ * Escort's second form (J1a): no relic, but a person from the story to see along a route while
+ * they study, gather or travel. Beasts come out when they set off and more arrive as they go, so
+ * the way cannot be cleared ahead. Written at the size they are played.
+ */
+
+/** Wick measuring the old millstream, stopping three times along the bank. */
+function wicksSurvey() {
+  return new Field({
+    id: 'wicks-survey',
+    name: 'Wick’s Survey',
+    brief:
+      'Wick, the old lift-keeper, wants the millstream measured before he will trust a lift beside it. Go to him and he sets off along the bank, stopping three times to take his soundings. Beasts come out of the reeds the moment he starts, and more keep coming: keep him in hearts, and keep close, or he waits for you.',
+    theme: 'marsh',
+    look: 'root',
+    width: 96,
+    depth: 60,
+    dayLength: 120,
+    seed: 1621,
+    squad: { ember: 8, stone: 6 },
+    kiln: { x: -42, z: 0 },
+  })
+    .water([-30, 16, 40, 28])
+    .rock(-4, 4, 3, 'root')
+    .rock(22, -18, 3, 'root')
+    .guest('wick', 'sounding the millstream', [
+      { x: -34, z: -4 },
+      { x: -16, z: -10, stay: 6 },
+      { x: 2, z: -10 },
+      { x: 14, z: 2, stay: 6 },
+      { x: 30, z: 10, stay: 6 },
+      { x: 42, z: 8 },
+    ])
+    .beast('skitter', 20, -24)
+    .beast('skitter', 36, -20)
+    .ambush('skitter', 0, -28, 12)
+    .ambush('skitter', 24, -28, 26)
+    .ambush('mossback', 44, -22, 40)
+    .ambush('skitter', -10, -28, 55)
+    .done(PACE['wicks-survey']);
+}
+
+/** Pip gathering acorns round a hedged middle, five stops in a ring. */
+function pipsGathering() {
+  return new Field({
+    id: 'pips-gathering',
+    name: 'Pip’s Gathering',
+    brief:
+      'Pip has a list of acorns, beechmast and feathers to fetch from under the hedges, and is going whether you come or not. Walk the ring with them: four stops to gather, while a Spitter wakes in the hedged middle and Skitters come in from either side.',
+    theme: 'meadow',
+    look: 'hedge',
+    width: 90,
+    depth: 64,
+    dayLength: 195,
+    seed: 1622,
+    squad: { ember: 6, stone: 6, dew: 2 },
+    kiln: { x: 0, z: 28 },
+  })
+    .hline(-6, -12, 12)
+    .hline(6, -12, 12)
+    .guest('pip', 'gathering for the dock', [
+      { x: 6, z: 22 },
+      { x: -24, z: 10, stay: 5 },
+      { x: -28, z: -14, stay: 5 },
+      { x: 0, z: -22, stay: 5 },
+      { x: 26, z: -12, stay: 5 },
+      { x: 22, z: 12 },
+      { x: 8, z: 22 },
+    ])
+    .beast('skitter', -36, -26)
+    .beast('skitter', 36, -26)
+    .ambush('spitter', 0, 0, 20)
+    .ambush('skitter', -40, 0, 35)
+    .ambush('skitter', 40, 0, 50)
+    .ambush('mossback', 0, -30, 65)
+    .done(PACE['pips-gathering']);
+}
+
+/** Hob taking the bell-rope through three walled yards to the tower. */
+function hobsErrand() {
+  return new Field({
+    id: 'hobs-errand',
+    name: 'Hob’s Errand',
+    brief:
+      'Hob is taking a new bell-rope to the tower, through three walled yards and their narrow gates, stopping twice to rest the coil. Beasts wait in every yard and more come over the walls behind: clear the gates as Hob reaches them, not before.',
+    theme: 'meadow',
+    look: 'brick',
+    width: 110,
+    depth: 52,
+    dayLength: 125,
+    seed: 1623,
+    squad: { ember: 8, stone: 8 },
+    kiln: { x: -50, z: 0 },
+  })
+    .vline(-20, -26, 26, [[-3, 3]])
+    .vline(10, -26, 26, [[-3, 3]])
+    .vline(34, -26, 26, [[-3, 3]])
+    .guest('hob', 'taking the bell-rope to the tower', [
+      { x: -44, z: 0 },
+      { x: -20, z: 0 },
+      { x: 0, z: 8, stay: 4 },
+      { x: 10, z: 0 },
+      { x: 22, z: -8, stay: 4 },
+      { x: 34, z: 0 },
+      { x: 50, z: 0 },
+    ])
+    .beast('skitter', 0, -18)
+    .beast('skitter', 22, 18)
+    .beast('mossback', 44, -14)
+    .ambush('skitter', -8, 22, 15)
+    .ambush('skitter', 16, -22, 30)
+    .ambush('spitter', 28, 20, 45)
+    .ambush('skitter', 44, 20, 60)
+    .ambush('mossback', 40, -20, 75)
+    .done(PACE['hobs-errand']);
+}
+
 /** How much bigger each Escort field is played than it is written: its roads are long. */
 const ROAD = 1.5;
 
@@ -424,5 +544,8 @@ export const ESCORT_FIELDS = challengeFields(
       hedgeLabyrinth(),
       theLongHaul(),
     ].map((spec) => enlarge({ ...spec, dayLength: Math.round(spec.dayLength * 1.6) }, ROAD)),
+  ).concat(
+    // The guests' fields come after the relics', so the relic fields keep their places.
+    byPace([wicksSurvey(), pipsGathering(), hobsErrand()]),
   ),
 );

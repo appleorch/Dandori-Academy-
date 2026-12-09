@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.140.0',
+    date: '2026-12-09',
+    changes: [
+      'The Escort’s second form (J1a): three new Escort fields with a guest instead of a relic. Wick sounds the millstream, Pip gathers under the hedges, and Hob takes a new bell-rope through three walled yards to the tower. Go to them and they set off; they walk while you keep close, stop where they have work to do, and hide from any beast that comes near.',
+      'Beasts come for a guest before anyone else, and more arrive as they go, so the way cannot be cleared ahead. A guest has six hearts; out of them, the day is lost. Scored like any Escort: by how far they came, and the time left once they are there.',
+    ],
+  },
+  {
     version: '0.139.0',
     date: '2026-12-09',
     changes: [

@@ -52,10 +52,18 @@ describe('the daily challenge and the Escort fields', () => {
     expect(dailySeed('2026-11-25')).not.toBe(dailySeed('2026-11-26'));
   });
 
-  it('has twelve Escort fields, each with its own name, easiest first', () => {
-    expect(ESCORT_FIELDS).toHaveLength(12);
-    expect(new Set(ESCORT_FIELDS.map((f) => f.name)).size).toBe(12);
-    const paces = ESCORT_FIELDS.map((f) => f.challenge?.pace ?? 0);
-    expect([...paces].sort((a, b) => a - b)).toEqual(paces);
+  it('has twelve relic Escort fields and three guests’, each with its own name, easiest first', () => {
+    expect(ESCORT_FIELDS).toHaveLength(15);
+    expect(new Set(ESCORT_FIELDS.map((f) => f.name)).size).toBe(15);
+    const relics = ESCORT_FIELDS.filter((f) => !f.guest);
+    const guests = ESCORT_FIELDS.filter((f) => f.guest);
+    expect(relics).toHaveLength(12);
+    expect(guests).toHaveLength(3);
+    // The guests' fields come after the relics', each set easiest first.
+    expect(ESCORT_FIELDS.slice(12)).toEqual(guests);
+    for (const set of [relics, guests]) {
+      const paces = set.map((f) => f.challenge?.pace ?? 0);
+      expect([...paces].sort((a, b) => a - b)).toEqual(paces);
+    }
   });
 });

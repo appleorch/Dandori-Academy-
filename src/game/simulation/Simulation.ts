@@ -6,6 +6,7 @@ import { DEEP, heightFieldOf, waterCells, type HeightField } from '../world/terr
 import { updateCarrying } from '../carry/carrySystem';
 import { NO_INPUT, type InputState } from '../commands/input';
 import { CAPTAIN, ESCORT, KILN, SIM_DT, WORKER } from '../core/config';
+import { makeGuest, updateGuest, type Guest } from './guest';
 import { createMover, moveAgent, steerTo } from '../navigation/steering';
 import type { Conveyor, GateSpawn, TreasureSpawn } from '../world/levelTypes';
 import { HARD } from '../core/difficulty';
@@ -91,7 +92,8 @@ export type DayEnd =
   | 'wipedOut'
   | 'endedEarly'
   | 'decided'
-  | 'relicDropped';
+  | 'relicDropped'
+  | 'guestLost';
 
 /**
  * When a day ends on its own, besides the clock and disasters: once every Sunshard is home
@@ -386,6 +388,8 @@ export class Simulation {
     best: number;
     down: number;
   } | null;
+  /** Escort's second form (J1a): the person seen along a route, on a field that has one. */
+  readonly guest: Guest | null;
   /** Escort: the field's beasts, kept back until the relic is lifted. */
   private heldBeasts: LevelDefinition['enemies'] = [];
   /** Local co-op: whether both Wardens are played at once, and the one not being stepped. */
@@ -604,6 +608,7 @@ export class Simulation {
       ? { relic: this.findRelic(), started: null, from: 0, best: 0, down: 0 }
       : null;
     if (escorting) this.heldBeasts = level.enemies;
+    this.guest = escorting && level.guest ? makeGuest(level.guest) : null;
     (escorting ? [] : level.enemies).forEach((enemy, spawn) => {
       spawnEnemy(this, enemy.x, enemy.z, enemy.kind, {
         drop: enemy.drop ?? 0,
@@ -1039,6 +1044,10 @@ export class Simulation {
    */
   private updateEscort(dt: number): void {
     const escort = this.escort;
+    if (escort && this.guest) {
+      this.updateGuestEscort(dt);
+      return;
+    }
     if (!escort || escort.relic === null) return;
     const relic = this.carryables.get(escort.relic);
     if (!relic) {
@@ -1052,15 +1061,7 @@ export class Simulation {
       escort.started = this.elapsed;
       escort.from = Math.max(1, this.distanceHome(at.x, at.z));
       this.emit('escortStart', at.x, at.z);
-      this.heldBeasts.forEach((enemy, spawn) => {
-        spawnEnemy(this, enemy.x, enemy.z, enemy.kind, {
-          drop: enemy.drop ?? 0,
-          reveals: enemy.reveals,
-          spawn,
-        });
-        this.emit('spawn', enemy.x, enemy.z);
-      });
-      this.heldBeasts = [];
+      this.releaseBeasts();
     }
     const share = 1 - this.distanceHome(at.x, at.z) / escort.from;
     escort.best = Math.max(escort.best, Math.min(1, share));
@@ -1073,12 +1074,42 @@ export class Simulation {
     if (escort.down >= ESCORT.dropGrace) this.ended = 'relicDropped';
   }
 
+  /** Escort's second form: the guest sets off (and the beasts come), walks on, or falls. */
+  private updateGuestEscort(dt: number): void {
+    const escort = this.escort;
+    const guest = this.guest;
+    if (!escort || !guest) return;
+    if (updateGuest(this, guest, dt)) {
+      escort.started = this.elapsed;
+      escort.from = guest.length;
+      this.emit('escortStart', guest.x, guest.z);
+      this.releaseBeasts();
+    }
+    escort.best = guest.arrived ? 1 : guest.walked / guest.length;
+    if (guest.hp <= 0) this.ended = 'guestLost';
+  }
+
+  /** Escort: the field's beasts come out (the relic is lifted, or the guest sets off). */
+  private releaseBeasts(): void {
+    this.heldBeasts.forEach((enemy, spawn) => {
+      spawnEnemy(this, enemy.x, enemy.z, enemy.kind, {
+        drop: enemy.drop ?? 0,
+        reveals: enemy.reveals,
+        spawn,
+      });
+      this.emit('spawn', enemy.x, enemy.z);
+    });
+    this.heldBeasts = [];
+  }
+
   /**
    * Escort: how far home the relic has come, in whole percent. Home (at the Kiln or a lit beacon)
    * is the whole way, however short the road it took.
    */
   get escortDistance(): number {
     if (!this.escort) return 0;
+    if (this.guest)
+      return this.guest.arrived ? 100 : Math.min(99, Math.floor(this.escort.best * 100));
     return this.cleared ? 100 : Math.min(99, Math.floor(this.escort.best * 100));
   }
 
@@ -1110,6 +1141,8 @@ export class Simulation {
   /** Whether the day's own goal is met, by the mode's rule. */
   private goalMet(): boolean {
     if (this.endsWhen === 'clock') return false;
+    // Escort's second form: the day is done once the guest is where they were going.
+    if (this.guest) return this.guest.arrived;
     return this.endsWhen === 'everything' ? this.everythingCollected() : this.cleared;
   }
 

@@ -399,12 +399,8 @@ function MORE_ACHIEVEMENTS(): Achievement[] {
     counter('escort-6', 'Porter’s Guild', 'Earn a medal on six Escort fields.', 6, (save) =>
       medalsIn(save, 'escort', 'Bronze'),
     ),
-    counter(
-      'escort-12',
-      'Every Stone Home',
-      'Earn a medal on all twelve Escort fields.',
-      12,
-      (save) => medalsIn(save, 'escort', 'Bronze'),
+    counter('escort-12', 'Every Stone Home', 'Earn a medal on twelve Escort fields.', 12, (save) =>
+      medalsIn(save, 'escort', 'Bronze'),
     ),
     counter(
       'escort-gold',

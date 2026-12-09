@@ -152,6 +152,7 @@ export const MODES: Record<ModeId, ModeSpec> = {
       'Once the relic moves, beasts come out in waves, nearer home each time. Guard the carriers.',
       `Let the relic lie unlifted for ${ESCORT.dropGrace} seconds once it has set off and the day is lost: it counts as far as it came.`,
       `Score: ${ESCORT.pointsPerPercent} for every percent of the way home the relic came, and once it is home, 1 for every 2 seconds left on the clock.`,
+      'The last fields have a guest instead: someone from the story to see along their way while they study or gather. They set off when you go to them, wait when you fall behind, and hide from beasts; out of hearts, the day is lost. Scored the same, by how far they came.',
     ],
     kind: 'challenge',
     endsWhen: 'shards',
@@ -626,7 +627,7 @@ export function medalGate(mode: ChallengeId, level?: LevelDefinition): string | 
     case 'expedition':
       return 'Platinum and Diamond need every floor emptied: every Sunshard on every floor home.';
     case 'escort':
-      return 'Platinum and Diamond need the relic home at pace.';
+      return 'Platinum and Diamond need the relic home, or the guest where they were going, at pace.';
     case 'hunt':
     case 'growing':
       return null;

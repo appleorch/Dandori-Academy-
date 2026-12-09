@@ -22,7 +22,7 @@ import type {
   WallLook,
 } from '../../levelTypes';
 import type { Box } from '../../../navigation/NavGrid';
-import type { LevelSpec } from '../../levelTypes';
+import type { GuestSpawn, LevelSpec } from '../../levelTypes';
 import { dressField, type FieldSpec } from './field';
 
 /**
@@ -83,6 +83,7 @@ export class Field {
   private telescopeSpot: (Point & { reveals: string[] }) | null = null;
   private descentSpot: (Point & { to: string }) | null = null;
   private moreDescents: (Point & { to: string })[] = [];
+  private guestSpawn: GuestSpawn | null = null;
   private floorSpecs: LevelSpec[] = [];
   private shardNo = 0;
 
@@ -272,6 +273,12 @@ export class Field {
     return this;
   }
 
+  /** Escort's second form (J1a): a person from the story to see along a route. */
+  guest(who: GuestSpawn['who'], errand: string, route: GuestSpawn['route']): this {
+    this.guestSpawn = { who, errand, route };
+    return this;
+  }
+
   /** A way down to the floor `to` (an Expedition's next cave). Called again, a fork (J1a). */
   descent(x: number, z: number, to: string): this {
     if (this.descentSpot) this.moreDescents.push({ x, z, to });
@@ -331,6 +338,7 @@ export class Field {
       ...(this.telescopeSpot ? { telescope: this.telescopeSpot } : {}),
       ...(this.descentSpot ? { descent: this.descentSpot } : {}),
       ...(this.moreDescents.length ? { descents: this.moreDescents } : {}),
+      ...(this.guestSpawn ? { guest: this.guestSpawn } : {}),
       ...(this.floorSpecs.length ? { floors: this.floorSpecs } : {}),
     };
   }

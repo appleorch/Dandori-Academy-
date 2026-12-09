@@ -81,6 +81,18 @@ function pickPrey(sim: Simulation, enemy: Enemy, spec: EnemySpec, at: Transform)
     bestDist = dist;
   };
   consider(sim.captainTransform);
+  // Escort's guest (J1a), once out on the road: the beasts go for them first.
+  const guest = sim.guest;
+  if (guest && guest.started && !guest.arrived && guest.hp > 0) {
+    const dist = Math.hypot(guest.x - at.x, guest.z - at.z);
+    if (
+      dist < spec.aggroRange * 1.5 &&
+      (!field || sim.nav.seesOver(at.x, at.z, guest.x, guest.z))
+    ) {
+      best = { x: guest.x, y: 0, z: guest.z, facing: guest.facing };
+      bestDist = dist * 0.6;
+    }
+  }
   // Co-op: the second player's Warden is fair game too.
   const partner = sim.partnerWarden;
   if (partner) consider({ x: partner.x, y: 0, z: partner.z, facing: 0 });

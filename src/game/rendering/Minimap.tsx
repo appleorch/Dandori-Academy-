@@ -1,3 +1,4 @@
+import { CASTAWAYS } from '../story/castaways';
 import { CAUSE_ICONS } from '../workers/causes';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
@@ -278,6 +279,9 @@ export function Minimap({
     for (const way of waysDown(sim.level)) dot(way.x, way.z, 3, '#6a8aff');
     const { kiln } = sim.level;
     dot(kiln.x, kiln.z, 4, '#ffb347');
+    // Escort's guest (J1a), in their coat's colour.
+    if (sim.guest && !sim.guest.arrived)
+      dot(sim.guest.x, sim.guest.z, 4, CASTAWAYS[sim.guest.who].colour);
     for (const [entity, carryable] of sim.carryables.entries()) {
       const at = sim.transforms.require(entity);
       // Twin halves show in their pair's colour, so the two can be found on the map.

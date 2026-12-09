@@ -64,6 +64,11 @@ export const LODESTONE = { crew: 3, baseSpeed: 1, bonusSpeed: 2.8 } as const;
  * and the points for each percent of the way home it comes.
  */
 export const ESCORT = { dropGrace: 5, pointsPerPercent: 10 } as const;
+/**
+ * Escort's guest (J1a): walking pace; how near the Warden must keep for them to go on; how near
+ * to come to set them off; hearts; seconds safe after a hit; a beast this close makes them cower.
+ */
+export const GUEST = { speed: 2.2, near: 9, start: 3, hp: 6, invuln: 1.2, cower: 3 } as const;
 export const SAP = { weight: 1, maxCarriers: 2, radius: 0.4, seconds: 30, speedUp: 1.4 } as const;
 export const LOG = { weight: 2, maxCarriers: 4, radius: 0.6 } as const;
 /** Twins delivered this close together earn this fraction of both values as a bonus. */
