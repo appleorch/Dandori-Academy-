@@ -1532,6 +1532,86 @@ function IcebuckBody({ r, gait }: { r: number; gait: Gait }) {
   );
 }
 
+/**
+ * The Gargoyle (C6): a hunched stone grotesque off the roof's gutters, wings folded, horns back,
+ * a jaw that hangs open. It sits as still as the masonry until someone comes close.
+ */
+function GargoyleBody({ r, gait }: { r: number; gait: Gait }) {
+  const stone = '#8a8478';
+  const dark = '#5e5a52';
+  return (
+    <>
+      {[-1, 1].flatMap((side) =>
+        [-0.35, 0.35].map((along, i) => (
+          <Leg
+            key={`${side}:${along}`}
+            gait={gait}
+            x={side * r * 0.42}
+            z={along * r}
+            length={r * 0.45}
+            radius={r * 0.14}
+            color={dark}
+            offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+          />
+        )),
+      )}
+      {/* The hunched body, leaning forward. */}
+      <mesh
+        position={[0, r * 0.85, 0]}
+        rotation={[0.45, 0, 0]}
+        scale={[r * 0.6, r * 0.65, r * 0.55]}
+        castShadow
+      >
+        <dodecahedronGeometry args={[1, 0]} />
+        <meshStandardMaterial color={stone} roughness={1} flatShading />
+      </mesh>
+      {/* Folded wings, standing up behind the shoulders. */}
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`wing${side}`}
+          position={[side * r * 0.45, r * 1.25, -r * 0.35]}
+          rotation={[-0.3, side * 0.35, side * 0.25]}
+          castShadow
+        >
+          <coneGeometry args={[r * 0.38, r * 1.1, 4]} />
+          <meshStandardMaterial color={dark} roughness={1} flatShading />
+        </mesh>
+      ))}
+      <group position={[0, r * 1.3, r * 0.5]}>
+        <mesh scale={[r * 0.36, r * 0.32, r * 0.38]} castShadow>
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshStandardMaterial color={stone} roughness={1} flatShading />
+        </mesh>
+        {/* The open jaw, and the eyes deep in the stone. */}
+        <mesh
+          position={[0, -r * 0.22, r * 0.22]}
+          rotation={[0.5, 0, 0]}
+          scale={[r * 0.26, r * 0.08, r * 0.24]}
+        >
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial color={dark} roughness={1} />
+        </mesh>
+        {[-1, 1].map((side) => (
+          <mesh key={`eye${side}`} position={[side * r * 0.14, r * 0.06, r * 0.32]}>
+            <sphereGeometry args={[r * 0.05, 8, 6]} />
+            <meshStandardMaterial color="#ffd27a" emissive="#ff9a2a" emissiveIntensity={1.2} />
+          </mesh>
+        ))}
+        {[-1, 1].map((side) => (
+          <mesh
+            key={`horn${side}`}
+            position={[side * r * 0.2, r * 0.3, -r * 0.05]}
+            rotation={[-0.8, 0, side * 0.4]}
+          >
+            <coneGeometry args={[r * 0.07, r * 0.4, 5]} />
+            <meshStandardMaterial color={dark} roughness={0.9} flatShading />
+          </mesh>
+        ))}
+      </group>
+    </>
+  );
+}
+
 function GrazerBody({ r, gait }: { r: number; gait: Gait }) {
   const head = useRef<Group>(null);
   useFrame(({ clock }) => {
@@ -2602,6 +2682,7 @@ const BAR_HEIGHT: Record<EnemyKind, number> = {
   rootknot: 1.6,
   bellwether: 2.6,
   icebuck: 3.4,
+  gargoyle: 2.4,
   skitter: 1.3,
   snatcher: 1.4,
   grazer: 2.6,
@@ -2887,6 +2968,7 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
           <BellwetherBody r={r} bell={bell} gait={gait} model={creatures} />
         )}
         {enemy.kind === 'icebuck' && <IcebuckBody r={r} gait={gait} />}
+        {enemy.kind === 'gargoyle' && <GargoyleBody r={r} gait={gait} />}
         {enemy.kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
         {enemy.kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
         {enemy.kind === 'grazer' && <GrazerBody r={r} gait={gait} />}
@@ -3113,6 +3195,7 @@ export function CreatureStatue({
       {kind === 'lanternroot' && <LanternrootBody r={r} model={creatures} />}
       {kind === 'bellwether' && <BellwetherBody r={r} bell={bell} gait={gait} model={creatures} />}
       {kind === 'icebuck' && <IcebuckBody r={r} gait={gait} />}
+      {kind === 'gargoyle' && <GargoyleBody r={r} gait={gait} />}
       {kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
       {kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
       {kind === 'grazer' && <GrazerBody r={r} gait={gait} />}

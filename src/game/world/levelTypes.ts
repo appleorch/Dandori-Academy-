@@ -1,3 +1,4 @@
+import type { GustSpawn } from '../enemies/gustSystem';
 import type { Lake, TerrainFeature } from './terrain';
 import type { Gear } from '../captain/gear';
 import type { EnemyKind } from '../enemies/enemyKinds';
@@ -338,6 +339,8 @@ export interface LevelDefinition {
   /** Water: blocks walking and hauling, never throwing. */
   water?: Box[];
   bridges?: BridgeSpawn[];
+  /** Gust lanes (C6): wind in bursts that pushes everyone and everything in them downwind. */
+  gusts?: GustSpawn[];
   /** Span-logs, carried to the nearest unbuilt bridge's bank. */
   logs?: Point[];
   /** Sapdrops: delivered to the Kiln, they speed up every haul for a while. */

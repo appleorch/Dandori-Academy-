@@ -8,7 +8,9 @@ export type Gear =
   | 'divingBell'
   | 'grappleVine'
   /** The Icebuck's (C6): the Warden walks on frozen ponds. */
-  | 'hobnails';
+  | 'hobnails'
+  /** The rooftops' Galewing's (C6): gusts no longer move the Warden. */
+  | 'leadSoles';
 
 export const GEAR: readonly Gear[] = [
   'emberMantle',
@@ -16,6 +18,7 @@ export const GEAR: readonly Gear[] = [
   'divingBell',
   'grappleVine',
   'hobnails',
+  'leadSoles',
 ];
 
 /** The hazard or ground each piece of gear lets the Warden through, for the HUD and results. */
@@ -25,4 +28,5 @@ export const GEAR_ICON: Record<Gear, string> = {
   divingBell: '🫧',
   grappleVine: '🌿',
   hobnails: '❄️',
+  leadSoles: '🌬️',
 };

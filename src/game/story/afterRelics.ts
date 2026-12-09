@@ -76,6 +76,21 @@ export const AFTER_RELICS: Readonly<Record<string, Relic>> = {
     material: 'wood',
     description: 'The last seed, planted when it was all put right. It has come up.',
   },
+  'after-rooftops-1': {
+    id: 'after-rooftops-1',
+    name: 'The Belfry Bell Rope',
+    shape: 'bell',
+    material: 'wood',
+    description: 'Rung once more, now the Clock tells the hour again. The whole Academy heard.',
+  },
+  'after-rooftops-2': {
+    id: 'after-rooftops-2',
+    name: 'The Calm Weathervane',
+    shape: 'compass',
+    material: 'brass',
+    description:
+      'It points somewhere quietly at last. The wind has dropped since the Clock came right.',
+  },
   'after-icehouse-1': {
     id: 'after-icehouse-1',
     name: 'The Thaw Bell',

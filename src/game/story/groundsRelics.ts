@@ -2,8 +2,8 @@ import type { Relic } from './relics';
 
 /**
  * The Grounds Collection (0.53): relics found only in the story's grounds, sixteen for each
- * of the four Clock sections' corners, thirty-two for the Autumn Wilds and thirty-four for the
- * Ice House grounds, so that with the ordinary relics and the sets every find in the story has
+ * of the four Clock sections' corners, thirty-two for the Autumn Wilds and thirty-four each for the
+ * Ice House grounds and the Bell Tower rooftops, so that with the ordinary relics and the sets every find in the story has
  * a name of its own. Dealt out before any other relic (see `storyAssigned` in relics.ts).
  */
 export const GROUNDS_RELICS: readonly Relic[] = [
@@ -926,6 +926,247 @@ export const GROUNDS_RELICS: readonly Relic[] = [
     material: 'gold',
     description: 'The head gardener wore a scarf from October to May, and pinned it with this.',
   },
+  // The Bell Tower rooftops (C6): the leads, the ranges, the belfry and the clock-face gallery.
+  {
+    id: 'grounds-slate-hammer',
+    name: 'Slater’s Hammer',
+    shape: 'key',
+    material: 'iron',
+    description: 'It nailed down every slate on the West Range, and a thumb or two.',
+  },
+  {
+    id: 'grounds-lead-flashing',
+    name: 'Curl of Lead Flashing',
+    shape: 'gear',
+    material: 'iron',
+    description: 'Peeled off the leads by a gale. The gale kept the rest.',
+  },
+  {
+    id: 'grounds-bell-rope-tassel',
+    name: 'Bell-Rope Tassel',
+    shape: 'acorn',
+    material: 'wood',
+    description:
+      'From the rope that rang the Academy in. Worn smooth by a thousand Monday mornings.',
+  },
+  {
+    id: 'grounds-pigeon-ring',
+    name: 'Pigeon’s Leg Ring',
+    shape: 'thimble',
+    material: 'brass',
+    description: 'Number 114. Nobody knows where 113 went, or 115.',
+  },
+  {
+    id: 'grounds-gutter-key',
+    name: 'Gutter-Grating Key',
+    shape: 'key',
+    material: 'iron',
+    description: 'Opens the gutter gratings, which nobody has wanted to open for years.',
+  },
+  {
+    id: 'grounds-chimney-pot',
+    name: 'Chimney-Pot Cap',
+    shape: 'teacup',
+    material: 'porcelain',
+    description: 'It kept the rain out of the Headmaster’s fire. Mostly.',
+  },
+  {
+    id: 'grounds-weather-glass',
+    name: 'Rooftop Weather-Glass',
+    shape: 'crystal',
+    material: 'glass',
+    description: 'It forecast wind every day since the Clock stopped, and was right.',
+  },
+  {
+    id: 'grounds-steeplejack-badge',
+    name: 'Steeplejack’s Badge',
+    shape: 'watch',
+    material: 'brass',
+    description: 'Worn by whoever climbed highest. It has been unclaimed for some time.',
+  },
+  {
+    id: 'grounds-clock-hand-tip',
+    name: 'Clock-Hand Tip',
+    shape: 'key',
+    material: 'gold',
+    description: 'Snapped off the minute hand at a quarter to winter.',
+  },
+  {
+    id: 'grounds-belfry-candle',
+    name: 'Belfry Candle-Holder',
+    shape: 'lantern',
+    material: 'brass',
+    description: 'The ringers rang by candlelight. The candle has given up.',
+  },
+  {
+    id: 'grounds-roof-tile',
+    name: 'Glazed Ridge Tile',
+    shape: 'teacup',
+    material: 'porcelain',
+    description: 'The only blue tile on the roof. Someone put it there on purpose.',
+  },
+  {
+    id: 'grounds-kite-reel',
+    name: 'Kite Reel',
+    shape: 'gear',
+    material: 'wood',
+    description: 'The kite went over the bell tower in a single gust. The reel stayed.',
+  },
+  {
+    id: 'grounds-late-bell-clapper',
+    name: 'Small Bell Clapper',
+    shape: 'bell',
+    material: 'brass',
+    description: 'From the smallest bell, the one that rang a moment late.',
+  },
+  {
+    id: 'grounds-lightning-rod',
+    name: 'Lightning-Rod Finial',
+    shape: 'crystal',
+    material: 'iron',
+    description: 'It caught a bolt once. It has been very proud ever since.',
+  },
+  {
+    id: 'grounds-star-weathervane',
+    name: 'Star Weathervane Arrow',
+    shape: 'compass',
+    material: 'iron',
+    description: 'It points into the wind, which up here is always.',
+  },
+  {
+    id: 'grounds-telescope-cap',
+    name: 'Rooftop Telescope Cap',
+    shape: 'thimble',
+    material: 'brass',
+    description: 'The astronomy club met up here until the night it got windy.',
+  },
+  {
+    id: 'grounds-ringer-tally',
+    name: 'Bell-Ringers’ Tally',
+    shape: 'musicbox',
+    material: 'wood',
+    description: 'Every peal ever rung, notched in the wood. The last notch is half done.',
+  },
+  {
+    id: 'grounds-gargoyle-tooth',
+    name: 'Gargoyle’s Tooth',
+    shape: 'crystal',
+    material: 'iron',
+    description: 'It came out in a frost. The gargoyle has not mentioned it.',
+  },
+  {
+    id: 'grounds-slate-pencil',
+    name: 'Slate Pencil',
+    shape: 'key',
+    material: 'wood',
+    description: 'For writing on slates. The roof is technically very many slates.',
+  },
+  {
+    id: 'grounds-spire-orb',
+    name: 'Spire Orb',
+    shape: 'orrery',
+    material: 'gold',
+    description: 'It topped the bell tower’s spire. The spire has been looking for it.',
+  },
+  {
+    id: 'grounds-pulley-wheel',
+    name: 'Belfry Pulley Wheel',
+    shape: 'gear',
+    material: 'iron',
+    description: 'It hauled the bells up when the tower was built. It has hauled nothing since.',
+  },
+  {
+    id: 'grounds-swallow-nest',
+    name: 'Swallow’s Nest Spoon',
+    shape: 'acorn',
+    material: 'silver',
+    description:
+      'A swallow built a nest round a silver spoon. The spoon has been trapped for decades.',
+  },
+  {
+    id: 'grounds-clock-key',
+    name: 'Great-Clock Winding Key',
+    shape: 'key',
+    material: 'brass',
+    description: 'Not the key. A spare. Nobody knows what it winds.',
+  },
+  {
+    id: 'grounds-windsock-ring',
+    name: 'Windsock Ring',
+    shape: 'thimble',
+    material: 'brass',
+    description: 'The windsock went to sea. The ring stayed loyal.',
+  },
+  {
+    id: 'grounds-roofer-flask',
+    name: 'Roofer’s Tea Flask',
+    shape: 'teacup',
+    material: 'iron',
+    description: 'Still a little warm, which is impossible, and lovely.',
+  },
+  {
+    id: 'grounds-dormer-latch',
+    name: 'Dormer Window Latch',
+    shape: 'key',
+    material: 'brass',
+    description: 'From the attic window where the prefects smuggled toast.',
+  },
+  {
+    id: 'grounds-snow-guard',
+    name: 'Snow-Guard Bracket',
+    shape: 'gear',
+    material: 'iron',
+    description: 'It kept the snow on the roof and off the Headmaster.',
+  },
+  {
+    id: 'grounds-moss-agate',
+    name: 'Moss Agate',
+    shape: 'crystal',
+    material: 'crystal',
+    description: 'Found in the gutter moss, as green as the moss and much older.',
+  },
+  {
+    id: 'grounds-bell-founders-mark',
+    name: 'Bell-Founder’s Mark',
+    shape: 'bell',
+    material: 'silver',
+    description: 'The stamp that marked every bell the founders cast.',
+  },
+  {
+    id: 'grounds-chime-tuner',
+    name: 'Chime Tuning Peg',
+    shape: 'key',
+    material: 'silver',
+    description: 'Turn it and the chimes go up a note. Turn it back. Please.',
+  },
+  {
+    id: 'grounds-rook-feather',
+    name: 'Rook’s Iron Feather',
+    shape: 'acorn',
+    material: 'iron',
+    description: 'Rooks nest on the belfry. One of them is apparently partly iron.',
+  },
+  {
+    id: 'grounds-sundial-plate',
+    name: 'Rooftop Sundial Plate',
+    shape: 'compass',
+    material: 'brass',
+    description: 'Set to the Academy’s noon, which is three minutes early.',
+  },
+  {
+    id: 'grounds-lantern-hook',
+    name: 'Leads Lantern Hook',
+    shape: 'lantern',
+    material: 'iron',
+    description: 'The night watch hung a lantern here and watched the whole Academy sleep.',
+  },
+  {
+    id: 'grounds-gallery-key',
+    name: 'Clock-Face Gallery Key',
+    shape: 'key',
+    material: 'gold',
+    description: 'It opens the little door behind the clock face, where time is serviced.',
+  },
 ];
 
 /** How many of the collection each section has, in its order: sixteen, and the Wilds thirty-two. */
@@ -936,6 +1177,7 @@ const CORNERS: readonly (readonly [string, number])[] = [
   ['observatory', 16],
   ['wilds', 32],
   ['icehouse', 34],
+  ['rooftops', 34],
 ];
 
 /** A section's corner of the Grounds Collection (F2): the relics that belong to it. */

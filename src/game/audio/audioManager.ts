@@ -54,6 +54,7 @@ export type SoundName =
   | 'dug'
   | 'crack'
   | 'creak'
+  | 'gust'
   | 'sap'
   | 'twin'
   | 'logPlaced'
@@ -967,6 +968,10 @@ class AudioManager {
       case 'crack':
         this.burst(out, 0.08, 5000, 0.45, 0, 'highpass');
         this.tone(out, 2400, 900, 0.18, 'square', 0.1);
+        break;
+      case 'gust':
+        // A rush of wind over the slates.
+        this.burst(out, 1.6, 900, 0.3, 0, 'bandpass', 1400);
         break;
       case 'creak':
         // Ice groaning: a low bend in pitch and a dry rasp.

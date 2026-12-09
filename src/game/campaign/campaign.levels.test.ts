@@ -120,48 +120,53 @@ describe('the Sunken Orchard over five days', () => {
   }, 900_000);
 });
 
-describe.each(['foundry', 'observatory', 'wilds', 'icehouse'])('the %s over three days', (id) => {
-  it('lets the greedy player make progress there', () => {
-    const earlier = CAMPAIGN_SECTIONS.filter((section) => section.id !== id).flatMap(
-      (section) => section.parts,
-    );
-    let state: CampaignState = switchSection(
-      {
-        ...newCampaign(),
-        parts: Object.fromEntries(
-          earlier.slice(0, id === 'wilds' || id === 'icehouse' ? 36 : 24).map((part) => [part, 1]),
-        ),
-        stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 },
-        growth: {
-          ember: Array(20).fill(0),
-          dew: Array(8).fill(0),
-          stone: Array(6).fill(0),
-          spark: Array(6).fill(0),
-          thorn: [],
+describe.each(['foundry', 'observatory', 'wilds', 'icehouse', 'rooftops'])(
+  'the %s over three days',
+  (id) => {
+    it('lets the greedy player make progress there', () => {
+      const earlier = CAMPAIGN_SECTIONS.filter((section) => section.id !== id).flatMap(
+        (section) => section.parts,
+      );
+      let state: CampaignState = switchSection(
+        {
+          ...newCampaign(),
+          parts: Object.fromEntries(
+            earlier
+              .slice(0, id === 'wilds' || id === 'icehouse' || id === 'rooftops' ? 40 : 24)
+              .map((part) => [part, 1]),
+          ),
+          stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 },
+          growth: {
+            ember: Array(20).fill(0),
+            dew: Array(8).fill(0),
+            stone: Array(6).fill(0),
+            spark: Array(6).fill(0),
+            thorn: [],
+          },
         },
-      },
-      id,
-    );
-    const found: number[] = [];
-    for (let day = 0; day < 3; day++) {
-      state = {
-        ...state,
-        stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 },
-        growth: GROWN_LATE,
-      };
-      const { field, sim } = story(state);
-      expect(field.section.id).toBe(id);
-      playGreedy(sim);
-      const settled = settleDay(state, field, sim);
-      sim.dispose();
-      state = settled.state;
-      const progress = sectionProgress(state);
-      found.push(progress.parts + progress.relics);
-    }
-    expect(found[2], found.join(', ')).toBeGreaterThan(found[0]);
-    expect(found[2], found.join(', ')).toBeGreaterThanOrEqual(6);
-  }, 900_000);
-});
+        id,
+      );
+      const found: number[] = [];
+      for (let day = 0; day < 3; day++) {
+        state = {
+          ...state,
+          stock: { ember: 20, dew: 8, stone: 6, spark: 6, thorn: 0 },
+          growth: GROWN_LATE,
+        };
+        const { field, sim } = story(state);
+        expect(field.section.id).toBe(id);
+        playGreedy(sim);
+        const settled = settleDay(state, field, sim);
+        sim.dispose();
+        state = settled.state;
+        const progress = sectionProgress(state);
+        found.push(progress.parts + progress.relics);
+      }
+      expect(found[2], found.join(', ')).toBeGreaterThan(found[0]);
+      expect(found[2], found.join(', ')).toBeGreaterThanOrEqual(6);
+    }, 900_000);
+  },
+);
 
 describe('the guided morning, played', () => {
   it('lets the test player bring the first part home and open the lawn within five minutes', () => {

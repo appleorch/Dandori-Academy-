@@ -86,6 +86,10 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     sprocket: 'It pulled the ice cart every winter, until the ice house shut. It misses the work.',
   },
   {
+    kind: 'gargoyle',
+    note: 'Squats on the roofs as still as the stonework until someone comes close, then rears and slams. Its stone turns most blows aside, except while it lies winded after a slam.',
+  },
+  {
     kind: 'snuffer',
     note: 'Boss of the Undercroft. Nothing hurts it in the dark: fight it in the glow of a lit beacon, which it will try to snuff out.',
     warden: 'Fight it in the light, always. Relight the beacons as soon as it puts them out.',

@@ -30,7 +30,8 @@ export type EnemyKind =
   | 'bumble'
   | 'lugbeetle'
   | 'prowler'
-  | 'icebuck';
+  | 'icebuck'
+  | 'gargoyle';
 
 /**
  * How an enemy attacks. `slam` rears up over a ring on the ground; `none` is for
@@ -242,6 +243,27 @@ export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> = {
     chargeSpeed: 14,
     chargeTime: 1.5,
     trampleKills: 3,
+  },
+  /**
+   * The rooftops' Gargoyle (C6): stone, still as the gutters it squats on until someone comes
+   * close, then it rears and slams. Its stone turns most blows aside except while it lies
+   * winded after a slam.
+   */
+  gargoyle: {
+    ...BASE,
+    name: 'Gargoyle',
+    attack: 'slam',
+    hp: 200,
+    radius: 1.2,
+    speed: 1.6,
+    aggroRange: 6,
+    territory: 7,
+    windup: 1,
+    recover: 3,
+    shakeInterval: 4,
+    carcassWeight: 4,
+    carcassYield: 6,
+    armour: 0.2,
   },
   /** Small, quick and weak cave vermin that hunts in packs. One bite takes one Emberling. */
   skitter: {

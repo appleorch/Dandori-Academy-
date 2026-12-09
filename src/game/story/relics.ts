@@ -811,6 +811,14 @@ export const SECRET_RELICS: Readonly<Record<string, Relic>> = {
     description:
       'Behind a cracked wall in the wilds, wrapped in a note: “Plant me when it is all put right.”',
   },
+  'secret-rooftops': {
+    id: 'secret-rooftops',
+    name: 'The Founders’ Time Capsule',
+    shape: 'watch',
+    material: 'gold',
+    description:
+      'Bricked into the parapet the year the tower was built, to be opened “when the Clock needs us”.',
+  },
   'secret-icehouse': {
     id: 'secret-icehouse',
     name: 'The First Snowflake',

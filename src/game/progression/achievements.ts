@@ -212,6 +212,13 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
       earned: (save) => sectionCompletion(save.campaign, 'wilds') >= 1,
     },
     {
+      id: 'rooftops-all',
+      name: 'Top of the World',
+      description:
+        'Find everything in the Bell Tower Rooftops: every relic home and every beast beaten.',
+      earned: (save) => sectionCompletion(save.campaign, 'rooftops') >= 1,
+    },
+    {
       id: 'icehouse-all',
       name: 'Cold Storage',
       description:

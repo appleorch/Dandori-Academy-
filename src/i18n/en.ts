@@ -403,7 +403,7 @@ export const EN = {
   'weather.tomorrow': 'Tomorrow’s sky here',
   'weather.clear': '☀️ Clear skies.',
   'weather.rain': '🌧️ Rain: the water is up, so the fords run deep, and the drips fall faster.',
-  'weather.wind': '🌬️ Wind: the vents flare more often.',
+  'weather.wind': '🌬️ Wind: the vents flare and the gusts blow more often.',
   'weather.frost':
     '❄️ Frost: the ponds are frozen over until midday, too thin to walk and too hard to swim.',
   'weather.mist': '🌫️ Mist hangs low over the ground.',
@@ -432,6 +432,8 @@ export const EN = {
   'gear.grappleVine.text':
     'The Warden climbs cliff faces and ledges that the squad must walk round.',
   'gear.hobnails.name': 'Hobnail Boots',
+  'gear.leadSoles.name': 'Leaden Soles',
+  'gear.leadSoles.text': 'Gusts no longer push the Warden about. The squad still blows away.',
   'gear.hobnails.text':
     'The Warden walks on frozen ponds as on dry ground. The squad still cannot.',
   'ui.resultsScreen.gearWon': 'Gear won:',

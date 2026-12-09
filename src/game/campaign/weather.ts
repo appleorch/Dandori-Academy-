@@ -25,6 +25,7 @@ const SKIES: Readonly<Record<string, readonly WeatherKind[]>> = {
   observatory: ['clear', 'frost', 'frost', 'mist'],
   wilds: ['clear', 'rain', 'wind', 'mist'],
   icehouse: ['clear', 'frost', 'frost', 'mist'],
+  rooftops: ['clear', 'wind', 'wind', 'mist'],
 };
 
 /** How much deeper rain makes every lake (where it is already wet). */
@@ -61,6 +62,8 @@ export function withWeather<T extends LevelSpec>(spec: T, weather: WeatherKind):
         ...spec,
         weather,
         vents: spec.vents?.map((vent) => ({ ...vent, period: Math.max(2, vent.period - 1) })),
+        // On the rooftops the gusts come round sooner too.
+        gusts: spec.gusts?.map((gust) => ({ ...gust, period: Math.max(5, gust.period - 2) })),
       };
     case 'frost':
       return { ...spec, weather, thawAt: (spec.lakes ?? []).length > 0 ? THAW_AT : undefined };

@@ -74,7 +74,7 @@ function checkSpawns(level: LevelDefinition) {
 
 describe.each(CAMPAIGN_SECTIONS)('$name', (section) => {
   it('has ten or more Great Clock parts (or none: the Wilds, the Ice House), all of them treasures on the field or in its caves', () => {
-    if (section.id === 'wilds' || section.id === 'icehouse') expect(section.parts).toEqual([]);
+    if (['wilds', 'icehouse', 'rooftops'].includes(section.id)) expect(section.parts).toEqual([]);
     else expect(section.parts.length).toBeGreaterThanOrEqual(10);
     const all = [
       ...section.level.treasures,

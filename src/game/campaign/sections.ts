@@ -6,6 +6,7 @@ import { FROSTGLASS_OBSERVATORY, OBSERVATORY_PARTS, OBSERVATORY_VAULT } from './
 import { QUAD_ICEHOUSE, QUAD_PARTS, WILD_QUAD } from './quad';
 import { AUTUMN_WILDS, WILDS_CRYPT } from './wilds';
 import { ICEHOUSE_GROUNDS } from './icehouse';
+import { BELL_TOWER_ROOFTOPS } from './rooftops';
 import type { Ability } from './upgrades';
 
 /**
@@ -91,6 +92,15 @@ export const CAMPAIGN_SECTIONS: readonly CampaignSection[] = [
     level: ICEHOUSE_GROUNDS,
     parts: [],
     opensAt: 34,
+  },
+  {
+    id: 'rooftops',
+    name: 'The Bell Tower Rooftops',
+    brief:
+      'Up on the Academy’s own roofs: the leads, the long pitched ranges, the belfry where the Galewing roosts over the bells, and the walk behind the great clock face. No part of the Clock up here either, only lost things, gargoyles that are not as still as they look, and the wind. Gusts sweep the roofs in bursts and push whatever stands in them off the edge.',
+    level: BELL_TOWER_ROOFTOPS,
+    parts: [],
+    opensAt: 38,
   },
 ];
 

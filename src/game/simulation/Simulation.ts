@@ -14,6 +14,7 @@ import { Rng } from '../core/rng';
 import { updateEnemies } from '../enemies/enemySystem';
 import { updateDrips } from '../enemies/dripSystem';
 import { updateVents } from '../enemies/ventSystem';
+import { updateGusts } from '../enemies/gustSystem';
 import { updateHazards } from '../enemies/hazardSystem';
 import { updateBlooms } from '../carry/bloomSystem';
 import { applySeparation } from '../flocking/separation';
@@ -960,6 +961,7 @@ export class Simulation {
     if (this.castaways.length > 0) this.findCastaways();
     updateDrips(this);
     updateVents(this);
+    updateGusts(this, dt);
     updateBlooms(this);
     updateHazards(this, dt);
     updateWorkers(this, dt);

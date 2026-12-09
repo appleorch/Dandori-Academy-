@@ -123,6 +123,43 @@ describe('pond ice', () => {
   });
 });
 
+describe('gusts', () => {
+  const WINDY: LevelDefinition = {
+    ...FIELD,
+    gusts: [{ x: 0, z: 0, w: 40, d: 20, dx: 1, dz: 0, period: 6, offset: 0.5, blow: 3 }],
+  };
+
+  it('blow in bursts, pushing the Warden and a loose haul downwind', () => {
+    const sim = new Simulation({
+      ...WINDY,
+      captain: { x: -5, z: 0 },
+      treasures: [{ id: 'loose', x: 0, z: 5, weight: 1 }],
+    });
+    const [[entity]] = [...sim.carryables.entries()];
+    const haul = sim.transforms.require(entity);
+    const seen = run(sim, 60 * 2, { moveX: 0, moveZ: 0, cursorX: -5, cursorZ: 0 });
+    expect(seen.get('gust')).toBe(1);
+    expect(sim.captainTransform.x).toBeGreaterThan(-5 + 3);
+    expect(haul.x).toBeGreaterThan(3);
+    // Between bursts the wind is still.
+    run(sim, 60 * 2, { cursorX: sim.captainTransform.x, cursorZ: 0 });
+    const x = sim.captainTransform.x;
+    run(sim, 60, { cursorX: x, cursorZ: 0 });
+    expect(sim.captainTransform.x).toBeCloseTo(x, 5);
+    sim.dispose();
+  });
+
+  it('cannot move a Warden in Leaden Soles', () => {
+    const sim = new Simulation(
+      { ...WINDY, captain: { x: -5, z: 0 } },
+      { story: true, gear: new Set(['leadSoles']) },
+    );
+    run(sim, 60 * 2, { cursorX: -5, cursorZ: 0 });
+    expect(sim.captainTransform.x).toBeCloseTo(-5, 3);
+    sim.dispose();
+  });
+});
+
 describe('special hauls', () => {
   it('Sap speeds every haul up for a while', () => {
     const sim = new Simulation(FIELD);

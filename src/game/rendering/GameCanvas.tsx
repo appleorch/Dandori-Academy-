@@ -45,6 +45,7 @@ import { SkyLight } from './SkyLight';
 import { FogOfWar } from './FogOfWar';
 import { Terrain } from './Terrain';
 import { WaterAndBridges } from './WaterAndBridges';
+import { GustLanes } from './GustLanes';
 import { Waterfalls } from './Waterfalls';
 import { Butterflies } from './Butterflies';
 import { Dewdrops } from './Dewdrops';
@@ -383,6 +384,7 @@ export function GameCanvas({ level, input }: GameCanvasProps) {
             <CarryableMeshes sim={sim} />
             <EnemyMeshes sim={sim} />
             <WaterAndBridges sim={sim} />
+            <GustLanes sim={sim} />
             <Waterfalls sim={sim} />
             <Beacons sim={sim} />
             <SafeRings sim={sim} />

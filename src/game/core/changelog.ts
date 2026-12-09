@@ -22,6 +22,16 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.138.0',
+    date: '2026-12-09',
+    changes: [
+      'A seventh section, the Bell Tower Rooftops (C6), opens once thirty-eight parts are home: the Academy’s own roofs, the story’s most vertical ground. The leads by the Kiln, two long pitched ranges, the belfry and its tower top, the walk behind the great clock face, a crystal-glazed skylight and a secret glade. No Clock here either, only thirty-odd finds of its own.',
+      'Wind: gust lanes sweep the roofs in bursts, foretold by pale streaks a moment before. Whoever stands in one is pushed downwind, the Warden too, and off the roof’s edge where the lane runs to one; nobody is lost to the drop, but a haul blown off the ridge has to be fetched again. A throw through a gust drifts with it. On windy days the gusts come round sooner.',
+      'A new beast, the Gargoyle: it squats on the roofs as still as the stonework until someone comes close, then rears and slams, and its stone turns most blows aside except while it lies winded. A Galewing roosts over the belfry and carries the Leaden Soles: with them gusts no longer move the Warden.',
+      'The rooftops have a look and a tune of their own: slate and lead under a high blue sky, wind over the slates and pigeons on the ridge, and a quick, skipping variation on the Clock’s theme.',
+    ],
+  },
+  {
     version: '0.137.0',
     date: '2026-12-09',
     changes: [

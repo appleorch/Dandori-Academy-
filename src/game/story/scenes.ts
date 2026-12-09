@@ -148,6 +148,28 @@ const OPENINGS: Record<string, Scene> = {
       },
     ],
   },
+  rooftops: {
+    id: 'open-rooftops',
+    lines: [
+      {
+        who: 'tindle',
+        camera: 'wide',
+        text: 'We are on the roof. We are on the actual roof. I can see my dormitory. I can see my sock on the windowsill.',
+      },
+      {
+        who: 'quill',
+        text: 'The leads, the two ranges and the belfry. I used to come up here to think. Mind the wind, Warden: it comes in bursts, and it does not care who is standing in it.',
+      },
+      {
+        who: 'ashwick',
+        text: 'Gusts push the squad off the ridges. Nobody falls far, but a haul blown off the roof has to be fetched again. Watch for the leaves streaming before each one, and wait it out.',
+      },
+      {
+        who: 'sprocket',
+        text: 'And the gargoyles. I would like it on record that I never trusted the gargoyles.',
+      },
+    ],
+  },
   icehouse: {
     id: 'open-icehouse',
     lines: [
