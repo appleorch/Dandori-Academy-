@@ -461,7 +461,7 @@ interface GameStore {
   /** Story: explores another (open) section from tomorrow. */
   chooseSection: (id: string) => void;
   /** Sets off from the ship for a section with supplies packed, and starts the day there. */
-  setOff: (sectionId: string, packed: readonly SupplyId[]) => void;
+  setOff: (sectionId: string, packed: readonly SupplyId[], atDusk?: boolean) => void;
   /** Story: the ending's screen has been read. */
   dismissEnding: () => void;
   /**
@@ -1028,8 +1028,8 @@ export const useGameStore = create<GameStore>((set, get) => {
       persist(save);
       set({ save });
     },
-    setOff: (sectionId, packed) => {
-      const campaign = setOff(get().save.campaign, sectionId, packed);
+    setOff: (sectionId, packed, atDusk = false) => {
+      const campaign = setOff(get().save.campaign, sectionId, packed, atDusk);
       const save = { ...get().save, campaign };
       persist(save);
       set({ save });

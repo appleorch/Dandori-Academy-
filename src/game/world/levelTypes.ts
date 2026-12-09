@@ -267,6 +267,8 @@ export interface LevelDefinition {
   waterRise?: number;
   /** Frost: the ponds are frozen over (no one enters deep water) until this many seconds in. */
   thawAt?: number;
+  /** Story only: a dusk run (campaign/dusk.ts): the light is low and the beasts glow. */
+  dusk?: boolean;
   ramps?: Ramp[];
   ledges?: Ledge[];
   treasures: TreasureSpawn[];

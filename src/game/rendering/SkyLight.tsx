@@ -32,6 +32,10 @@ interface SkyLightProps {
 export const STORY_SUNSET_SECONDS = 90;
 /** Where sunset begins in a setting's sky stops (see theme.ts). */
 const SUNSET_STOP = 0.85;
+/** Where a dusk run's light starts, on the same scale. */
+const DUSK_FROM = 0.87;
+/** How much a dusk run dims the sun and the sky. */
+const DUSK_DIM = 0.4;
 /** How much brighter a cave's even light is with the Clock Lantern. */
 const LANTERN_LIGHT = 1.8;
 /** The canvas's exposure at full day (GameCanvas sets the same). */
@@ -43,11 +47,13 @@ const BASE_EXPOSURE = 0.92;
  * Sproutlings must be gathered in, and the rest of the day spreads over the time before it.
  */
 export function dayPhase(
-  sim: Pick<Simulation, 'timeLeft'> & { level: { dayLength: number } },
+  sim: Pick<Simulation, 'timeLeft'> & { level: { dayLength: number; dusk?: boolean } },
   story: boolean,
 ): number {
   const length = sim.level.dayLength;
   if (length <= 0) return 0.35;
+  // A dusk run (L8) starts with the sun already low.
+  if (sim.level.dusk) return DUSK_FROM + (1 - DUSK_FROM) * (1 - sim.timeLeft / length);
   if (!story || length <= STORY_SUNSET_SECONDS * 2) return 1 - sim.timeLeft / length;
   if (sim.timeLeft > STORY_SUNSET_SECONDS) {
     const before = length - STORY_SUNSET_SECONDS;
@@ -101,6 +107,8 @@ export function SkyLight({ sim, shadowMapSize }: SkyLightProps) {
 
   // The day's weather: rain and mist dull the sun and draw the haze in.
   const overcast = sim.level.weather === 'rain' ? 1 : sim.level.weather === 'mist' ? 0.6 : 0;
+  // A dusk run (L8) is dimmer throughout.
+  const duskRun = sim.level.dusk ? 1 : 0;
 
   useFrame(({ camera }) => {
     if (!sun.current || !hemi.current) return;
@@ -112,11 +120,15 @@ export function SkyLight({ sim, shadowMapSize }: SkyLightProps) {
     const t = Math.min(1, Math.max(0, (day - from.at) / (to.at - from.at)));
     sun.current.color.lerpColors(from.sun, to.sun, t);
     sun.current.intensity =
-      (from.sunPower + (to.sunPower - from.sunPower) * t) * (1 - overcast * 0.55);
+      (from.sunPower + (to.sunPower - from.sunPower) * t) *
+      (1 - overcast * 0.55) *
+      (1 - duskRun * DUSK_DIM);
     hemi.current.color.lerpColors(from.sky, to.sky, t);
     hemi.current.groundColor.lerpColors(from.bounce, to.bounce, t);
     hemi.current.intensity =
-      (from.skyPower + (to.skyPower - from.skyPower) * t) * (lantern ? LANTERN_LIGHT : 1);
+      (from.skyPower + (to.skyPower - from.skyPower) * t) *
+      (lantern ? LANTERN_LIGHT : 1) *
+      (1 - duskRun * DUSK_DIM);
     air.lerpColors(from.air, to.air, t);
     if (scene.fog instanceof Fog) {
       scene.fog.color.copy(air);
@@ -131,7 +143,7 @@ export function SkyLight({ sim, shadowMapSize }: SkyLightProps) {
     // the orange of the low sun is what the eye reads (otherwise the green turf swamps it).
     const dusk = Math.min(1, Math.max(0, (day - SUNSET_STOP) / (1 - SUNSET_STOP)));
     scene.environmentIntensity = 0.25 - dusk * 0.15;
-    gl.toneMappingExposure = BASE_EXPOSURE - dusk * 0.2;
+    gl.toneMappingExposure = BASE_EXPOSURE - dusk * 0.2 - duskRun * 0.15;
 
     const { x, z } = sim.captainTransform;
     target.position.set(x, 0, z);

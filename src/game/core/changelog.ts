@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.115.0',
+    date: '2026-12-09',
+    changes: [
+      'A dusk run, by choice (L8): from day 6, the globe offers to go at dusk instead (then not again for three days). It is a short day in low light: every small beast beaten there is back, glowing and as fierce as on Hard, with the Warden more fragile; every Glowcap is up from the start and worth double. At nightfall only the safe rings count: following the Warden does not keep a Sproutling safe, and Relaxed spares nobody.',
+    ],
+  },
+  {
     version: '0.114.0',
     date: '2026-12-09',
     changes: [

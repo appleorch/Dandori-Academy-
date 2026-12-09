@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { weatherFor } from '../../game/campaign/weather';
+import { duskOpen } from '../../game/campaign/dusk';
 import {
   sectionCompletion,
   sectionOpen,
@@ -66,11 +67,11 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
     lat: [0.25, -0.2, 0.45, -0.35, 0.05][i % 5],
     theme: s.level.theme ?? 'meadow',
   }));
-  const go = () => {
+  const go = (atDusk = false) => {
     const target = CAMPAIGN_SECTIONS.find((s) => s.id === selected);
     if (!target || !sectionOpen(state, target)) return;
     audio.play('select');
-    setOff(target.id, packed);
+    setOff(target.id, packed, atDusk);
   };
   const pick = (id: string) => {
     if (id === selected) {
@@ -235,7 +236,13 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
         )}
         <CoopSwitch />
         <div className="menu-actions">
-          <button type="button" className="primary" disabled={!canGo} onClick={go} autoFocus>
+          <button
+            type="button"
+            className="primary"
+            disabled={!canGo}
+            onClick={() => go()}
+            autoFocus
+          >
             {state.day === 0
               ? t('camp.begin')
               : t('hub.globe.setOff', {
@@ -243,10 +250,22 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
                   place: chosen ? sectionName(chosen) : '',
                 })}
           </button>
+          {duskOpen(state) && (
+            <button
+              type="button"
+              className="secondary dusk"
+              disabled={!canGo}
+              onClick={() => go(true)}
+              title={t('hub.globe.duskNote')}
+            >
+              {t('hub.globe.dusk', { day: state.day + 1 })}
+            </button>
+          )}
           <button type="button" className="secondary" onClick={onClose}>
             {t('hub.back')}
           </button>
         </div>
+        {duskOpen(state) && <p className="note">{t('hub.globe.duskNote')}</p>}
         <p className="note">{t('hub.globe.hint')}</p>
       </aside>
     </div>

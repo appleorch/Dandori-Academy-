@@ -1,5 +1,6 @@
 import { WORKER } from '../core/config';
 import { weatherFor, withWeather } from './weather';
+import { duskOpen, withDusk } from './dusk';
 import {
   fieldEventFor,
   supplyPrice,
@@ -196,6 +197,10 @@ export interface CampaignState {
   supplies: Partial<Record<SupplyId, number>>;
   /** Supplies packed for the day being played, used up when it is settled. */
   packed: SupplyId[];
+  /** The day being played is a dusk run (L8, dusk.ts). */
+  dusk?: boolean;
+  /** The story day of the last dusk run, if any. */
+  lastDusk?: number;
 }
 
 /** A day's haul as it arrives home: parts for the Clock, relics for the vault, new Sproutlings. */
@@ -555,9 +560,11 @@ export function dayField(state: CampaignState): DayField {
   const base = section.level;
   const done = new Set(state.done);
   const next = state.day + 1;
-  const event = dayEvent(state);
-  // A migration (L7) brings every beaten small beast back at once, without its wait.
-  const enemyWait = event === 'migration' ? 0 : REGROW_DAYS.enemy;
+  // A dusk run (L8) has no field event of its own: its beasts are all back anyway.
+  const dusk = state.dusk === true;
+  const event = dusk ? null : dayEvent(state);
+  // A migration (L7) or a dusk run brings every beaten small beast back at once.
+  const enemyWait = event === 'migration' || dusk ? 0 : REGROW_DAYS.enemy;
   const enemies = remaining(
     base.enemies,
     'enemy',
@@ -650,12 +657,14 @@ export function dayField(state: CampaignState): DayField {
     })),
   };
   // The day's weather and field event, forecast the evening before (weather.ts, fieldEvents.ts).
+  const weathered = withWeather(spec, weatherFor(state.section, next));
   const level = defineLevel(
-    withFieldEvent(withWeather(spec, weatherFor(state.section, next)), event, base.pods),
+    dusk ? withDusk(weathered) : withFieldEvent(weathered, event, base.pods),
   );
   return {
-    // Hard: the beasts are tougher and the Warden more fragile, as in Time Attack's Hard.
-    level: state.difficulty === 'hard' ? { ...level, difficulty: 'hard' } : level,
+    // Hard (and any dusk run): the beasts are tougher and the Warden more fragile, as in Time
+    // Attack's Hard.
+    level: state.difficulty === 'hard' || dusk ? { ...level, difficulty: 'hard' } : level,
     section,
     origin: {
       enemies: enemies.origin,
@@ -733,14 +742,20 @@ export function sunsetFates(state: CampaignState, sim: Simulation): Map<number, 
   const radius = difficulty === 'hard' ? homeRadius * HARD_SAFE : homeRadius;
   // The first night nobody is lost: Ashwick goes out with a lantern for the stragglers.
   const firstNight = state.day === 0;
+  // At dusk (L8) only the safe rings count: following the Warden is no protection, and Relaxed
+  // spares nobody.
+  const dusk = state.dusk === true;
   const fates = new Map<number, SunsetFate>();
   for (const [entity, worker] of sim.workers.entries()) {
     const at = sim.transforms.require(entity);
     const home =
-      (worker.state === 'follow' && difficulty !== 'hard') || safe(sim, at.x, at.z, radius);
+      (worker.state === 'follow' && difficulty !== 'hard' && !dusk) ||
+      safe(sim, at.x, at.z, radius);
     // Relaxed: only an idle Sproutling far from any safety is lost to the night.
     const spared =
-      difficulty === 'relaxed' && !(worker.state === 'idle' && !safe(sim, at.x, at.z, RELAXED_FAR));
+      difficulty === 'relaxed' &&
+      !dusk &&
+      !(worker.state === 'idle' && !safe(sim, at.x, at.z, RELAXED_FAR));
     fates.set(entity, home ? 'safe' : spared ? 'spared' : firstNight ? 'lantern' : 'left');
   }
   return fates;
@@ -1002,6 +1017,12 @@ export function settleDay(
     supplies: state.supplies,
     // Today's supplies are used up.
     packed: [],
+    dusk: false,
+    ...(state.dusk
+      ? { lastDusk: day }
+      : state.lastDusk !== undefined
+        ? { lastDusk: state.lastDusk }
+        : {}),
     pins: state.pins,
     form: [
       ...state.form,
@@ -1255,13 +1276,15 @@ export function setOff(
   state: CampaignState,
   sectionId: string,
   asked: readonly SupplyId[],
+  /** Set off at dusk (L8), if a dusk run is open. */
+  atDusk = false,
 ): CampaignState {
   const section = sectionById(sectionId);
   let next = section && sectionOpen(state, section) ? switchSection(state, sectionId) : state;
   const packed = packable(next, asked);
   const supplies = { ...next.supplies };
   for (const id of packed) supplies[id] = (supplies[id] ?? 0) - 1;
-  next = { ...next, supplies, packed };
+  next = { ...next, supplies, packed, dusk: atDusk && duskOpen(state) };
   if (packed.includes('seedPouch')) {
     const kinds = SPROUT_KINDS.filter((kind) => next.stock[kind] > 0);
     const fewest = (kinds.length > 0 ? kinds : (['ember'] as const)).reduce((a, b) =>
@@ -1598,6 +1621,8 @@ function parseBase(
       (id): id is SupplyId =>
         typeof id === 'string' && (SUPPLY_IDS as readonly string[]).includes(id),
     ),
+    ...(raw.dusk === true ? { dusk: true } : {}),
+    ...(typeof raw.lastDusk === 'number' ? { lastDusk: count(raw.lastDusk) } : {}),
     ...parseLayout(raw.layout),
     ...parsePlaced(raw.placed),
     ...withPhotos(readPhotos(raw.photos)),
