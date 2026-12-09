@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.112.0',
+    date: '2026-12-09',
+    changes: [
+      'Fights with a rhythm (L4): a Sproutling thrown onto a beast’s back staggers it for a moment, with stars round its head and a bonk; it cannot be staggered again for a few seconds. While any beast is open (staggered, winded after a charge or a slam, flipped, surfaced or curled) a thrown Sproutling lands twice as hard. Bosses and the beasts with openings of their own keep their own rules. A charge now sends the squad in a wedge, its point where you aim. Runs posted before this version show as unchecked on the board, as fights now play differently.',
+    ],
+  },
+  {
     version: '0.111.0',
     date: '2026-12-08',
     changes: [

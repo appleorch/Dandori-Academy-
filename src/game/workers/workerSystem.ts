@@ -5,7 +5,14 @@ import { NO_ENTITY } from '../core/ecs';
 import { moveAgent, steerTo } from '../navigation/steering';
 import type { Transform, Worker } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
-import { approachPoint, damageEnemy, enemyReach } from '../enemies/combat';
+import {
+  approachPoint,
+  damageEnemy,
+  enemyReach,
+  hitFromBehind,
+  isOpenToThrow,
+  OPEN,
+} from '../enemies/combat';
 import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import { assignTask, findTask, joinSquad, killWorker, latchOn, setIdle } from './squad';
 import { SPROUTS, STAGE_SPEED, stageOf } from './sprouts';
@@ -123,14 +130,17 @@ function land(sim: Simulation, entity: Entity, worker: Worker, transform: Transf
   for (const [enemyEntity, enemy] of sim.enemies.entries()) {
     const at = sim.transforms.require(enemyEntity);
     if (enemy.hp > 0 && canBeHit(enemy) && enemyReach(enemy, at, transform.x, transform.z) <= 1) {
+      // An open beast takes a thrown blow harder (L4); one onto its back staggers it.
+      const open = isOpenToThrow(enemy) ? OPEN.impact : 1;
       damageEnemy(
         sim,
         enemyEntity,
         enemy,
-        WORKER.impactDamage * SPROUTS[worker.kind].impact,
+        WORKER.impactDamage * SPROUTS[worker.kind].impact * open,
         worker.kind,
       );
       onImpact(sim, enemy, at, worker.kind);
+      hitFromBehind(sim, enemy, at, worker.throwFromX, worker.throwFromZ);
       latchOn(sim, entity, worker, enemyEntity, enemy);
       return;
     }

@@ -2,8 +2,8 @@ import type { Entity } from '../core/ecs';
 import type { Enemy, Transform } from '../simulation/components';
 import type { Simulation } from '../simulation/Simulation';
 import { BEACON } from '../core/config';
-import { beastDamage, walkersCanReach } from './beasts';
-import { ENEMY_SPECS } from './enemyKinds';
+import { beastDamage, isOpen, walkersCanReach } from './beasts';
+import { ENEMY_SPECS, type EnemyKind } from './enemyKinds';
 import type { GateSpawn } from '../world/levelTypes';
 import { SPROUTS, type SproutKind } from '../workers/sprouts';
 
@@ -40,6 +40,58 @@ export function isShielded(sim: Simulation, entity: Entity, enemy: Enemy): boole
 }
 
 /** Fraction of damage that gets through right now: armour outside recovery, nothing while shielded. */
+/**
+ * Fights with a rhythm (L4). A Sproutling thrown onto a beast's back staggers it: it stands
+ * open (full damage, no shaking off) for `time`, and cannot be staggered again for `cooldown`.
+ * While any beast is open (staggered, winded after a charge or a slam, a beetle flipped, a grub
+ * surfaced, a hedgehog curled) a thrown Sproutling lands with `impact` times the blow.
+ */
+export const OPEN = { time: 1.4, cooldown: 6, impact: 2, back: -0.3 } as const;
+
+/** Beasts whose own rules decide when they are open (see beasts.ts), and bosses, never stagger. */
+const OWN_OPENING: ReadonlySet<EnemyKind> = new Set([
+  'shellback',
+  'grub',
+  'hedgehog',
+  'mimic',
+  'slug',
+  'moth',
+  'galewing',
+  'sparkwasp',
+]);
+
+/** Whether a beast is open to a thrown blow now. */
+export function isOpenToThrow(enemy: Enemy): boolean {
+  return enemy.state === 'recover' || isOpen(enemy);
+}
+
+/** Whether it is reeling from a stagger now, for drawing. */
+export function isDazed(enemy: Enemy): boolean {
+  return enemy.state === 'recover' && enemy.openCool > OPEN.cooldown - OPEN.time;
+}
+
+/** A Sproutling thrown from (x, z) landed on a beast: staggers it if it came from behind (L4). */
+export function hitFromBehind(
+  sim: Simulation,
+  enemy: Enemy,
+  at: Transform,
+  x: number,
+  z: number,
+): void {
+  const spec = ENEMY_SPECS[enemy.kind];
+  if (spec.boss || spec.attack === 'none' || enemy.shape || OWN_OPENING.has(enemy.kind)) return;
+  if (enemy.openCool > 0 || (enemy.state !== 'roam' && enemy.state !== 'windup')) return;
+  const dx = x - at.x;
+  const dz = z - at.z;
+  const length = Math.hypot(dx, dz);
+  if (length < 1e-3) return;
+  if ((dx * Math.sin(at.facing) + dz * Math.cos(at.facing)) / length > OPEN.back) return;
+  enemy.state = 'recover';
+  enemy.timer = OPEN.time;
+  enemy.openCool = OPEN.cooldown;
+  sim.emit('stagger', at.x, at.z);
+}
+
 export function damageTaken(sim: Simulation, entity: Entity, enemy: Enemy): number {
   if (isShielded(sim, entity, enemy)) return 0;
   const own = beastDamage(enemy);

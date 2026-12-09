@@ -15,7 +15,7 @@ import type { Entity } from '../core/ecs';
 import { useGameStore } from '../core/gameStore';
 import { PALETTE_SETS } from './palette';
 import { HARD } from '../core/difficulty';
-import { isShielded } from '../enemies/combat';
+import { isDazed, isShielded } from '../enemies/combat';
 import { flightHeight, isDormant, isOpen } from '../enemies/beasts';
 import { useOverlayLayer } from './overlay';
 import { TextSprite } from './TextSprite';
@@ -2548,6 +2548,7 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
   const biteZone = useRef<Mesh>(null);
   const aggroRing = useRef<Mesh>(null);
   const alertIcon = useRef<Group>(null);
+  const dazed = useRef<Group>(null);
   const shakeGauge = useRef<Mesh>(null);
   const tether = useRef<Mesh>(null);
   const last = useRef<{ x: number; z: number; hp: number } | null>(null);
@@ -2708,6 +2709,13 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
       alertIcon.current.scale.setScalar(
         windingUp ? 1.15 + Math.abs(Math.sin(time * 16)) * 0.35 : 1,
       );
+    }
+
+    // Staggered (L4): stars circle its head while it stands open to a thrown blow.
+    if (dazed.current) {
+      const reeling = enemy.hp > 0 && isDazed(enemy);
+      dazed.current.visible = reeling;
+      if (reeling) dazed.current.rotation.y = time * 5;
     }
 
     // Shake gauge: fills while workers cling on, red in the last second before the shake.
@@ -2917,6 +2925,21 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
           toneMapped={false}
         />
       </mesh>
+      <group ref={dazed} position={[0, r * BAR_HEIGHT[enemy.kind] + 0.4, 0]} visible={false}>
+        {[0, 1, 2].map((star) => (
+          <mesh
+            key={star}
+            position={[
+              Math.sin((star * Math.PI * 2) / 3) * (r * 0.6 + 0.3),
+              0,
+              Math.cos((star * Math.PI * 2) / 3) * (r * 0.6 + 0.3),
+            ]}
+          >
+            <octahedronGeometry args={[0.24, 0]} />
+            <meshBasicMaterial color="#ffe27a" toneMapped={false} />
+          </mesh>
+        ))}
+      </group>
       <group ref={alertIcon} position={[0, r * BAR_HEIGHT[enemy.kind] + 2, 0]} visible={false}>
         <TextSprite y={0} getText={ALERT_TEXT} color={danger} />
       </group>
