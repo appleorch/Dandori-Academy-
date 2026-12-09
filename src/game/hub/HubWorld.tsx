@@ -2,7 +2,8 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { hubZoom, zoomed } from './hubZoom';
 import { useMemo, useRef, type MutableRefObject } from 'react';
 import { Vector3, type Group, type Mesh } from 'three';
-import type { CampaignState } from '../campaign/campaign';
+import { allPartsHome, totalParts, type CampaignState } from '../campaign/campaign';
+import { clockIvy, ivySpot } from './clockIvy';
 import { cosmeticById, type BuildingId } from '../campaign/homeBase';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import { CaptainMesh, type WardenSource } from '../rendering/CaptainMesh';
@@ -206,7 +207,10 @@ function ClockTower({
   installed,
   flying,
   onLanded,
+  ivy,
 }: {
+  /** Clumps of ivy on the dais: the Clock stopped and the days going by (F2). */
+  ivy: number;
   installed: ReadonlySet<string>;
   flying: readonly string[];
   onLanded?: (id: string) => void;
@@ -226,6 +230,25 @@ function ClockTower({
           <Block at={[0, 0.9, 0]} size={[clock.w - 1, 0.2, clock.d - 1]} colour="#b8b0a4" />
         </>
       )}
+      {Array.from({ length: ivy }, (_, i) => {
+        const spot = ivySpot(i, clock.w, clock.d);
+        const size = 0.45 + ((i * 7) % 5) * 0.08;
+        return (
+          <mesh
+            key={i}
+            position={[spot.x, spot.y, spot.z]}
+            rotation={[i, i * 2, 0]}
+            scale={[size, size * 1.3, size]}
+            castShadow
+          >
+            <icosahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial
+              color={i % 3 === 0 ? '#3f7a2c' : i % 3 === 1 ? '#4f8a34' : '#2f6a28'}
+              flatShading
+            />
+          </mesh>
+        );
+      })}
       <group position={[0, 1, 0]} scale={0.75}>
         <ClockModel installed={installed} flying={flying} onLanded={onLanded} from={[0, -1, 24]} />
       </group>
@@ -826,7 +849,12 @@ export function HubWorld(props: HubWorldProps) {
           }}
         />
         <group onClick={pick('clock')}>
-          <ClockTower installed={installed} flying={flying} onLanded={onLanded} />
+          <ClockTower
+            installed={installed}
+            flying={flying}
+            onLanded={onLanded}
+            ivy={clockIvy(state.day, allPartsHome(state), totalParts())}
+          />
         </group>
         <group onClick={pick('vault')}>
           <Landmark box={LANDMARKS.vault} walls="#8a8f9a" roof="#4a4f5a" trim="#c9ccd4" height={4}>
