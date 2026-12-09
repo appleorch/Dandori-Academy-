@@ -185,6 +185,17 @@ export const TOWN: readonly TownPiece[] = [
 /** Where the Warden appears: by the Kiln on a new visit, on the pier coming home from a day. */
 export const HUB_START: Point = { x: 0, z: 8 };
 export const HUB_ARRIVAL: Point = { x: 0, z: -38 };
+/**
+ * The gate in the south hedge (J2): walk out through it to the day's place, the one last gone
+ * to, without the ship's globe. The globe is still there for anywhere else, and for supplies.
+ */
+export const FIELD_GATE: Point = { x: 11, z: 54 };
+const GATE_GAP = 5;
+
+/** Whether a point is in the gate's gap, on the way out: walking there sets off (J2). */
+export function throughGate(x: number, z: number): boolean {
+  return Math.abs(x - FIELD_GATE.x) < GATE_GAP / 2 && z > FIELD_GATE.z - 1.2;
+}
 
 /** The Banner Green: one banner for each section, raised when it is finished. */
 export const BANNERS: readonly Point[] = CAMPAIGN_SECTIONS.map((_, i, all) => ({
@@ -226,7 +237,8 @@ const WALLS: Wall[] = [
   // The grounds' own hedges round the edge.
   hedge(-70, -42, -68, 55),
   hedge(68, -42, 70, 55),
-  hedge(-70, 53, 70, 55),
+  hedge(-70, 53, FIELD_GATE.x - GATE_GAP / 2, 55),
+  hedge(FIELD_GATE.x + GATE_GAP / 2, 53, 70, 55),
   // The Hall Terrace's old wall, with its gateway.
   hedge(-68, 21, -44, 23, 'ruin'),
   hedge(-38, 21, -16, 23, 'ruin'),
@@ -357,6 +369,12 @@ export const PATHS: readonly (readonly [Point, Point])[] = [
     { x: 0, z: 14 },
     { x: 0, z: 38 },
   ],
+  // On past the pond to the gate out (J2).
+  [
+    { x: 0, z: 38 },
+    { x: FIELD_GATE.x, z: 42 },
+  ],
+  [{ x: FIELD_GATE.x, z: 42 }, FIELD_GATE],
   [
     { x: -41, z: 14 },
     { x: -41, z: 50 },
@@ -420,6 +438,8 @@ export type HubSpot =
   | { kind: 'board' }
   | { kind: 'garden' }
   | { kind: 'ship' }
+  /** The gate out to the day's place (J2). */
+  | { kind: 'gate' }
   | { kind: 'resident'; id: ResidentId }
   /** The way to a place the home grows into (I3): its site, or once built, the way up. */
   | { kind: 'way'; id: ExpansionId }
@@ -448,6 +468,7 @@ export function hubTargets(state: CampaignState): HubTarget[] {
   const { clock, vault, cottage, kiln, board, garden } = LANDMARKS;
   return [
     { spot: { kind: 'ship' }, at: { x: 1.5, z: -46 }, name: 'The ship' },
+    { spot: { kind: 'gate' }, at: { x: FIELD_GATE.x, z: FIELD_GATE.z - 3 }, name: 'The gate' },
     { spot: { kind: 'clock' }, at: door(clock), name: 'The Great Clock' },
     { spot: { kind: 'vault' }, at: door(vault), name: 'The vault' },
     { spot: { kind: 'cottage' }, at: door(cottage), name: 'Your cottage' },

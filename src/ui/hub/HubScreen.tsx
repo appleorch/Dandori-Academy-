@@ -8,6 +8,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { HubFocus } from '../../game/hub/HubWorld';
 import {
   allPartsHome,
+  sectionOpen,
   buildAtBase,
   placeBuilding,
   stockTotal,
@@ -29,6 +30,7 @@ import {
 import {
   areaOpen,
   AREA_GATES,
+  throughGate,
   HUB_ARRIVAL,
   HUB_START,
   hubSolids,
@@ -61,6 +63,8 @@ import type { ExpansionId } from '../../game/hub/expansions';
 import { PracticeGame } from './PracticeGame';
 import type { EnemyKind } from '../../game/enemies/enemyKinds';
 import { GlobePanel } from './GlobePanel';
+import { CAMPAIGN_SECTIONS } from '../../game/campaign/sections';
+import { sectionName } from '../../i18n/gameText';
 import { hubPad } from '../usePadNavigation';
 import {
   BoardPanel,
@@ -131,6 +135,7 @@ function verbFor(spot: HubSpot, state: CampaignState): MessageKey {
       ? (`hub.verb.way.${EXPANSIONS[spot.id].way}` as MessageKey)
       : 'hub.verb.site';
   if (spot.kind === 'ship') return 'hub.verb.board';
+  if (spot.kind === 'gate') return 'hub.verb.gate';
   if (spot.kind === 'resident' || spot.kind === 'person') return 'hub.verb.talk';
   if (hasInterior(spot)) return 'hub.verb.enter';
   return 'hub.verb.look';
@@ -192,6 +197,9 @@ export function HubScreen() {
   const change = useGameStore((store) => store.changeCampaign);
   const showScreen = useGameStore((store) => store.showScreen);
   const dismissEnding = useGameStore((store) => store.dismissEnding);
+  const setOff = useGameStore((store) => store.setOff);
+  // Where the gate goes (J2): the place last gone to.
+  const gateTo = CAMPAIGN_SECTIONS.find((s) => s.id === state.section);
 
   // The day's haul arriving: parts onto the Clock, relics into the vault, Sproutlings home.
   const [arriving] = useState(state.homecoming);
@@ -235,6 +243,7 @@ export function HubScreen() {
   const keys = useRef(new Set<string>());
   const pending = useRef<HubTarget | null>(null);
   const padUse = useRef(false);
+  const gateWalked = useRef(false);
   const [near, setNear] = useState<HubTarget | null>(null);
   const nearRef = useRef<HubTarget | null>(null);
   const [panel, setPanel] = useState<HubSpot | null>(null);
@@ -317,6 +326,12 @@ export function HubScreen() {
         setGlobe(true);
         return;
       }
+      if (target.spot.kind === 'gate') {
+        // Out through the gate to the day's place, as it was left; the globe, if it can't be.
+        if (gateTo && sectionOpen(state, gateTo)) setOff(gateTo.id, []);
+        else setGlobe(true);
+        return;
+      }
       setOverview(false);
       const empty =
         (target.spot.kind === 'building' && levelOf(state.buildings, target.spot.id) === 0) ||
@@ -335,7 +350,7 @@ export function HubScreen() {
       setPanel(target.spot);
       focus.current = focusFor(target.spot);
     },
-    [state],
+    [state, gateTo, setOff],
   );
   const leaveRoom = useCallback(() => {
     setInsideSpot(null);
@@ -677,6 +692,13 @@ export function HubScreen() {
       warden.current.z = w.z;
       warden.current.facing = w.facing;
       const now = targetNear(targets, w.x, w.z);
+      // Walked on out through the gate: off for the day, once (J2).
+      const outside = throughGate(w.x, w.z);
+      if (outside && !gateWalked.current && !busyRef.current) {
+        const gate = targets.find((target) => target.spot.kind === 'gate');
+        if (gate) enter(gate);
+      }
+      gateWalked.current = outside;
       if (now !== nearRef.current) {
         nearRef.current = now;
         setNear(now);
@@ -941,7 +963,10 @@ export function HubScreen() {
         {near && !busy && !room && (
           <button type="button" className="hub-prompt" onClick={() => enter(near)}>
             {device === 'keyboard' && <kbd>E</kbd>}{' '}
-            {t(verbFor(near.spot, state), { name: near.name })}
+            {t(verbFor(near.spot, state), {
+              name: near.spot.kind === 'gate' && gateTo ? sectionName(gateTo) : near.name,
+              day: state.day + 1,
+            })}
           </button>
         )}
         {room && !busy && !looking && roomNear && !roomNear.auto && (

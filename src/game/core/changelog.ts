@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.123.0',
+    date: '2026-12-09',
+    changes: [
+      'The home base has a gate in its south hedge, past the pond (J2): walk out through it to set off for the place you went last, without the ship’s globe. Board the ship to go anywhere else or to pack supplies.',
+    ],
+  },
+  {
     version: '0.122.0',
     date: '2026-12-09',
     changes: [

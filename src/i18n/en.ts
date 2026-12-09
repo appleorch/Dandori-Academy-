@@ -987,6 +987,7 @@ export const EN = {
   'hub.person.way': 'Knows how: {way}.',
   'hub.person.sorting': 'Sorts the dock: half again as many spare parts from every relic.',
   'hub.verb.board': 'Board the ship',
+  'hub.verb.gate': 'Walk out to {name} · day {day}',
   'hub.range.title': 'The throwing range',
   'hub.range.how':
     'Tap the range to throw a Sproutling there. It takes a moment to land, longer the further it goes: lead the targets. The red middle scores three, the pale ring one, and the far targets count double and triple.',

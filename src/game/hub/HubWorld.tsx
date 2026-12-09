@@ -27,6 +27,7 @@ import {
   AREA_GATES,
   areaOpen,
   BANNERS,
+  FIELD_GATE,
   bannerStates,
   HUB_LEVEL,
   LANDMARKS,
@@ -394,6 +395,18 @@ function Banners({ states }: { states: readonly ('raised' | 'furled' | 'locked')
           )}
         </group>
       ))}
+    </group>
+  );
+}
+
+/** The gate out to the field (J2): two posts and a lintel in the gap in the south hedge. */
+function FieldGate() {
+  return (
+    <group position={[FIELD_GATE.x, 0, FIELD_GATE.z]}>
+      <Post at={[-2.7, 0, 0]} radius={0.35} height={3.2} colour="#7a5a3a" sides={6} />
+      <Post at={[2.7, 0, 0]} radius={0.35} height={3.2} colour="#7a5a3a" sides={6} />
+      <Block at={[0, 3.3, 0]} size={[6.2, 0.4, 0.6]} colour="#8a6a44" />
+      <Block at={[0, 3.75, 0]} size={[1.6, 0.5, 0.15]} colour="#e8d8a8" />
     </group>
   );
 }
@@ -883,6 +896,7 @@ export function HubWorld(props: HubWorldProps) {
         })}
         <SiteSounds state={state} warden={warden} away={props.away ?? false} />
         <Ways state={state} />
+        <FieldGate />
         {(Object.keys(AREA_GATES) as AreaId[])
           .filter((area) => !areaOpen(state, area))
           .map((area) => (

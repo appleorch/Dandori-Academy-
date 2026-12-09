@@ -4,6 +4,8 @@ import { BUILDING_ORDER } from '../campaign/homeBase';
 import type { Box } from '../navigation/NavGrid';
 import {
   AREA_GATES,
+  FIELD_GATE,
+  throughGate,
   areaOpen,
   bannerStates,
   HUB_ARRIVAL,
@@ -106,6 +108,21 @@ describe('the home base grounds', () => {
       expect(walker.goal, target.name).toBeNull();
       expect(targetNear(targets, walker.x, walker.z), target.name).not.toBeNull();
     }
+  });
+
+  it('lets the Warden walk from the Kiln out through the gate in the south hedge (J2)', () => {
+    const state = newCampaign();
+    expect(hubTargets(state).some((t) => t.spot.kind === 'gate')).toBe(true);
+    const walker = new HubWalker(hubSolids(state), HUB_START);
+    walker.walkTo(FIELD_GATE.x, FIELD_GATE.z);
+    let out = false;
+    for (let i = 0; i < 60 * 60 && walker.goal && !out; i++) {
+      walker.step(1 / 60, { x: 0, z: 0 });
+      out = throughGate(walker.x, walker.z);
+    }
+    expect(out).toBe(true);
+    expect(throughGate(FIELD_GATE.x + 10, FIELD_GATE.z)).toBe(false);
+    expect(throughGate(FIELD_GATE.x, FIELD_GATE.z - 4)).toBe(false);
   });
 
   it('walks a tap past a closed gate as far as the gate, rather than not at all', () => {
