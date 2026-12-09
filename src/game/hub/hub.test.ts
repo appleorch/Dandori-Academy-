@@ -17,6 +17,7 @@ import {
   PLOTS,
   plotFor,
   plotLook,
+  residentsHere,
   targetNear,
 } from './layout';
 import { lastDayLine, personRemark, residentLines, storyStage } from './talk';
@@ -269,5 +270,38 @@ describe('residents on the day just gone', () => {
     expect(
       personRemark({ ...grown, grounds: { spares: 0, ways: ['hill'], safe: [] } }, 'wick'),
     ).toContain('lift runs');
+  });
+});
+
+describe('Warden Quill at the base (F1)', () => {
+  it('comes to stay once the Foundry, where Quill is met, is open', () => {
+    const fresh = newCampaign();
+    expect(residentsHere(fresh)).not.toContain('quill');
+    expect(hubTargets(fresh).some((t) => t.spot.kind === 'resident' && t.spot.id === 'quill')).toBe(
+      false,
+    );
+    const later = withParts(fresh, 40);
+    expect(residentsHere(later)).toContain('quill');
+    expect(hubTargets(later).some((t) => t.spot.kind === 'resident' && t.spot.id === 'quill')).toBe(
+      true,
+    );
+  });
+
+  it('has their own take on the day just gone, and on the story', () => {
+    const state: CampaignState = {
+      ...withParts(newCampaign(), 40),
+      day: 3,
+      form: [{ idle: 0.6, lost: 0, hauls: 1 }],
+      homecoming: {
+        day: 3,
+        parts: [],
+        relics: [],
+        sprouts: { ember: 0, dew: 0, stone: 0, spark: 0, thorn: 0 },
+        coins: 0,
+      },
+    };
+    const lines = residentLines(state, 'quill');
+    expect(lines[0]).toContain('stood about');
+    expect(lines.join(' ')).toContain('battle boards');
   });
 });

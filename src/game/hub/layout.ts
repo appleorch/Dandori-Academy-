@@ -204,12 +204,22 @@ export const BANNERS: readonly Point[] = CAMPAIGN_SECTIONS.map((_, i, all) => ({
 }));
 
 /** The people who live at the base, and where they stand. */
-export type ResidentId = 'tindle' | 'ashwick' | 'sprocket';
+export type ResidentId = 'tindle' | 'ashwick' | 'sprocket' | 'quill';
 export const RESIDENTS: Record<ResidentId, Point & { colour: string }> = {
   tindle: { x: 7, z: -16, colour: '#c98a3a' },
   ashwick: { x: -6, z: -38, colour: '#6a7a8a' },
   sprocket: { x: 34, z: 4, colour: '#d0b040' },
+  // The rival Warden (F1), by the notice board and its battle boards, once met in the Foundry.
+  quill: { x: -8, z: 7, colour: '#3a6a9a' },
 };
+
+/** Who is at the base today: Quill comes to stay once the Foundry, where they are met, is open. */
+export function residentsHere(state: CampaignState): ResidentId[] {
+  const foundry = CAMPAIGN_SECTIONS.find((section) => section.id === 'foundry');
+  return (Object.keys(RESIDENTS) as ResidentId[]).filter(
+    (id) => id !== 'quill' || (foundry !== undefined && sectionOpen(state, foundry)),
+  );
+}
 
 const WATER: Box[] = [
   // The lake along the north, but for the pier.
@@ -338,7 +348,10 @@ export function fixedSolids(): Box[] {
     ...BANNERS.map((b) => ({ x: b.x, z: b.z, w: 0.8, d: 0.8 })),
     ...TOWN.filter((p) => p.solid),
     ...EXPANSION_IDS.map((id) => EXPANSIONS[id].box),
-    ...Object.values(RESIDENTS).map((r) => ({ x: r.x, z: r.z, w: 1, d: 1 })),
+    // Quill is not always here, so does not stand in the way.
+    ...(Object.keys(RESIDENTS) as ResidentId[])
+      .filter((id) => id !== 'quill')
+      .map((id) => ({ x: RESIDENTS[id].x, z: RESIDENTS[id].z, w: 1, d: 1 })),
   ];
 }
 
@@ -475,7 +488,7 @@ export function hubTargets(state: CampaignState): HubTarget[] {
     { spot: { kind: 'kiln' }, at: door(kiln), name: 'The Kiln' },
     { spot: { kind: 'board' }, at: door(board), name: 'The notice board' },
     { spot: { kind: 'garden' }, at: door(garden), name: 'The pod garden' },
-    ...(Object.keys(RESIDENTS) as ResidentId[]).map((id) => ({
+    ...residentsHere(state).map((id) => ({
       spot: { kind: 'resident', id } as const,
       at: { x: RESIDENTS[id].x, z: RESIDENTS[id].z + 1.6 },
       name: id[0].toUpperCase() + id.slice(1),

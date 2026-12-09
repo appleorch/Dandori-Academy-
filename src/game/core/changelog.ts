@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.141.0',
+    date: '2026-12-09',
+    changes: [
+      'Warden Quill comes to live at the base (F1) once the Foundry is open: lean, in a blue Warden’s coat and a long red scarf, with a quill in the hat. Quill strides up and back by the notice board tossing a pebble, stops to read the battle boards, and has plenty to say about your pace, your idle squad and the throwing range.',
+      'The residents walk their own ways now: Ashwick his measured beat, Tindle hopping round the Clock’s doorstep, Sprocket a waddle along his, Quill quick strides. Each says hello aloud in their own voice as you come up.',
+    ],
+  },
+  {
     version: '0.140.0',
     date: '2026-12-09',
     changes: [

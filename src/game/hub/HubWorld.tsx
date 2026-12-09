@@ -36,11 +36,10 @@ import {
   placementOf,
   plotFor,
   plotLook,
-  RESIDENTS,
   sizeOf,
   type AreaId,
   type HubTarget,
-  type ResidentId,
+  residentsHere,
 } from './layout';
 import type { HubWalker } from './walk';
 import { BuildPan, FitPad } from './BuildView';
@@ -930,7 +929,7 @@ export function HubWorld(props: HubWorldProps) {
           .map((area) => (
             <AreaBarrier key={area} area={area} />
           ))}
-        {(Object.keys(RESIDENTS) as ResidentId[]).map((id) => (
+        {residentsHere(state).map((id) => (
           <Resident key={id} id={id} warden={warden} />
         ))}
         <Sprouts state={state} />

@@ -19,6 +19,7 @@ export const RESIDENT_NAMES: Record<ResidentId, string> = {
   tindle: 'Tindle',
   ashwick: 'Proctor Ashwick',
   sprocket: 'Headmaster Sprocket',
+  quill: 'Warden Quill',
 };
 
 /**
@@ -116,6 +117,19 @@ export function residentLines(state: CampaignState, who: ResidentId): string[] {
       'Don’t build for the look of it. Well, a little for the look of it. But mostly for the field.',
     );
   }
+  if (who === 'quill') {
+    lines.push(
+      state.rangeBest > 0
+        ? `Your best at the throwing range is ${state.rangeBest}. Mine is higher. I will not say by how much.`
+        : 'There is a throwing range behind the Kiln, if Sprocket ever builds it. I will be on it.',
+    );
+    lines.push(
+      'The battle boards are pinned up here every morning. I read them first, before the weather. Priorities.',
+    );
+    lines.push(
+      'A squad that stands about is a squad that is losing. Keep every Sproutling busy and the day comes to you.',
+    );
+  }
   const friend = state.rescued?.[state.rescued.length - 1];
   const news = state.homecoming?.day === state.day ? state.homecoming.found : undefined;
   if (friend && !news?.includes(friend)) lines.push(FRIEND_LINES[who][friend]);
@@ -164,6 +178,14 @@ const STAGE_LINES: Record<ResidentId, Record<StoryStage, string>> = {
     whole:
       'A whole Clock and a whole town. I’m having a plaque made. Then another for the first plaque.',
   },
+  quill: {
+    start: 'Quiet, is it not? It will not stay quiet. Nothing does once a Warden turns up.',
+    early: 'You are quicker than when you came. Not quick. Quicker.',
+    middle:
+      'Half a Clock. I had meant to fix it myself, you know. I find I mind less than I expected.',
+    late: 'Nearly there. When it strikes, I want to be standing next to it. So do you. We can share.',
+    whole: 'It goes. We did that. Now: a race to the far gate and back. No? Tomorrow, then.',
+  },
 };
 
 /**
@@ -192,6 +214,7 @@ const FOUND_LINES: Record<ResidentId, (name: string) => string> = {
   tindle: (name) => `${name}’s home! I’ve set another cup out. The Clock ticked twice, I swear it.`,
   ashwick: (name) => `You brought ${name} back. I’d stopped saying the name aloud. I can again.`,
   sprocket: (name) => `${name}! A room, ${name} needs a room. I have three drawn already.`,
+  quill: (name) => `${name}, home. Well done. I mean it. I would have been faster, but I mean it.`,
 };
 
 /** A standing remark about the friend most lately brought home. */
@@ -210,6 +233,11 @@ const FRIEND_LINES: Record<ResidentId, Record<CastawayId, string>> = {
     pip: 'Pip sorted my drawings by size. Then by colour. I’ve never been so organised!',
     wick: 'Wick knows how everything here was built the first time. I take notes. So many notes.',
     hob: 'Hob wants a bell tower. I said yes before Hob finished asking. Where shall we put it?',
+  },
+  quill: {
+    pip: 'Pip timed me round the plaza. Then timed you. I am not telling you the results.',
+    wick: 'Wick says I throw like a lift-cable snapping. I am choosing to take that well.',
+    hob: 'Hob rings a bell when I come home first. Hob has not rung it for you yet.',
   },
 };
 
@@ -231,6 +259,12 @@ const WAY_LINES: Record<ResidentId, Record<ExpansionId, string>> = {
       'A bridge, Warden! An actual bridge! I’ve been walking across it to see if it’s still there.',
     hill: 'The lift! The lift! I’ve been up and down eleven times. For inspection. Purely inspection.',
     tower: 'Stairs inside the Clock! We can sell tickets. We won’t. But we could.',
+  },
+  quill: {
+    island: 'I swam to the island before the bridge was up. It is shorter by bridge. Not by much.',
+    hill: 'The hill is good for sprints. Up the lift, down the steps. Twice before breakfast.',
+    tower:
+      'I have been up the Crown. You can see the whole field from there, and every mistake on it.',
   },
 };
 
@@ -261,6 +295,15 @@ export function lastDayLine(state: CampaignState, who: ResidentId): string | nul
     return grown > 0
       ? `Everyone home yesterday, and ${grown} new ones in the Kiln besides. A good day’s sailing.`
       : 'Everyone home yesterday. That’s the first thing I check, and the last.';
+  }
+  if (who === 'quill') {
+    const hauls = form?.hauls ?? 0;
+    const idle = form?.idle ?? 0;
+    if (idle > 0.4)
+      return `Your squad stood about for ${Math.round(idle * 100)} in a hundred of yesterday. I counted. Somebody has to.`;
+    return hauls > 0
+      ? `${hauls.toFixed(1)} hauls a minute yesterday. Respectable. I manage more. Not many more.`
+      : 'Nothing hauled yesterday? Then today you have nothing to lose.';
   }
   if (back.built && back.built.length > 0) {
     const first = BUILDINGS[back.built[0].id].name;

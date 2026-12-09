@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef, type MutableRefObject, type ReactNode } from 'react';
 import type { Group, Mesh } from 'three';
+import { audio } from '../audio/audioManager';
 import { Block, Post } from './BuildingMesh';
 import { RESIDENTS, type ResidentId } from './layout';
 
@@ -14,7 +15,13 @@ import { RESIDENTS, type ResidentId } from './layout';
  * - Headmaster Sprocket: round, in a plum coat, spectacles and a white moustache, a top hat with a
  *   ticking clock in its band and a sprig on top. Rocks on his heels and waves when you are near.
  *
- * Each turns to face the Warden when they come within talking distance.
+ * - Warden Quill, the rival (F1): lean, in a blue Warden's coat with a long red scarf and a quill in
+ *   the hat. Strides briskly up and back by the notice board, tossing a pebble and catching it,
+ *   and stops to read the battle boards.
+ *
+ * Each walks their own way (F1): Ashwick's measured beat, Tindle's hops round the spot, Sprocket's
+ * waddle, Quill's quick strides. Each turns to face the Warden within talking distance, and says
+ * hello aloud in their own voice.
  */
 
 type Warden = MutableRefObject<{ x: number; z: number }>;
@@ -69,7 +76,14 @@ function Tindle({ near }: { near: () => number }) {
     }
     if (body.current) {
       const hop = t < hopUntil.current ? Math.abs(Math.sin(t * 9)) * 0.35 : 0;
-      body.current.position.y = hop + Math.abs(Math.sin(t * 3.2)) * 0.06;
+      // Hopping round the spot in a little ring while nobody is near; still to talk.
+      const roaming = near() > 6;
+      const a = t * 0.45;
+      const r = roaming ? 0.9 : 0;
+      body.current.position.x += (Math.sin(a) * r - body.current.position.x) * 0.05;
+      body.current.position.z += (Math.cos(a) * r - body.current.position.z) * 0.05;
+      body.current.position.y =
+        hop + Math.abs(Math.sin(t * (roaming ? 6.4 : 3.2))) * (roaming ? 0.14 : 0.06);
       body.current.rotation.z = Math.sin(t * 1.7) * 0.06;
     }
     if (cog.current) cog.current.rotation.z = t * 2.4;
@@ -221,9 +235,13 @@ function Sprocket({ near }: { near: () => number }) {
     const t = clock.elapsedTime;
     const close = near() < 5;
     if (body.current) {
-      // Rocking on his heels.
+      // Rocking on his heels; with nobody near, a waddle side to side along his doorstep.
       body.current.rotation.x = Math.sin(t * 1.4) * 0.07;
       body.current.position.y = Math.max(0, Math.sin(t * 1.4)) * 0.04;
+      const waddle = close ? 0 : 1;
+      body.current.rotation.z = Math.sin(t * 4) * 0.12 * waddle;
+      body.current.position.x +=
+        (Math.sin(t * 0.3) * 1.2 * waddle - body.current.position.x) * 0.03;
     }
     if (hand.current) hand.current.rotation.z = -Math.floor(t) * ((Math.PI * 2) / 12);
     if (waving.current) {
@@ -285,10 +303,126 @@ function Sprocket({ near }: { near: () => number }) {
   );
 }
 
+/** Warden Quill, the rival: blue coat, red scarf, a quill in the hat; strides and tosses a pebble. */
+function Quill({ near }: { near: () => number }) {
+  const body = useRef<Group>(null);
+  const pebble = useRef<Mesh>(null);
+  const tossArm = useRef<Group>(null);
+  const legs = useRef<Group[]>([]);
+  const scarf = useRef<Group>(null);
+  const pace = useRef({ x: 0, dir: 1, stop: 0 });
+  useFrame(({ clock }, delta) => {
+    const t = clock.elapsedTime;
+    const dt = Math.min(delta, 0.1);
+    const g = body.current;
+    if (!g) return;
+    const p = pace.current;
+    const talking = near() < 4.5;
+    let walking = false;
+    if (!talking) {
+      if (p.stop > 0) p.stop -= dt;
+      else {
+        walking = true;
+        p.x += p.dir * dt * 1.8;
+        if (Math.abs(p.x) > 1.6) {
+          p.x = Math.sign(p.x) * 1.6;
+          p.dir = -p.dir;
+          // At one end, a long look at the boards; at the other, barely a pause.
+          p.stop = p.dir > 0 ? 3 : 0.5;
+        }
+      }
+    }
+    g.position.x = p.x;
+    g.position.y = walking ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
+    // Faces the way they stride; stopped, towards the notice board behind them to the north-west.
+    const heading = talking ? 0 : walking ? (p.dir * Math.PI) / 2 : Math.PI * 1.25;
+    g.rotation.y = turnToward(g.rotation.y, heading, dt * 7);
+    legs.current.forEach((leg, i) => {
+      leg.rotation.x = walking ? Math.sin(t * 9 + i * Math.PI) * 0.5 : 0;
+    });
+    // The pebble goes up and comes down, once every second and a bit.
+    const toss = (t * 0.8) % 1;
+    if (pebble.current) pebble.current.position.y = 1.45 + Math.sin(toss * Math.PI) * 0.7;
+    if (tossArm.current) tossArm.current.rotation.x = -0.9 - Math.max(0, 0.25 - toss) * 2;
+    if (scarf.current)
+      scarf.current.rotation.x = 0.25 + (walking ? 0.5 : 0) + Math.sin(t * 6) * 0.08;
+  });
+  return (
+    <group ref={body}>
+      {[-1, 1].map((side, i) => (
+        <group
+          key={side}
+          position={[side * 0.13, 0.62, 0]}
+          ref={(node) => {
+            if (node) legs.current[i] = node;
+          }}
+        >
+          <Post at={[0, -0.62, 0]} radius={0.08} height={0.62} colour="#232a36" />
+        </group>
+      ))}
+      {/* A fitted blue Warden's coat, belted, with a brass whistle on a cord. */}
+      <Post at={[0, 0.55, 0]} radius={0.34} top={0.27} height={0.95} colour="#3a6a9a" />
+      <Post at={[0, 0.86, 0]} radius={0.31} height={0.08} colour="#2a2018" />
+      <mesh position={[0.1, 1.15, 0.29]} rotation={[0.3, 0, 0]}>
+        <cylinderGeometry args={[0.03, 0.03, 0.12, 8]} />
+        <meshStandardMaterial color="#e8c15a" metalness={0.6} roughness={0.3} />
+      </mesh>
+      {/* The other hand on the hip; this one tosses the pebble. */}
+      <Post at={[-0.38, 0.85, 0]} radius={0.07} height={0.5} colour="#3a6a9a" />
+      <group ref={tossArm} position={[0.36, 1.35, 0]}>
+        <Post at={[0, -0.45, 0]} radius={0.07} height={0.45} colour="#3a6a9a" />
+      </group>
+      <mesh ref={pebble} position={[0.36, 1.45, 0.42]}>
+        <sphereGeometry args={[0.06, 8, 6]} />
+        <meshStandardMaterial color="#9a9488" />
+      </mesh>
+      {/* The long red scarf, an end blowing out behind. */}
+      <Post at={[0, 1.38, 0]} radius={0.2} height={0.1} colour="#c84a3a" />
+      <group ref={scarf} position={[0.1, 1.42, -0.18]}>
+        <Block at={[0, -0.3, -0.04]} size={[0.12, 0.6, 0.04]} colour="#c84a3a" />
+      </group>
+      {/* Head, sharp brows, dark hair, a narrow brimmed hat with a quill. */}
+      <mesh position={[0, 1.72, 0]} castShadow>
+        <sphereGeometry args={[0.24, 14, 10]} />
+        <meshStandardMaterial color="#d9a47c" />
+      </mesh>
+      <Eyes y={1.75} z={0.21} apart={0.09} size={0.032} />
+      {[-1, 1].map((side) => (
+        <Block
+          key={side}
+          at={[side * 0.09, 1.82, 0.22]}
+          size={[0.1, 0.025, 0.03]}
+          turn={-side * 0.35}
+          colour="#2a1c14"
+        />
+      ))}
+      <mesh position={[0, 1.78, -0.05]} scale={[0.26, 0.2, 0.26]}>
+        <sphereGeometry args={[1, 12, 8]} />
+        <meshStandardMaterial color="#2a1c14" />
+      </mesh>
+      <Post at={[0, 1.9, 0]} radius={0.34} height={0.03} colour="#1e2a3a" />
+      <Post at={[0, 1.92, 0]} radius={0.2} top={0.17} height={0.22} colour="#1e2a3a" />
+      <mesh position={[-0.16, 2.12, -0.04]} rotation={[0.2, 0, 0.55]} scale={[0.05, 0.34, 0.02]}>
+        <sphereGeometry args={[1, 8, 6]} />
+        <meshStandardMaterial color="#f4f0e8" />
+      </mesh>
+    </group>
+  );
+}
+
+/** What each says aloud on seeing the Warden (heard as their voice, not read). */
+const GREETINGS: Record<ResidentId, string> = {
+  tindle: 'Warden! Warden, come and look at this!',
+  ashwick: 'Warden. Good.',
+  sprocket: 'Ah, Warden! Splendid, splendid timing!',
+  quill: 'You again. Fine.',
+};
+
 const FIGURES: Record<ResidentId, (props: { near: () => number }) => ReactNode> = {
   tindle: Tindle,
   ashwick: Ashwick,
   sprocket: Sprocket,
+  quill: Quill,
 };
 
 /** A resident at their spot, turning to face the Warden. */
@@ -296,9 +430,18 @@ export function Resident({ id, warden }: { id: ResidentId; warden: Warden }) {
   const facing = useRef<Group>(null);
   const spot = RESIDENTS[id];
   const near = () => Math.hypot(warden.current.x - spot.x, warden.current.z - spot.z);
-  useFrame((_, delta) => {
+  const greeted = useRef({ at: -99, near: false });
+  useFrame(({ clock }, delta) => {
     const node = facing.current;
     if (!node) return;
+    // Hello, aloud, on coming up to them: once, and not again for a while.
+    const close = near() < 4.5;
+    const g = greeted.current;
+    if (close && !g.near && clock.elapsedTime - g.at > 25) {
+      g.at = clock.elapsedTime;
+      audio.speak(id, GREETINGS[id]);
+    }
+    g.near = close;
     // Within talking distance they turn to the Warden; otherwise back to the way they face.
     const want = near() < 7 ? Math.atan2(warden.current.x - spot.x, warden.current.z - spot.z) : 0;
     node.rotation.y = turnToward(node.rotation.y, want, Math.min(1, delta * 4));
