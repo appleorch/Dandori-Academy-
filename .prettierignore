@@ -4,3 +4,5 @@ package-lock.json
 docs
 BALANCE.md
 .board-build
+# Written by the leaderboard workflow, not by hand.
+leaderboard/logs

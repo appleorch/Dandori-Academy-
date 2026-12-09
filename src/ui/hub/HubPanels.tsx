@@ -781,9 +781,7 @@ export function PlotPanel({ state, place }: { state: CampaignState; place: Expan
                 >
                   {t(up ? 'hub.plot.instead' : 'hub.plot.build')} · 🔩 {spec.spares}
                 </button>
-                {why === 'spares' && (
-                  <p className="note warn">{t(`hub.plot.short.${why}`)}</p>
-                )}
+                {why === 'spares' && <p className="note warn">{t(`hub.plot.short.${why}`)}</p>}
               </>
             )}
           </div>

@@ -351,7 +351,8 @@ export const EN = {
   'base.maxed': 'Nothing left to add. It is everything it can be.',
   'base.shopClosed': 'The Trading Post isn’t open yet. Build it, and the shelves fill by morning.',
   'base.sprays': 'Sprays',
-  'base.spraysBrewed': 'Brewed overnight from berries carried home: bring berries back to make more.',
+  'base.spraysBrewed':
+    'Brewed overnight from berries carried home: bring berries back to make more.',
   'base.inHand': 'In hand: {ember} Emberbrew, {still} Stillwater.',
   'base.outfits': 'Warden outfits',
   'base.plain': 'Plain',
