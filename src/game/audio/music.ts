@@ -561,6 +561,20 @@ const STEPS_PER_BAR = 16;
 const LOOKAHEAD = 0.35;
 const TICK_MS = 90;
 
+/** The story's places: each a variation on the main theme, the Clock's (G1). */
+const AREA_TRACKS: ReadonlySet<TrackName> = new Set(['meadow', 'autumn', 'marsh', 'dusk', 'cave']);
+
+/**
+ * The leitmotif that takes the tune in bar `bar` (counted from the song's start), if any: the
+ * song's own once in every eight bars, and in the story's places the Clock's theme once in every
+ * sixteen, in the place's own mode and voice, so each area is heard as a variation on it (G1).
+ */
+export function themeBar(track: TrackName, motif: Motif | undefined, bar: number): Motif | null {
+  if (AREA_TRACKS.has(track) && bar % 16 === 8) return 'clock';
+  if (motif !== undefined && bar % 8 === 4) return motif;
+  return null;
+}
+
 /** A motif laid out as a bar of sixteen steps, as a lead phrase is. */
 export function motifSteps(motif: Motif): (number | null)[] {
   const steps: (number | null)[] = Array(STEPS_PER_BAR).fill(null);
@@ -876,10 +890,13 @@ export class MusicPlayer {
     }
     if (song.lead && level >= song.lead.from) {
       const instrument = arrangement.lead ?? INSTRUMENT_FOR[song.lead.voice];
-      // Once in every eight bars the song's leitmotif takes the tune, from its own root.
-      const motifBar = song.motif !== undefined && barIndex % 8 === 4;
-      const phrase = motifBar
-        ? motifSteps(song.motif as Motif)
+      // Now and then a leitmotif takes the tune, from the song's own root (see themeBar).
+      const theme = this.current
+        ? themeBar(this.current, song.motif, Math.floor(step / STEPS_PER_BAR))
+        : null;
+      const motifBar = theme !== null;
+      const phrase = theme
+        ? motifSteps(theme)
         : song.lead.phrases[song.lead.order[barIndex % song.lead.order.length]];
       const offset = phrase[beat];
       if (offset !== null) {

@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.127.0',
+    date: '2026-12-09',
+    changes: [
+      'Every place in the story is now heard as a variation on the main theme (G1): once in every sixteen bars the Clock’s theme takes the tune, in the place’s own key, mode and instruments.',
+    ],
+  },
+  {
     version: '0.126.0',
     date: '2026-12-09',
     changes: [

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { audio } from './audioManager';
 import { instrumentBytes, INSTRUMENTS, renderInstrument, SAMPLE_HZ } from './instruments';
-import { ARRANGEMENTS, MOTIFS, motifSteps } from './music';
+import { ARRANGEMENTS, MOTIFS, motifSteps, themeBar } from './music';
 
 describe('the instruments', () => {
   it('renders every instrument as a clean, bounded sample', () => {
@@ -54,6 +54,24 @@ describe('the score', () => {
         motif.length,
       );
     }
+  });
+
+  it('plays each of the story’s places as a variation on the Clock’s theme (G1)', () => {
+    const bars = (track: Parameters<typeof themeBar>[0], motif?: keyof typeof MOTIFS) =>
+      Array.from({ length: 32 }, (_, bar) => themeBar(track, motif, bar));
+    for (const track of ['meadow', 'autumn', 'marsh', 'dusk', 'cave'] as const) {
+      expect(
+        bars(track, 'ashwick').filter((m) => m === 'clock'),
+        track,
+      ).toHaveLength(2);
+      expect(
+        bars(track, 'ashwick').filter((m) => m === 'ashwick'),
+        track,
+      ).toHaveLength(4);
+    }
+    // Elsewhere, only the song's own motif.
+    expect(bars('poker').every((m) => m === null)).toBe(true);
+    expect(bars('menu', 'clock').filter((m) => m === 'clock')).toHaveLength(4);
   });
 
   it('has a morning, a working-day and a sunset arrangement', () => {
