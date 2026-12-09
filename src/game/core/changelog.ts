@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.118.0',
+    date: '2026-12-09',
+    changes: [
+      'One art direction (L15): every outdoor section’s light now turns golden at the same moment, as the story’s sunset begins and the safe rings appear. The Orchard’s misty evening is warmer, and the Foundry’s sky goes orange before it goes violet, like the rest.',
+    ],
+  },
+  {
     version: '0.117.0',
     date: '2026-12-09',
     changes: [

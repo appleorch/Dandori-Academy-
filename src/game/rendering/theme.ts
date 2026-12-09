@@ -50,6 +50,12 @@ export interface ThemeLook {
   lantern: number;
 }
 
+/**
+ * Where golden hour begins on every outdoor sky (L15): the same moment the story's sunset
+ * starts (K3), so the light turns gold as the safe rings appear, in every section.
+ */
+export const SUNSET_STOP = 0.85;
+
 const DAYLIGHT: readonly SkyStop[] = [
   {
     at: 0,
@@ -177,7 +183,7 @@ export const THEMES: Record<LevelTheme, ThemeLook> = {
         air: '#dcc49a',
       },
       {
-        at: 0.85,
+        at: SUNSET_STOP,
         sun: '#ff9248',
         sunPower: 2.5,
         sky: '#f0b890',
@@ -248,13 +254,13 @@ export const THEMES: Record<LevelTheme, ThemeLook> = {
         air: '#a8bcb4',
       },
       {
-        at: 0.88,
-        sun: '#d8a070',
-        sunPower: 1.7,
-        sky: '#b8a8a8',
+        at: SUNSET_STOP,
+        sun: '#f0a060',
+        sunPower: 1.8,
+        sky: '#c8b0a0',
         bounce: '#4a5a44',
         skyPower: 1,
-        air: '#a09088',
+        air: '#b09888',
       },
       {
         at: 1,
@@ -315,9 +321,18 @@ export const THEMES: Record<LevelTheme, ThemeLook> = {
         air: '#e09a78',
       },
       {
-        at: 0.88,
+        at: SUNSET_STOP,
+        sun: '#ff9048',
+        sunPower: 2.1,
+        sky: '#e8a898',
+        bounce: '#5a4a3e',
+        skyPower: 0.9,
+        air: '#d08a70',
+      },
+      {
+        at: 0.94,
         sun: '#e0508a',
-        sunPower: 1.9,
+        sunPower: 1.7,
         sky: '#a080c0',
         bounce: '#4a4460',
         skyPower: 0.85,
@@ -390,7 +405,7 @@ export const THEMES: Record<LevelTheme, ThemeLook> = {
         air: '#c4d8c0',
       },
       {
-        at: 0.88,
+        at: SUNSET_STOP,
         sun: '#ffb070',
         sunPower: 2.5,
         sky: '#f0d0b0',

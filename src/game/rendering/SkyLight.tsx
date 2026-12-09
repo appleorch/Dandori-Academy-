@@ -12,7 +12,7 @@ import {
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Simulation } from '../simulation/Simulation';
 import { campaignAbilities } from '../campaign/campaign';
-import { themeOf } from './theme';
+import { SUNSET_STOP, themeOf } from './theme';
 
 /** Half-width of the area the sun's shadow map covers, centred on the captain. */
 const SHADOW_REACH = 32;
@@ -31,7 +31,6 @@ interface SkyLightProps {
 /** In the story, the sun takes this long to set: the last stretch of every day. */
 export const STORY_SUNSET_SECONDS = 90;
 /** Where sunset begins in a setting's sky stops (see theme.ts). */
-const SUNSET_STOP = 0.85;
 /** Where a dusk run's light starts, on the same scale. */
 const DUSK_FROM = 0.87;
 /** How much a dusk run dims the sun and the sky. */
