@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.117.0',
+    date: '2026-12-09',
+    changes: [
+      'A twist at the middle (L10): the night half the Great Clock is home, the Hollow Warden takes back the section you have opened up most. Its brambles grow back, its beacons go dark and the beasts beaten there return; the parts and relics already home stay home. Ashwick, the Headmaster and Tindle tell you about it on the radio the next morning, and the Warden’s log notes it.',
+    ],
+  },
+  {
     version: '0.116.0',
     date: '2026-12-09',
     changes: [

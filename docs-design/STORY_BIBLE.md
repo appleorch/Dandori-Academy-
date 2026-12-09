@@ -61,13 +61,14 @@ Clock wrong.
 
 ## The beats
 
-| Beat                     | Where                         | Scene                                                                                        |
-| ------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| The first morning        | Wild Quad, day 1              | Sprocket sets the task; Ashwick on the radio; Tindle plucked first                           |
-| Each section's first day | Orchard, Foundry, Observatory | The section introduced; Quill met in the Foundry; Sprocket's confession in the Observatory   |
-| Each part's return       | Any section                   | The Kiln, the part's name, and a line from Sprocket, Ashwick or Tindle, by how many are home |
-| Each boss                | First time roused on a field  | Intro card with its name and title                                                           |
-| The endings              | Base camp                     | The Great Clock in the courtyard, the ending's words, the credits                            |
+| Beat                     | Where                         | Scene                                                                                                  |
+| ------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
+| The first morning        | Wild Quad, day 1              | Sprocket sets the task; Ashwick on the radio; Tindle plucked first                                     |
+| Each section's first day | Orchard, Foundry, Observatory | The section introduced; Quill met in the Foundry; Sprocket's confession in the Observatory             |
+| Each part's return       | Any section                   | The Kiln, the part's name, and a line from Sprocket, Ashwick or Tindle, by how many are home           |
+| Each boss                | First time roused on a field  | Intro card with its name and title                                                                     |
+| The twist (L10)          | The morning after half home   | The Hollow Warden has taken back the section opened up most; Ashwick, Sprocket and Tindle on the radio |
+| The endings              | Base camp                     | The Great Clock in the courtyard, the ending's words, the credits                                      |
 
 The three endings (`src/game/campaign/endings.ts`): every part home within thirty days (the first
 bell of term), every part home late (better late), or the limit passing with parts still out (a

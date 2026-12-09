@@ -2,6 +2,7 @@ import { WORKER } from '../core/config';
 import { weatherFor, withWeather } from './weather';
 import { duskOpen, withDusk } from './dusk';
 import { afterTreasures, remixBeasts } from './afterClock';
+import { openedUp, reclaim } from './twist';
 import {
   fieldEventFor,
   supplyPrice,
@@ -202,6 +203,8 @@ export interface CampaignState {
   dusk?: boolean;
   /** The story day of the last dusk run, if any. */
   lastDusk?: number;
+  /** The section the Hollow Warden took back at the story's middle (L10, twist.ts). */
+  twist?: string;
 }
 
 /** A day's haul as it arrives home: parts for the Clock, relics for the vault, new Sproutlings. */
@@ -350,6 +353,41 @@ function newGiftsFor(state: CampaignState, parts: Record<string, number>): Abili
 }
 
 /** Parts home in every section. */
+/** Parts home when the Hollow Warden takes a section back (L10): half the Clock. */
+export const TWIST_AT = Math.ceil(totalParts() / 2);
+
+/**
+ * The night half the Clock comes home (L10): the Hollow Warden takes back the section the Warden
+ * has opened up most (see twist.ts). Once in a story.
+ */
+function withTwist(before: CampaignState, next: CampaignState): CampaignState {
+  if (next.twist || allPartsHome(before) >= TWIST_AT || allPartsHome(next) < TWIST_AT) return next;
+  const records: [string, { done: string[]; wear: Record<string, number> }][] = [
+    [next.section, next],
+    ...Object.entries(next.others).filter(([id]) => id !== next.section),
+  ];
+  const [id, record] = records.reduce((best, entry) =>
+    openedUp(entry[1]) > openedUp(best[1]) ? entry : best,
+  );
+  const section = sectionById(id);
+  if (!section) return next;
+  const taken = reclaim(record, section.level, returns);
+  const name = section.name;
+  const log = next.log.map((entry, i) =>
+    i === next.log.length - 1
+      ? { ...entry, text: `${entry.text} ${t('log.twist', { section: name })}` }
+      : entry,
+  );
+  return id === next.section
+    ? { ...next, ...taken, twist: id, log }
+    : {
+        ...next,
+        others: { ...next.others, [id]: { ...next.others[id], ...taken } },
+        twist: id,
+        log,
+      };
+}
+
 /** Every part of the Great Clock is home: the sections play their second round (L9). */
 export function clockWhole(state: CampaignState): boolean {
   return allPartsHome(state) >= totalParts();
@@ -1081,7 +1119,7 @@ export function settleDay(
     },
   };
   return {
-    state: next,
+    state: withTwist(state, next),
     report: {
       day,
       newParts,
@@ -1632,6 +1670,7 @@ function parseBase(
     ),
     ...(raw.dusk === true ? { dusk: true } : {}),
     ...(typeof raw.lastDusk === 'number' ? { lastDusk: count(raw.lastDusk) } : {}),
+    ...(typeof raw.twist === 'string' && sectionById(raw.twist) ? { twist: raw.twist } : {}),
     ...parseLayout(raw.layout),
     ...parsePlaced(raw.placed),
     ...withPhotos(readPhotos(raw.photos)),

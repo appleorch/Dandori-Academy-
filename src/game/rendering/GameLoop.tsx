@@ -48,6 +48,8 @@ import { bestKey, LAST_KEY, putReplay } from '../replay/replayStore';
 import { GAME_VERSION } from '../core/changelog';
 import type { ModeId } from '../modes/modes';
 import { KIND_SCENES, LINE_SECONDS, openingScene } from '../story/scenes';
+import { twistScene } from '../campaign/twist';
+import { sectionById } from '../campaign/sections';
 import {
   advanceGuide,
   FIRST_DAY_WARNING,
@@ -494,6 +496,12 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       const opening = openingScene(section);
       if (opening && !store.save.scenesSeen.includes(opening.id)) {
         store.playScene(opening);
+        return;
+      }
+      // The morning after the Hollow Warden took a section back (L10).
+      const taken = sectionById(store.save.campaign.twist ?? '');
+      if (taken && !store.save.scenesSeen.includes('twist')) {
+        store.playScene(twistScene(taken.name));
         return;
       }
     }

@@ -432,6 +432,8 @@ export const EN = {
   'gear.grappleVine.text':
     'The Warden climbs cliff faces and ledges that the squad must walk round.',
   'ui.resultsScreen.gearWon': 'Gear won:',
+  'log.twist':
+    'In the night something went through {section}: the brambles are back and the beacons out.',
   'gift.radar.name': 'The Chime of Finding',
   'gift.radar.text': 'Parts still out show on the base camp map, wherever you have explored.',
   'gift.whistle.name': 'The Long Whistle',
