@@ -5,6 +5,7 @@ import { defineLevel } from '../world/level';
 import { QUAD_ICEHOUSE } from './quad';
 import { FOUNDRY_FLUE } from './foundry';
 import { OBSERVATORY_VAULT } from './observatory';
+import { WILDS_CRYPT } from './wilds';
 import { ORCHARD_DEEP, ORCHARD_ROOTS } from './orchard';
 
 beforeAll(async () => {
@@ -89,5 +90,18 @@ describe('the caves rebuilt as puzzles (C5)', () => {
       Math.abs(fuse.x - gallery.x) <= gallery.w / 2 &&
         Math.abs(fuse.z - gallery.z) <= gallery.d / 2,
     ).toBe(true);
+  });
+
+  it('the Crypt: a bell loft with a drop, and a sump its sluice lets down', () => {
+    const level = defineLevel(WILDS_CRYPT);
+    const sim = new Simulation(level);
+    const deep = level.treasures.find((t) => t.id === 'crypt-3');
+    const sluice = level.gates?.find((g) => g.style === 'sluice');
+    if (!deep || !sluice?.drains) throw new Error('no sump');
+    expect(sim.inWater(deep.x, deep.z)).toBe(true);
+    sim.setLakeLevel(sluice.drains.lake, sluice.drains.to);
+    expect(sim.inWater(deep.x, deep.z)).toBe(false);
+    expect(level.ledges?.length).toBe(1);
+    sim.dispose();
   });
 });

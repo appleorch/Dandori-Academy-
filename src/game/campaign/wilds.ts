@@ -1,4 +1,4 @@
-import { cornerLedge } from '../world/course';
+import { cornerLedge, terrace, terraces } from '../world/course';
 import type { TerrainFeature } from '../world/terrain';
 import type { LevelSpec } from '../world/levelTypes';
 
@@ -341,14 +341,30 @@ export const AUTUMN_WILDS: LevelSpec = {
   ],
 };
 
-/** The Crypt, under the Ruined Chapel: cold stone, old bells, and three finds. */
+/** The Crypt's bell loft (C5): up a ramp from the nave, with a drop off its east end. */
+const BELL_LOFT = terraces(
+  terrace([4, -23, 26, -8], 3, [
+    { side: 's', from: 6, to: 12, kind: 'ramp' },
+    { side: 'e', from: -20, to: -14, kind: 'ledge' },
+  ]),
+);
+
+/** The Crypt's sump, by index into its lakes. */
+const CRYPT_SUMP = 0;
+
+/**
+ * The crypt under the ruined chapel, rebuilt as a puzzle (C5): a bell loft up a ramp, with only a
+ * drop off its far end; a flooded sump in the south-east only a Dewling can reach the bottom of,
+ * until its sluice is broken; and the Snuffer between them, putting the lights out.
+ */
 export const WILDS_CRYPT: LevelSpec = {
   id: 'campaign-wilds-crypt',
   stage: 0,
   side: true,
   name: 'The Crypt',
   theme: 'cave',
-  brief: 'The crypt under the ruined chapel: cold stone and old, cracked bells.',
+  brief:
+    'The crypt under the ruined chapel: a bell loft of cracked bells, and a flooded sump below.',
   wallLook: 'ruin',
   width: 72,
   depth: 46,
@@ -358,22 +374,26 @@ export const WILDS_CRYPT: LevelSpec = {
   startingWorkers: 0,
   captain: { x: -30, z: 0 },
   kiln: { x: -33, z: 0 },
-  obstacles: [
-    { x: -12, z: -10, w: 3, d: 22 },
-    { x: 6, z: 12, w: 3, d: 20 },
-    { x: 22, z: -8, w: 3, d: 18 },
+  obstacles: [...BELL_LOFT.walls, { x: -12, z: -10, w: 3, d: 22 }, { x: 6, z: 14, w: 3, d: 18 }],
+  plateaus: BELL_LOFT.plateaus,
+  ramps: BELL_LOFT.ramps,
+  ledges: BELL_LOFT.ledges,
+  terrain: [{ type: 'basin', x: 28, z: 14, radius: 6, depth: 2, edge: 3 }],
+  lakes: [{ x: 28, z: 14, w: 16, d: 16, surface: -0.2 }],
+  gates: [
+    { x: 19, z: 14, w: 2, d: 6, hp: 140, style: 'sluice', drains: { lake: CRYPT_SUMP, to: -2.2 } },
   ],
   drips: [{ x: -17, z: 15, period: 4, offset: 0 }],
-  beacons: [{ x: 14, z: 0 }],
+  beacons: [{ x: 16, z: 2 }],
   treasures: [
     { id: 'crypt-1', x: -20, z: 16, weight: 2 },
-    { id: 'crypt-2', x: 14, z: -16, weight: 3 },
-    { id: 'crypt-3', x: 30, z: 14, weight: 3 },
+    { id: 'crypt-2', x: 16, z: -16, weight: 3 },
+    { id: 'crypt-3', x: 28, z: 14, weight: 3 },
   ],
   pods: [],
   enemies: [
-    { x: -2, z: -14, kind: 'skitter' },
-    { x: -4, z: -16, kind: 'skitter' },
+    { x: -2, z: 14, kind: 'skitter' },
+    { x: 0, z: 16, kind: 'skitter' },
     { x: 30, z: 0, kind: 'snuffer' },
   ],
 };

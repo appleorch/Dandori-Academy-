@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.136.0',
+    date: '2026-12-09',
+    changes: [
+      'The Crypt is rebuilt as a puzzle cave (C5), the last of the six: a bell loft up a ramp with only a drop off its far end, and a flooded sump only a Dewling can reach the bottom of until its sluice is broken, with the Snuffer between them. Every cave now has height and a puzzle of its own.',
+    ],
+  },
+  {
     version: '0.135.0',
     date: '2026-12-09',
     changes: [
