@@ -23,7 +23,7 @@ export interface PlaceBuilding {
   text: string;
   /** What it does, in a line. */
   effect: string;
-  coins: number;
+  /** Spare parts it takes: the places are built with spare parts alone (L11). */
   spares: number;
 }
 
@@ -34,8 +34,7 @@ export const PLACE_BUILDINGS: Record<PlaceBuildingId, PlaceBuilding> = {
     name: 'The fish weir',
     text: 'Stakes and wicker across the island’s shallows. Tindle buys whatever it catches.',
     effect: '+15 coins with every homecoming',
-    coins: 120,
-    spares: 4,
+    spares: 6,
   },
   boatShed: {
     id: 'boatShed',
@@ -43,8 +42,7 @@ export const PLACE_BUILDINGS: Record<PlaceBuildingId, PlaceBuilding> = {
     name: 'The boat shed',
     text: 'The old boat, mended, and someone to row it round the lake for what washes up.',
     effect: '+1 spare part with every homecoming',
-    coins: 120,
-    spares: 4,
+    spares: 6,
   },
   beehive: {
     id: 'beehive',
@@ -52,8 +50,7 @@ export const PLACE_BUILDINGS: Record<PlaceBuildingId, PlaceBuilding> = {
     name: 'The beehive',
     text: 'Above the fog the flowers never close. The bees bring the Nectar Garden more than it can.',
     effect: '2 more of the smallest grow a day overnight',
-    coins: 160,
-    spares: 6,
+    spares: 8,
   },
   herbTerrace: {
     id: 'herbTerrace',
@@ -61,8 +58,7 @@ export const PLACE_BUILDINGS: Record<PlaceBuildingId, PlaceBuilding> = {
     name: 'The herb terrace',
     text: 'Feverfew, comfrey and a mint that smells like rain. The Rest Ward sends up for it nightly.',
     effect: '1 more of the day’s lost finds the way back',
-    coins: 160,
-    spares: 6,
+    spares: 8,
   },
   workbench: {
     id: 'workbench',
@@ -70,8 +66,7 @@ export const PLACE_BUILDINGS: Record<PlaceBuildingId, PlaceBuilding> = {
     name: 'The clockmaker’s bench',
     text: 'Under the great bell, where the Clock’s own tools were kept. Every part fitted leaves offcuts.',
     effect: '+2 spare parts with each Clock part home',
-    coins: 200,
-    spares: 8,
+    spares: 10,
   },
   cradleLoft: {
     id: 'cradleLoft',
@@ -79,8 +74,7 @@ export const PLACE_BUILDINGS: Record<PlaceBuildingId, PlaceBuilding> = {
     name: 'The cradle loft',
     text: 'A warm loft round the bell’s chimney, where the Nursery’s newest sleep to its ticking.',
     effect: 'The Nursery raises 1 more each night',
-    coins: 200,
-    spares: 8,
+    spares: 10,
   },
 };
 
@@ -103,7 +97,7 @@ const has = (state: Pick<CampaignState, 'grounds'>, id: PlaceBuildingId) =>
   placeBuilding(state, PLACE_BUILDINGS[id].place) === id;
 
 /** Why a place's building cannot go up, or null if it can. */
-export type PlaceBuildBlock = 'unsafe' | 'built' | 'coins' | 'spares';
+export type PlaceBuildBlock = 'unsafe' | 'built' | 'spares';
 
 export function cannotBuildAtPlace(
   state: CampaignState,
@@ -112,7 +106,6 @@ export function cannotBuildAtPlace(
   const spec = PLACE_BUILDINGS[id];
   if (!placeSafe(state, spec.place)) return 'unsafe';
   if (has(state, id)) return 'built';
-  if (state.money < spec.coins) return 'coins';
   if (groundsOf(state).spares < spec.spares) return 'spares';
   return null;
 }
@@ -124,7 +117,6 @@ export function buildAtPlace(state: CampaignState, id: PlaceBuildingId): Campaig
   const grounds = groundsOf(state);
   return {
     ...state,
-    money: state.money - spec.coins,
     grounds: {
       ...grounds,
       spares: grounds.spares - spec.spares,

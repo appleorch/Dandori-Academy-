@@ -578,6 +578,7 @@ export function updateEnemies(sim: Simulation, dt: number): void {
   for (const [entity, enemy] of sim.enemies.entries()) {
     const at = sim.transforms.require(entity);
     const spec = ENEMY_SPECS[enemy.kind];
+    enemy.openCool = Math.max(0, enemy.openCool - dt);
 
     if (enemy.kind === 'rootknot') {
       if (enemy.state === 'recover') {

@@ -69,14 +69,43 @@ export function dismissSquad(sim: Simulation): void {
 }
 
 /** Orders the whole squad to run to the cursor and take on whatever is there. */
+/** Spacing of the wedge a charge order forms (L4). */
+const WEDGE_GAP = 0.9;
+
+/**
+ * The i-th place in a charge's wedge (L4): the tip on the cursor, each row behind one wider, so
+ * the squad arrives as one point instead of a crowd.
+ */
+export function wedgeSpot(
+  tipX: number,
+  tipZ: number,
+  dirX: number,
+  dirZ: number,
+  index: number,
+): { x: number; z: number } {
+  const row = Math.floor((Math.sqrt(8 * index + 1) - 1) / 2);
+  const along = index - (row * (row + 1)) / 2;
+  const across = (along - row / 2) * WEDGE_GAP;
+  return {
+    x: tipX - dirX * row * WEDGE_GAP + dirZ * across,
+    z: tipZ - dirZ * row * WEDGE_GAP - dirX * across,
+  };
+}
+
 export function rushSquad(sim: Simulation): void {
   let sent = false;
+  const from = sim.captainTransform;
+  const span = Math.hypot(sim.cursor.x - from.x, sim.cursor.z - from.z);
+  const dirX = span > 1e-3 ? (sim.cursor.x - from.x) / span : Math.sin(from.facing);
+  const dirZ = span > 1e-3 ? (sim.cursor.z - from.z) / span : Math.cos(from.facing);
+  let index = 0;
   for (const [, worker] of sim.workers.entries()) {
     if (worker.state !== 'follow' || worker.stun > 0 || worker.party !== sim.activeWarden) continue;
-    const spot = sim.nav.nearestWalkable(
-      sim.cursor.x + sim.rng.range(-0.8, 0.8),
-      sim.cursor.z + sim.rng.range(-0.8, 0.8),
-    );
+    // The old spread's two draws are still taken, so the day's luck after a charge is unchanged.
+    sim.rng.range(-0.8, 0.8);
+    sim.rng.range(-0.8, 0.8);
+    const place = wedgeSpot(sim.cursor.x, sim.cursor.z, dirX, dirZ, index++);
+    const spot = sim.nav.nearestWalkable(place.x, place.z);
     worker.state = 'rush';
     worker.rushX = spot.x;
     worker.rushZ = spot.z;

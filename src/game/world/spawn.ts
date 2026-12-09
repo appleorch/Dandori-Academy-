@@ -224,6 +224,7 @@ export function spawnEnemy(
     specialTimer: 0,
     prey: NO_ENTITY,
     grabHp: hp,
+    openCool: 0,
   });
   sim.entityVersion++;
   return entity;

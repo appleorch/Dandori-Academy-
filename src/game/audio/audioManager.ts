@@ -21,6 +21,7 @@ import { MusicPlayer, type DayPhase, type Intensity, type Motif, type TrackName 
 
 export type SoundName =
   | 'throw'
+  | 'stagger'
   | 'escortStart'
   | 'relicDown'
   | 'land'
@@ -945,6 +946,11 @@ class AudioManager {
         // A thud, and two falling warning notes.
         this.burst(out, 0.2, 400, 0.4);
         this.notes(out, [659, 494], 0.12, 0.18, 0.2);
+        break;
+      case 'stagger':
+        // A hollow bonk and a wobble: it is reeling, throw now.
+        this.tone(out, 220, 150, 0.16, 'square', 0.12);
+        this.notes(out, [880, 740, 880], 0.05, 0.07, 0.1);
         break;
       case 'crack':
         this.burst(out, 0.08, 5000, 0.45, 0, 'highpass');

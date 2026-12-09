@@ -35,6 +35,8 @@ export type SimEventType =
   | 'wilt'
   | 'dug'
   | 'crack'
+  /** A beast staggered by a Sproutling thrown onto its back (L4). */
+  | 'stagger'
   | 'sap'
   | 'twin'
   | 'logPlaced'

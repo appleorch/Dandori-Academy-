@@ -5,7 +5,6 @@ import {
   baseStanding,
   buildAtBase,
   buyCosmetic,
-  buySpray,
   buySupply,
   campaignAbilities,
   equipCosmetic,
@@ -20,7 +19,6 @@ import {
   levelOf,
   rankName,
   SHOP_OUTFITS,
-  SPRAY_PRICES,
   SUPPLIES,
   SUPPLY_IDS,
   type BuildingId,
@@ -170,19 +168,7 @@ export function ShopPanel({ state }: { state: CampaignState }) {
       <p className="note">
         {t('base.inHand', { ember: state.items.emberbrew, still: state.items.stillwater })}
       </p>
-      <div className="base-wares">
-        {(Object.keys(SPRAY_PRICES) as (keyof typeof SPRAY_PRICES)[]).map((spray) => (
-          <button
-            key={spray}
-            type="button"
-            className="ware"
-            disabled={state.money < SPRAY_PRICES[spray]}
-            onClick={() => act((s) => buySpray(s, spray))}
-          >
-            {spray === 'emberbrew' ? 'Emberbrew' : 'Stillwater'} · 🪙 {SPRAY_PRICES[spray]}
-          </button>
-        ))}
-      </div>
+      <p className="note">{t('base.spraysBrewed')}</p>
       {(['kiln', 'home', 'sprout'] as const).map((slot) => (
         <div key={slot}>
           <h3>{t(`hub.slot.${slot}` as MessageKey)}</h3>
@@ -793,10 +779,9 @@ export function PlotPanel({ state, place }: { state: CampaignState; place: Expan
                   disabled={why !== null}
                   onClick={() => act((s) => buildAtPlace(s, id), 'logPlaced')}
                 >
-                  {t(up ? 'hub.plot.instead' : 'hub.plot.build')} · 🪙 {spec.coins} · 🔩{' '}
-                  {spec.spares}
+                  {t(up ? 'hub.plot.instead' : 'hub.plot.build')} · 🔩 {spec.spares}
                 </button>
-                {(why === 'coins' || why === 'spares') && (
+                {why === 'spares' && (
                   <p className="note warn">{t(`hub.plot.short.${why}`)}</p>
                 )}
               </>

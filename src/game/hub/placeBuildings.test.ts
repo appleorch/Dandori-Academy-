@@ -27,15 +27,17 @@ describe('the places’ own buildings (I3)', () => {
       for (const id of ids) expect(PLACE_BUILDINGS[id].place).toBe(place);
   });
 
-  it('builds for coins and spare parts, only where it is safe', () => {
+  it('builds for spare parts alone (L11), only where it is safe', () => {
     const unsafe = { ...settled(), grounds: { ...groundsOf(settled()), safe: [] } };
     expect(cannotBuildAtPlace(unsafe, 'weir')).toBe('unsafe');
     const state = buildAtPlace(settled(), 'weir');
     expect(placeBuilding(state, 'island')).toBe('weir');
-    expect(state.money).toBe(1000 - PLACE_BUILDINGS.weir.coins);
+    expect(state.money).toBe(1000);
     expect(groundsOf(state).spares).toBe(40 - PLACE_BUILDINGS.weir.spares);
     expect(cannotBuildAtPlace(state, 'weir')).toBe('built');
-    expect(cannotBuildAtPlace({ ...settled(), money: 0 }, 'weir')).toBe('coins');
+    expect(cannotBuildAtPlace({ ...settled(), money: 0 }, 'weir')).toBeNull();
+    const broke = { ...settled(), grounds: { ...groundsOf(settled()), spares: 0 } };
+    expect(cannotBuildAtPlace(broke, 'weir')).toBe('spares');
   });
 
   it('puts the other up in its place, for its own price', () => {

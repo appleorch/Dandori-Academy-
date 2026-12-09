@@ -32,7 +32,7 @@ export const MANUAL: readonly ManualPage[] = [
       'Hold to keep throwing. A Sproutling thrown at treasure picks it up; thrown at a beast, it clings on and fights.',
       'The throw picks its own arc. Aimed up onto a ledge or over a wall, it goes as a lob, high over the top, and the aim arc turns gold. Anywhere else it is thrown flat, with a low pale arc.',
       'Send a whole crew at once: double-click (or double-tap) a haul to send just enough to lift it, or hold still on it for a moment to send a full crew, the fastest. The squad’s nearest go, Dewlings if it is in the water.',
-      'Charge (F, A) sends the whole squad running to the cursor at once.',
+      'Charge (F, A) sends the whole squad running to the cursor at once, in a wedge with its point where you aim.',
     ],
   },
   {
@@ -73,6 +73,7 @@ export const MANUAL: readonly ManualPage[] = [
     picture: 'beasts',
     lines: [
       'Watch for the tell: a beast winds up before it bites or charges, and the ground it will hit flashes. Whistle your squad clear.',
+      'Fights have a rhythm. Throw a Sproutling onto a beast’s back (from behind it) and it staggers, stars round its head. While a beast is open (staggered, winded after a charge or a slam, a beetle flipped, a grub surfaced) every Sproutling thrown at it lands twice as hard. A beast can only be staggered once every few seconds, so time your volleys.',
       'Bosses change as they are hurt. The bar under the name shows where each phase begins and what the boss is weak to now.',
     ],
   },

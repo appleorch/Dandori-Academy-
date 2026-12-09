@@ -178,6 +178,8 @@ export interface Enemy {
   /** A Pollen Moth's catch, or NO_ENTITY; and its health when it caught it. */
   prey: Entity;
   grabHp: number;
+  /** Seconds until a hit to its back can stagger it again (L4); counts down from the stagger. */
+  openCool: number;
 }
 
 /**
