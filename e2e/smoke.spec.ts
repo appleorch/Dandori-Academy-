@@ -89,6 +89,33 @@ test('a new story starts on the field, is called, comes home and sets off again'
   expect(errors).toEqual([]);
 });
 
+/**
+ * The draw budget on low graphics (H2), read off the F3 overlay on the story's first field: well
+ * above today's figures (about 1,800 draw calls and a million triangles at 1280x720), to catch a
+ * change that makes a phone's work much heavier. See docs-design/PERFORMANCE.md.
+ */
+const LOW_DRAW_CALLS = 2600;
+const LOW_TRIANGLES = 1_600_000;
+
+test('a story field keeps within the low-graphics draw budget', async ({ page }) => {
+  const errors = await freshPlayer(page);
+  await page.getByRole('menuitem', { name: /Begin the story/ }).click();
+  await page.getByRole('button', { name: 'Skip' }).click({ timeout: 45_000 });
+  await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
+  await page.waitForTimeout(3000);
+  await page.keyboard.press('F3');
+  const overlay = page.getByLabel('Performance');
+  await expect(overlay).toContainText('draw calls');
+  await page.waitForTimeout(1000);
+  const text = (await overlay.textContent()) ?? '';
+  const draws = Number(/draw calls (\d+)/.exec(text)?.[1]);
+  const triangles = Number(/triangles\s+(\d+)k/.exec(text)?.[1]) * 1000;
+  expect(draws).toBeGreaterThan(0);
+  expect(draws, text).toBeLessThan(LOW_DRAW_CALLS);
+  expect(triangles, text).toBeLessThan(LOW_TRIANGLES);
+  expect(errors).toEqual([]);
+});
+
 test('a challenge can be played and ended for a result', async ({ page }) => {
   const errors = await freshPlayer(page);
   await page.locator('.front-item', { hasText: 'Challenges' }).click();

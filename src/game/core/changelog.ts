@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.129.0',
+    date: '2026-12-09',
+    changes: [
+      'Performance budgets re-checked on low, medium and high (H2) and written down in docs-design/PERFORMANCE.md; a new browser test keeps a story field on low graphics within its draw-call and triangle budget.',
+    ],
+  },
+  {
     version: '0.128.0',
     date: '2026-12-09',
     changes: [
