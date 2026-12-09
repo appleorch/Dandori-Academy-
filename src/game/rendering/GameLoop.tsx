@@ -1,5 +1,5 @@
 import { SoundCues } from './soundCues';
-import { ghostTarget, guideRing } from '../story/ghostTarget';
+import { coachRing, ghostTarget, guideRing } from '../story/ghostTarget';
 import { CASTAWAYS } from '../story/castaways';
 import { t as say } from '../../i18n/i18n';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -991,6 +991,12 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       // Ashwick and the Headmaster watch the surface; below, the Warden is on their own.
       if (sim === surface) {
         store.setHint(store.settings.hints ? coach.update(sim, seconds) : null);
+        // A graded tip's ring, before it is said in words (J2).
+        coachRing.on = store.settings.hints && coach.ring !== null;
+        if (coach.ring) {
+          coachRing.x = coach.ring.x;
+          coachRing.z = coach.ring.z;
+        }
         if (sim.story) storyGuide(sim, seconds);
         const line = headmaster.update(seconds);
         if (line && store.settings.commentary) store.say(line);

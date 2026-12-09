@@ -19,7 +19,15 @@ interface Rule {
   limit: number;
   /** The line to say, or null when it does not apply. */
   test: (sim: Simulation, coach: Coach) => string | null;
+  /**
+   * Graded (J2): where on the field the tip is about. A tip with a spot is shown first as a
+   * ring there, and said in words only if it still applies after `RING_SECONDS`.
+   */
+  spot?: (sim: Simulation) => { x: number; z: number } | null;
 }
+
+/** How long a graded tip is a ring on the field before it is said in words. */
+export const RING_SECONDS = 4;
 
 /**
  * How the coach names the player's controls, read each time a line is said, so advice follows
@@ -132,6 +140,12 @@ const RULES: readonly Rule[] = [
     id: 'dazed',
     cooldown: 15,
     limit: 4,
+    spot: (sim) => {
+      for (const [entity, worker] of sim.workers.entries()) {
+        if (worker.stun > 0.4) return sim.transforms.require(entity);
+      }
+      return null;
+    },
     test: (sim, coach) => {
       for (const [entity, worker] of sim.workers.entries()) {
         if (worker.stun <= 0.4) continue;
@@ -154,6 +168,7 @@ const RULES: readonly Rule[] = [
     id: 'boss-open',
     cooldown: 14,
     limit: 4,
+    spot: (sim) => bossOf(sim)?.at ?? null,
     test: (sim) => {
       const boss = bossOf(sim);
       if (!boss || boss.enemy.state !== 'recover') return null;
@@ -205,6 +220,10 @@ const RULES: readonly Rule[] = [
     id: 'beacon',
     cooldown: 999,
     limit: 1,
+    spot: (sim) =>
+      sim.beacons.find(
+        (beacon) => !beacon.lit && near(sim, beacon.x, beacon.z, BEACON.lightRange + 8),
+      ) ?? null,
     test: (sim) => {
       for (const beacon of sim.beacons) {
         if (!beacon.lit && near(sim, beacon.x, beacon.z, BEACON.lightRange + 8)) {
@@ -229,6 +248,12 @@ const RULES: readonly Rule[] = [
     id: 'idle',
     cooldown: 28,
     limit: 3,
+    spot: (sim) => {
+      for (const [entity, worker] of sim.workers.entries()) {
+        if (worker.state === 'idle') return sim.transforms.require(entity);
+      }
+      return null;
+    },
     test: (sim, coach) => {
       if (coach.idleFor < IDLE_PATIENCE) return null;
       const { idle } = sim.countWorkers();
@@ -286,6 +311,10 @@ export class Coach {
   busyFor = 0;
   private line: string | null = null;
   private lineFor = 0;
+  /** A graded tip being shown as a ring: its rule and how long it has been up. */
+  private ringing: { rule: Rule; for: number } | null = null;
+  /** Where the graded tip's ring is on the field, or null when there is none. */
+  ring: { x: number; z: number } | null = null;
   private quietFor = GAP_SECONDS;
   private readonly said = new Map<string, { count: number; last: number }>();
 
@@ -307,6 +336,26 @@ export class Coach {
       this.line = null;
       this.quietFor = 0;
     }
+    // A graded tip (J2): its ring stays while it applies; done in time, it is never said.
+    if (this.ringing) {
+      const { rule } = this.ringing;
+      this.ringing.for += dt;
+      const line = rule.test(sim, this);
+      const spot = line ? (rule.spot?.(sim) ?? null) : null;
+      if (!line || !spot) {
+        this.ringing = null;
+        this.ring = null;
+        this.quietFor = 0;
+        return null;
+      }
+      this.ring = { x: spot.x, z: spot.z };
+      if (this.ringing.for < RING_SECONDS) return null;
+      this.ringing = null;
+      this.ring = null;
+      this.line = line;
+      this.lineFor = 0;
+      return line;
+    }
     this.quietFor += dt;
     if (this.quietFor < GAP_SECONDS) return null;
 
@@ -317,6 +366,12 @@ export class Coach {
       const line = rule.test(sim, this);
       if (!line) continue;
       this.said.set(rule.id, { count: (record?.count ?? 0) + 1, last: sim.elapsed });
+      const spot = rule.spot?.(sim) ?? null;
+      if (spot) {
+        this.ringing = { rule, for: 0 };
+        this.ring = { x: spot.x, z: spot.z };
+        return null;
+      }
       this.line = line;
       this.lineFor = 0;
       return line;

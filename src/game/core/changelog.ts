@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.119.0',
+    date: '2026-12-09',
+    changes: [
+      'Graded tips everywhere (J2): Ashwick’s tips about a place (Sproutlings left idle, one dazed by a beast, a winded boss, a cold beacon) now show first as a mint ring on the spot. Only if it still applies a few seconds later does he say it in words, and if you deal with it first, he says nothing.',
+    ],
+  },
+  {
     version: '0.118.0',
     date: '2026-12-09',
     changes: [

@@ -5,7 +5,7 @@ import { ACHIEVEMENTS, grantAchievement } from '../progression/achievements';
 import { initPhysics } from '../simulation/physics';
 import { Simulation } from '../simulation/Simulation';
 import { LEVELS } from '../world/level';
-import { Coach, PAD_CONTROLS, spokenKey } from './coach';
+import { Coach, PAD_CONTROLS, RING_SECONDS, spokenKey } from './coach';
 import { chapterOf, CHAPTERS, EPILOGUE, LESSON_STORY, PROLOGUE } from './story';
 
 beforeAll(async () => {
@@ -50,6 +50,39 @@ describe('the story', () => {
 });
 
 describe('the coach', () => {
+  it('shows a tip about a place as a ring first, and says it only if it still applies (J2)', () => {
+    const level = LEVELS.find((l) => l.stage >= 2) ?? LEVELS[0];
+    const idleUp = (sim: Simulation, idle: boolean) => {
+      for (const [, worker] of sim.workers.entries()) worker.state = idle ? 'idle' : 'follow';
+    };
+    // Left idle: a ring by them, then, after a while, the words.
+    const sim = new Simulation(level);
+    const coach = new Coach(false);
+    idleUp(sim, true);
+    let first: string | null = null;
+    let ringAt = -1;
+    for (let t = 0; t < 30 && !first; t += 0.5) {
+      first = coach.update(sim, 0.5);
+      if (coach.ring && ringAt < 0) ringAt = t;
+    }
+    expect(ringAt).toBeGreaterThanOrEqual(0);
+    expect(first).toContain('idle');
+    // Called back while the ring is up: it goes, and nothing is said.
+    const quick = new Simulation(level);
+    const patient = new Coach(false);
+    idleUp(quick, true);
+    let said: string | null = null;
+    for (let t = 0; t < 30 && !patient.ring; t += 0.5) said = patient.update(quick, 0.5);
+    expect(patient.ring).not.toBeNull();
+    expect(said).toBeNull();
+    idleUp(quick, false);
+    for (let t = 0; t < RING_SECONDS * 2; t += 0.5) said = patient.update(quick, 0.5) ?? said;
+    expect(patient.ring).toBeNull();
+    expect(said ?? '').not.toContain('idle');
+    sim.dispose();
+    quick.dispose();
+  });
+
   it('explains throwing at the start of the first lesson, once', () => {
     const sim = new Simulation(LEVELS[0]);
     const coach = new Coach(false);

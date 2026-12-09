@@ -5,7 +5,7 @@ import type { InputController } from '../commands/input';
 import type { Point } from '../navigation/NavGrid';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
-import { guideRing } from '../story/ghostTarget';
+import { coachRing, guideRing } from '../story/ghostTarget';
 
 interface RingProps {
   sim: Simulation;
@@ -48,6 +48,13 @@ export function WalkMarkers({ sim, input }: { sim: Simulation; input: InputContr
       <Ring
         sim={sim}
         spot={() => (sim.story && guideRing.on ? guideRing : null)}
+        color="#7fffd4"
+        size={[1.4, 1.8]}
+      />
+      {/* A coach's tip, first shown as a ring where it matters (J2). */}
+      <Ring
+        sim={sim}
+        spot={() => (coachRing.on ? coachRing : null)}
         color="#7fffd4"
         size={[1.4, 1.8]}
       />
