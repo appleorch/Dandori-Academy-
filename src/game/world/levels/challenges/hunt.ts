@@ -13,18 +13,18 @@ import { MISSION_FIELD_SPECS } from './mission';
 
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
-  'picnic-blanket': 143,
+  'picnic-blanket': 142,
   'the-sundial': 99,
-  'stepping-stones': 217,
-  'the-reading-room': 341,
-  'flowerpot-terraces': 239,
-  'the-scullery': 143,
-  'hedge-maze': 170,
-  'drip-grotto': 115,
-  'island-keep': 273,
-  'the-spiral': 267,
-  'night-market': 119,
-  'clock-face': 266,
+  'stepping-stones': 216,
+  'the-reading-room': 400,
+  'flowerpot-terraces': 212,
+  'the-scullery': 119,
+  'hedge-maze': 192,
+  'drip-grotto': 98,
+  'island-keep': 276,
+  'the-spiral': 309,
+  'night-market': 130,
+  'clock-face': 280,
 };
 
 /** A picnic blanket's tiled cross splits the lawn in four, each quarter open at a different place. */

@@ -10,17 +10,17 @@ import { challengeFields } from './field';
 
 /** Measured by the test player (`npm run paces`): how many Sproutlings it lost, which is Platinum. */
 const PACE: Record<string, number> = {
-  tightrope: 1,
-  'ember-alcoves': 3,
-  'spark-cloister': 0,
+  tightrope: 3,
+  'ember-alcoves': 5,
+  'spark-cloister': 2,
   'flooded-crypt': 0,
-  'sleeping-giants': 7,
-  'drip-hall': 1,
+  'sleeping-giants': 5,
+  'drip-hall': 2,
   'bridge-watch': 4,
   'skitter-warren': 0,
   'the-crucible': 0,
-  'shellback-shallows': 6,
-  'wasp-grove': 3,
+  'shellback-shallows': 1,
+  'wasp-grove': 2,
   'two-roads': 3,
 };
 

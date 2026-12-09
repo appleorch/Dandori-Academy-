@@ -19,7 +19,7 @@ const PACE: Record<string, number> = {
   'the-crossroads': 147,
   'lantern-way': 57,
   'moat-crossing': 67,
-  'spitter-gauntlet': 108,
+  'spitter-gauntlet': 107,
   'burrow-road': 109,
   'hedge-labyrinth': 65,
   'the-long-haul': 174,

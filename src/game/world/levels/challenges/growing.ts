@@ -13,14 +13,14 @@ const PACE: Record<string, number> = {
   'mound-meadow': 31,
   'pod-islands': 28,
   'kind-garden': 26,
-  'beast-country': 36,
+  'beast-country': 41,
   'far-nursery': 20,
   'seed-belt': 28,
   'glasshouse-aisles': 25,
   'grub-garden': 36,
-  'orchard-ring': 34,
+  'orchard-ring': 32,
   'rainy-allotment': 28,
-  'harvest-festival': 37,
+  'harvest-festival': 39,
 };
 
 /** Raised beds of seed pods, each bed climbed by a ramp at one end. */

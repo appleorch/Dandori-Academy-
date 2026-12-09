@@ -9,18 +9,18 @@ import type { FieldSpec } from './field';
 
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
-  'split-shift': 164,
-  'the-sap-works': 129,
-  'gate-ring': 109,
-  'herd-and-harvest': 142,
+  'split-shift': 152,
+  'the-sap-works': 131,
+  'gate-ring': 110,
+  'herd-and-harvest': 125,
   'twin-kitchens': 83,
   'mound-field': 144,
   'the-waterworks': 110,
-  'beacon-chain': 94,
-  'chasm-garden': 108,
-  'bailey-and-keep': 241,
-  'the-clockworks': 94,
-  'grand-bazaar': 113,
+  'beacon-chain': 95,
+  'chasm-garden': 109,
+  'bailey-and-keep': 250,
+  'the-clockworks': 93,
+  'grand-bazaar': 97,
 };
 
 /** A river down the middle, two bridges to build: send carriers one way while builders work. */

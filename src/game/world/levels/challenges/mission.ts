@@ -9,18 +9,18 @@ import type { FieldSpec } from './field';
 
 /** Measured by the test player (`npm run paces`): its finishing time, which is Platinum. */
 const PACE: Record<string, number> = {
-  'the-pens': 124,
+  'the-pens': 117,
   'ramhorn-run': 143,
-  'wasp-orchard': 136,
-  'shellback-shore': 120,
-  'moth-lanterns': 81,
-  'spitter-ridge': 184,
-  'the-burrow': 192,
-  'mimic-bazaar': 111,
+  'wasp-orchard': 121,
+  'shellback-shore': 114,
+  'moth-lanterns': 75,
+  'spitter-ridge': 172,
+  'the-burrow': 186,
+  'mimic-bazaar': 113,
   'bellwether-pasture': 173,
-  'root-cellar': 249,
-  'snuffers-hall': 99,
-  'gravel-summit': 265,
+  'root-cellar': 206,
+  'snuffers-hall': 95,
+  'gravel-summit': 257,
 };
 
 /** Four fenced pens, each with its herd and its gate on a different side. */
