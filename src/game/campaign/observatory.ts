@@ -478,14 +478,24 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
   ],
 };
 
-/** The Star Vault, under the Frost Terraces: frost, starlight through glass, and the Hour Wheel. */
+/** The Star Vault's gallery (C5): a raised walk of frosted glass in the south, up a ramp. */
+const VAULT_GALLERY = terraces(
+  terrace([-4, 8, 14, 23], 3, [{ side: 'w', from: 12, to: 18, kind: 'ramp' }]),
+);
+
+/**
+ * A vault of frosted glass, rebuilt as a puzzle (C5): the Hour Wheel lies in the chart room in
+ * the north-east, its one door crossed by a spark line; the fuse box that feeds the line stands up
+ * on the glass gallery to the south. Break it and the door is clear; or time a dash through.
+ */
 export const OBSERVATORY_VAULT: LevelSpec = {
   id: 'campaign-observatory-vault',
   stage: 0,
   side: true,
   name: 'The Star Vault',
   theme: 'cave',
-  brief: 'A vault of frosted glass under the terraces, where the star charts were kept.',
+  brief:
+    'A vault of frosted glass under the terraces: the chart room behind a spark line, and its fuse box up on the gallery.',
   wallLook: 'glass',
   width: 72,
   depth: 46,
@@ -496,26 +506,38 @@ export const OBSERVATORY_VAULT: LevelSpec = {
   captain: { x: -30, z: 0 },
   kiln: { x: -33, z: 0 },
   obstacles: [
-    { x: -12, z: 10, w: 3, d: 22 },
-    { x: 6, z: -10, w: 3, d: 20 },
-    { x: 22, z: 10, w: 3, d: 18 },
+    ...VAULT_GALLERY.walls,
+    { x: -14, z: -8, w: 3, d: 18 },
+    // The chart room's walls, with its one door in the south at x 26 to 30.
+    { x: 20, z: -13.5, w: 2, d: 21 },
+    { x: 23, z: -4, w: 6, d: 2 },
+    { x: 33, z: -4, w: 6, d: 2 },
   ],
+  plateaus: VAULT_GALLERY.plateaus,
+  ramps: VAULT_GALLERY.ramps,
+  ledges: VAULT_GALLERY.ledges,
   coils: [
     { a: { x: -18, z: -21 }, b: { x: -18, z: -11 }, period: 4, offset: 0 },
-    { a: { x: 12, z: 16 }, b: { x: 18, z: 16 }, period: 3, offset: 1 },
+    { a: { x: 26, z: 16 }, b: { x: 32, z: 16 }, period: 3, offset: 1 },
+    // Across the chart room's door.
+    { a: { x: 26, z: -4 }, b: { x: 30, z: -4 }, period: 3, offset: 0 },
+  ],
+  gates: [
+    // The fuse box on the gallery: broken open, the door's line goes dark.
+    { x: 8, z: 20, w: 3, d: 2, hp: 120, style: 'fuse', cuts: [2] },
   ],
   beacons: [{ x: 14, z: 0 }],
   treasures: [
     { id: 'part-hour-wheel', x: 30, z: -14, weight: 4 },
     { id: 'relic-27', x: -22, z: -16, weight: 2 },
-    { id: 'relic-28', x: 0, z: 16, weight: 2 },
-    { id: 'relic-29', x: 30, z: 16, weight: 3 },
+    { id: 'relic-28', x: 2, z: 16, weight: 2 },
+    { id: 'relic-29', x: 30, z: 18, weight: 3 },
   ],
   pods: [],
   enemies: [
-    { x: -2, z: 6, kind: 'skitter' },
-    { x: -4, z: 8, kind: 'skitter' },
-    { x: 28, z: 0, kind: 'spitter' },
+    { x: -2, z: 0, kind: 'skitter' },
+    { x: 0, z: 2, kind: 'skitter' },
+    { x: 28, z: 4, kind: 'spitter' },
   ],
 };
 

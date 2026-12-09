@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.135.0',
+    date: '2026-12-09',
+    changes: [
+      'The Star Vault is rebuilt as a puzzle cave (C5): the Hour Wheel lies in the walled chart room, its one door crossed by a spark line; break the fuse box up on the glass gallery to put the line out, or time a dash through it.',
+    ],
+  },
+  {
     version: '0.134.0',
     date: '2026-12-09',
     changes: [

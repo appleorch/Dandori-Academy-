@@ -4,6 +4,7 @@ import { Simulation } from '../simulation/Simulation';
 import { defineLevel } from '../world/level';
 import { QUAD_ICEHOUSE } from './quad';
 import { FOUNDRY_FLUE } from './foundry';
+import { OBSERVATORY_VAULT } from './observatory';
 import { ORCHARD_DEEP, ORCHARD_ROOTS } from './orchard';
 
 beforeAll(async () => {
@@ -75,5 +76,18 @@ describe('the caves rebuilt as puzzles (C5)', () => {
     );
     expect(level.ramps?.length).toBe(2);
     expect(new Set(level.vents?.map((v) => v.offset)).size).toBeGreaterThan(2);
+  });
+
+  it('the Star Vault: a spark line across the chart room door, its fuse box on the gallery', () => {
+    const level = defineLevel(OBSERVATORY_VAULT);
+    const fuse = level.gates?.find((g) => g.style === 'fuse');
+    const door = fuse?.cuts?.map((i) => level.coils?.[i]);
+    expect(door?.[0]?.a.z).toBe(-4);
+    const gallery = level.plateaus?.[0];
+    if (!fuse || !gallery) throw new Error('no fuse on a gallery');
+    expect(
+      Math.abs(fuse.x - gallery.x) <= gallery.w / 2 &&
+        Math.abs(fuse.z - gallery.z) <= gallery.d / 2,
+    ).toBe(true);
   });
 });
