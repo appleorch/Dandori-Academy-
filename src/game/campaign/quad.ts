@@ -1,6 +1,7 @@
 import type { LevelSpec } from '../world/levelTypes';
 import type { TerrainFeature } from '../world/terrain';
 import { shiftBy } from './grow';
+import { terrace, terraces } from '../world/course';
 
 /**
  * The Wild Quad, rebuilt larger (0.53): the overgrown quadrangle outside the Academy's east gate.
@@ -532,13 +533,32 @@ export const WILD_QUAD: LevelSpec = {
 };
 
 /** The old Ice House, under the boathouse: cold brick, a frozen pond, and the Moon Dial. */
+/** The Ice House's gallery (C5): a raised walk along the north wall, up a ramp from the west,
+ * with a one-way drop off its east end down beside the pond, like a shaft. */
+const ICE_GALLERY = terraces(
+  terrace([-6, -24, 36, -10], 3, [
+    { side: 'w', from: -20, to: -14, kind: 'ramp' },
+    { side: 's', from: 26, to: 32, kind: 'ledge' },
+  ]),
+);
+
+/** The Ice House's flooded chamber: a deep melt pool over the old ice pit, held by a sluice. */
+const ICE_POOL = 0;
+
+/**
+ * The Academy's old ice house, rebuilt as a puzzle (C5): the Moon Dial lies at the far end of a
+ * raised gallery, behind a wall of old ice that has to be broken, and the only way down from there
+ * is the drop at its end; a relic lies at the bottom of a melt pool only a Dewling can swim, until
+ * its sluice is broken and the pool runs away into the drain.
+ */
 export const QUAD_ICEHOUSE: LevelSpec = {
   id: 'campaign-quad-icehouse',
   stage: 0,
   side: true,
   name: 'The Ice House',
   theme: 'cave',
-  brief: 'The Academy’s old ice house, under the boathouse: cold brick and a frozen pond.',
+  brief:
+    'The Academy’s old ice house, under the boathouse: a gallery behind a wall of old ice, and a melt pool over the ice pit.',
   wallLook: 'brick',
   width: 72,
   depth: 48,
@@ -549,28 +569,39 @@ export const QUAD_ICEHOUSE: LevelSpec = {
   captain: { x: -30, z: 0 },
   kiln: { x: -33, z: 0 },
   obstacles: [
-    // The ice racks, in rows.
-    { x: -14, z: -12, w: 3, d: 20 },
-    { x: 2, z: 10, w: 3, d: 22 },
-    { x: 18, z: -8, w: 3, d: 22 },
+    ...ICE_GALLERY.walls,
+    // The ice racks, in rows across the floor.
+    { x: -14, z: 8, w: 3, d: 18 },
+    { x: 2, z: 12, w: 3, d: 16 },
   ],
-  water: [{ x: 26, z: 14, w: 14, d: 10 }],
+  plateaus: ICE_GALLERY.plateaus,
+  ramps: ICE_GALLERY.ramps,
+  ledges: ICE_GALLERY.ledges,
+  terrain: [{ type: 'basin', x: 24, z: 13, radius: 9, depth: 2, edge: 3 }],
+  lakes: [{ x: 24, z: 13, w: 22, d: 20, surface: -0.2 }],
+  gates: [
+    // The wall of old ice across the gallery: crystal, quickest for Stonelings, though thin
+    // enough for anyone to break in the end.
+    { x: 14, z: -17, w: 2, d: 14, hp: 50, style: 'crystal' },
+    // The melt pool's sluice, into the drain.
+    { x: 11, z: 13, w: 2, d: 8, hp: 140, style: 'sluice', drains: { lake: ICE_POOL, to: -2.2 } },
+  ],
   drips: [
     { x: -19, z: 16, period: 4, offset: 0 },
-    { x: 1, z: -16, period: 3, offset: 2 },
+    { x: 6, z: -17, period: 3, offset: 2 },
   ],
   beacons: [{ x: 8, z: -2 }],
   treasures: [
-    { id: 'part-moon-dial', x: 30, z: -16, weight: 3 },
+    { id: 'part-moon-dial', x: 30, z: -17, weight: 3 },
     { id: 'relic-27', x: -22, z: 16, weight: 2 },
-    { id: 'relic-28', x: 26, z: 14, weight: 2 },
-    { id: 'relic-29', x: -2, z: -18, weight: 3 },
+    { id: 'relic-28', x: 24, z: 13, weight: 2 },
+    { id: 'relic-29', x: 4, z: -17, weight: 3 },
   ],
   pods: [],
   enemies: [
-    { x: 6, z: 14, kind: 'skitter' },
-    { x: 8, z: 16, kind: 'skitter' },
-    { x: 26, z: 2, kind: 'slug' },
+    { x: -6, z: 14, kind: 'skitter' },
+    { x: -4, z: 17, kind: 'skitter' },
+    { x: 24, z: -14, kind: 'slug' },
   ],
 };
 

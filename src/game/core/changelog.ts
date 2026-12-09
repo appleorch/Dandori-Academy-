@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.131.0',
+    date: '2026-12-09',
+    changes: [
+      'The Ice House is rebuilt as a puzzle cave (C5): the Moon Dial lies at the end of a raised gallery behind a wall of old ice, with only a drop back down at its far end, and a relic sits at the bottom of a melt pool that only a Dewling can swim until its sluice is broken.',
+    ],
+  },
+  {
     version: '0.130.0',
     date: '2026-12-09',
     changes: [
