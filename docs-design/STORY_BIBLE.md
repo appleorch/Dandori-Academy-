@@ -67,6 +67,7 @@ Clock wrong.
 | Each section's first day | Orchard, Foundry, Observatory | The section introduced; Quill met in the Foundry; Sprocket's confession in the Observatory             |
 | Each part's return       | Any section                   | The Kiln, the part's name, and a line from Sprocket, Ashwick or Tindle, by how many are home           |
 | Each boss                | First time roused on a field  | Intro card with its name and title                                                                     |
+| Each section's end (F2)  | The morning after it is done  | Quad, Orchard, Foundry, Observatory: a step on for Ashwick (pride) and Quill (ally); Sprocket's relief |
 | The twist (L10)          | The morning after half home   | The Hollow Warden has taken back the section opened up most; Ashwick, Sprocket and Tindle on the radio |
 | The endings              | Base camp                     | The Great Clock in the courtyard, the ending's words, the credits                                      |
 

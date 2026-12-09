@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.126.0',
+    date: '2026-12-09',
+    changes: [
+      'Each Clock section has an ending scene (F2), the morning after its last part comes home: Ashwick and Quill move along their arcs, and Sprocket finds the Observatory’s end a weight off. Played while the day goes on, like every scene.',
+    ],
+  },
+  {
     version: '0.125.0',
     date: '2026-12-09',
     changes: [

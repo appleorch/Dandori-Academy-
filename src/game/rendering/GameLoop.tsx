@@ -47,9 +47,9 @@ import { spotted } from './rareSights';
 import { bestKey, LAST_KEY, putReplay } from '../replay/replayStore';
 import { GAME_VERSION } from '../core/changelog';
 import type { ModeId } from '../modes/modes';
-import { KIND_SCENES, LINE_SECONDS, openingScene } from '../story/scenes';
+import { endingScene, KIND_SCENES, LINE_SECONDS, openingScene } from '../story/scenes';
 import { twistScene } from '../campaign/twist';
-import { sectionById } from '../campaign/sections';
+import { CAMPAIGN_SECTIONS, sectionById } from '../campaign/sections';
 import {
   advanceGuide,
   FIRST_DAY_WARNING,
@@ -64,7 +64,7 @@ import {
   SUNSET_WARNING,
   type GuideProgress,
 } from '../story/guide';
-import { currentSection, sunsetFates } from '../campaign/campaign';
+import { currentSection, sectionFinishedOn, sunsetFates } from '../campaign/campaign';
 import { dropPin, pinAt, pinsLeft } from '../commands/plan';
 import type { DayPhase } from '../audio/music';
 import { STORY_SUNSET_SECONDS } from './SkyLight';
@@ -512,10 +512,15 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
         const section = store.save.campaign.section;
         const opening = openingScene(section);
         const taken = sectionById(store.save.campaign.twist ?? '');
+        // A section finished since (F2): its ending, the morning after, wherever this is.
+        const ending = CAMPAIGN_SECTIONS.map((s) =>
+          sectionFinishedOn(store.save.campaign, s.id) !== null ? endingScene(s.id) : null,
+        ).find((scene) => scene && !store.save.scenesSeen.includes(scene.id));
         if (opening && !store.save.scenesSeen.includes(opening.id)) store.playScene(opening);
         else if (taken && !store.save.scenesSeen.includes('twist')) {
           store.playScene(twistScene(taken.name));
-        } else startScenes.current = sim;
+        } else if (ending) store.playScene(ending);
+        else startScenes.current = sim;
       }
     }
     // A boss's intro: the day waits while it is shown; any press of the interact key, the

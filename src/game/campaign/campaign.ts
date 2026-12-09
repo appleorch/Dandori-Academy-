@@ -302,6 +302,12 @@ export function togglePin(state: CampaignState, x: number, z: number): CampaignS
  * How much of a section is done: every treasure (its caves' too) brought home and every beast
  * beaten, as a share from 0 to 1.
  */
+/** Whether every Clock part of a section is home: the day it was, or null. */
+export function sectionFinishedOn(state: CampaignState, sectionId: string): number | null {
+  if (sectionId === state.section) return state.finished;
+  return state.others[sectionId]?.finished ?? null;
+}
+
 export function sectionCompletion(state: CampaignState, sectionId: string): number {
   const section = sectionById(sectionId);
   if (!section) return 0;

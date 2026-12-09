@@ -181,6 +181,93 @@ const PART_LINES: readonly SceneLine[] = [
   { who: 'sprocket', text: 'Nearly there. I have polished the bell. Twice.' },
 ];
 
+/**
+ * Each Clock section's end (F2): played the next morning, wherever the Warden is, once all its
+ * parts are home. Ashwick and Quill move a step along their arcs at each.
+ */
+const ENDINGS: Record<string, Scene> = {
+  quad: {
+    id: 'end-quad',
+    lines: [
+      {
+        who: 'sprocket',
+        camera: 'wide',
+        text: 'Every part from the Quad, home! I walked past the bench this morning. Someone had mown round it. I choose to believe it was you.',
+      },
+      {
+        who: 'ashwick',
+        text: 'One section done. Do not get comfortable. The others will not be so polite.',
+      },
+      { who: 'tindle', camera: 'warden', text: 'We did the Quad! Next, everywhere else!' },
+    ],
+  },
+  orchard: {
+    id: 'end-orchard',
+    lines: [
+      {
+        who: 'tindle',
+        camera: 'warden',
+        text: 'The Orchard is done and I only fell in the water twice! Once! Twice.',
+      },
+      {
+        who: 'ashwick',
+        text: 'You kept them out of the deep water. That is the whole job, most days. Well done.',
+      },
+      {
+        who: 'sprocket',
+        camera: 'wide',
+        text: 'The cider press is turning again. Not for cider, sadly. For the Clock. Mostly for the Clock.',
+      },
+    ],
+  },
+  foundry: {
+    id: 'end-foundry',
+    lines: [
+      {
+        who: 'quill',
+        camera: 'warden',
+        text: 'The Foundry, finished. You were quicker than I was on the belts. I will not be saying that twice.',
+      },
+      {
+        who: 'quill',
+        text: 'Next time it gets hard, call me on the radio. I would rather fix this with you than watch you do it.',
+      },
+      {
+        who: 'ashwick',
+        text: 'Quill asked me for your frequency. I gave it. Do not make me regret it.',
+      },
+    ],
+  },
+  observatory: {
+    id: 'end-observatory',
+    lines: [
+      {
+        who: 'sprocket',
+        camera: 'wide',
+        text: 'The Observatory’s parts, all home. A hundred years I have carried that night about with me, Warden. It is lighter this morning.',
+      },
+      {
+        who: 'quill',
+        text: 'The halls held. They always were going to. Good work under the dome.',
+      },
+      {
+        who: 'ashwick',
+        text: 'I am proud of you, Warden. I said it on the radio. Everyone heard. I find I do not mind.',
+      },
+      {
+        who: 'tindle',
+        camera: 'warden',
+        text: 'Everybody is being nice! It is very strange! I love it!',
+      },
+    ],
+  },
+};
+
+/** A section's ending scene, once all its parts are home (none for the Wilds, which has none). */
+export function endingScene(section: string): Scene | null {
+  return ENDINGS[section] ?? null;
+}
+
 export function openingScene(section: string): Scene | null {
   if (section === 'quad') return FIRST_MORNING;
   return OPENINGS[section] ?? null;

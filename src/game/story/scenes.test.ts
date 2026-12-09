@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { dayField, newCampaign, settleDay } from '../campaign/campaign';
+import { dayField, newCampaign, sectionFinishedOn, settleDay } from '../campaign/campaign';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
 import { emptySave, parseSave } from '../save/saveManager';
 import { initPhysics } from '../simulation/physics';
 import { Simulation } from '../simulation/Simulation';
-import { openingScene, partScene, SPEAKER_NAMES } from './scenes';
+import { endingScene, openingScene, partScene, SPEAKER_NAMES } from './scenes';
 
 beforeAll(async () => {
   await initPhysics();
@@ -28,6 +28,24 @@ describe('story scenes', () => {
     // Quill is met in the Foundry; Sprocket confesses in the Observatory.
     expect(openingScene('foundry')?.lines.some((line) => line.who === 'quill')).toBe(true);
     expect(openingScene('observatory')?.lines.some((l) => l.text.includes('wrong way'))).toBe(true);
+  });
+
+  it('ends every Clock section with a scene, Ashwick never exclaiming (F2)', () => {
+    for (const section of CAMPAIGN_SECTIONS) {
+      const scene = endingScene(section.id);
+      expect(scene !== null, section.id).toBe(section.parts.length > 0);
+      for (const line of scene?.lines ?? []) {
+        expect(SPEAKER_NAMES[line.who]).toBeTruthy();
+        if (line.who === 'ashwick') expect(line.text).not.toContain('!');
+      }
+    }
+    // Quill goes from rival to ally: an offer of help at the Foundry's end.
+    expect(endingScene('foundry')?.lines.some((line) => line.who === 'quill')).toBe(true);
+    const state = newCampaign();
+    expect(sectionFinishedOn(state, 'quad')).toBeNull();
+    expect(sectionFinishedOn({ ...state, finished: 4 }, state.section)).toBe(4);
+    const away = { done: [], wear: {}, parts: {}, finished: 6, seen: '' };
+    expect(sectionFinishedOn({ ...state, others: { foundry: away } }, 'foundry')).toBe(6);
   });
 
   it('marks each part fitted to the Great Clock, with a line that changes as more come home', () => {
