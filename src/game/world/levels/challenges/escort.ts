@@ -15,7 +15,7 @@ const PACE: Record<string, number> = {
   'the-footbridge': 98,
   'flowerpot-steps': 99,
   'belt-run': 67,
-  'two-paths': 102,
+  'two-paths': 101,
   'the-crossroads': 147,
   'lantern-way': 57,
   'moat-crossing': 67,
@@ -167,29 +167,38 @@ function beltRun() {
 
 /** Two roads home: the short one is where the ambushes come in. */
 function twoPaths() {
-  return new Field({
-    id: 'two-paths',
-    name: 'Two Paths',
-    brief:
-      'A long wall splits the field into two roads. The south road is short and open, and it is where the beasts arrive; the north road winds round a pond and is quiet. Which way the Lodestone goes is up to you, and it can change halfway.',
-    theme: 'autumn',
-    look: 'ruin',
-    width: 100,
-    depth: 56,
-    dayLength: 240,
-    seed: 1605,
-    squad: { stone: 8, ember: 6 },
-    kiln: { x: -44, z: 0 },
-  })
-    .hline(0, -30, 34, [[-6, 0]])
-    .water([-12, -22, 4, -10])
-    .rock(16, -16, 4)
-    .shard(42, 0, 9, { variant: 'lodestone' })
-    .beast('mossback', 24, 14)
-    .ambush('skitter', 0, 20, 18)
-    .ambush('ramhorn', 14, 22, 42)
-    .ambush('skitter', -16, 18, 66)
-    .done(PACE['two-paths']);
+  return (
+    new Field({
+      id: 'two-paths',
+      name: 'Two Paths',
+      brief:
+        'A long wall splits the field into two roads. The south road is short and open, and it is where the beasts arrive; the north road winds round a pond and is quiet. Which way the Lodestone goes is up to you, and it can change halfway.',
+      theme: 'autumn',
+      look: 'ruin',
+      width: 100,
+      depth: 56,
+      dayLength: 240,
+      seed: 1605,
+      squad: { stone: 8, ember: 6 },
+      kiln: { x: -44, z: 0 },
+    })
+      .hline(0, -30, 34, [[-6, 0]])
+      .water([-12, -22, 4, -10])
+      .rock(16, -16, 4)
+      // The south road runs under a high bank (J1a, on the new kit): the beasts arrive up there and
+      // come down on the road at two drops, so watch the drops, not the road.
+      .terrace([-22, 17, 22, 28], 2, [
+        { side: 'n', from: -18, to: -10, kind: 'ledge' },
+        { side: 'n', from: 4, to: 14, kind: 'ledge' },
+        { side: 'e', from: 20, to: 26, kind: 'ramp' },
+      ])
+      .shard(42, 0, 9, { variant: 'lodestone' })
+      .beast('mossback', 24, 14)
+      .ambush('skitter', 0, 20, 18)
+      .ambush('ramhorn', 14, 22, 42)
+      .ambush('skitter', -16, 18, 66)
+      .done(PACE['two-paths'])
+  );
 }
 
 /** The relic beyond a crossroads where beasts come in from every arm. */

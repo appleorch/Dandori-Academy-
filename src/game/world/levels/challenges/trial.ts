@@ -14,9 +14,9 @@ const PACE: Record<string, number> = {
   'ember-alcoves': 5,
   'spark-cloister': 2,
   'flooded-crypt': 0,
-  'sleeping-giants': 5,
+  'sleeping-giants': 4,
   'drip-hall': 2,
-  'bridge-watch': 4,
+  'bridge-watch': 5,
   'skitter-warren': 0,
   'the-crucible': 0,
   'shellback-shallows': 1,
@@ -218,41 +218,57 @@ function floodedCrypt() {
 
 /** Great beasts asleep beside heavy shards: wake one only with everyone ready. */
 function sleepingGiants() {
-  return new Field({
-    id: 'sleeping-giants',
-    name: 'Sleeping Giants',
-    brief:
-      'Three great beasts sleep on an open lawn, each beside a heavy shard. Wake one carelessly and it will eat its way through the squad. Take each with every Sproutling at once, and never two at a time.',
-    theme: 'meadow',
-    look: 'hedge',
-    width: 84,
-    depth: 64,
-    dayLength: 0,
-    seed: 1405,
-    squad: { stone: 6, ember: 5, spark: 3 },
-    kiln: { x: -36, z: 0 },
-  })
-    .rock(-10, -18, 4)
-    .rock(6, 20, 4)
-    .rock(24, -6, 4)
-    .beast('mossback', -4, -24)
-    .beast('ramhorn', 14, 22)
-    .beast('mossback', 32, -14)
-    .beast('skitter', -14, 10)
-    .beast('skitter', 12, 4)
-    .shard(2, -26, 4)
-    .shard(20, 26, 4)
-    .shard(38, -20, 4)
-    .shards(
-      [
-        [-24, 18],
-        [-14, 6],
-        [12, 0],
-        [36, 12],
-      ],
-      2,
-    )
-    .done(PACE['sleeping-giants']);
+  return (
+    new Field({
+      id: 'sleeping-giants',
+      name: 'Sleeping Giants',
+      brief:
+        'Three great beasts sleep on an open lawn, each beside a heavy shard. Wake one carelessly and it will eat its way through the squad. Take each with every Sproutling at once, and never two at a time.',
+      theme: 'meadow',
+      look: 'hedge',
+      width: 84,
+      depth: 64,
+      dayLength: 0,
+      seed: 1405,
+      squad: { stone: 6, ember: 5, spark: 3 },
+      kiln: { x: -36, z: 0 },
+    })
+      .rock(-10, -18, 4)
+      .rock(6, 20, 4)
+      .rock(24, -6, 4)
+      // Each giant sleeps up on its own knoll: one ramp up, and a drop on the Kiln's side to come
+      // down on it all at once (J1a, on the new kit).
+      .terrace([-8, -31, 8, -19], 2, [
+        { side: 's', from: -6, to: 0, kind: 'ramp' },
+        { side: 'w', from: -28, to: -23, kind: 'ledge' },
+      ])
+      .terrace([9, 16, 26, 31], 2, [
+        { side: 'n', from: 12, to: 18, kind: 'ramp' },
+        { side: 'w', from: 24, to: 29, kind: 'ledge' },
+      ])
+      .terrace([27, -29, 41, -8], 2, [
+        { side: 'w', from: -16, to: -10, kind: 'ramp' },
+        { side: 's', from: 34, to: 39, kind: 'ledge' },
+      ])
+      .beast('mossback', -4, -24)
+      .beast('ramhorn', 14, 22)
+      .beast('mossback', 32, -14)
+      .beast('skitter', -14, 10)
+      .beast('skitter', 12, 4)
+      .shard(2, -26, 4)
+      .shard(20, 26, 4)
+      .shard(38, -20, 4)
+      .shards(
+        [
+          [-24, 18],
+          [-14, 6],
+          [12, 0],
+          [36, 12],
+        ],
+        2,
+      )
+      .done(PACE['sleeping-giants'])
+  );
 }
 
 /** A hall of books where dewdrops fall on a beat over the shards. */
@@ -307,54 +323,64 @@ function dripHall() {
 
 /** A stream with two bridges to build, Spitters watching each from the far bank. */
 function bridgeWatch() {
-  return new Field({
-    id: 'bridge-watch',
-    name: 'Bridge Watch',
-    brief:
-      'A stream cuts the field in two; two bridge sites wait for logs, and a Bogspitter watches each from the far bank. Build under fire, or build the quieter bridge and go round. The far bank holds most of the shards.',
-    theme: 'marsh',
-    look: 'root',
-    width: 88,
-    depth: 64,
-    dayLength: 0,
-    seed: 1407,
-    squad: { ember: 5, stone: 4 },
-    kiln: { x: -36, z: 0 },
-  })
-    .water([-4, -32, 2, -22])
-    .water([-4, -16, 2, 16])
-    .water([-4, 22, 2, 32])
-    .bridge([-4, -22, 2, -16], { x: -7, z: -19 }, [
-      { x: -20, z: -24 },
-      { x: -24, z: -14 },
-    ])
-    .bridge([-4, 16, 2, 22], { x: -7, z: 19 }, [
-      { x: -20, z: 24 },
-      { x: -24, z: 14 },
-    ])
-    .beast('spitter', 12, -20)
-    .beast('spitter', 14, 20)
-    .beast('skitter', 26, 0)
-    .beast('skitter', 34, -14)
-    .shards(
-      [
-        [22, -26],
-        [30, -10],
-        [26, 6],
-        [34, 24],
-        [38, 0],
-      ],
-      2,
-    )
-    .shards(
-      [
-        [-24, 0],
-        [-14, -6],
-      ],
-      1,
-    )
-    .shard(40, -24, 3)
-    .done(PACE['bridge-watch']);
+  return (
+    new Field({
+      id: 'bridge-watch',
+      name: 'Bridge Watch',
+      brief:
+        'A stream cuts the field in two; two bridge sites wait for logs, and a Bogspitter watches each from the far bank. Build under fire, or build the quieter bridge and go round. The far bank holds most of the shards.',
+      theme: 'marsh',
+      look: 'root',
+      width: 88,
+      depth: 64,
+      dayLength: 0,
+      seed: 1407,
+      squad: { ember: 5, stone: 4 },
+      kiln: { x: -36, z: 0 },
+    })
+      .water([-4, -32, 2, -22])
+      .water([-4, -16, 2, 16])
+      .water([-4, 22, 2, 32])
+      .bridge([-4, -22, 2, -16], { x: -7, z: -19 }, [
+        { x: -20, z: -24 },
+        { x: -24, z: -14 },
+      ])
+      .bridge([-4, 16, 2, 22], { x: -7, z: 19 }, [
+        { x: -20, z: 24 },
+        { x: -24, z: 14 },
+      ])
+      // The far bank is a bluff (J1a, on the new kit): each bridge lands at the foot of a ramp up,
+      // the Spitters watch from its lip and see the further for it, and there is a drop back down
+      // to the stream's bank between the bridges.
+      .terrace([6, -30, 44, 30], 2, [
+        { side: 'w', from: -22, to: -16, kind: 'ramp' },
+        { side: 'w', from: 16, to: 22, kind: 'ramp' },
+        { side: 'w', from: -3, to: 3, kind: 'ledge' },
+      ])
+      .beast('spitter', 12, -20)
+      .beast('spitter', 14, 20)
+      .beast('skitter', 26, 0)
+      .beast('skitter', 34, -14)
+      .shards(
+        [
+          [22, -26],
+          [30, -10],
+          [26, 6],
+          [34, 24],
+          [38, 0],
+        ],
+        2,
+      )
+      .shards(
+        [
+          [-24, 0],
+          [-14, -6],
+        ],
+        1,
+      )
+      .shard(40, -24, 3)
+      .done(PACE['bridge-watch'])
+  );
 }
 
 /** A warren of little rooms, Skitters in most of them. */

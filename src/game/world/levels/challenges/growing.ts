@@ -18,7 +18,7 @@ const PACE: Record<string, number> = {
   'seed-belt': 28,
   'glasshouse-aisles': 25,
   'grub-garden': 36,
-  'orchard-ring': 32,
+  'orchard-ring': 36,
   'rainy-allotment': 28,
   'harvest-festival': 39,
 };
@@ -336,34 +336,54 @@ function grubGarden() {
 
 /** An orchard ring round the Kiln, pods under trees, beasts in the outer ring. */
 function orchardRing() {
-  return new Field({
-    id: 'orchard-ring',
-    name: 'Orchard Ring',
-    brief:
-      'The Kiln stands in a clearing ringed by an orchard wall with four gaps. Pods lie under the inner trees; beasts graze the outer ring, worth more but further and fiercer. Grow on the inner ring, then go out.',
-    theme: 'autumn',
-    look: 'hedge',
-    width: 84,
-    depth: 84,
-    dayLength: 320,
-    seed: 1510,
-    squad: { ember: 6, stone: 6 },
-    kiln: { x: 0, z: 0 },
-  })
-    .pen([-20, -20, 20, 20], { n: [[-3, 3]], s: [[-3, 3]], e: [[-3, 3]], w: [[-3, 3]] })
-    .rock(-12, -12, 3, 'root')
-    .rock(12, 12, 3, 'root')
-    .pod(-12, 6)
-    .pod(12, -6)
-    .pod(6, 12)
-    .pod(-6, -12)
-    .beast('mossback', -32, -32)
-    .beast('mossback', 32, 32)
-    .beast('skitter', 32, -32)
-    .beast('skitter', -32, 32)
-    .pod(0, -34)
-    .pod(34, 0)
-    .done(PACE['orchard-ring']);
+  return (
+    new Field({
+      id: 'orchard-ring',
+      name: 'Orchard Ring',
+      brief:
+        'The Kiln stands in a clearing ringed by an orchard wall with four gaps. Pods lie under the inner trees; beasts graze the outer ring, worth more but further and fiercer. Grow on the inner ring, then go out.',
+      theme: 'autumn',
+      look: 'hedge',
+      width: 84,
+      depth: 84,
+      dayLength: 320,
+      seed: 1510,
+      squad: { ember: 6, stone: 6 },
+      kiln: { x: 0, z: 0 },
+    })
+      .pen([-20, -20, 20, 20], { n: [[-3, 3]], s: [[-3, 3]], e: [[-3, 3]], w: [[-3, 3]] })
+      .rock(-12, -12, 3, 'root')
+      .rock(12, 12, 3, 'root')
+      .pod(-12, 6)
+      .pod(12, -6)
+      .pod(6, 12)
+      .pod(-6, -12)
+      // The outer beasts graze up on corner mounds (J1a, on the new kit): a ramp up from the ring,
+      // and a drop on the Kiln's side to bring a carcass down quicker than it went up.
+      .terrace([-41, -41, -25, -25], 2, [
+        { side: 'e', from: -38, to: -32, kind: 'ramp' },
+        { side: 's', from: -36, to: -30, kind: 'ledge' },
+      ])
+      .terrace([25, -41, 41, -25], 2, [
+        { side: 'w', from: -38, to: -32, kind: 'ramp' },
+        { side: 's', from: 30, to: 36, kind: 'ledge' },
+      ])
+      .terrace([25, 25, 41, 41], 2, [
+        { side: 'w', from: 32, to: 38, kind: 'ramp' },
+        { side: 'n', from: 30, to: 36, kind: 'ledge' },
+      ])
+      .terrace([-41, 25, -25, 41], 2, [
+        { side: 'e', from: 32, to: 38, kind: 'ramp' },
+        { side: 'n', from: -36, to: -30, kind: 'ledge' },
+      ])
+      .beast('mossback', -32, -32)
+      .beast('mossback', 32, 32)
+      .beast('skitter', 32, -32)
+      .beast('skitter', -32, 32)
+      .pod(0, -34)
+      .pod(34, 0)
+      .done(PACE['orchard-ring'])
+  );
 }
 
 /** A rainy allotment: dewdrops fall over the pod beds on a beat. */

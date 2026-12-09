@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.142.0',
+    date: '2026-12-09',
+    changes: [
+      'Challenge maps on the new kit, a first pass (J1a): raised ground where it serves the challenge. On the Sleeping Giants each giant sleeps up on a knoll, with a drop on the Kiln’s side to come down on it all at once; Bridge Watch’s far bank is a bluff, the Spitters watching from its lip; Orchard Ring’s outer beasts graze on corner mounds with a drop for bringing the carcass down; Herd and Harvest’s Spitter keeps a mound; and on Two Paths the beasts arrive on a high bank above the south road and come down at two drops.',
+      'Those five fields are re-measured: Sleeping Giants and Bridge Watch now ask for at most 4 and 5 losses, Orchard Ring 36 at sunset, Herd and Harvest 165 seconds and Two Paths 101. Board runs on them from before no longer verify.',
+    ],
+  },
+  {
     version: '0.141.0',
     date: '2026-12-09',
     changes: [

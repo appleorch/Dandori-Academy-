@@ -12,7 +12,7 @@ const PACE: Record<string, number> = {
   'split-shift': 152,
   'the-sap-works': 131,
   'gate-ring': 110,
-  'herd-and-harvest': 125,
+  'herd-and-harvest': 165,
   'twin-kitchens': 83,
   'mound-field': 144,
   'the-waterworks': 110,
@@ -181,56 +181,64 @@ function gateRing() {
 
 /** Pastures of grazing beasts and shards in the hedgerows between them. */
 function herdAndHarvest() {
-  return new Field({
-    id: 'herd-and-harvest',
-    name: 'Herd and Harvest',
-    brief:
-      'Hedgerows part four pastures, each grazed by a beast heavier than any shard here. Every carcass counts by weight in a Dandori Challenge: fight with half the squad while the other half harvests the hedgerows, and keep both halves busy.',
-    theme: 'meadow',
-    look: 'hedge',
-    width: 92,
-    depth: 72,
-    dayLength: 480,
-    seed: 1304,
-    squad: { stone: 12, ember: 10, spark: 4 },
-    kiln: { x: -42, z: 0 },
-  })
-    .hline(0, -30, 46, [
-      [-14, -8],
-      [10, 16],
-      [30, 36],
-    ])
-    .vline(8, -36, 36, [
-      [-26, -20],
-      [-6, 6],
-      [20, 26],
-    ])
-    .beast('mossback', -12, -20)
-    .beast('ramhorn', 26, -20)
-    .beast('mossback', -10, 20)
-    .beast('spitter', 30, 20)
-    .beast('skitter', 40, -30)
-    .shards(
-      [
-        [-26, -2],
-        [-2, 4],
-        [14, -4],
-        [40, 2],
-        [6, -30],
-        [10, 30],
-        [-28, -30],
-        [-28, 30],
-      ],
-      2,
-    )
-    .shards(
-      [
-        [42, -14],
-        [42, 14],
-      ],
-      3,
-    )
-    .done(PACE['herd-and-harvest']);
+  return (
+    new Field({
+      id: 'herd-and-harvest',
+      name: 'Herd and Harvest',
+      brief:
+        'Hedgerows part four pastures, each grazed by a beast heavier than any shard here. Every carcass counts by weight in a Dandori Challenge: fight with half the squad while the other half harvests the hedgerows, and keep both halves busy.',
+      theme: 'meadow',
+      look: 'hedge',
+      width: 92,
+      depth: 72,
+      dayLength: 480,
+      seed: 1304,
+      squad: { stone: 12, ember: 10, spark: 4 },
+      kiln: { x: -42, z: 0 },
+    })
+      .hline(0, -30, 46, [
+        [-14, -8],
+        [10, 16],
+        [30, 36],
+      ])
+      .vline(8, -36, 36, [
+        [-26, -20],
+        [-6, 6],
+        [20, 26],
+      ])
+      .beast('mossback', -12, -20)
+      .beast('ramhorn', 26, -20)
+      .beast('mossback', -10, 20)
+      // The Spitter keeps a mound in its pasture (J1a, on the new kit), seeing the further for it:
+      // up the ramp at it, or throw from below.
+      .terrace([24, 14, 36, 26], 2, [
+        { side: 'w', from: 17, to: 23, kind: 'ramp' },
+        { side: 'n', from: 27, to: 33, kind: 'ledge' },
+      ])
+      .beast('spitter', 30, 20)
+      .beast('skitter', 40, -30)
+      .shards(
+        [
+          [-26, -2],
+          [-2, 4],
+          [14, -4],
+          [40, 2],
+          [6, -30],
+          [10, 30],
+          [-28, -30],
+          [-28, 30],
+        ],
+        2,
+      )
+      .shards(
+        [
+          [42, -14],
+          [42, 14],
+        ],
+        3,
+      )
+      .done(PACE['herd-and-harvest'])
+  );
 }
 
 /** Two tiled kitchens, mirror images, with twin shards split between them. */
