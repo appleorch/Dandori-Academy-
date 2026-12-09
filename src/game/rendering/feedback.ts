@@ -48,6 +48,9 @@ export interface Popup {
 }
 
 export const POPUP_SECONDS = 1.5;
+
+/** Where the last Sproutling fell, and how many have: friends idle nearby bow their heads (J5). */
+export const lastLoss = { x: 0, z: 0, count: 0 };
 const MAX_POPUPS = 6;
 
 type Rgb = readonly [number, number, number];
@@ -193,6 +196,11 @@ export class Feedback {
     const line = VOICED[event.type];
     if (line && event.kind) {
       audio.voice(event.kind, line, { at: { x: event.x, z: event.z } });
+    }
+    if (event.type === 'workerLost') {
+      lastLoss.x = event.x;
+      lastLoss.z = event.z;
+      lastLoss.count += 1;
     }
     if (event.type === 'workerLost' && event.cause) {
       // What took it, floating up where it fell and gone in a second (J6): read, never paused.

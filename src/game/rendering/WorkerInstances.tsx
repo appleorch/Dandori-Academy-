@@ -19,6 +19,7 @@ import { SPROUT_KINDS, stageOf, type SproutKind } from '../workers/sprouts';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
 import { IDLE_SETTLE } from './idleClock';
+import { lastLoss } from './feedback';
 import { GOLD, GOLDEN_ODDS, isRare } from './rareSights';
 import { butterflySpots } from './Butterflies';
 import { inDanger } from './danger';
@@ -128,6 +129,9 @@ const BLOOM_PETAL: Record<SproutKind, Color> = {
   thorn: new Color('#e8d4ff'),
 };
 const DANGER = new Color('#ffffff');
+/** How near, and how long, idle friends bow their heads when a Sproutling falls (J5). */
+const MOURN_RANGE = 7;
+const MOURN_SECONDS = 1.1;
 /** A golden Sproutling's coat (L12): bright enough to catch the eye across the field. */
 const GOLDEN = new Color(GOLD).multiplyScalar(1.15);
 const dummy = new Object3D();
@@ -177,6 +181,8 @@ interface Anim {
   /** Idle fidgets: seconds left sitting down, and of a cheer when a haul came home. */
   sit: number;
   cheer: number;
+  /** Seconds left bowing its head for a friend just lost nearby (J5): a blink, never a pause. */
+  mourn: number;
   /** Seconds idle so far: past `IDLE_SETTLE` it sits down to wait (L2). */
   idleFor: number;
   trail: { x: number; y: number; z: number }[];
@@ -222,6 +228,7 @@ function newAnim(x: number, z: number, facing: number, state: WorkerState): Anim
     sit: 0,
     idleFor: 0,
     cheer: 0,
+    mourn: 0,
     trail: [],
   };
 }
@@ -266,6 +273,7 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     flower: useRef<InstancedMesh>(null),
   };
   const lastHome = useRef(0);
+  const lossesSeen = useRef(lastLoss.count);
   const anims = useRef(new Map<Entity, Anim>());
   const drops = useRef<Drop[]>([]);
   // The modelled Sproutling (art/scripts/game_parts.py), part for part, on high graphics only:
@@ -349,6 +357,9 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
     const homeValue = sim.stats.treasureValue + sim.stats.bloomsCollected;
     const cheering = homeValue !== lastHome.current;
     lastHome.current = homeValue;
+    // A friend just fell: those idle close by bow their heads for a moment.
+    const mourning = lastLoss.count !== lossesSeen.current;
+    lossesSeen.current = lastLoss.count;
     // Beasts on the hunt make idle Sproutlings near them cower.
     const hunters: { x: number; z: number }[] = [];
     for (const [foe, enemy] of sim.enemies.entries()) {
@@ -398,6 +409,13 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
       )
         anim.cheer = 1.2;
       anim.cheer = Math.max(0, anim.cheer - dt);
+      if (
+        state === 'idle' &&
+        mourning &&
+        Math.hypot(at.x - lastLoss.x, at.z - lastLoss.z) < MOURN_RANGE
+      )
+        anim.mourn = MOURN_SECONDS;
+      anim.mourn = state === 'idle' ? Math.max(0, anim.mourn - dt) : 0;
       anim.sit = state === 'idle' ? Math.max(0, anim.sit - dt) : 0;
       anim.idleFor = state === 'idle' ? anim.idleFor + dt : 0;
       if (state === 'idle' && !dazed) {
@@ -534,6 +552,12 @@ export function WorkerInstances({ sim }: { sim: Simulation }) {
             pitch = -0.18;
           }
           if (anim.cheer > 0) lift += Math.abs(Math.sin(anim.cheer * 9)) * 0.25;
+          if (anim.mourn > 0) {
+            // Head bowed, a little smaller, easing back up as it passes.
+            const bow = Math.min(1, anim.mourn / 0.3);
+            squashY *= 1 - 0.12 * bow;
+            pitch = Math.min(pitch, -0.45 * bow);
+          }
           if (hunters.some((foe) => Math.hypot(foe.x - at.x, foe.z - at.z) < 6)) {
             // Cowering: low, small, leaning away.
             squashY *= 0.78;
