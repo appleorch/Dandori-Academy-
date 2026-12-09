@@ -289,9 +289,6 @@ export function cannotBuild(standing: BaseStanding, id: BuildingId): string | nu
   return null;
 }
 
-/** The sprays the Trading Post sells, and their prices. */
-export const SPRAY_PRICES = { emberbrew: 260, stillwater: 260 } as const;
-
 /** One cosmetic in the Trading Post: something to wear or paint. Only for looks. */
 export interface Cosmetic {
   id: string;

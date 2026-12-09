@@ -44,7 +44,8 @@ export function isShielded(sim: Simulation, entity: Entity, enemy: Enemy): boole
  * Fights with a rhythm (L4). A Sproutling thrown onto a beast's back staggers it: it stands
  * open (full damage, no shaking off) for `time`, and cannot be staggered again for `cooldown`.
  * While any beast is open (staggered, winded after a charge or a slam, a beetle flipped, a grub
- * surfaced, a hedgehog curled) a thrown Sproutling lands with `impact` times the blow.
+ * surfaced, a hedgehog curled) a thrown Sproutling lands with `impact` times the blow. Bosses
+ * keep their own rules for both.
  */
 export const OPEN = { time: 1.4, cooldown: 6, impact: 2, back: -0.3 } as const;
 
@@ -60,8 +61,12 @@ const OWN_OPENING: ReadonlySet<EnemyKind> = new Set([
   'sparkwasp',
 ]);
 
-/** Whether a beast is open to a thrown blow now. */
+/**
+ * Whether a beast is open to a doubled thrown blow now. Bosses are left out: their own winded
+ * spells already take full damage, and their phases are paced to that.
+ */
 export function isOpenToThrow(enemy: Enemy): boolean {
+  if (ENEMY_SPECS[enemy.kind].boss) return false;
   return enemy.state === 'recover' || isOpen(enemy);
 }
 

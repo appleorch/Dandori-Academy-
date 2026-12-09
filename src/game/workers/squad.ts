@@ -101,6 +101,9 @@ export function rushSquad(sim: Simulation): void {
   let index = 0;
   for (const [, worker] of sim.workers.entries()) {
     if (worker.state !== 'follow' || worker.stun > 0 || worker.party !== sim.activeWarden) continue;
+    // The old spread's two draws are still taken, so the day's luck after a charge is unchanged.
+    sim.rng.range(-0.8, 0.8);
+    sim.rng.range(-0.8, 0.8);
     const place = wedgeSpot(sim.cursor.x, sim.cursor.z, dirX, dirZ, index++);
     const spot = sim.nav.nearestWalkable(place.x, place.z);
     worker.state = 'rush';

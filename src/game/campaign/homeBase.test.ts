@@ -9,7 +9,6 @@ import {
   finishBuilding,
   packable,
   setOff,
-  buySpray,
   equipCosmetic,
   newCampaign,
   OLD_STORY_GRANT,
@@ -112,11 +111,10 @@ describe('the home base', () => {
     expect(night.fed).toBe(5);
   });
 
-  it('sells sprays and cosmetics once the Trading Post is up, and wears them', () => {
+  it('sells cosmetics once the Trading Post is up, and wears them (sprays are brewed, L11)', () => {
     const state = rich(newCampaign());
-    expect(buySpray(state, 'emberbrew')).toBe(state);
+    expect(buyCosmetic(state, 'sprout-red')).toBe(state);
     const open = finishBuilding(buildAtBase(state, 'tradingPost')).state;
-    expect(buySpray(open, 'emberbrew').items.emberbrew).toBe(1);
     const bought = buyCosmetic(open, 'sprout-red');
     expect(bought.owned).toContain('sprout-red');
     expect(buyCosmetic(bought, 'sprout-red')).toBe(bought);

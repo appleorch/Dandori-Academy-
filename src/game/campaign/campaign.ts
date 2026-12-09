@@ -30,7 +30,6 @@ import {
   NECTAR_GARDEN,
   NURSERY,
   REST_WARD,
-  SPRAY_PRICES,
   THORN_KILN_GIFT,
   SHOP_OUTFITS,
   type BuildingId,
@@ -1273,17 +1272,6 @@ export function nearestUnseen(state: CampaignState): { x: number; z: number; id:
     }
   }
   return best ? { x: best.x, z: best.z, id: best.id } : null;
-}
-
-/** Buys a spray at the Trading Post. */
-export function buySpray(state: CampaignState, spray: keyof typeof SPRAY_PRICES): CampaignState {
-  const price = SPRAY_PRICES[spray];
-  if (levelOf(state.buildings, 'tradingPost') === 0 || state.money < price) return state;
-  return {
-    ...state,
-    money: state.money - price,
-    items: { ...state.items, [spray]: state.items[spray] + 1 },
-  };
 }
 
 /** The price of a cosmetic or outfit sold at the Trading Post, or null if it is not sold. */
