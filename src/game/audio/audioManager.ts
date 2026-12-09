@@ -53,6 +53,7 @@ export type SoundName =
   | 'wilt'
   | 'dug'
   | 'crack'
+  | 'creak'
   | 'sap'
   | 'twin'
   | 'logPlaced'
@@ -124,7 +125,16 @@ export type SoundName =
 
 /** Where the game is: it sets the reverb and the ambience. */
 export type AudioScene =
-  'meadow' | 'autumn' | 'marsh' | 'dusk' | 'cave' | 'terrarium' | 'room' | 'menu';
+  | 'meadow'
+  | 'autumn'
+  | 'marsh'
+  | 'dusk'
+  | 'cave'
+  | 'terrarium'
+  | 'winter'
+  | 'rooftop'
+  | 'room'
+  | 'menu';
 
 export interface PlayOptions {
   /** Stereo position, -1 (left) to 1 (right). */
@@ -172,6 +182,8 @@ const SCENES: Record<AudioScene, SceneSound> = {
   dusk: { reverb: 0.14, tail: 1.4, gap: [1, 3] },
   cave: { reverb: 0.45, tail: 3.2, gap: [1.2, 4] },
   terrarium: { reverb: 0.22, tail: 1.8, gap: [1, 3.2] },
+  winter: { reverb: 0.2, tail: 2, gap: [2, 5] },
+  rooftop: { reverb: 0.1, tail: 1, gap: [1.2, 3.5] },
   room: { reverb: 0.22, tail: 0.9, gap: [0.3, 1.4] },
 };
 
@@ -956,6 +968,11 @@ class AudioManager {
         this.burst(out, 0.08, 5000, 0.45, 0, 'highpass');
         this.tone(out, 2400, 900, 0.18, 'square', 0.1);
         break;
+      case 'creak':
+        // Ice groaning: a low bend in pitch and a dry rasp.
+        this.tone(out, 140, 90, 0.5, 'sawtooth', 0.08);
+        this.burst(out, 0.2, 1800, 0.15, 0, 'bandpass');
+        break;
       case 'sap':
         [392, 523, 659, 784, 1047].forEach((hz, i) => this.bell(out, hz, 0.4, 0.15, i * 0.05));
         break;
@@ -1301,6 +1318,32 @@ class AudioManager {
         for (let i = 0; i < 4; i++) this.tone(voice, hz, hz, 0.035, 'sine', 0.025, i * 0.07);
       } else {
         this.burst(voice, rand(1.5, 2.5), 400, 0.06, 0, 'bandpass', rand(700, 1200));
+      }
+    } else if (scene === 'winter') {
+      if (roll < 0.55) {
+        // Snow sliding off a bough: a soft hush.
+        this.burst(voice, rand(0.6, 1.2), 2400, 0.05, 0, 'lowpass');
+      } else if (roll < 0.85) {
+        // A robin: thin and high, a few notes falling.
+        const hz = rand(4400, 5600);
+        for (let i = 0; i < 4; i++)
+          this.tone(voice, hz - i * 300, hz - i * 340, 0.06, 'sine', 0.03, i * 0.1);
+      } else {
+        // The pond ice settling: a far-off, ringing tick.
+        this.tone(voice, rand(1800, 2600), rand(600, 900), 0.25, 'sine', 0.03);
+      }
+    } else if (scene === 'rooftop') {
+      if (roll < 0.6) {
+        // Wind over the slates.
+        this.burst(voice, rand(1.8, 3.2), 600, 0.1, 0, 'bandpass', rand(500, 1100));
+      } else if (roll < 0.9) {
+        // Pigeons on the ridge: a low, soft coo.
+        const hz = rand(320, 420);
+        this.tone(voice, hz, hz * 0.85, 0.3, 'sine', 0.04);
+        this.tone(voice, hz * 0.9, hz * 0.8, 0.35, 'sine', 0.035, 0.4);
+      } else {
+        // The great bell, far below, humming in the wind.
+        this.bell(voice, rand(180, 240), 2.5, 0.025);
       }
     } else if (scene === 'cave') {
       // A drip somewhere in the dark; the reverb does the rest.

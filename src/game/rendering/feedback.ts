@@ -244,6 +244,7 @@ export class Feedback {
     if (event.type === 'twin') this.popup(`Twin bonus +${event.amount}`, event.x, event.z + 1.2);
     if (event.type === 'sap') this.popup('Sap! Hauls speed up', event.x, event.z + 1.2);
     if (event.type === 'crack') this.popup('Cracked!', event.x, event.z);
+    if (event.type === 'creak') this.popup('The ice creaks…', event.x, event.z);
     if (event.type === 'stagger')
       this.popup('Staggered! Throw now', event.x, event.z + 1.2, '#ffe27a');
     if (event.type === 'escortStart') this.popup('Here they come!', event.x, event.z + 1.2);

@@ -76,4 +76,18 @@ export const AFTER_RELICS: Readonly<Record<string, Relic>> = {
     material: 'wood',
     description: 'The last seed, planted when it was all put right. It has come up.',
   },
+  'after-icehouse-1': {
+    id: 'after-icehouse-1',
+    name: 'The Thaw Bell',
+    shape: 'bell',
+    material: 'silver',
+    description: 'Rung once a year when the canal ice broke. With the Clock going, it rings again.',
+  },
+  'after-icehouse-2': {
+    id: 'after-icehouse-2',
+    name: 'The Spring Snowdrop',
+    shape: 'acorn',
+    material: 'porcelain',
+    description: 'The first flower through the snow, now the Clock has let it be spring here too.',
+  },
 };

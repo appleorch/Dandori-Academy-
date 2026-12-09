@@ -80,6 +80,12 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     sprocket: 'It rang the hours for the old farm. It still thinks it is in charge of them.',
   },
   {
+    kind: 'icebuck',
+    note: 'Boss of the Ice House grounds. Charges whoever comes near, and its weight cracks pond ice wherever it charges over it. Gone through the ice, it flounders a long while, open to everyone.',
+    warden: 'Stand on the far side of the pond ice and let it come to you.',
+    sprocket: 'It pulled the ice cart every winter, until the ice house shut. It misses the work.',
+  },
+  {
     kind: 'snuffer',
     note: 'Boss of the Undercroft. Nothing hurts it in the dark: fight it in the glow of a lit beacon, which it will try to snuff out.',
     warden: 'Fight it in the light, always. Relight the beacons as soon as it puts them out.',

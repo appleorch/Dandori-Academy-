@@ -47,7 +47,17 @@ export interface CoilSpawn {
 }
 
 /** The look and sound of a lesson's setting. It changes nothing about the rules. */
-export type LevelTheme = 'meadow' | 'autumn' | 'marsh' | 'dusk' | 'cave' | 'terrarium';
+export type LevelTheme =
+  | 'meadow'
+  | 'autumn'
+  | 'marsh'
+  | 'dusk'
+  | 'cave'
+  | 'terrarium'
+  /** The Ice House grounds (C6): snow, frozen ponds, a low winter sun. */
+  | 'winter'
+  /** The Bell Tower rooftops (C6): slate, lead and sky, high over the Academy. */
+  | 'rooftop';
 
 /**
  * How a wall is drawn. Rules treat every wall alike. Besides rock, ruins, terrace cliffs and
@@ -138,6 +148,11 @@ export interface BridgeSpawn extends Box {
   built?: boolean;
   /** Span-logs already laid at its bank on earlier days of the story. */
   laid?: number;
+  /**
+   * A sheet of pond ice instead of planks: standing from the start, it bears this much
+   * carried weight-seconds before it cracks back into open water (and then wants logs).
+   */
+  ice?: number;
 }
 
 /** A beacon; `lit` when it was lit on an earlier day of the story and still burns. */

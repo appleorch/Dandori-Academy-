@@ -131,6 +131,8 @@ export const THEME_COLOURS: Readonly<Record<string, string>> = {
   autumn: '#d0782a',
   marsh: '#2f8f7c',
   dusk: '#7a5ac0',
+  winter: '#8ab8d8',
+  rooftop: '#5a6a7a',
   cave: '#4a4a66',
   terrarium: '#3fa5b8',
 };

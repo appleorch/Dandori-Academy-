@@ -362,6 +362,7 @@ export const OUTFITS: readonly Outfit[] = [
       ['foundry', 'Foundry', '#5a3a2a', '#ffb347', '#3a3030', 'the Clockwork Foundry'],
       ['observatory', 'Stargazer', '#2a3050', '#b8f0ff', '#e8f4ff', 'the Frostglass Observatory'],
       ['wilds', 'Wildwood', '#6a3a1a', '#e8a040', '#3a2a14', 'the Autumn Wilds'],
+      ['icehouse', 'Hoarfrost', '#dce8f4', '#6ab0e8', '#ffffff', 'the Ice House Grounds'],
     ] as const
   ).map(([section, name, suit, trim, hat, place]): Outfit => ({
     id: `section-${section}`,

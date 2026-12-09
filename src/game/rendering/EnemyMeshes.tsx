@@ -1432,6 +1432,106 @@ function BumbleBody({ r }: { r: number }) {
  * over with moss and little ferns, a broad pale muzzle and two short, curling horns. Its head
  * dips to the grass while it grazes.
  */
+/**
+ * The Icebuck (C6): a great frost-white stag, shaggy at the neck, with antlers of clear ice that
+ * catch the light, and breath that hangs in front of it.
+ */
+function IcebuckBody({ r, gait }: { r: number; gait: Gait }) {
+  const breath = useRef<Mesh>(null);
+  useFrame(({ clock }) => {
+    if (!breath.current) return;
+    const t = (clock.elapsedTime * 0.6) % 1;
+    breath.current.scale.setScalar(r * (0.12 + t * 0.25));
+    (breath.current.material as MeshStandardMaterial).opacity = 0.35 * (1 - t);
+  });
+  const tines: [number, number, number][] = [
+    [0.2, 0.55, 0.1],
+    [0.35, 0.85, -0.05],
+    [0.5, 1.1, 0.12],
+    [0.28, 1.15, -0.2],
+  ];
+  return (
+    <>
+      {[-0.55, 0.55].flatMap((along, i) =>
+        [-1, 1].map((side) => (
+          <Leg
+            key={`${along}:${side}`}
+            gait={gait}
+            x={side * r * 0.36}
+            z={along * r}
+            length={r * 0.8}
+            radius={r * 0.1}
+            color="#6a6a74"
+            offset={(i + (side > 0 ? 1 : 0)) * Math.PI}
+          />
+        )),
+      )}
+      <mesh position={[0, r * 1.15, 0]} scale={[r * 0.55, r * 0.52, r * 1.05]} castShadow>
+        <sphereGeometry args={[1, 18, 14]} />
+        <meshStandardMaterial color="#e8eef4" roughness={1} />
+      </mesh>
+      {/* The shaggy ruff at its neck. */}
+      <mesh position={[0, r * 1.25, r * 0.75]} scale={[r * 0.5, r * 0.55, r * 0.4]} castShadow>
+        <dodecahedronGeometry args={[1, 1]} />
+        <meshStandardMaterial color="#d4dce6" roughness={1} flatShading />
+      </mesh>
+      <group position={[0, r * 1.55, r * 1.05]}>
+        <mesh position={[0, 0, r * 0.25]} scale={[r * 0.26, r * 0.28, r * 0.5]} castShadow>
+          <sphereGeometry args={[1, 14, 10]} />
+          <meshStandardMaterial color="#f0f4f8" roughness={0.9} />
+        </mesh>
+        {[-1, 1].map((side) => (
+          <mesh key={`eye${side}`} position={[side * r * 0.17, r * 0.08, r * 0.45]}>
+            <sphereGeometry args={[r * 0.055, 8, 6]} />
+            <meshStandardMaterial color="#cfefff" emissive="#4ab0ff" emissiveIntensity={1.4} />
+          </mesh>
+        ))}
+        {/* Antlers of clear ice. */}
+        {[-1, 1].map((side) => (
+          <group
+            key={side}
+            position={[side * r * 0.15, r * 0.2, r * 0.05]}
+            rotation={[0, 0, -side * 0.5]}
+          >
+            <mesh position={[0, r * 0.6, 0]}>
+              <cylinderGeometry args={[r * 0.04, r * 0.07, r * 1.2, 6]} />
+              <meshStandardMaterial
+                color="#cdeeff"
+                emissive="#5ab8f0"
+                emissiveIntensity={0.35}
+                transparent
+                opacity={0.85}
+                roughness={0.1}
+              />
+            </mesh>
+            {tines.map(([x, y, z], i) => (
+              <mesh
+                key={i}
+                position={[side * x * r * 0.4, y * r, z * r]}
+                rotation={[z, 0, -side * 0.8]}
+              >
+                <coneGeometry args={[r * 0.04, r * 0.4, 5]} />
+                <meshStandardMaterial
+                  color="#e0f6ff"
+                  emissive="#5ab8f0"
+                  emissiveIntensity={0.35}
+                  transparent
+                  opacity={0.85}
+                  roughness={0.1}
+                />
+              </mesh>
+            ))}
+          </group>
+        ))}
+        <mesh ref={breath} position={[0, -r * 0.05, r * 0.95]}>
+          <sphereGeometry args={[1, 8, 6]} />
+          <meshStandardMaterial color="#ffffff" transparent opacity={0.3} depthWrite={false} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
 function GrazerBody({ r, gait }: { r: number; gait: Gait }) {
   const head = useRef<Group>(null);
   useFrame(({ clock }) => {
@@ -2501,6 +2601,7 @@ const BAR_HEIGHT: Record<EnemyKind, number> = {
   lanternroot: 2.6,
   rootknot: 1.6,
   bellwether: 2.6,
+  icebuck: 3.4,
   skitter: 1.3,
   snatcher: 1.4,
   grazer: 2.6,
@@ -2785,6 +2886,7 @@ function EnemyMesh({ sim, entity, enemy, model: creatures }: EnemyMeshProps) {
         {enemy.kind === 'bellwether' && (
           <BellwetherBody r={r} bell={bell} gait={gait} model={creatures} />
         )}
+        {enemy.kind === 'icebuck' && <IcebuckBody r={r} gait={gait} />}
         {enemy.kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
         {enemy.kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
         {enemy.kind === 'grazer' && <GrazerBody r={r} gait={gait} />}
@@ -3010,6 +3112,7 @@ export function CreatureStatue({
       {kind === 'gravelmaw' && <GravelmawBody r={r} belly={belly} model={creatures} />}
       {kind === 'lanternroot' && <LanternrootBody r={r} model={creatures} />}
       {kind === 'bellwether' && <BellwetherBody r={r} bell={bell} gait={gait} model={creatures} />}
+      {kind === 'icebuck' && <IcebuckBody r={r} gait={gait} />}
       {kind === 'skitter' && <SkitterBody r={r} gait={gait} jaw={jaw} model={creatures} />}
       {kind === 'snatcher' && <SnatcherBody r={r} gait={gait} />}
       {kind === 'grazer' && <GrazerBody r={r} gait={gait} />}

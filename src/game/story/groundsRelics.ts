@@ -2,7 +2,8 @@ import type { Relic } from './relics';
 
 /**
  * The Grounds Collection (0.53): relics found only in the story's grounds, sixteen for each
- * of the four Clock sections' corners and thirty-two for the Autumn Wilds, so that with the ordinary relics and the sets every find in the story has
+ * of the four Clock sections' corners, thirty-two for the Autumn Wilds and thirty-four for the
+ * Ice House grounds, so that with the ordinary relics and the sets every find in the story has
  * a name of its own. Dealt out before any other relic (see `storyAssigned` in relics.ts).
  */
 export const GROUNDS_RELICS: readonly Relic[] = [
@@ -683,6 +684,248 @@ export const GROUNDS_RELICS: readonly Relic[] = [
     material: 'iron',
     description: 'It always pointed at the wind, and at least one of them was right.',
   },
+  // The Ice House grounds (C6): the lodge, the ponds, the canal, the ice house and the snowfield.
+  {
+    id: 'grounds-ice-saw',
+    name: 'Ice-Cutter’s Saw Handle',
+    shape: 'key',
+    material: 'wood',
+    description: 'All that is left of the saw that cut the pond into blocks every January.',
+  },
+  {
+    id: 'grounds-skate-key',
+    name: 'Skate Key',
+    shape: 'key',
+    material: 'iron',
+    description: 'It tightened the skates. It is still waiting for someone to fall over.',
+  },
+  {
+    id: 'grounds-lodge-kettle-lid',
+    name: 'Lodge Kettle Lid',
+    shape: 'teacup',
+    material: 'iron',
+    description: 'The kettle boiled all winter. The lid rattled all winter, too.',
+  },
+  {
+    id: 'grounds-mitten-button',
+    name: 'Mitten Button',
+    shape: 'thimble',
+    material: 'wood',
+    description: 'From one mitten. The other is presumably having a lovely time somewhere.',
+  },
+  {
+    id: 'grounds-curling-handle',
+    name: 'Curling-Stone Handle',
+    shape: 'gear',
+    material: 'brass',
+    description: 'The stone it belonged to is at the bottom of the pond, still sliding.',
+  },
+  {
+    id: 'grounds-frost-fern',
+    name: 'Frost-Fern in Glass',
+    shape: 'crystal',
+    material: 'glass',
+    description: 'A frost pattern somebody caught on a pane and never let thaw.',
+  },
+  {
+    id: 'grounds-sledge-bell',
+    name: 'Sledge Bell',
+    shape: 'bell',
+    material: 'brass',
+    description: 'It jingled down the sledging hill so the bottom knew to get out of the way.',
+  },
+  {
+    id: 'grounds-ice-tongs',
+    name: 'Ice Tongs',
+    shape: 'key',
+    material: 'iron',
+    description: 'For lifting blocks out of the store. Also, it turned out, for lifting cake.',
+  },
+  {
+    id: 'grounds-winter-snow-globe',
+    name: 'Snowbound Paperweight',
+    shape: 'crystal',
+    material: 'glass',
+    description: 'Shake it and it snows on the Academy. It is snowing on this bit already.',
+  },
+  {
+    id: 'grounds-warming-pan',
+    name: 'Warming-Pan Lid',
+    shape: 'teacup',
+    material: 'brass',
+    description: 'Filled with embers and slid between cold sheets. A small, hot mercy.',
+  },
+  {
+    id: 'grounds-holly-brooch',
+    name: 'Holly Brooch',
+    shape: 'acorn',
+    material: 'silver',
+    description: 'Three silver berries. One has been replaced with a real one, badly.',
+  },
+  {
+    id: 'grounds-canal-lock-key',
+    name: 'Canal Lock Key',
+    shape: 'key',
+    material: 'iron',
+    description: 'The canal had a lock, once. Then it had a frozen lock. Then it had none.',
+  },
+  {
+    id: 'grounds-frost-thermometer',
+    name: 'Frost-Stopped Thermometer',
+    shape: 'compass',
+    material: 'glass',
+    description: 'It has read ‘very’ since the Clock stopped.',
+  },
+  {
+    id: 'grounds-icehouse-ledger',
+    name: 'Ice-House Ledger Clasp',
+    shape: 'key',
+    material: 'brass',
+    description:
+      'Every block cut, stored and sold, for sixty winters. The last entry says ‘Melting?’',
+  },
+  {
+    id: 'grounds-skating-medal',
+    name: 'Figure-Skating Medal',
+    shape: 'watch',
+    material: 'silver',
+    description: 'Third prize, for a figure of eight that was very nearly a seven.',
+  },
+  {
+    id: 'grounds-chestnut-pan',
+    name: 'Chestnut Roaster',
+    shape: 'teacup',
+    material: 'iron',
+    description: 'Black inside from a hundred winters. It still smells of chestnuts.',
+  },
+  {
+    id: 'grounds-snowshoe-buckle',
+    name: 'Snowshoe Buckle',
+    shape: 'gear',
+    material: 'brass',
+    description: 'Snowshoes were tried once on the Academy lawn. Never again.',
+  },
+  {
+    id: 'grounds-icicle',
+    name: 'Unmelting Icicle',
+    shape: 'crystal',
+    material: 'crystal',
+    description:
+      'Broken off the ice house eaves the day the Clock stopped. It has not dripped since.',
+  },
+  {
+    id: 'grounds-sleigh-lantern',
+    name: 'Sleigh Lantern',
+    shape: 'lantern',
+    material: 'brass',
+    description: 'Hung from the ice cart on dark mornings so the Icebuck could see the way.',
+  },
+  {
+    id: 'grounds-cocoa-tin',
+    name: 'Cocoa Tin',
+    shape: 'musicbox',
+    material: 'iron',
+    description: 'It plays nothing, but it rattles a tune when there is cocoa in it. It is empty.',
+  },
+  {
+    id: 'grounds-frost-compass',
+    name: 'Frost-Fogged Compass',
+    shape: 'compass',
+    material: 'brass',
+    description: 'Its needle points north, then thinks better of it.',
+  },
+  {
+    id: 'grounds-robin-whistle',
+    name: 'Robin Whistle',
+    shape: 'thimble',
+    material: 'porcelain',
+    description: 'Blow it and every robin in the garden turns round to look.',
+  },
+  {
+    id: 'grounds-ice-crown',
+    name: 'Carnival Ice Crown',
+    shape: 'crystal',
+    material: 'glass',
+    description:
+      'Worn by the winter carnival’s king for one evening. It melted onto a new head every year.',
+  },
+  {
+    id: 'grounds-hand-warmer',
+    name: 'Brass Hand-Warmer',
+    shape: 'watch',
+    material: 'brass',
+    description: 'A pocket stove the size of a watch. It warmed exactly one hand.',
+  },
+  {
+    id: 'grounds-store-thermostat',
+    name: 'Ice-Store Damper',
+    shape: 'gear',
+    material: 'iron',
+    description: 'It let the warm air out of the store. The store has rather overdone it since.',
+  },
+  {
+    id: 'grounds-snowman-pipe',
+    name: 'Snowman’s Pipe',
+    shape: 'acorn',
+    material: 'wood',
+    description: 'Every snowman on the Academy lawn has worn it. None of them smoked.',
+  },
+  {
+    id: 'grounds-carol-sheet-clip',
+    name: 'Carol-Sheet Clip',
+    shape: 'key',
+    material: 'silver',
+    description: 'It held the music for the carollers. It held it the wrong way up, twice.',
+  },
+  {
+    id: 'grounds-frozen-pocketwatch',
+    name: 'Frozen Pocket Watch',
+    shape: 'watch',
+    material: 'gold',
+    description: 'Stopped at a quarter to winter, the moment the Clock did.',
+  },
+  {
+    id: 'grounds-pond-marker',
+    name: 'Skating-Rink Marker',
+    shape: 'bell',
+    material: 'iron',
+    description: 'Rung when the ice was thick enough to skate on, and rung harder when it was not.',
+  },
+  {
+    id: 'grounds-winter-orrery',
+    name: 'Winter Orrery',
+    shape: 'orrery',
+    material: 'brass',
+    description: 'It shows only the winter stars. Somebody has painted on a moon wearing a scarf.',
+  },
+  {
+    id: 'grounds-frost-thimble',
+    name: 'Frost Thimble',
+    shape: 'thimble',
+    material: 'silver',
+    description: 'Ice-cold to the touch, whatever the weather. Excellent for darning in summer.',
+  },
+  {
+    id: 'grounds-ice-lily',
+    name: 'Glass Ice Lily',
+    shape: 'crystal',
+    material: 'glass',
+    description: 'Blown to look like the lilies under the pond ice. It is warmer than they are.',
+  },
+  {
+    id: 'grounds-roof-weathercock',
+    name: 'Ice-Store Roof Finial',
+    shape: 'compass',
+    material: 'iron',
+    description: 'It topped the ice house roof, where only the birds and the snow could see it.',
+  },
+  {
+    id: 'grounds-gardener-scarf-pin',
+    name: 'Head Gardener’s Scarf Pin',
+    shape: 'key',
+    material: 'gold',
+    description: 'The head gardener wore a scarf from October to May, and pinned it with this.',
+  },
 ];
 
 /** How many of the collection each section has, in its order: sixteen, and the Wilds thirty-two. */
@@ -692,6 +935,7 @@ const CORNERS: readonly (readonly [string, number])[] = [
   ['foundry', 16],
   ['observatory', 16],
   ['wilds', 32],
+  ['icehouse', 34],
 ];
 
 /** A section's corner of the Grounds Collection (F2): the relics that belong to it. */

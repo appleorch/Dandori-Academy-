@@ -119,6 +119,7 @@ export const MANUAL: readonly ManualPage[] = [
       'Once the Clock is whole, every section has a second round: its beasts have moved, two last relics are out where its first Clock parts lay, and the weather is rougher.',
       'From day 6 you can go at dusk instead: a short, dim day with every beast beaten there back, glowing and fiercer, and every Glowcap worth double. At nightfall only the safe rings count, not following the Warden. Then it waits three days.',
       'Now and then a section you have been to before has an event for the day, told with the weather: a nectar shower, a migration of beasts, or a glowing fog full of Glowcaps. Some evenings a trader visits the base with supplies at half price.',
+      'In the Ice House Grounds the crossings are pond ice: they bear only so much carried weight before they crack into open water. Cross quickly, carry light, or go round. They freeze again overnight.',
       'Parts brought home give the Clock’s gifts: a radar, a louder whistle, a bridge kit, a lantern for caves and more. At the base camp, plan who goes out and pin spots on the map.',
       'In build mode, moving a building is free, and Undo move puts the last one back.',
       'Talk to the people at home now and then: what they say moves on with the story, and they notice new buildings, new ways and friends brought home.',

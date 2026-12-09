@@ -5,6 +5,7 @@ import { CLOCKWORK_FOUNDRY, FOUNDRY_FLUE, FOUNDRY_PARTS } from './foundry';
 import { FROSTGLASS_OBSERVATORY, OBSERVATORY_PARTS, OBSERVATORY_VAULT } from './observatory';
 import { QUAD_ICEHOUSE, QUAD_PARTS, WILD_QUAD } from './quad';
 import { AUTUMN_WILDS, WILDS_CRYPT } from './wilds';
+import { ICEHOUSE_GROUNDS } from './icehouse';
 import type { Ability } from './upgrades';
 
 /**
@@ -81,6 +82,15 @@ export const CAMPAIGN_SECTIONS: readonly CampaignSection[] = [
     parts: [],
     opensAt: 30,
     caves: [defineLevel(WILDS_CRYPT)],
+  },
+  {
+    id: 'icehouse',
+    name: 'The Ice House Grounds',
+    brief:
+      'The Academy’s winter garden lies under snow, as it has since the Clock stopped. No part of the Clock is here either: only lost things, a frozen canal, a skating pond, the old brick ice store on its mound, and the Icebuck on the curling pond. The ice crossings stand every morning and hold only so much weight before they crack. They freeze again overnight.',
+    level: ICEHOUSE_GROUNDS,
+    parts: [],
+    opensAt: 34,
   },
 ];
 

@@ -148,6 +148,28 @@ const OPENINGS: Record<string, Scene> = {
       },
     ],
   },
+  icehouse: {
+    id: 'open-icehouse',
+    lines: [
+      {
+        who: 'tindle',
+        camera: 'wide',
+        text: 'Snow! Real snow! Why is it only snowing here? Is it allowed to only snow here?',
+      },
+      {
+        who: 'sprocket',
+        text: 'The winter garden. When the Clock stopped at a quarter to winter, this corner never got the message. The ice house kept the whole Academy’s ice, once.',
+      },
+      {
+        who: 'ashwick',
+        text: 'The canal and the ponds freeze over every night. The ice will carry a crew, but not for long, and not a heavy load. Cross quickly, or go round.',
+      },
+      {
+        who: 'sprocket',
+        text: 'And do not race the Icebuck across the curling pond. It is heavier than it looks, and it looks very heavy.',
+      },
+    ],
+  },
 };
 
 /** What is said as a part comes home: one line, by how many are home in all. */

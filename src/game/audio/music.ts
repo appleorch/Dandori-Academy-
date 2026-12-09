@@ -14,6 +14,8 @@ export type TrackName =
   | 'dusk'
   | 'cave'
   | 'terrarium'
+  | 'winter'
+  | 'rooftop'
   | 'boss'
   | 'poker'
   | 'blocks';
@@ -390,6 +392,97 @@ const SONGS: Record<TrackName, Song> = {
       snare: { from: 2, pattern: '....x.......x...', volume: 0.14 },
     },
   },
+  /**
+   * The Ice House grounds (C6): slow and glassy, a celesta-like bell over a held pad, the
+   * bass stepping carefully as if on thin ice, and only a brushed hat for a kit.
+   */
+  winter: {
+    bpm: 88,
+    swing: 0.5,
+    root: 64,
+    scale: DORIAN,
+    bars: [0, 3, 5, 4, 0, 3, 6, 4],
+    chord: SEVENTH,
+    echo: 0.45,
+    motif: 'clock',
+    pad: { from: 0, volume: 0.06, octave: -1, cutoff: 1300 },
+    bass: {
+      from: 1,
+      volume: 0.17,
+      octave: -2,
+      steps: [0, _, _, _, _, _, 2, _, _, _, _, _, 1, _, _, _],
+    },
+    arp: {
+      from: 0,
+      volume: 0.08,
+      octave: 1,
+      voice: 'bell',
+      steps: [3, _, 2, _, 1, _, _, _, 0, _, 1, _, 2, _, _, _],
+    },
+    lead: {
+      from: 1,
+      volume: 0.09,
+      octave: 1,
+      voice: 'keys',
+      phrases: [
+        [4, _, _, _, _, _, 3, _, 2, _, _, _, _, _, _, _],
+        [_, _, _, _, 2, _, 4, _, 5, _, _, _, 4, _, _, _],
+        [6, _, _, _, 5, _, _, _, 4, _, _, _, 2, _, _, _],
+        [1, _, _, _, 2, _, _, _, 0, _, _, _, _, _, _, _],
+      ],
+      order: [0, 1, 2, 3, 0, 1, 2, 3],
+    },
+    drums: {
+      hat: { from: 1, pattern: 'o...o...o...o.o.', volume: 0.03 },
+      kick: { from: 2, pattern: 'x.......x.......', volume: 0.22 },
+    },
+  },
+  /**
+   * The Bell Tower rooftops (C6): high and windy, a quick mixolydian jig with pizzicato-like
+   * plucks running over the ridge tiles and bells answering from the tower.
+   */
+  rooftop: {
+    bpm: 124,
+    swing: 0.58,
+    root: 65,
+    scale: [0, 2, 4, 5, 7, 9, 10],
+    bars: [0, 6, 3, 4, 0, 6, 3, 0],
+    chord: TRIAD,
+    echo: 0.3,
+    motif: 'clock',
+    pad: { from: 0, volume: 0.035, octave: -1, cutoff: 1400 },
+    bass: {
+      from: 1,
+      volume: 0.19,
+      octave: -2,
+      steps: [0, _, _, 2, _, _, 0, _, 1, _, _, 2, _, _, 1, _],
+    },
+    arp: {
+      from: 0,
+      volume: 0.09,
+      octave: 0,
+      voice: 'pluck',
+      steps: [0, 1, 2, _, 1, 2, 3, _, 2, 1, 0, _, 1, 2, 1, _],
+    },
+    lead: {
+      from: 1,
+      volume: 0.1,
+      octave: 1,
+      voice: 'bell',
+      phrases: [
+        [4, _, 5, _, 7, _, _, _, 5, _, 4, _, 2, _, _, _],
+        [0, _, 2, _, 4, _, 2, _, 0, _, _, _, _, _, _, _],
+        [7, _, _, _, 9, _, 7, _, 5, _, 4, _, 5, _, _, _],
+        [4, _, 2, _, 1, _, _, _, 0, _, _, _, _, _, _, _],
+      ],
+      order: [0, 1, 2, 3, 0, 1, 2, 3],
+    },
+    drums: {
+      hat: { from: 1, pattern: 'x.ox.ox.ox.ox.o.', volume: 0.04 },
+      kick: { from: 2, pattern: 'x.....x.....x...', volume: 0.28 },
+      snare: { from: 2, pattern: '...x.....x.....x', volume: 0.12 },
+    },
+  },
   /** The Undercroft: a drone, a few bells, and a great deal of echo. */
   cave: {
     bpm: 72,
@@ -562,7 +655,15 @@ const LOOKAHEAD = 0.35;
 const TICK_MS = 90;
 
 /** The story's places: each a variation on the main theme, the Clock's (G1). */
-const AREA_TRACKS: ReadonlySet<TrackName> = new Set(['meadow', 'autumn', 'marsh', 'dusk', 'cave']);
+const AREA_TRACKS: ReadonlySet<TrackName> = new Set([
+  'meadow',
+  'autumn',
+  'marsh',
+  'dusk',
+  'cave',
+  'winter',
+  'rooftop',
+]);
 
 /**
  * The leitmotif that takes the tune in bar `bar` (counted from the song's start), if any: the

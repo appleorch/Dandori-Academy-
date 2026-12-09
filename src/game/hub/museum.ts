@@ -53,6 +53,7 @@ const HABITAT_LOOKS: Readonly<Record<string, HabitatLook>> = {
   foundry: { floor: '#7a5a42', accent: '#4a4a52', water: false },
   observatory: { floor: '#c8d8e8', accent: '#8aa8c8', water: false },
   wilds: { floor: '#b0703a', accent: '#d9a040', water: false },
+  icehouse: { floor: '#e4eef6', accent: '#9ac0dc', water: true },
 };
 
 export function habitatLook(home: string): HabitatLook {

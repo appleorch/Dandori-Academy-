@@ -35,6 +35,8 @@ export type SimEventType =
   | 'wilt'
   | 'dug'
   | 'crack'
+  /** Pond ice groaning under a load: half its strength gone (C6). */
+  | 'creak'
   /** A beast staggered by a Sproutling thrown onto its back (L4). */
   | 'stagger'
   | 'sap'

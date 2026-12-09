@@ -86,6 +86,11 @@ export function Atmosphere({ sim }: { sim: Simulation }) {
         px += delta * (0.9 + Math.sin(t * 1.3 + i) * 0.6);
         py -= delta * (0.55 + (i % 5) * 0.08);
         if (py < 0.1) py = 6;
+      } else if (style === 'snow') {
+        // Snow drifts down, swaying, slower than leaves.
+        px += Math.sin(t * 0.8 + i * 1.1) * delta * 0.35;
+        py -= delta * (0.35 + (i % 4) * 0.06);
+        if (py < 0.1) py = 6;
       } else if (style === 'fireflies') {
         px += Math.sin(t * 0.5 + i * 1.3) * delta * 0.5;
         py += Math.cos(t * 0.6 + i * 2.1) * delta * 0.25;

@@ -22,6 +22,16 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.137.0',
+    date: '2026-12-09',
+    changes: [
+      'A sixth section, the Ice House Grounds (C6), opens once thirty-four parts are home: the Academy’s winter garden, under snow, with a frozen canal, a skating pond, the brick ice store on its mound, a holly walk, a snowfield and a secret glade. No Clock here, only thirty-odd finds of its own.',
+      'Pond ice: crossings over the canal and the ponds stand every morning, but carried weight strains them. They creak at half their strength and crack into open water past it (never under the Warden’s feet). A cracked crossing wants Span-logs, or wait: it freezes again overnight.',
+      'A new boss, the Icebuck, a frost-white stag with antlers of clear ice that keeps the curling pond. It charges like a Bellwether, its charge strains the ice four times over, and an Icebuck that goes through the ice flounders on the bank, open to everyone. It carries the Hobnail Boots: with them the Warden walks on frozen ponds.',
+      'The grounds have a look and a tune of their own: snow underfoot and falling, a low white sun, robins and settling ice in the quiet, and a slow, glassy variation on the Clock’s theme.',
+    ],
+  },
+  {
     version: '0.136.0',
     date: '2026-12-09',
     changes: [

@@ -34,6 +34,8 @@ const THEME_COLOURS: Record<string, string> = {
   dusk: '#8a6ab8',
   autumn: '#d8902a',
   terrarium: '#c8a040',
+  winter: '#b8d8f0',
+  rooftop: '#6a7a8a',
   cave: '#6a5a4a',
 };
 

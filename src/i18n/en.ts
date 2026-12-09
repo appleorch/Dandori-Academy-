@@ -431,6 +431,9 @@ export const EN = {
   'gear.grappleVine.name': 'Grapple Vine',
   'gear.grappleVine.text':
     'The Warden climbs cliff faces and ledges that the squad must walk round.',
+  'gear.hobnails.name': 'Hobnail Boots',
+  'gear.hobnails.text':
+    'The Warden walks on frozen ponds as on dry ground. The squad still cannot.',
   'ui.resultsScreen.gearWon': 'Gear won:',
   'log.twist':
     'In the night something went through {section}: the brambles are back and the beacons out.',

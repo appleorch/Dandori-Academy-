@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { MeshStandardMaterial, Vector4, type Group, type Mesh } from 'three';
+import type { BridgeSite } from '../carry/bridgeSite';
 import type { Box } from '../navigation/NavGrid';
 import type { Simulation } from '../simulation/Simulation';
 import { TextSprite } from './TextSprite';
@@ -162,6 +163,57 @@ function BridgeDeck({ box, built }: { box: Box; built: () => boolean }) {
 }
 
 /**
+ * Pond ice laid over a crossing: pale and whole, greying and darkening as carried weight
+ * strains it, gone once it cracks (C6).
+ */
+function IceSheet({ site }: { site: BridgeSite }) {
+  const sheet = useRef<Mesh>(null);
+  const box = site.box;
+  useFrame((_, delta) => {
+    if (!sheet.current) return;
+    const mat = sheet.current.material as MeshStandardMaterial;
+    const want = site.cracked ? 0 : 0.85;
+    mat.opacity += (want - mat.opacity) * Math.min(1, delta * (site.cracked ? 6 : 2));
+    const strain = site.ice > 0 ? site.strain / site.ice : 0;
+    mat.color.setRGB(0.86 - strain * 0.3, 0.93 - strain * 0.25, 0.97 - strain * 0.15);
+    sheet.current.visible = mat.opacity > 0.01;
+  });
+  return (
+    <mesh ref={sheet} position={[box.x, 0.1, box.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[box.w, box.d]} />
+      <meshStandardMaterial
+        color="#dcecf8"
+        roughness={0.12}
+        metalness={0.1}
+        transparent
+        opacity={0.85}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+/** The log drop-off ring at a bridge's bank, hidden while pond ice still stands there. */
+function BankMarker({ site }: { site: BridgeSite }) {
+  const marker = useRef<Group>(null);
+  useFrame(() => {
+    if (marker.current) marker.current.visible = site.ice === 0 || site.cracked;
+  });
+  return (
+    <group ref={marker} position={[site.bank.x, 0, site.bank.z]}>
+      <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[1.1, 1.4, 32]} />
+        <meshBasicMaterial color="#c9a46a" transparent opacity={0.8} toneMapped={false} />
+      </mesh>
+      <TextSprite
+        y={2.2}
+        getText={() => (site.built ? '' : `Bridge ${site.delivered}/${site.needs}`)}
+      />
+    </group>
+  );
+}
+
+/**
  * A lake over terrain: one sheet at its surface level over its box. The ground above the
  * surface hides the rest, so the shore is the terrain's own contour; the sheet follows the
  * level when a lake is raised or lowered.
@@ -281,17 +333,9 @@ export function WaterAndBridges({ sim }: { sim: Simulation }) {
           {materials.get(site.box) && !overLake(sim, site.box) && (
             <WaterPlane box={site.box} material={materials.get(site.box) as MeshStandardMaterial} />
           )}
-          <BridgeDeck box={site.box} built={() => site.built} />
-          <group position={[site.bank.x, 0, site.bank.z]}>
-            <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[1.1, 1.4, 32]} />
-              <meshBasicMaterial color="#c9a46a" transparent opacity={0.8} toneMapped={false} />
-            </mesh>
-            <TextSprite
-              y={2.2}
-              getText={() => (site.built ? '' : `Bridge ${site.delivered}/${site.needs}`)}
-            />
-          </group>
+          <BridgeDeck box={site.box} built={() => site.built && (site.ice === 0 || site.cracked)} />
+          {site.ice > 0 && <IceSheet site={site} />}
+          <BankMarker site={site} />
         </group>
       ))}
     </>

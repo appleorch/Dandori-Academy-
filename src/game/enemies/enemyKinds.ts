@@ -29,7 +29,8 @@ export type EnemyKind =
   | 'grazer'
   | 'bumble'
   | 'lugbeetle'
-  | 'prowler';
+  | 'prowler'
+  | 'icebuck';
 
 /**
  * How an enemy attacks. `slam` rears up over a ring on the ground; `none` is for
@@ -213,6 +214,33 @@ export const ENEMY_SPECS: Record<EnemyKind, EnemySpec> = {
     phases: [0.6, 0.25],
     boss: true,
     chargeTime: 1.6,
+    trampleKills: 3,
+  },
+  /**
+   * Boss of the Ice House grounds (C6). A great frost-white stag that charges down whoever comes
+   * near; its weight cracks pond ice wherever it charges over it, and a stag gone through the
+   * ice flounders a long while, open to everyone.
+   */
+  icebuck: {
+    ...BASE,
+    name: 'Icebuck',
+    attack: 'charge',
+    hp: 440,
+    radius: 1.9,
+    speed: 2.6,
+    aggroRange: 12,
+    territory: 16,
+    windup: 1.1,
+    recover: 3,
+    missRecover: 1.6,
+    shakeInterval: 4.5,
+    carcassWeight: 9,
+    carcassYield: 14,
+    armour: 0.25,
+    phases: [0.5],
+    boss: true,
+    chargeSpeed: 14,
+    chargeTime: 1.5,
     trampleKills: 3,
   },
   /** Small, quick and weak cave vermin that hunts in packs. One bite takes one Emberling. */

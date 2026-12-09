@@ -211,7 +211,15 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
       description: 'Find everything in the Autumn Wilds: every relic home and every beast beaten.',
       earned: (save) => sectionCompletion(save.campaign, 'wilds') >= 1,
     },
+    {
+      id: 'icehouse-all',
+      name: 'Cold Storage',
+      description:
+        'Find everything in the Ice House Grounds: every relic home and every beast beaten.',
+      earned: (save) => sectionCompletion(save.campaign, 'icehouse') >= 1,
+    },
     // The newer bosses.
+    feat('icebuck', 'Thin Ice', 'Defeat the Icebuck.', (d) => d.bossesDefeated.includes('icebuck')),
     feat('galewing', 'Grounded', 'Defeat the Galewing.', (d) =>
       d.bossesDefeated.includes('galewing'),
     ),

@@ -84,6 +84,45 @@ describe('bridges', () => {
   });
 });
 
+describe('pond ice', () => {
+  const POND = (ice: number): LevelDefinition => ({
+    ...FIELD,
+    captain: { x: 13, z: 4 },
+    water: [
+      { x: 6, z: -7, w: 4, d: 16 },
+      { x: 6, z: 11, w: 4, d: 8 },
+    ],
+    bridges: [{ x: 6, z: 4, w: 4, d: 6, bank: { x: 2, z: 4 }, needs: 2, ice }],
+    treasures: [{ id: 'across', x: 16, z: 4, weight: 2 }],
+    logs: [],
+  });
+
+  it('stands from the start and bears a light crossing', () => {
+    const sim = new Simulation(POND(1000));
+    expect(sim.bridges[0].built).toBe(true);
+    expect(Number.isFinite(sim.kilnField.dist[sim.nav.cellIndexAt(16, 4)])).toBe(true);
+    const seen = run(sim, 60 * 40, { cursorX: 16, cursorZ: 4, throwHeld: true });
+    expect(sim.stats.treasuresCollected).toContain('across');
+    expect(seen.get('crack') ?? 0).toBe(0);
+    expect(sim.bridges[0].strain).toBeGreaterThan(0);
+    sim.dispose();
+  });
+
+  it('cracks into open water under too much weight, cutting the way across', () => {
+    const sim = new Simulation(POND(1));
+    const seen = run(sim, 60 * 40, { cursorX: 16, cursorZ: 4, throwHeld: true });
+    expect(seen.get('creak')).toBe(1);
+    expect(seen.get('crack')).toBe(1);
+    const site = sim.bridges[0];
+    expect(site.cracked).toBe(true);
+    expect(site.built).toBe(false);
+    expect(sim.walls).toContain(site.box);
+    expect(sim.inWater(6, 4)).toBe(true);
+    expect(Number.isFinite(sim.kilnField.dist[sim.nav.cellIndexAt(16, 4)])).toBe(false);
+    sim.dispose();
+  });
+});
+
 describe('special hauls', () => {
   it('Sap speeds every haul up for a while', () => {
     const sim = new Simulation(FIELD);

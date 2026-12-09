@@ -728,6 +728,13 @@ export const BOSS_RELICS: Readonly<Record<string, Relic>> = {
     material: 'brass',
     description: 'Silent at last. The Headmaster keeps it in a drawer, and checks the drawer.',
   },
+  'icebuck-shard': {
+    id: 'icebuck-antler',
+    name: 'The Icebuck’s Antler Tine',
+    shape: 'crystal',
+    material: 'crystal',
+    description: 'Clear as pond ice and just as cold. It has never once begun to melt.',
+  },
   'snuffer-shard': {
     id: 'snuffer-candle',
     name: 'Last Candle of the Undercroft',
@@ -803,6 +810,14 @@ export const SECRET_RELICS: Readonly<Record<string, Relic>> = {
     material: 'gold',
     description:
       'Behind a cracked wall in the wilds, wrapped in a note: “Plant me when it is all put right.”',
+  },
+  'secret-icehouse': {
+    id: 'secret-icehouse',
+    name: 'The First Snowflake',
+    shape: 'crystal',
+    material: 'glass',
+    description:
+      'Caught on a glass slide in the first winter the Academy ever had, and kept cold ever since.',
   },
 };
 

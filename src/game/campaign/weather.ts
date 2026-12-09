@@ -24,6 +24,7 @@ const SKIES: Readonly<Record<string, readonly WeatherKind[]>> = {
   foundry: ['clear', 'clear', 'wind', 'wind'],
   observatory: ['clear', 'frost', 'frost', 'mist'],
   wilds: ['clear', 'rain', 'wind', 'mist'],
+  icehouse: ['clear', 'frost', 'frost', 'mist'],
 };
 
 /** How much deeper rain makes every lake (where it is already wet). */

@@ -7,6 +7,11 @@ import type { Simulation } from '../simulation/Simulation';
 export class BridgeSite {
   delivered = 0;
   built = false;
+  /** Pond ice only: weight-seconds it bears before cracking (0 for a plain bridge). */
+  ice = 0;
+  /** Pond ice only: the carried weight it has borne so far, and whether it has given way. */
+  strain = 0;
+  cracked = false;
   readonly field: FlowField;
 
   constructor(

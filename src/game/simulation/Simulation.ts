@@ -228,6 +228,11 @@ const WORKLOAD_EVERY = 30;
 /** How far from the Kiln a practice puzzle may be set. */
 const PRACTICE_REACH = 60;
 
+/** What an Icebuck weighs on pond ice, standing (charging, four times as much). */
+const ICEBUCK_WEIGHT = 4;
+/** Seconds an Icebuck flounders after going through the ice. */
+export const ICEBUCK_FLOUNDER = 7;
+
 export class Simulation {
   readonly ecs = new EcsWorld();
   readonly transforms: Store<Transform> = this.ecs.createStore();
@@ -444,7 +449,7 @@ export class Simulation {
       ...level.obstacles,
       ...(level.gates ?? []),
       ...(level.water ?? []),
-      ...(level.bridges ?? []).filter((bridge) => !bridge.built),
+      ...(level.bridges ?? []).filter((bridge) => !bridge.built && !bridge.ice),
     ];
     this.nav = new NavGrid(level.width, level.depth, this.walls);
     this.nav.setLedges(level.ledges ?? []);
@@ -473,7 +478,10 @@ export class Simulation {
     this.squadField = new FlowField(this.nav, false, SQUAD_FIELD_REACH);
     this.bridges = (level.bridges ?? []).map((bridge) => {
       const site = new BridgeSite(bridge, bridge.bank, bridge.needs, this.nav);
-      if (bridge.built) {
+      if (bridge.ice) {
+        site.ice = bridge.ice;
+        site.built = true;
+      } else if (bridge.built) {
         site.built = true;
         site.delivered = bridge.needs;
       } else {
@@ -841,12 +849,77 @@ export class Simulation {
       this.wadeKilnField.compute(this.wadeNav.cellIndexAt(this.level.kiln.x, this.level.kiln.z));
     }
     this.physics.removeWall(box);
+    this.rerouteDry();
+  }
+
+  /** Puts a wall back into the world (pond ice given way) and reroutes round it. */
+  addWall(box: Box): void {
+    if (this.walls.includes(box)) return;
+    this.walls.push(box);
+    this.nav.setObstacles(this.walls);
+    this.physics.addWall(box);
+    this.rerouteDry();
+  }
+
+  /** Recomputes the dry walking fields after the walls change. */
+  private rerouteDry(): void {
     this.kilnField.invalidate();
     this.kilnField.compute(this.nav.cellIndexAt(this.level.kiln.x, this.level.kiln.z));
     this.squadField.invalidate();
     this.navVersion++;
     for (const site of this.bridges) site.refresh();
     for (const beacon of this.beacons) beacon.refresh();
+  }
+
+  /**
+   * Pond ice bears what is carried over it, weight by the second; past its strength it cracks
+   * into open water, once the Warden is off it. Anyone left on it is in the water.
+   */
+  private strainIce(dt: number): void {
+    for (const site of this.bridges) {
+      if (site.ice <= 0 || site.cracked) continue;
+      const box = site.box;
+      const on = (x: number, z: number): boolean =>
+        Math.abs(x - box.x) <= box.w / 2 && Math.abs(z - box.z) <= box.d / 2;
+      let load = 0;
+      for (const [entity, carryable] of this.carryables.entries()) {
+        if (!carryable.moving) continue;
+        const at = this.transforms.require(entity);
+        if (on(at.x, at.z)) load += carryable.weight;
+      }
+      // An Icebuck is heavy enough on its own, and a charging one is heavier still.
+      for (const [entity, enemy] of this.enemies.entries()) {
+        if (enemy.kind !== 'icebuck' || enemy.hp <= 0) continue;
+        const at = this.transforms.require(entity);
+        if (on(at.x, at.z)) load += ICEBUCK_WEIGHT * (enemy.state === 'charge' ? 4 : 1);
+      }
+      if (load > 0) {
+        const before = site.strain;
+        site.strain = Math.min(site.ice, site.strain + load * dt);
+        // A creak at half strength: a warning to finish the crossing.
+        if (before < site.ice / 2 && site.strain >= site.ice / 2) {
+          this.emit('creak', box.x, box.z);
+        }
+      }
+      if (site.strain < site.ice || on(this.captainTransform.x, this.captainTransform.z)) continue;
+      site.cracked = true;
+      site.built = false;
+      site.delivered = 0;
+      this.addWall(box);
+      this.emit('crack', box.x, box.z);
+      // An Icebuck that went through scrambles out onto the bank and flounders there.
+      for (const [entity, enemy] of this.enemies.entries()) {
+        if (enemy.kind !== 'icebuck' || enemy.hp <= 0) continue;
+        const at = this.transforms.require(entity);
+        if (!on(at.x, at.z)) continue;
+        this.emit('splash', at.x, at.z);
+        const bank = this.nav.nearestWalkable(at.x, at.z);
+        at.x = bank.x;
+        at.z = bank.z;
+        enemy.state = 'recover';
+        enemy.timer = ICEBUCK_FLOUNDER;
+      }
+    }
   }
 
   /** Advances the day by one fixed step. Does nothing once the day has ended. */
@@ -892,6 +965,7 @@ export class Simulation {
     updateWorkers(this, dt);
     applySeparation(this);
     updateCarrying(this, dt);
+    if (this.bridges.some((site) => site.ice > 0 && !site.cracked)) this.strainIce(dt);
     updateConveyors(this, dt);
     // The guided morning's fence opens once the first Clock part is home.
     if (this.fenceUp && this.stats.treasuresCollected.some((id) => id.startsWith('part-'))) {
