@@ -5,6 +5,7 @@ import { fieldAction, type FieldAction } from './fieldAction';
 import { t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/en';
 import { useEffect, useState } from 'react';
+import { wardenScreen } from '../game/story/ghostTarget';
 import { audio } from '../game/audio/audioManager';
 import { useGameStore, type BossSnapshot, type HudSnapshot } from '../game/core/gameStore';
 import { fieldTitle, formatTime } from './format';
@@ -792,6 +793,33 @@ export function Hud({
   );
 }
 
+/** Where the Warden stands on the page, in pixels, followed every frame while `on`. */
+function useWardenOnScreen(on: boolean): { x: number; y: number } | null {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!on) {
+      setAt(null);
+      return;
+    }
+    let frame = 0;
+    const follow = () => {
+      const canvas = document.querySelector('.game canvas');
+      if (canvas && wardenScreen.on) {
+        const box = canvas.getBoundingClientRect();
+        const x = box.left + ((wardenScreen.x + 1) / 2) * box.width;
+        const y = box.top + ((1 - wardenScreen.y) / 2) * box.height;
+        setAt((was) =>
+          was && Math.abs(was.x - x) < 1 && Math.abs(was.y - y) < 1 ? was : { x, y },
+        );
+      }
+      frame = requestAnimationFrame(follow);
+    };
+    frame = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(frame);
+  }, [on]);
+  return at;
+}
+
 /**
  * A story scene's current line: who is speaking, with their portrait, along the bottom of the
  * screen. Click it for the next line, or Skip. Shown even before the day's HUD has anything to
@@ -801,10 +829,19 @@ export function ScenePanel() {
   const scene = useGameStore((state) => state.scene);
   const nextSceneLine = useGameStore((state) => state.nextSceneLine);
   const endScene = useGameStore((state) => state.endScene);
-  if (!scene) return null;
-  const line = scene.scene.lines[scene.line];
+  const line = scene ? scene.scene.lines[scene.line] : null;
+  // Tindle and the Warden are on the field: their lines are a bubble over the Warden (J12). The
+  // others speak on the radio, along the bottom.
+  const bubble = line !== null && (line.who === 'tindle' || line.who === 'warden');
+  const at = useWardenOnScreen(bubble);
+  if (!scene || !line) return null;
   return (
-    <div className="scene-line" role="dialog" aria-label={t('hud.scene')}>
+    <div
+      className={bubble && at ? 'scene-line bubble' : 'scene-line'}
+      style={bubble && at ? { left: at.x, top: at.y } : undefined}
+      role="dialog"
+      aria-label={t('hud.scene')}
+    >
       <button type="button" className="scene-say" onClick={nextSceneLine}>
         {speakerPortrait(line.who)}
         <span>

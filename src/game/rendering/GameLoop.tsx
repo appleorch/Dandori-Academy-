@@ -1,5 +1,5 @@
 import { SoundCues } from './soundCues';
-import { coachRing, ghostTarget, guideRing } from '../story/ghostTarget';
+import { coachRing, ghostTarget, guideRing, wardenScreen } from '../story/ghostTarget';
 import { CASTAWAYS } from '../story/castaways';
 import { t as say } from '../../i18n/i18n';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -80,6 +80,8 @@ const SUNSET_CALL = 60;
 export const SUNSET_SHOW_MS = 3200;
 /** The clock ticks aloud through the final seconds. */
 const TICKING_SECONDS = 10;
+/** How far the Warden walks from where a scene began before the rest of it is skipped (J12). */
+const SCENE_WALK_AWAY = 8;
 /** Simulation speed while fast-forward is held. */
 const FAST_FORWARD = 3;
 /** Distance the Warden walks between footsteps. */
@@ -253,6 +255,9 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
   const sceneTime = useRef(0);
   const sceneLine = useRef(-1);
   const sceneOf = useRef('');
+  const sceneFrom = useRef({ x: 0, z: 0 });
+  /** The day whose opening scenes have all been told. */
+  const startScenes = useRef<Simulation | null>(null);
   const partsToday = useRef(0);
   // The day's inputs, noted for its replay (every day but the story's and battles).
   const [recorder] = useState(() => {
@@ -394,6 +399,11 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       return onScreen.z < 1 ? { x: onScreen.x, y: onScreen.y } : null;
     };
     input.wardenAt = ndc(sim.captainTransform.x, sim.captainTransform.z);
+    wardenScreen.on = input.wardenAt !== null;
+    if (input.wardenAt) {
+      wardenScreen.x = input.wardenAt.x;
+      wardenScreen.y = input.wardenAt.y;
+    }
     const other = sim.story && !sim.coop ? sim.otherWarden : null;
     input.otherAt = other ? ndc(other.x, other.z) : null;
     // The guided morning's ghost finger: the relic to throw at, or the Warden to hold.
@@ -473,36 +483,39 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       audio.setWhistle(false);
       return;
     }
-    // A story scene: the day waits; each line stays a while, and a press moves it on.
+    // A story scene (J12): told while the day goes on. Each line stays a while (a tap on it moves
+    // it on), and walking away from where it started skips the rest.
     if (store.scene) {
       const line = store.scene.scene.lines[store.scene.line];
       if (sceneLine.current !== store.scene.line || sceneOf.current !== store.scene.scene.id) {
+        if (sceneOf.current !== store.scene.scene.id) {
+          sceneFrom.current = { x: sim.captainTransform.x, z: sim.captainTransform.z };
+        }
         sceneLine.current = store.scene.line;
         sceneOf.current = store.scene.scene.id;
         sceneTime.current = 0;
         audio.speak(line.who, line.text);
       }
-      sceneTime.current += Math.min(delta, 0.1);
-      if (sceneTime.current > (line.seconds ?? LINE_SECONDS) || input.takeInteract()) {
-        store.nextSceneLine();
-      }
-      audio.setWhistle(false);
-      return;
-    }
-    sceneLine.current = -1;
-    // The story's beats: the first day in a section opens with its scene.
-    if (sim.story && sim === surface && sim.tick === 0) {
-      const section = store.save.campaign.section;
-      const opening = openingScene(section);
-      if (opening && !store.save.scenesSeen.includes(opening.id)) {
-        store.playScene(opening);
-        return;
-      }
-      // The morning after the Hollow Warden took a section back (L10).
-      const taken = sectionById(store.save.campaign.twist ?? '');
-      if (taken && !store.save.scenesSeen.includes('twist')) {
-        store.playScene(twistScene(taken.name));
-        return;
+      sceneTime.current += Math.min(delta, 0.25);
+      const walked = Math.hypot(
+        sim.captainTransform.x - sceneFrom.current.x,
+        sim.captainTransform.z - sceneFrom.current.z,
+      );
+      if (walked > SCENE_WALK_AWAY) store.endScene();
+      else if (sceneTime.current > (line.seconds ?? LINE_SECONDS)) store.nextSceneLine();
+    } else {
+      sceneLine.current = -1;
+      sceneOf.current = '';
+      // The story's beats at the start of a day: a section's first day opens with its scene,
+      // and the morning after the Hollow Warden took a section back (L10) with the news.
+      if (sim.story && sim === surface && startScenes.current !== sim) {
+        const section = store.save.campaign.section;
+        const opening = openingScene(section);
+        const taken = sectionById(store.save.campaign.twist ?? '');
+        if (opening && !store.save.scenesSeen.includes(opening.id)) store.playScene(opening);
+        else if (taken && !store.save.scenesSeen.includes('twist')) {
+          store.playScene(twistScene(taken.name));
+        } else startScenes.current = sim;
       }
     }
     // A boss's intro: the day waits while it is shown; any press of the interact key, the

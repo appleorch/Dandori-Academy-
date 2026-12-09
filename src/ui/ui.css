@@ -7578,3 +7578,46 @@ button.day-replay-open {
   justify-content: center;
   gap: var(--space-2);
 }
+
+/* J12: Tindle's and the Warden's lines float over the Warden, a speech bubble, not a panel. */
+.scene-line.bubble {
+  bottom: auto;
+  width: min(22rem, calc(100vw - 2rem));
+  transform: translate(-50%, calc(-100% - 3.5rem));
+  justify-items: center;
+}
+.scene-line.bubble .scene-say {
+  border-radius: 1.2rem;
+  position: relative;
+}
+.scene-line.bubble .scene-say::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.6rem;
+  transform: translateX(-50%);
+  border: 0.6rem solid transparent;
+  border-bottom: 0;
+  border-top-color: rgba(28, 20, 16, 0.92);
+}
+
+/* On a touch screen the day goes on under a scene (J12): the radio's lines sit above the
+   stick and the buttons, never over them. */
+@media (pointer: coarse) {
+  .scene-line:not(.bubble) {
+    bottom: 30vh;
+  }
+  .scene-line:not(.bubble) .scene-say {
+    padding: 0.6rem 0.8rem;
+  }
+}
+
+/* A scene's line keeps its own colours under the pointer; the skip sits clear of the bubble's tail. */
+.scene-line .scene-say:hover,
+.scene-line .scene-say:focus-visible {
+  background: rgba(28, 20, 16, 0.96);
+}
+.scene-line.bubble .scene-skip {
+  order: -1;
+  justify-self: end;
+}

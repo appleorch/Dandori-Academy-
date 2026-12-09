@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.120.0',
+    date: '2026-12-09',
+    changes: [
+      'Story told while you play (J12): a story scene no longer stops the day. Tindle’s lines float over your Warden as a speech bubble, the radio’s (Ashwick, the Headmaster) along the bottom, above the controls on a phone. Walk away and the rest of the scene is skipped; a tap on a line still moves it on.',
+    ],
+  },
+  {
     version: '0.119.0',
     date: '2026-12-09',
     changes: [
