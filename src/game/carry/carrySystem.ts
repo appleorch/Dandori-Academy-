@@ -268,8 +268,8 @@ function deliver(sim: Simulation, entity: Entity, carryable: Carryable, to: Dest
       time: sim.elapsed,
     });
   }
-  // On a fixed-squad trial the Kiln grows nothing.
-  if (carryable.workerYield > 0 && sim.growth) {
+  // On a fixed-squad trial the Kiln grows nothing, but for a seed pod brought down the stairs (J1a).
+  if (carryable.workerYield > 0 && (sim.growth || carryable.id.startsWith('carried-'))) {
     // A kind of the day that has died out comes back first, so no job is ever shut for good.
     const lost = extinctKind(sim);
     for (let i = 0; i < carryable.workerYield; i++) {

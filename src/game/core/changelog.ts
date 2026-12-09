@@ -22,6 +22,14 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.139.0',
+    date: '2026-12-09',
+    changes: [
+      'Expeditions get a choice of route (J1a): some floors fork, with a second stair down to a cave of its own. The Catacombs’ Ossuary has a side stair to the Charnel Niche, and Glowcap Grotto’s Fungus Caves a root-hole to the Spore Cellar. Whichever stair the Warden stands by is the one taken, and the squad comes back up the way it went.',
+      'Supplies carried between floors (J1a): seed pods and Sapdrops left lying by a stair go down with the squad, and a seed pod brought down grows Sproutlings at the floor’s Kiln, the one way to add to a squad below. Runs on the Catacombs and Glowcap Grotto from before this change no longer verify, their fields having changed.',
+    ],
+  },
+  {
     version: '0.138.0',
     date: '2026-12-09',
     changes: [

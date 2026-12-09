@@ -3,7 +3,7 @@ import { createMover, steerTo } from '../navigation/steering';
 import { MODES, type ModeId } from '../modes/modes';
 import { Expedition } from '../simulation/expedition';
 import { Simulation } from '../simulation/Simulation';
-import { shardCount, type LevelDefinition } from './level';
+import { shardCount, waysDown, type LevelDefinition } from './level';
 import { BOT_STYLES, greedyPlayer, type BotStyle, type GreedyPlayer } from './testBot';
 
 /** How near a way down (or the foot of the stair) the Warden must stand to take it. */
@@ -83,7 +83,8 @@ export function diver(expedition: Expedition, style: BotStyle = BOT_STYLES[0]) {
     }
     const sim = on;
     const from = sim.captainTransform;
-    const descent = sim.level.descent;
+    // At a fork, the first way down whose floors are not yet emptied.
+    const descent = waysDown(sim.level).find((way) => !expedition.emptied(way.to));
     const left = floorLeft(sim);
     if (left > 0) return { input: player.input(tick) };
     if (descent && !expedition.emptied(descent.to)) {

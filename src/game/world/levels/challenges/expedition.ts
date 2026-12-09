@@ -309,7 +309,9 @@ function theCatacombs() {
             2,
           )
           .beast('skitter', 12, 0)
-          .descent(28, 0, `${id}-2`),
+          .descent(28, 0, `${id}-2`)
+          // A fork (J1a): a side stair in the north-east bay drops to a niche of its own.
+          .descent(28, -21, `${id}-niche`),
       ),
       floor(
         cave(`${id}-2`, 'The Crypt', { look: 'rock' })
@@ -331,6 +333,20 @@ function theCatacombs() {
             ],
             2,
           ),
+      ),
+      floor(
+        cave(`${id}-niche`, 'The Charnel Niche', { look: 'ruin', width: 44, depth: 36 })
+          .vline(0, -18, -4)
+          .vline(0, 4, 18)
+          .shards(
+            [
+              [10, -10],
+              [10, 10],
+            ],
+            2,
+          )
+          .shard(16, 0, 3)
+          .beast('skitter', 8, 0),
       ),
     )
     .done(PACE[id]);
@@ -519,7 +535,9 @@ function glowcapGrotto() {
             ],
             2,
           )
-          .descent(24, 0, `${id}-2`),
+          .descent(24, 0, `${id}-2`)
+          // A fork (J1a): a root-hole in the south-west drops to a cellar of its own.
+          .descent(-10, 18, `${id}-cellar`),
       ),
       floor(
         cave(`${id}-2`, 'The Still Pools', { look: 'rock' })
@@ -551,6 +569,18 @@ function glowcapGrotto() {
             ],
             3,
           ),
+      ),
+      floor(
+        cave(`${id}-cellar`, 'The Spore Cellar', { look: 'root', width: 44, depth: 36 })
+          .hline(0, -4, 18, [[8, 12]])
+          .shards(
+            [
+              [6, -10],
+              [14, 10],
+            ],
+            2,
+          )
+          .beast('moth', 12, -8),
       ),
     )
     .done(PACE[id]);

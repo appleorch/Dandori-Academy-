@@ -352,6 +352,8 @@ export interface LevelDefinition {
   secret?: Point;
   /** A way down: stepping on it finds the side lesson `to`, which can then be played. */
   descent?: Point & { to: string };
+  /** Other ways down from the same field, each to its own floor: a choice of route (J1a). */
+  descents?: (Point & { to: string })[];
   /** A side lesson: not part of the numbered run, opened by finding its way down. */
   side?: boolean;
   /** How walls without a `look` of their own are drawn. Art only: no rule reads it. */

@@ -9,6 +9,7 @@ import { ENEMY_SPECS } from '../enemies/enemyKinds';
 import { HARD, type Difficulty } from '../core/difficulty';
 import { pacedRanks, POINTS_PER_SECOND, POINTS_PER_WORKER } from '../dandori/scoring';
 import type { LevelDefinition, LevelSpec, LevelTheme } from './levelTypes';
+import type { Point } from '../navigation/NavGrid';
 import { CURRICULUM } from './levels/curriculum';
 import { DEPTHS } from './levels/depths';
 import { FIELD_WORK } from './levels/fieldWork';
@@ -238,6 +239,31 @@ export function forDifficulty(level: LevelDefinition, difficulty: Difficulty): L
 export const MAIN_LEVELS: readonly LevelDefinition[] = LEVELS.filter((level) => !level.side);
 
 /** The lesson that holds the way down to a side lesson. */
+/** Every way down from a field: its descent, then any others (a choice of route, J1a). */
+export function waysDown(
+  level: Pick<LevelSpec, 'descent' | 'descents'>,
+): readonly (Point & { to: string })[] {
+  return [...(level.descent ? [level.descent] : []), ...(level.descents ?? [])];
+}
+
+/** The way down nearest a point, or null on a field with none. */
+export function wayDownNear(
+  level: Pick<LevelSpec, 'descent' | 'descents'>,
+  x: number,
+  z: number,
+): (Point & { to: string }) | null {
+  let best: (Point & { to: string }) | null = null;
+  let bestDist = Infinity;
+  for (const way of waysDown(level)) {
+    const dist = Math.hypot(way.x - x, way.z - z);
+    if (dist < bestDist) {
+      best = way;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
 export function entranceTo(levelId: string): LevelDefinition | undefined {
-  return LEVELS.find((level) => level.descent?.to === levelId);
+  return LEVELS.find((level) => waysDown(level).some((way) => way.to === levelId));
 }

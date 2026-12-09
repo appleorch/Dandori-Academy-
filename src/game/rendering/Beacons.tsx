@@ -7,6 +7,7 @@ import { useGameStore } from '../core/gameStore';
 import type { Point } from '../navigation/NavGrid';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
+import { waysDown } from '../world/level';
 import { useModelParts } from './models/modelParts';
 import { TextSprite } from './TextSprite';
 import { themeOf } from './theme';
@@ -279,7 +280,8 @@ export function Beacons({ sim }: { sim: Simulation }) {
       ))}
       {look.lantern > 0 && <Lantern sim={sim} power={look.lantern} />}
       {sim.level.secret && <SecretDoor at={sim.level.secret} />}
-      {sim.level.descent && !sim.visit && <Descent at={sim.level.descent} />}
+      {!sim.visit &&
+        waysDown(sim.level).map((way) => <Descent key={`${way.x},${way.z}`} at={way} />)}
       {/* Down a cave, the stair the Warden came down by is the way back up. */}
       {sim.visit && <Descent at={sim.level.captain} up />}
     </>

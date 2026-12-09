@@ -26,6 +26,7 @@ import type { Battle, BattleOutcome } from '../modes/battle';
 import type { Expedition } from '../simulation/expedition';
 import type { Simulation } from '../simulation/Simulation';
 import { heightAt } from '../world/heightMap';
+import { wayDownNear } from '../world/level';
 import { createMover, steerTo } from '../navigation/steering';
 
 /** How near a place tapped on the map the Warden stops walking. */
@@ -820,7 +821,7 @@ export function GameLoop({ expedition, battle, input, fx, onSwitch }: GameLoopPr
       secret !== undefined && Math.hypot(spot.x - secret.x, spot.z - secret.z) < SECRET_RANGE;
     store.setNearSecret(atDoor);
     // The way down (on the surface) and the way back up (where the Warden arrived below).
-    const descent = sim.level.descent;
+    const descent = wayDownNear(sim.level, spot.x, spot.z) ?? undefined;
     const atStair =
       descent !== undefined && Math.hypot(spot.x - descent.x, spot.z - descent.z) < SECRET_RANGE;
     const start = sim.level.captain;

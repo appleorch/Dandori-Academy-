@@ -7,6 +7,7 @@ import type { Box } from '../navigation/NavGrid';
 import { twinStyle } from '../world/twins';
 import type { Simulation } from '../simulation/Simulation';
 import type { GateSpawn } from '../world/levelTypes';
+import { waysDown } from '../world/level';
 import { inDanger } from './danger';
 import { FOG_CELL, fogSize } from '../campaign/fog';
 
@@ -274,8 +275,7 @@ export function Minimap({
         );
       }
     }
-    const { descent } = sim.level;
-    if (descent) dot(descent.x, descent.z, 3, '#6a8aff');
+    for (const way of waysDown(sim.level)) dot(way.x, way.z, 3, '#6a8aff');
     const { kiln } = sim.level;
     dot(kiln.x, kiln.z, 4, '#ffb347');
     for (const [entity, carryable] of sim.carryables.entries()) {

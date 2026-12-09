@@ -82,6 +82,7 @@ export class Field {
   private readonly ambushSpawns: (EnemySpawn & { at: number })[] = [];
   private telescopeSpot: (Point & { reveals: string[] }) | null = null;
   private descentSpot: (Point & { to: string }) | null = null;
+  private moreDescents: (Point & { to: string })[] = [];
   private floorSpecs: LevelSpec[] = [];
   private shardNo = 0;
 
@@ -271,9 +272,10 @@ export class Field {
     return this;
   }
 
-  /** A way down to the floor `to` (an Expedition's next cave). */
+  /** A way down to the floor `to` (an Expedition's next cave). Called again, a fork (J1a). */
   descent(x: number, z: number, to: string): this {
-    this.descentSpot = { x, z, to };
+    if (this.descentSpot) this.moreDescents.push({ x, z, to });
+    else this.descentSpot = { x, z, to };
     return this;
   }
 
@@ -328,6 +330,7 @@ export class Field {
       ...(this.ambushSpawns.length ? { ambushes: this.ambushSpawns } : {}),
       ...(this.telescopeSpot ? { telescope: this.telescopeSpot } : {}),
       ...(this.descentSpot ? { descent: this.descentSpot } : {}),
+      ...(this.moreDescents.length ? { descents: this.moreDescents } : {}),
       ...(this.floorSpecs.length ? { floors: this.floorSpecs } : {}),
     };
   }

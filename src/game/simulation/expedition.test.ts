@@ -185,3 +185,67 @@ describe('a cave with a way down of its own', () => {
     expedition.dispose();
   });
 });
+
+describe('an Expedition’s forks and supplies (J1a)', () => {
+  const stand = (sim: Simulation, x: number, z: number) => {
+    sim.captainTransform.x = x;
+    sim.captainTransform.z = z;
+    sim.physics.placeCaptain({ x, z });
+  };
+
+  it('takes the way down nearest the Warden, and comes back up it', async () => {
+    const { fieldFor, newDay } = await import('../replay/replay');
+    const field = fieldFor('expedition-the-catacombs', 'normal', 'expedition');
+    if (!field) throw new Error('no field');
+    const day = newDay(field, 'expedition');
+    walk(day.surface, 60);
+    const down = field.descent;
+    if (!down) throw new Error('no way down');
+    stand(day.surface, down.x, down.z);
+    walk(day.surface, 30);
+    expect(day.descend()).toBe(true);
+    const ossuary = day.active;
+    expect(ossuary.level.id).toBe('the-catacombs-1');
+    expect(ossuary.level.descents?.length).toBe(1);
+    const side = ossuary.level.descents?.[0];
+    if (!side) throw new Error('no fork');
+    // Walked over to the side stair, with the squad: down that way rather than the main one.
+    stand(ossuary, side.x, side.z);
+    walk(ossuary, 30);
+    expect(day.descend()).toBe(true);
+    expect(day.active.level.id).toBe('the-catacombs-niche');
+    day.ascend();
+    expect(day.active).toBe(ossuary);
+    // Back up the side stair, not the main one.
+    for (const [entity] of ossuary.workers.entries()) {
+      const at = ossuary.transforms.require(entity);
+      expect(Math.hypot(at.x - side.x, at.z - side.z)).toBeLessThan(8);
+    }
+    expect(day.emptied('the-catacombs-1')).toBe(false);
+    day.dispose();
+  });
+
+  it('takes seed pods and Sapdrops left by the stair down with the squad', async () => {
+    const { fieldFor, newDay } = await import('../replay/replay');
+    const { spawnPod, spawnSap } = await import('../world/spawn');
+    const field = fieldFor('expedition-the-catacombs', 'normal', 'expedition');
+    if (!field?.descent) throw new Error('no field');
+    const day = newDay(field, 'expedition');
+    walk(day.surface, 60);
+    const { x, z } = field.descent;
+    stand(day.surface, x, z);
+    walk(day.surface, 30);
+    spawnPod(day.surface, { x: x + 1.5, z }, 90);
+    spawnSap(day.surface, { x: x - 1.5, z }, 91);
+    spawnPod(day.surface, { x: x + 20, z }, 92);
+    const before = day.surface.carryables.size;
+    expect(day.descend()).toBe(true);
+    // The far pod stays; the two by the stair are gone from above and are found below.
+    expect(day.surface.carryables.size).toBe(before - 2);
+    const carried = [...day.active.carryables.entries()]
+      .map(([, c]) => c)
+      .filter((c) => c.id.startsWith('carried-'));
+    expect(carried.map((c) => c.kind).sort()).toEqual(['pod', 'sap']);
+    day.dispose();
+  });
+});

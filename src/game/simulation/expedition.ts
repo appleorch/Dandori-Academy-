@@ -1,8 +1,9 @@
+import { NO_ENTITY } from '../core/ecs';
 import { removeWorker, type DeathCause } from '../workers/squad';
 import type { SproutKind } from '../workers/sprouts';
-import { defineLevel, LEVELS, type LevelDefinition } from '../world/level';
+import { defineLevel, LEVELS, wayDownNear, waysDown, type LevelDefinition } from '../world/level';
 import { STORY_CAVES } from '../campaign/sections';
-import { spawnWorker } from '../world/spawn';
+import { spawnPod, spawnSap, spawnWorker } from '../world/spawn';
 import { Simulation } from './Simulation';
 
 /** Counts below that belong to the whole day once the Warden comes back up. */
@@ -48,6 +49,8 @@ export class Expedition {
   private readonly carried = new Map<string, Record<CarriedStat, number>>();
   /** Per cave: its losses by cause already carried up (J6). */
   private readonly carriedLost = new Map<string, Record<DeathCause, number>>();
+  /** Where on the floor above each cave was gone down into from: everyone comes back up there. */
+  private readonly wayIn = new Map<string, { x: number; z: number }>();
   readonly haul: Haul = { relics: [], value: 0, caves: [], emptied: [] };
 
   /**
@@ -83,8 +86,7 @@ export class Expedition {
   emptied(id: string): boolean {
     const cave = this.caves.get(id);
     if (!cave || !cave.cleared) return false;
-    const deeper = cave.level.descent?.to;
-    return deeper === undefined || this.emptied(deeper);
+    return waysDown(cave.level).every((way) => this.emptied(way.to));
   }
 
   get below(): boolean {
@@ -101,9 +103,15 @@ export class Expedition {
     return this.below ? this.active : null;
   }
 
+  /** The way down nearest the Warden, where a fork offers more than one (J1a), or null. */
+  wayDown(): { x: number; z: number; to: string } | null {
+    const at = this.active.captainTransform;
+    return wayDownNear(this.active.level, at.x, at.z);
+  }
+
   /** Why the way down cannot be taken right now, or null if it can. */
   blocked(): string | null {
-    const descent = this.active.level.descent;
+    const descent = this.wayDown();
     if (!descent) return 'There is no way down here.';
     if (this.caves.get(descent.to)?.ended === 'allCollected') return 'Nothing left down there.';
     for (const [, worker] of this.active.workers.entries())
@@ -114,7 +122,7 @@ export class Expedition {
   /** Takes the squad down the way down where the Warden is. False if it cannot be taken. */
   descend(): boolean {
     const upper = this.active;
-    const descent = upper.level.descent;
+    const descent = this.wayDown();
     if (!descent || this.blocked()) return false;
     const floor = this.surface.level.floors?.find((spec) => spec.id === descent.to);
     const written =
@@ -129,7 +137,9 @@ export class Expedition {
       squad.push({ kind: worker.kind, growth: worker.growth });
       removeWorker(upper, entity, worker);
     }
+    const supplies = takeSupplies(upper, descent);
     upper.entityVersion++;
+    this.wayIn.set(spec.id, { x: descent.x, z: descent.z });
     let cave = this.caves.get(spec.id);
     if (!cave) {
       // Created empty: whoever comes down is the squad. An Expedition's floor with a way down
@@ -140,7 +150,7 @@ export class Expedition {
         {
           visit: true,
           gear: upper.gear,
-          ...(floor && spec.descent ? { endsWhen: 'clock' as const } : {}),
+          ...(floor && waysDown(spec).length > 0 ? { endsWhen: 'clock' as const } : {}),
           ...(floor ? { growth: false } : {}),
         },
       );
@@ -164,6 +174,7 @@ export class Expedition {
     cave.captainState.hp = upper.captainState.hp;
     cave.captainState.invuln = 0;
     arrive(cave, squad, spec.captain);
+    leaveSupplies(cave, supplies, spec.captain);
     if (squad.length > 0)
       cave.selected = squad.some(({ kind }) => kind === upper.selected)
         ? upper.selected
@@ -237,7 +248,7 @@ export class Expedition {
     this.path.pop();
     const upper = this.path[this.path.length - 1] ?? this.surface;
     upper.captainState.hp = cave.captainState.hp;
-    const descent = upper.level.descent ?? upper.level.captain;
+    const descent = this.wayIn.get(id) ?? upper.level.descent ?? upper.level.captain;
     arrive(upper, party, descent);
     upper.entityVersion++;
     this.active = upper;
@@ -288,6 +299,56 @@ export class Expedition {
 interface Traveller {
   kind: SproutKind;
   growth: number;
+}
+
+/** How close to the way down a seed pod or Sapdrop must lie to go down with the squad (J1a). */
+export const SUPPLY_REACH = 4;
+
+/**
+ * Seed pods and Sapdrops left by the way down, not being carried, go down with the squad: what
+ * the floor below has to grow from or speed up with is what was brought (J1a).
+ */
+function takeSupplies(
+  sim: Simulation,
+  at: { x: number; z: number },
+): { kind: 'pod' | 'sap'; seed: SproutKind | null }[] {
+  const taken: { kind: 'pod' | 'sap'; seed: SproutKind | null }[] = [];
+  for (const [entity, carryable] of [...sim.carryables.entries()]) {
+    if (carryable.kind !== 'pod' && carryable.kind !== 'sap') continue;
+    if (carryable.carriers.length > 0) continue;
+    const spot = sim.transforms.require(entity);
+    if (Math.hypot(spot.x - at.x, spot.z - at.z) > SUPPLY_REACH) continue;
+    for (const claimer of carryable.claimed) {
+      const worker = sim.workers.get(claimer);
+      if (worker && worker.target === entity) {
+        worker.target = NO_ENTITY;
+        worker.state = 'idle';
+      }
+    }
+    taken.push({ kind: carryable.kind, seed: carryable.seed });
+    sim.ecs.destroy(entity);
+  }
+  return taken;
+}
+
+function leaveSupplies(
+  sim: Simulation,
+  supplies: readonly { kind: 'pod' | 'sap'; seed: SproutKind | null }[],
+  at: { x: number; z: number },
+): void {
+  supplies.forEach((supply, i) => {
+    const angle = (i / Math.max(1, supplies.length)) * Math.PI * 2 + 0.4;
+    const spot = { x: at.x + Math.cos(angle) * 2.5, z: at.z + Math.sin(angle) * 2.5 };
+    const near = sim.nav.isWalkable(spot.x, spot.z) ? spot : at;
+    const index = sim.carryables.size + i;
+    const entity =
+      supply.kind === 'pod'
+        ? spawnPod(sim, near, index, supply.seed ?? undefined)
+        : spawnSap(sim, near, index);
+    const carryable = sim.carryables.require(entity);
+    carryable.id = `carried-${carryable.id}-${Math.round(sim.elapsed * 10)}`;
+  });
+  if (supplies.length > 0) sim.entityVersion++;
 }
 
 function arrive(sim: Simulation, kinds: readonly Traveller[], at: { x: number; z: number }): void {
