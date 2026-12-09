@@ -684,3 +684,22 @@ export const GROUNDS_RELICS: readonly Relic[] = [
     description: 'It always pointed at the wind, and at least one of them was right.',
   },
 ];
+
+/** How many of the collection each section has, in its order: sixteen, and the Wilds thirty-two. */
+const CORNERS: readonly (readonly [string, number])[] = [
+  ['quad', 16],
+  ['orchard', 16],
+  ['foundry', 16],
+  ['observatory', 16],
+  ['wilds', 32],
+];
+
+/** A section's corner of the Grounds Collection (F2): the relics that belong to it. */
+export function groundsFor(sectionId: string): readonly Relic[] {
+  let start = 0;
+  for (const [id, count] of CORNERS) {
+    if (id === sectionId) return GROUNDS_RELICS.slice(start, start + count);
+    start += count;
+  }
+  return [];
+}

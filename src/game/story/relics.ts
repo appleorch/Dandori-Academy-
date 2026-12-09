@@ -2,7 +2,7 @@ import type { ShardVariant } from '../simulation/components';
 import { LEVELS } from '../world/level';
 import { SET_RELICS, setsField } from './relicSets';
 import { CAMPAIGN_SECTIONS } from '../campaign/sections';
-import { GROUNDS_RELICS } from './groundsRelics';
+import { GROUNDS_RELICS, groundsFor } from './groundsRelics';
 import { AFTER_RELICS } from './afterRelics';
 
 /**
@@ -621,31 +621,77 @@ const ASSIGNED: ReadonlyMap<string, Relic> = (() => {
 })();
 
 /**
- * The story's relics: dealt out in order through the Grounds Collection, then every ordinary relic
- * and every set's, a section (and its caves) at a time. Each section starts where the last left
- * off, so no two finds in the whole story share a name while the collection lasts (it is bigger
- * than the story's finds; storyRelics.test.ts checks it).
+ * Ordinary relics that belong to a section by what they are (F2): a foundry's bell in the
+ * Foundry, an orrery at the Observatory. The rest can turn up anywhere.
+ */
+export const RELIC_HOMES: Readonly<Record<string, string>> = {
+  'greenhouse-key': 'quad',
+  'dinner-bell': 'quad',
+  'gold-watch': 'quad',
+  'study-lantern': 'quad',
+  'iron-key': 'orchard',
+  'seed-acorn': 'orchard',
+  'dew-crystal': 'orchard',
+  'firefly-lantern': 'orchard',
+  'brass-cog': 'foundry',
+  'golden-gear': 'foundry',
+  'rusted-gear': 'foundry',
+  'iron-orrery': 'foundry',
+  'anvil-bell': 'foundry',
+  'pocket-orrery': 'observatory',
+  'star-orrery': 'observatory',
+  'glass-lantern': 'observatory',
+  'glass-bell': 'observatory',
+  'sun-crystal': 'observatory',
+  'dawn-crystal': 'observatory',
+  'chapel-bell': 'wilds',
+  'tower-key': 'wilds',
+  'oak-acorn': 'wilds',
+  'gilded-acorn': 'wilds',
+  'surveyors-compass': 'wilds',
+};
+
+/** The relics a section deals before any other: its corner of the Grounds Collection, then its own. */
+function homeRelics(sectionId: string): Relic[] {
+  return [
+    ...groundsFor(sectionId),
+    ...RELICS.filter((relic) => RELIC_HOMES[relic.id] === sectionId),
+  ];
+}
+
+/**
+ * The story's relics, themed by section (F2): each section deals its own first (its corner of the
+ * Grounds Collection, then the ordinary relics that belong there), and then the shared rest in
+ * order, the ordinary relics and every set's. No relic is dealt twice while the collection lasts
+ * (it is bigger than the story's finds; storyRelics.test.ts checks it), and only then do other
+ * sections' leftovers fill in.
  * Built on first use.
  */
 let STORY_ASSIGNED: Map<string, Relic> | null = null;
 function storyAssigned(): ReadonlyMap<string, Relic> {
   if (STORY_ASSIGNED) return STORY_ASSIGNED;
   const map = new Map<string, Relic>();
-  const pool: readonly Relic[] = [...GROUNDS_RELICS, ...RELICS, ...SET_RELICS];
-  let next = 0;
+  const homed = new Set([...GROUNDS_RELICS.map((r) => r.id), ...Object.keys(RELIC_HOMES)]);
+  const shared: readonly Relic[] = [...RELICS, ...SET_RELICS].filter((r) => !homed.has(r.id));
+  const everything: readonly Relic[] = [...GROUNDS_RELICS, ...RELICS, ...SET_RELICS];
+  const dealt = new Set<string>();
   for (const section of CAMPAIGN_SECTIONS) {
     const used = new Set<string>();
+    const queues = [homeRelics(section.id), shared, everything];
+    const draw = (): Relic => {
+      for (const queue of queues) {
+        const relic = queue.find((r) => !dealt.has(r.id) && !used.has(r.name));
+        if (relic) return relic;
+      }
+      // The whole collection dealt: start again, still not repeating within the section.
+      return everything.find((r) => !used.has(r.name)) ?? everything[0];
+    };
     for (const level of [section.level, ...(section.caves ?? [])]) {
       for (const treasure of level.treasures) {
         if (CLOCK_PARTS[treasure.id] || SECRET_RELICS[treasure.id] || BOSS_RELICS[treasure.id])
           continue;
-        // The next relic in the collection not yet in this section.
-        let relic = pool[next % pool.length];
-        for (let tries = 0; used.has(relic.name) && tries < pool.length; tries++) {
-          next++;
-          relic = pool[next % pool.length];
-        }
-        next++;
+        const relic = draw();
+        dealt.add(relic.id);
         used.add(relic.name);
         map.set(`${level.id}:${treasure.id}`, relic);
       }

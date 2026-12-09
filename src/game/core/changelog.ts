@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.124.0',
+    date: '2026-12-09',
+    changes: [
+      'Relics are themed by section (F2): each section deals its own finds first, so a coal-scuttle handle turns up in the Foundry, not the Orchard. Finds already made keep their place and may show a new name.',
+    ],
+  },
+  {
     version: '0.123.0',
     date: '2026-12-09',
     changes: [
