@@ -407,6 +407,12 @@ export const EN = {
   'weather.frost':
     '❄️ Frost: the ponds are frozen over until midday, too thin to walk and too hard to swim.',
   'weather.mist': '🌫️ Mist hangs low over the ground.',
+  'event.nectarShower': '💧 A nectar shower: dew has settled on every seed pod’s plant too.',
+  'event.migration': '🐾 A migration: the small beasts beaten here are all wandering back at once.',
+  'event.glowFog': '✨ Glowing fog: every Glowcap is up by dawn and lasts twice as long.',
+  'event.trader': '🧳 A trader is visiting the base tonight: supplies at half price.',
+  'hub.trader': 'The visiting trader',
+  'hub.traderNote': 'Here for tonight only, with supplies at half the Trading Post’s price.',
   'lead.finished': 'Every part of {section} is home. The globe has other places waiting.',
   'lead.thin':
     'The Kiln is thin. An old field grows back after a few days, and the pod garden at home is slow but sure.',

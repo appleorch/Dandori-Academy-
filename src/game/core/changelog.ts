@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.114.0',
+    date: '2026-12-09',
+    changes: [
+      'Field events on revisits (L7): now and then a section you have been to before has something on for the day, forecast the evening before with the weather. A nectar shower puts dew on every seed pod’s plant too; a migration brings every small beast beaten there back at once, without waiting; on a misty day, a glowing fog has every Glowcap up by dawn and lasting twice as long. And some evenings a trader visits the base with supplies at half price, even before the Trading Post is built.',
+    ],
+  },
+  {
     version: '0.113.0',
     date: '2026-12-09',
     changes: [

@@ -6,6 +6,7 @@ import {
   sectionProgress,
   STORY_DIFFICULTIES,
   switchSection,
+  dayEvent,
   type CampaignState,
 } from '../../game/campaign/campaign';
 import { holdSlots, SUPPLIES, SUPPLY_IDS, type SupplyId } from '../../game/campaign/homeBase';
@@ -51,6 +52,7 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
   const section = CAMPAIGN_SECTIONS.find((s) => s.id === shown) ?? CAMPAIGN_SECTIONS[0];
   const open = sectionOpen(state, section);
   const view = section.id === state.section ? state : switchSection(state, section.id);
+  const event = dayEvent(view);
   const progress = sectionProgress(view);
   const model = useMemo(() => dioramaOf(state, section.id), [state, section.id]);
   const slots = holdSlots(state.buildings);
@@ -182,6 +184,7 @@ export function GlobePanel({ state, onClose }: { state: CampaignState; onClose: 
             {t(`weather.${weatherFor(section.id, state.day + 1)}` as MessageKey)}
           </p>
         )}
+        {open && event && <p className="note forecast">{t(`event.${event}` as MessageKey)}</p>}
         <fieldset className="globe-pack">
           <legend>{t('hub.globe.hold', { slots })}</legend>
           {owned.length === 0 ? (

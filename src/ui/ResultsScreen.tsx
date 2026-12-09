@@ -31,8 +31,10 @@ import { splitKey } from '../game/save/saveManager';
 import { SIM_DT } from '../game/core/config';
 import { awardFor, MedalCeremony, ShareCardButton } from './ResultCeremony';
 import { dayLead } from '../game/campaign/dayLead';
+import { dayEvent } from '../game/campaign/campaign';
 import { leadText } from './goals';
 import { weatherFor } from '../game/campaign/weather';
+import { traderVisits } from '../game/campaign/fieldEvents';
 import { resultNumbers } from './resultNumbers';
 
 const HEADLINES: Record<DayEnd, string> = {
@@ -434,6 +436,7 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
   const shownInField = useGameStore((state) => state.sunsetShown);
   if (!report) return null;
   const lead = dayLead(campaign);
+  const event = dayEvent(campaign);
   const home = SPROUT_KINDS.reduce((sum, kind) => sum + report.survivors[kind], 0);
   const stock = SPROUT_KINDS.reduce((sum, kind) => sum + report.stock[kind], 0);
   const done = [
@@ -562,6 +565,8 @@ function CampaignBody({ result, level }: { result: DayResult; level: LevelDefini
         <strong>{t('weather.tomorrow')}:</strong>{' '}
         {t(`weather.${weatherFor(campaign.section, campaign.day + 1)}` as MessageKey)}
       </p>
+      {event && <p className="forecast">{t(`event.${event}` as MessageKey)}</p>}
+      {traderVisits(campaign.day + 1) && <p className="forecast">{t('event.trader')}</p>}
     </>
   );
 }

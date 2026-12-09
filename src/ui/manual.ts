@@ -111,6 +111,7 @@ export const MANUAL: readonly ManualPage[] = [
       'When the sun sets, the field shows who is safe: a mint ring under everyone inside the Kiln’s or a lit beacon’s circle, a red one under those left to the night. Nobody runs home on their own. Tap to go on.',
       'Each day you bring parts of the Great Clock home, and back at camp they all fly up to it together. What you break, build and beat stays that way. The Kiln keeps everyone who made it home.',
       'Pin up to three goals at the home base (tap the goal under the buttons): the story’s lead, the parts and relics still out, achievements under way. They show at home and on the field.',
+      'Now and then a section you have been to before has an event for the day, told with the weather: a nectar shower, a migration of beasts, or a glowing fog full of Glowcaps. Some evenings a trader visits the base with supplies at half price.',
       'Parts brought home give the Clock’s gifts: a radar, a louder whistle, a bridge kit, a lantern for caves and more. At the base camp, plan who goes out and pin spots on the map.',
       'In build mode, moving a building is free, and Undo move puts the last one back.',
       'Talk to the people at home now and then: what they say moves on with the story, and they notice new buildings, new ways and friends brought home.',

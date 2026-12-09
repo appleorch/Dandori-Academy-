@@ -25,6 +25,7 @@ import {
   type CosmeticSlot,
 } from '../../game/campaign/homeBase';
 import { CAMPAIGN_SECTIONS } from '../../game/campaign/sections';
+import { supplyPrice, traderVisits } from '../../game/campaign/fieldEvents';
 import { CLOCK_UPGRADES, nextUpgrade, type Ability } from '../../game/campaign/upgrades';
 import { adviceFor } from '../../game/campaign/advice';
 import { audio } from '../../game/audio/audioManager';
@@ -133,37 +134,61 @@ export function BuildingPanel({ state, id }: { state: CampaignState; id: Buildin
   );
 }
 
+/** The supplies for sale tonight, at the visiting trader's prices when one is here (L7). */
+function SupplyWares({ state }: { state: CampaignState }) {
+  const act = useChange();
+  return (
+    <div className="base-wares">
+      {SUPPLY_IDS.map((id) => {
+        const spec = SUPPLIES[id];
+        const have = state.supplies[id] ?? 0;
+        const price = supplyPrice(spec.price, state.day + 1);
+        return (
+          <button
+            key={id}
+            type="button"
+            className="ware"
+            disabled={state.money < price || have >= spec.max}
+            onClick={() => act((s) => buySupply(s, id), 'logPlaced')}
+            title={spec.text}
+          >
+            {spec.name}
+            <small>
+              {t('hub.have', { have, max: spec.max })} · 🪙 {price}
+            </small>
+            <small>{spec.text}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The Trading Post's counter: supplies, sprays, paint and outfits. */
 export function ShopPanel({ state }: { state: CampaignState }) {
   const act = useChange();
   const open = levelOf(state.buildings, 'tradingPost') > 0;
-  if (!open) return <BuildingPanel state={state} id="tradingPost" />;
+  const trader = traderVisits(state.day + 1);
+  if (!open) {
+    return (
+      <>
+        {trader && (
+          <section className="base-shop">
+            <h3>{t('hub.trader')}</h3>
+            <p className="note">{t('hub.traderNote')}</p>
+            <SupplyWares state={state} />
+          </section>
+        )}
+        <BuildingPanel state={state} id="tradingPost" />
+      </>
+    );
+  }
   return (
     <section className="base-shop">
       <h3>{t('hub.supplies')}</h3>
       <p className="note">{t('hub.suppliesNote')}</p>
-      <div className="base-wares">
-        {SUPPLY_IDS.map((id) => {
-          const spec = SUPPLIES[id];
-          const have = state.supplies[id] ?? 0;
-          return (
-            <button
-              key={id}
-              type="button"
-              className="ware"
-              disabled={state.money < spec.price || have >= spec.max}
-              onClick={() => act((s) => buySupply(s, id), 'logPlaced')}
-              title={spec.text}
-            >
-              {spec.name}
-              <small>
-                {t('hub.have', { have, max: spec.max })} · 🪙 {spec.price}
-              </small>
-              <small>{spec.text}</small>
-            </button>
-          );
-        })}
-      </div>
+      {trader && <p className="note">{t('event.trader')}</p>}
+      <SupplyWares state={state} />
       <h3>{t('base.sprays')}</h3>
       <p className="note">
         {t('base.inHand', { ember: state.items.emberbrew, still: state.items.stillwater })}

@@ -1,5 +1,12 @@
 import { WORKER } from '../core/config';
 import { weatherFor, withWeather } from './weather';
+import {
+  fieldEventFor,
+  supplyPrice,
+  traderVisits,
+  withFieldEvent,
+  type FieldEvent,
+} from './fieldEvents';
 import { mergePhotos, readPhotos } from '../story/photoGoals';
 import type { Simulation } from '../simulation/Simulation';
 import { SPROUT_KINDS, type Squad, type SproutKind } from '../workers/sprouts';
@@ -526,17 +533,36 @@ export function guidedDay(state: CampaignState): boolean {
   return state.tutorial === 'pending' && state.section === CAMPAIGN_SECTIONS[0].id;
 }
 
+/**
+ * The field event on the story's next day in the current section (see fieldEvents.ts): only on
+ * a revisit, and a migration only when some beaten beast could wander back.
+ */
+export function dayEvent(state: CampaignState): FieldEvent | null {
+  const done = new Set(state.done);
+  const beastsAway = currentSection(state).level.enemies.some(
+    (enemy, index) =>
+      returns(enemy) &&
+      done.has(`enemy:${index}`) &&
+      state.wear[goneKey(`enemy:${index}`)] !== undefined,
+  );
+  const revisit = state.done.length > 0 || state.seen !== '';
+  return fieldEventFor(state.section, state.day + 1, { revisit, beastsAway });
+}
+
 /** The field for the story's next day: the section with everything already done taken out. */
 export function dayField(state: CampaignState): DayField {
   const section = currentSection(state);
   const base = section.level;
   const done = new Set(state.done);
   const next = state.day + 1;
+  const event = dayEvent(state);
+  // A migration (L7) brings every beaten small beast back at once, without its wait.
+  const enemyWait = event === 'migration' ? 0 : REGROW_DAYS.enemy;
   const enemies = remaining(
     base.enemies,
     'enemy',
     done,
-    (enemy, index) => returns(enemy) && regrown(state, `enemy:${index}`, next, REGROW_DAYS.enemy),
+    (enemy, index) => returns(enemy) && regrown(state, `enemy:${index}`, next, enemyWait),
   );
   const gates = remaining(base.gates, 'gate', done);
   const pods = remaining(base.pods, 'pod', done, (_, index) =>
@@ -623,8 +649,10 @@ export function dayField(state: CampaignState): DayField {
       lit: done.has(`beacon:${index}`),
     })),
   };
-  // The day's weather, forecast the evening before (see weather.ts).
-  const level = defineLevel(withWeather(spec, weatherFor(state.section, state.day + 1)));
+  // The day's weather and field event, forecast the evening before (weather.ts, fieldEvents.ts).
+  const level = defineLevel(
+    withFieldEvent(withWeather(spec, weatherFor(state.section, next)), event, base.pods),
+  );
   return {
     // Hard: the beasts are tougher and the Warden more fragile, as in Time Attack's Hard.
     level: state.difficulty === 'hard' ? { ...level, difficulty: 'hard' } : level,
@@ -1190,20 +1218,23 @@ export function finishBuilding(state: CampaignState): {
   return { state: next, built };
 }
 
-/** Buys a supply at the Trading Post, if there is room to keep it. */
+/** Buys a supply at the Trading Post (or from a visiting trader), if there is room to keep it. */
 export function buySupply(state: CampaignState, id: SupplyId): CampaignState {
   const spec = SUPPLIES[id];
   const have = state.supplies[id] ?? 0;
+  // A visiting trader (L7) sells at half price, even before the Trading Post stands.
+  const trader = traderVisits(state.day + 1);
+  const price = supplyPrice(spec.price, state.day + 1);
   if (
-    levelOf(state.buildings, 'tradingPost') === 0 ||
-    state.money < spec.price ||
+    (levelOf(state.buildings, 'tradingPost') === 0 && !trader) ||
+    state.money < price ||
     have >= spec.max
   ) {
     return state;
   }
   return {
     ...state,
-    money: state.money - spec.price,
+    money: state.money - price,
     supplies: { ...state.supplies, [id]: have + 1 },
   };
 }
