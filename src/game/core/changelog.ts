@@ -22,6 +22,13 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
+    version: '0.133.0',
+    date: '2026-12-09',
+    changes: [
+      'The Sunken Cistern is rebuilt as a puzzle cave (C5): a channel of black water runs down from its north wall. Dewlings swim it, everyone else goes the long way round or builds a bridge from the span-logs, and the Centre Arbor waits up on a brick walk by the east wall.',
+    ],
+  },
+  {
     version: '0.132.0',
     date: '2026-12-09',
     changes: [

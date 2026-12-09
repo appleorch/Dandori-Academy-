@@ -750,14 +750,28 @@ export const ORCHARD_ROOTS: LevelSpec = {
   ],
 };
 
-/** The Sunken Cistern, the second floor down, under the Root Cellar: the Centre Arbor is here. */
+/**
+ * The Sunken Cistern's brick walk (C5): a raised walkway along the east wall where the Centre
+ * Arbor lies, up a ramp from its south end.
+ */
+const CISTERN_WALK = terraces(
+  terrace([14, -20, 30, -2], 2, [{ side: 's', from: 18, to: 24, kind: 'ramp' }]),
+);
+
+/**
+ * The Sunken Cistern, the second floor down, under the Root Cellar, rebuilt as a puzzle (C5): a
+ * channel of black water runs down from the north wall most of the way across. Dewlings swim it;
+ * everyone else goes the long way round its south end, or across a bridge built from the
+ * span-logs on the near side. Beyond, the Centre Arbor lies up on the brick walk by the east wall.
+ */
 export const ORCHARD_DEEP: LevelSpec = {
   id: 'campaign-orchard-deep',
   stage: 0,
   side: true,
   name: 'The Sunken Cistern',
   theme: 'cave',
-  brief: 'The burst cistern itself, deep under the tree: black water and old brick.',
+  brief:
+    'The burst cistern itself, deep under the tree: a channel of black water, and a brick walk beyond it.',
   wallLook: 'brick',
   width: 60,
   depth: 40,
@@ -767,22 +781,39 @@ export const ORCHARD_DEEP: LevelSpec = {
   startingWorkers: 0,
   captain: { x: -24, z: 0 },
   kiln: { x: -27, z: 0 },
-  obstacles: [
-    { x: -4, z: -12, w: 3, d: 14 },
-    { x: 12, z: 10, w: 3, d: 18 },
+  obstacles: [...CISTERN_WALK.walls, { x: -10, z: -12, w: 3, d: 12 }],
+  plateaus: CISTERN_WALK.plateaus,
+  ramps: CISTERN_WALK.ramps,
+  ledges: CISTERN_WALK.ledges,
+  terrain: [
+    {
+      type: 'valley',
+      path: [
+        { x: 4, z: -24 },
+        { x: 4, z: 7 },
+      ],
+      width: 8,
+      depth: 2,
+      edge: 2,
+    },
   ],
-  water: [{ x: 4, z: 12, w: 10, d: 12 }],
-  beacons: [{ x: 0, z: 0 }],
+  lakes: [{ x: 4, z: -5, w: 14, d: 30, surface: -0.3 }],
+  bridges: [{ x: 4, z: -12, w: 12, d: 6, bank: { x: -4, z: -12 }, needs: 2 }],
+  logs: [
+    { x: -14, z: 6 },
+    { x: -20, z: -12 },
+  ],
+  beacons: [{ x: 20, z: 10 }],
   drips: [{ x: 19, z: -10, period: 4, offset: 1 }],
   treasures: [
-    { id: 'part-centre-arbor', x: 22, z: -10, weight: 4 },
-    { id: 'relic-30', x: 4, z: 14, weight: 2 },
-    { id: 'relic-31', x: -14, z: 12, weight: 2 },
+    { id: 'part-centre-arbor', x: 22, z: -12, weight: 4 },
+    { id: 'relic-30', x: 4, z: 0, weight: 2 },
+    { id: 'relic-31', x: -14, z: 14, weight: 2 },
   ],
   pods: [],
   enemies: [
-    { x: 4, z: 8, kind: 'newt' },
-    { x: 18, z: -2, kind: 'slug' },
+    { x: 4, z: -4, kind: 'newt' },
+    { x: 18, z: 8, kind: 'slug' },
   ],
 };
 

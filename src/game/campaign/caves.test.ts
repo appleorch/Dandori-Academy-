@@ -3,7 +3,7 @@ import { initPhysics } from '../simulation/physics';
 import { Simulation } from '../simulation/Simulation';
 import { defineLevel } from '../world/level';
 import { QUAD_ICEHOUSE } from './quad';
-import { ORCHARD_ROOTS } from './orchard';
+import { ORCHARD_DEEP, ORCHARD_ROOTS } from './orchard';
 
 beforeAll(async () => {
   await initPhysics();
@@ -46,6 +46,21 @@ describe('the caves rebuilt as puzzles (C5)', () => {
     if (!relic) throw new Error('no relic in the pool');
     expect(sim.surfaceAt(relic.x, relic.z)).not.toBeNull();
     expect(sim.inWater(relic.x, relic.z)).toBe(false);
+    sim.dispose();
+  });
+
+  it('the Sunken Cistern: a deep channel to swim or bridge, the part up on the brick walk', () => {
+    const level = defineLevel(ORCHARD_DEEP);
+    const sim = new Simulation(level);
+    const bridge = level.bridges?.[0];
+    if (!bridge) throw new Error('no bridge');
+    expect(sim.inWater(bridge.x, bridge.z)).toBe(true);
+    const part = level.treasures.find((t) => t.id === 'part-centre-arbor');
+    const walk = level.plateaus?.[0];
+    if (!part || !walk) throw new Error('no part on a walk');
+    expect(Math.abs(part.x - walk.x) <= walk.w / 2 && Math.abs(part.z - walk.z) <= walk.d / 2).toBe(
+      true,
+    );
     sim.dispose();
   });
 });
