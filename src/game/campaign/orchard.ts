@@ -37,7 +37,7 @@ const ROOTS = [
   { x: 72, z: -50, w: 20, d: 3, look: 'root' as const },
 ];
 
-/** The Orchard as it was before it grew (0.52), in its own coordinates; moved whole below. */
+/** The Orchard as it was before it grew (1.33), in its own coordinates; moved whole below. */
 const OLD = {
   id: 'campaign-orchard',
   stage: 0,
@@ -285,7 +285,7 @@ const BEDS = terraces(
 );
 
 /**
- * The Orchard's ground (0.64, ROADMAP C1): the land itself, which the rules read. Absolute
+ * The Orchard's ground (2.6, ROADMAP C1): the land itself, which the rules read. Absolute
  * coordinates.
  *
  * - The landing meadow, with a knoll by the Kiln to look out over the water from.
@@ -490,7 +490,7 @@ export const MIRE_ARENA: readonly ArenaShift[] = [
 ];
 
 /**
- * The Sunken Orchard, grown (0.53). The old Orchard is whole in the south-west; beyond it:
+ * The Sunken Orchard, grown (1.34). The old Orchard is whole in the south-west; beyond it:
  *
  * - **The Cider Press** (north-west, behind the orchard's north wall): the press house with the
  *   press inside, a millrace cutting the yard in two (bridge it, or wade it), and the mill pond.
@@ -557,11 +557,11 @@ export const SUNKEN_ORCHARD: LevelSpec = {
   ledges: [...ORCHARD_LEDGE.ledges, ...BEDS.ledges],
   gates: [
     ...was.gates,
-    // New (0.53): the north wall's bramble gate into the Cider Press yard.
+    // New (1.34): the north wall's bramble gate into the Cider Press yard.
     { x: -60, z: -32, w: 12, d: 2, hp: 260 },
     // The Kitchen Garden's west door.
     { x: 0, z: -86, w: 2, d: 20, hp: 220 },
-    // New (0.64): the Cistern's sluice, and the Mire Lord's pond's.
+    // New (2.6): the Cistern's sluice, and the Mire Lord's pond's.
     {
       x: -81.5,
       z: -100,
@@ -581,7 +581,7 @@ export const SUNKEN_ORCHARD: LevelSpec = {
       drains: { lake: MIRE_LAKE, to: -1.3 },
     },
   ],
-  // The flat water of old is now the ground's own (0.64): see ORCHARD_TERRAIN.
+  // The flat water of old is now the ground's own (2.6): see ORCHARD_TERRAIN.
   water: [],
   terrain: ORCHARD_TERRAIN,
   lakes: ORCHARD_LAKES,
@@ -604,7 +604,7 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { x: 100, z: -22 },
     { x: 150, z: 86 },
   ],
-  // Every drip over a find, a reason to time the walk in (0.64).
+  // Every drip over a find, a reason to time the walk in (2.6).
   drips: [
     { x: -168, z: 17, period: 4, offset: 0 },
     { x: -108, z: 97, period: 3, offset: 1 },
@@ -631,7 +631,7 @@ export const SUNKEN_ORCHARD: LevelSpec = {
       .filter((t) => !(t.id in MOVED))
       .map((t) => (t.id === 'part-pinion' ? { ...t, x: -122, z: -104 } : t)),
     ...Object.entries(MOVED).map(([id, spot]) => ({ id, ...spot })),
-    // New finds (0.53).
+    // New finds (1.34).
     { id: 'relic-32', x: -48, z: -62, weight: 2 },
     { id: 'relic-33', x: 160, z: -110, weight: 3 },
     { id: 'relic-34', x: -20, z: -110, weight: 2 },
@@ -640,7 +640,7 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { id: 'relic-37', x: 100, z: 120, weight: 2 },
     { id: 'relic-38', x: -66, z: -100, weight: 2 },
     { id: 'relic-39', x: 70, z: -86, weight: 2 },
-    // New (0.64): on the old orchard floor under the Cistern: a Dewling's dive, or anyone's walk
+    // New (2.6): on the old orchard floor under the Cistern: a Dewling's dive, or anyone's walk
     // once the sluice is broken.
     { id: 'relic-40', x: -62, z: -97, weight: 3 },
   ],
@@ -656,7 +656,7 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     ...was.enemies
       .map((enemy, i) => (MOVED_BEASTS[i] ? { ...enemy, ...MOVED_BEASTS[i] } : enemy))
       .map((enemy) => (enemy.kind === 'mirelord' ? { ...enemy, arena: MIRE_ARENA } : enemy)),
-    // New (0.53).
+    // New (1.34).
     { x: -120, z: -60, kind: 'ramhorn' },
     { x: -70, z: -80, kind: 'slug' },
     { x: -60, z: -120, kind: 'mound', drop: 2 },
@@ -670,10 +670,10 @@ export const SUNKEN_ORCHARD: LevelSpec = {
     { x: 98, z: 115, kind: 'skitter' },
     { x: 60, z: 60, kind: 'slug' },
     { x: 140, z: 20, kind: 'hedgehog' },
-    // New (0.71): Snatchwhiskers, one in the Cider Press yard and one on the marsh.
+    // New (2.13): Snatchwhiskers, one in the Cider Press yard and one on the marsh.
     { x: -40, z: -76, kind: 'snatcher' },
     { x: 96, z: 30, kind: 'snatcher' },
-    // New (0.73): Glowbumbles by two of the Glowcap spots.
+    // New (2.15): Glowbumbles by two of the Glowcap spots.
     { x: -64, z: -64, kind: 'bumble' },
     { x: 144, z: 46, kind: 'bumble' },
   ],

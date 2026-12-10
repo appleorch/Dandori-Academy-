@@ -1,9 +1,41 @@
+/**
+ * Versions are major.minor.patch (see "Versioning" in CHANGELOG.md):
+ * - major: the game's core play changes, so old habits, boards or saves do not carry over;
+ * - minor: something new to play, see or use;
+ * - patch: fixes, tuning, re-measured paces, speed and polish, with nothing new to learn.
+ */
 export interface Release {
   version: string;
+  /** The number this release went out under, before the renumbering in 3.46.2. */
+  was?: string;
   /** Release date, YYYY-MM-DD. */
   date: string;
   changes: readonly string[];
 }
+
+/** What each major version is about, for CHANGELOG.md. */
+export const ERAS: Readonly<Record<number, { name: string; about: string }>> = {
+  0: {
+    name: 'The lessons',
+    about:
+      'The first playable game: thirty lessons played in order, then the first challenges, Hard mode, the leaderboard and touch controls.',
+  },
+  1: {
+    name: 'The open story',
+    about:
+      'The story becomes an open expedition across the Academy grounds, with the lessons kept as Time Attack, alongside challenges, battles, co-op, the Great Clock and the home base.',
+  },
+  2: {
+    name: 'New ground',
+    about:
+      'Ground and water with real depth, as rules: every section rebuilt on it, new beasts, weather, and the home base made a place to live in.',
+  },
+  3: {
+    name: 'The whole-game review',
+    about:
+      'A review of the whole game: fewer menus and modes, a calm HUD, the story told while you play, puzzle caves, two new sections and challenge maps on the new kit.',
+  },
+};
 
 /**
  * A change's main point, for the pop-up on the version number (J1): its first sentence,
@@ -22,7 +54,15 @@ export function mainPoint(change: string): string {
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
   {
-    version: '0.144.0',
+    version: '3.46.2',
+    date: '2026-12-10',
+    changes: [
+      'Version numbers mean something now: a major number for a change to how the game is played at its core, a minor one for something new, and a patch for fixes and tuning. Every release so far has been renumbered that way (this one would have been 0.145.0), and the whole history is written out in CHANGELOG.md, grouped by major version.',
+    ],
+  },
+  {
+    version: '3.46.1',
+    was: '0.144.0',
     date: '2026-12-09',
     changes: [
       'The test player learned to plan (C8): it can now start the long hauls first, weighing each haul’s way home against the walk to it, so every crew comes home at about the same time, as a strong player schedules a day. Two planning styles join the eight it already had.',
@@ -30,7 +70,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.143.0',
+    version: '3.46.0',
+    was: '0.143.0',
     date: '2026-12-09',
     changes: [
       'More challenge maps on the new kit (J1a): Wasp Grove hangs two of its nests over rock shelves, with a drop to get a crew out of the swarm’s way; Mound Meadow’s Bogspitter watches from a rise at the far end; Beast Country has a high pasture behind its south wall where the best carcass grazes; The Old Mine’s quarry has two benches to climb, a shard on each; The Sap Works keeps two Sapdrops up in lofts with a drop towards the Kiln; The Crossroads’ relic waits on a dais, down the ramp the long way or off the drop towards the crossing; and Mound Field has an old barrow with a buried shard on top.',
@@ -38,7 +79,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.142.0',
+    version: '3.45.0',
+    was: '0.142.0',
     date: '2026-12-09',
     changes: [
       'Challenge maps on the new kit, a first pass (J1a): raised ground where it serves the challenge. On the Sleeping Giants each giant sleeps up on a knoll, with a drop on the Kiln’s side to come down on it all at once; Bridge Watch’s far bank is a bluff, the Spitters watching from its lip; Orchard Ring’s outer beasts graze on corner mounds with a drop for bringing the carcass down; Herd and Harvest’s Spitter keeps a mound; and on Two Paths the beasts arrive on a high bank above the south road and come down at two drops.',
@@ -46,7 +88,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.141.0',
+    version: '3.44.0',
+    was: '0.141.0',
     date: '2026-12-09',
     changes: [
       'Warden Quill comes to live at the base (F1) once the Foundry is open: lean, in a blue Warden’s coat and a long red scarf, with a quill in the hat. Quill strides up and back by the notice board tossing a pebble, stops to read the battle boards, and has plenty to say about your pace, your idle squad and the throwing range.',
@@ -54,7 +97,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.140.0',
+    version: '3.43.0',
+    was: '0.140.0',
     date: '2026-12-09',
     changes: [
       'The Escort’s second form (J1a): three new Escort fields with a guest instead of a relic. Wick sounds the millstream, Pip gathers under the hedges, and Hob takes a new bell-rope through three walled yards to the tower. Go to them and they set off; they walk while you keep close, stop where they have work to do, and hide from any beast that comes near.',
@@ -62,7 +106,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.139.0',
+    version: '3.42.0',
+    was: '0.139.0',
     date: '2026-12-09',
     changes: [
       'Expeditions get a choice of route (J1a): some floors fork, with a second stair down to a cave of its own. The Catacombs’ Ossuary has a side stair to the Charnel Niche, and Glowcap Grotto’s Fungus Caves a root-hole to the Spore Cellar. Whichever stair the Warden stands by is the one taken, and the squad comes back up the way it went.',
@@ -70,7 +115,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.138.0',
+    version: '3.41.0',
+    was: '0.138.0',
     date: '2026-12-09',
     changes: [
       'A seventh section, the Bell Tower Rooftops (C6), opens once thirty-eight parts are home: the Academy’s own roofs, the story’s most vertical ground. The leads by the Kiln, two long pitched ranges, the belfry and its tower top, the walk behind the great clock face, a crystal-glazed skylight and a secret glade. No Clock here either, only thirty-odd finds of its own.',
@@ -80,7 +126,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.137.0',
+    version: '3.40.0',
+    was: '0.137.0',
     date: '2026-12-09',
     changes: [
       'A sixth section, the Ice House Grounds (C6), opens once thirty-four parts are home: the Academy’s winter garden, under snow, with a frozen canal, a skating pond, the brick ice store on its mound, a holly walk, a snowfield and a secret glade. No Clock here, only thirty-odd finds of its own.',
@@ -90,147 +137,168 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.136.0',
+    version: '3.39.0',
+    was: '0.136.0',
     date: '2026-12-09',
     changes: [
       'The Crypt is rebuilt as a puzzle cave (C5), the last of the six: a bell loft up a ramp with only a drop off its far end, and a flooded sump only a Dewling can reach the bottom of until its sluice is broken, with the Snuffer between them. Every cave now has height and a puzzle of its own.',
     ],
   },
   {
-    version: '0.135.0',
+    version: '3.38.0',
+    was: '0.135.0',
     date: '2026-12-09',
     changes: [
       'The Star Vault is rebuilt as a puzzle cave (C5): the Hour Wheel lies in the walled chart room, its one door crossed by a spark line; break the fuse box up on the glass gallery to put the line out, or time a dash through it.',
     ],
   },
   {
-    version: '0.134.0',
+    version: '3.37.0',
+    was: '0.134.0',
     date: '2026-12-09',
     changes: [
       'The Flue is rebuilt as a puzzle cave (C5): the Crutch lies at the flue’s high mouth, two tiers of brickwork up, with only a drop back down; vents breathe in turn at the foot of the climb and where the drop lands.',
     ],
   },
   {
-    version: '0.133.0',
+    version: '3.36.0',
+    was: '0.133.0',
     date: '2026-12-09',
     changes: [
       'The Sunken Cistern is rebuilt as a puzzle cave (C5): a channel of black water runs down from its north wall. Dewlings swim it, everyone else goes the long way round or builds a bridge from the span-logs, and the Centre Arbor waits up on a brick walk by the east wall.',
     ],
   },
   {
-    version: '0.132.0',
+    version: '3.35.0',
+    was: '0.132.0',
     date: '2026-12-09',
     changes: [
       'The Root Cellar is rebuilt as a puzzle cave (C5): the Kiln stands on a shelf above the cellar, with a drop down in its middle and the only ramp back up at its south end; a wading pool among the roots slows whoever carries through it, and the Pallet Fork lies in a root-walled pocket behind a tangle to break.',
     ],
   },
   {
-    version: '0.131.0',
+    version: '3.34.0',
+    was: '0.131.0',
     date: '2026-12-09',
     changes: [
       'The Ice House is rebuilt as a puzzle cave (C5): the Moon Dial lies at the end of a raised gallery behind a wall of old ice, with only a drop back down at its far end, and a relic sits at the bottom of a melt pool that only a Dewling can swim until its sluice is broken.',
     ],
   },
   {
-    version: '0.130.0',
+    version: '3.33.0',
+    was: '0.130.0',
     date: '2026-12-09',
     changes: [
       'Boss arenas change between phases (C7): hurt, the Mire Lord calls the marsh in and its pond rises round it at each phase, the shallows going deep. Drain the pond by its sluice first and the water never reaches the shore.',
     ],
   },
   {
-    version: '0.129.0',
+    version: '3.32.2',
+    was: '0.129.0',
     date: '2026-12-09',
     changes: [
       'Performance budgets re-checked on low, medium and high (H2) and written down in docs-design/PERFORMANCE.md; a new browser test keeps a story field on low graphics within its draw-call and triangle budget.',
     ],
   },
   {
-    version: '0.128.0',
+    version: '3.32.1',
+    was: '0.128.0',
     date: '2026-12-09',
     changes: [
       'On a touch screen the home base’s buttons, and the globe’s Players switch, are a full 44 pixels tall (H1), so a thumb finds them first time.',
     ],
   },
   {
-    version: '0.127.0',
+    version: '3.32.0',
+    was: '0.127.0',
     date: '2026-12-09',
     changes: [
       'Every place in the story is now heard as a variation on the main theme (G1): once in every sixteen bars the Clock’s theme takes the tune, in the place’s own key, mode and instruments.',
     ],
   },
   {
-    version: '0.126.0',
+    version: '3.31.0',
+    was: '0.126.0',
     date: '2026-12-09',
     changes: [
       'Each Clock section has an ending scene (F2), the morning after its last part comes home: Ashwick and Quill move along their arcs, and Sprocket finds the Observatory’s end a weight off. Played while the day goes on, like every scene.',
     ],
   },
   {
-    version: '0.125.0',
+    version: '3.30.0',
+    was: '0.125.0',
     date: '2026-12-09',
     changes: [
       'The stopped Clock shows the days going by (F2): ivy creeps up its dais a little each day it stands unfinished, every part brought home cuts some back, and once it is whole the ivy is gone.',
     ],
   },
   {
-    version: '0.124.0',
+    version: '3.29.0',
+    was: '0.124.0',
     date: '2026-12-09',
     changes: [
       'Relics are themed by section (F2): each section deals its own finds first, so a coal-scuttle handle turns up in the Foundry, not the Orchard. Finds already made keep their place and may show a new name.',
     ],
   },
   {
-    version: '0.123.0',
+    version: '3.28.0',
+    was: '0.123.0',
     date: '2026-12-09',
     changes: [
       'The home base has a gate in its south hedge, past the pond (J2): walk out through it to set off for the place you went last, without the ship’s globe. Board the ship to go anywhere else or to pack supplies.',
     ],
   },
   {
-    version: '0.122.0',
+    version: '3.27.2',
+    was: '0.122.0',
     date: '2026-12-09',
     changes: [
       'When a Sproutling is lost, friends idle nearby bow their heads for a second (J5), as they cheer when a haul comes home. Never a pause.',
     ],
   },
   {
-    version: '0.121.0',
+    version: '3.27.1',
+    was: '0.121.0',
     date: '2026-12-09',
     changes: [
       'The phone’s back gesture works like Escape and a pad’s B (J11): it closes what is open, goes back a screen, and pauses a running day. Only from the main menu, with nothing open, does it leave the game.',
     ],
   },
   {
-    version: '0.120.0',
+    version: '3.27.0',
+    was: '0.120.0',
     date: '2026-12-09',
     changes: [
       'Story told while you play (J12): a story scene no longer stops the day. Tindle’s lines float over your Warden as a speech bubble, the radio’s (Ashwick, the Headmaster) along the bottom, above the controls on a phone. Walk away and the rest of the scene is skipped; a tap on a line still moves it on.',
     ],
   },
   {
-    version: '0.119.0',
+    version: '3.26.0',
+    was: '0.119.0',
     date: '2026-12-09',
     changes: [
       'Graded tips everywhere (J2): Ashwick’s tips about a place (Sproutlings left idle, one dazed by a beast, a winded boss, a cold beacon) now show first as a mint ring on the spot. Only if it still applies a few seconds later does he say it in words, and if you deal with it first, he says nothing.',
     ],
   },
   {
-    version: '0.118.0',
+    version: '3.25.1',
+    was: '0.118.0',
     date: '2026-12-09',
     changes: [
       'One art direction (L15): every outdoor section’s light now turns golden at the same moment, as the story’s sunset begins and the safe rings appear. The Orchard’s misty evening is warmer, and the Foundry’s sky goes orange before it goes violet, like the rest.',
     ],
   },
   {
-    version: '0.117.0',
+    version: '3.25.0',
+    was: '0.117.0',
     date: '2026-12-09',
     changes: [
       'A twist at the middle (L10): the night half the Great Clock is home, the Hollow Warden takes back the section you have opened up most. Its brambles grow back, its beacons go dark and the beasts beaten there return; the parts and relics already home stay home. Ashwick, the Headmaster and Tindle tell you about it on the radio the next morning, and the Warden’s log notes it.',
     ],
   },
   {
-    version: '0.116.0',
+    version: '3.24.0',
+    was: '0.116.0',
     date: '2026-12-09',
     changes: [
       'After the Clock (L9): once every part of the Great Clock is home, each section plays a second round. The beasts that wander back have moved to each other’s places, two last relics are out in each section (ten in all, where its first Clock parts lay), and a clear or misty sky gives way to the section’s rough weather. The globe says so. The Field Guide now counts 257 relics.',
@@ -238,28 +306,32 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.115.0',
+    version: '3.23.0',
+    was: '0.115.0',
     date: '2026-12-09',
     changes: [
       'A dusk run, by choice (L8): from day 6, the globe offers to go at dusk instead (then not again for three days). It is a short day in low light: every small beast beaten there is back, glowing and as fierce as on Hard, with the Warden more fragile; every Glowcap is up from the start and worth double. At nightfall only the safe rings count: following the Warden does not keep a Sproutling safe, and Relaxed spares nobody.',
     ],
   },
   {
-    version: '0.114.0',
+    version: '3.22.0',
+    was: '0.114.0',
     date: '2026-12-09',
     changes: [
       'Field events on revisits (L7): now and then a section you have been to before has something on for the day, forecast the evening before with the weather. A nectar shower puts dew on every seed pod’s plant too; a migration brings every small beast beaten there back at once, without waiting; on a misty day, a glowing fog has every Glowcap up by dawn and lasting twice as long. And some evenings a trader visits the base with supplies at half price, even before the Trading Post is built.',
     ],
   },
   {
-    version: '0.113.0',
+    version: '3.21.0',
+    was: '0.113.0',
     date: '2026-12-09',
     changes: [
       'One use for each currency (L11): coins build the home base and buy supplies; spare parts build the new places and the buildings on them, which no longer cost coins as well (they ask for a few more parts instead); sprays are brewed from berries only, as the Trading Post no longer sells them. The full list of what comes from where is in docs-design/CURRENCIES.md.',
     ],
   },
   {
-    version: '0.112.0',
+    version: '3.20.0',
+    was: '0.112.0',
     date: '2026-12-09',
     changes: [
       'Fights with a rhythm (L4): a Sproutling thrown onto a beast’s back staggers it for a moment, with stars round its head and a bonk; it cannot be staggered again for a few seconds. While any beast is open (staggered, winded after a charge or a slam, flipped, surfaced or curled) a thrown Sproutling lands twice as hard. Bosses and the beasts with openings of their own keep their own rules. A charge now sends the squad in a wedge, its point where you aim. Runs posted before this version show as unchecked on the board, as fights now play differently.',
@@ -267,28 +339,32 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.111.0',
+    version: '3.19.0',
+    was: '0.111.0',
     date: '2026-12-08',
     changes: [
       'A lob without a new input (L3): the throw picks its arc. Aimed up onto a ledge, over a wall or over a rise in the way, a Sproutling goes in a high lob; anywhere else it is thrown flat and low. Both land in the same time. The aim arc shows which is coming: tall, big and gold for a lob, low and pale for a flat throw.',
     ],
   },
   {
-    version: '0.110.0',
+    version: '3.18.0',
+    was: '0.110.0',
     date: '2026-12-08',
     changes: [
       'Send a crew in one gesture (L1): double-click or double-tap a haul to send just the crew it needs, or hold still on it for a moment to send a full crew (the fastest). The squad’s nearest go, Dewlings for a haul in the water, counting any already on it or flying to it. A single tap still throws one, and holding anywhere else still keeps throwing. Replays keep the crews sent.',
     ],
   },
   {
-    version: '0.109.0',
+    version: '3.17.0',
+    was: '0.109.0',
     date: '2026-12-08',
     changes: [
       'Rare sights (L12): once in a long while a Sproutling turns up golden (about 1 in 800), or a beast in a pale, silvery coat (about 1 in 60). Walk near enough to see one and the Headmaster says so, and the Field Guide notes it in a new Rare sights section. Only a look: they play like any other.',
     ],
   },
   {
-    version: '0.108.0',
+    version: '3.16.0',
+    was: '0.108.0',
     date: '2026-12-08',
     changes: [
       'Readable at every zoom (L14): on the map, Sproutlings draw as blobs in their kind’s colour, one per crowd and bigger the more there are, and beasts as red rings with a dark heart (a boss’s bigger), only where the Warden has seen. The full Sproutling models are not drawn on the map, which is lighter on a phone.',
@@ -296,56 +372,64 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.107.0',
+    version: '3.15.0',
+    was: '0.107.0',
     date: '2026-12-08',
     changes: [
       'See your day afterwards (L6): a story day’s card has ▶ Watch the day, which plays the Warden’s route over the section’s map in eight seconds, framed round where you went, with each haul flashing at the Kiln as it lands and the count going up. Only on a tap.',
     ],
   },
   {
-    version: '0.106.0',
+    version: '3.14.0',
+    was: '0.106.0',
     date: '2026-12-08',
     changes: [
       'Plan on the map (L5): in the map zoom, hold a press still (or right-click) to drop a numbered pin, up to three, the oldest going first. Pins show in the field as faint mint markers, clear themselves when the Warden reaches them, and a tap on one in the map takes it away.',
     ],
   },
   {
-    version: '0.105.0',
+    version: '3.13.0',
+    was: '0.105.0',
     date: '2026-12-08',
     changes: [
       'Idle you can see (L2): a Sproutling left idle sits down after a moment with a small “?” over it, which grows as the camera rises so it can be spotted from the map zoom. The Idle count on the HUD folds away while nobody is idle.',
     ],
   },
   {
-    version: '0.104.0',
+    version: '3.12.1',
+    was: '0.104.0',
     date: '2026-12-08',
     changes: [
       'One matching style (K6): each kind is the same colour everywhere, in the field, at the home base, on the menus and in the manual, all from the player’s palette. Thornlings’ names and glyphs now show in their own colour on the HUD and in the roster, like the other kinds. A short style guide (docs-design/STYLE_GUIDE.md) sets out the colours, icons, buttons and panels for new screens.',
     ],
   },
   {
-    version: '0.103.0',
+    version: '3.12.0',
+    was: '0.103.0',
     date: '2026-12-08',
     changes: [
       'Sunset shown in the field (K3): when the story’s day ends, a ring pops up under every Sproutling still out, mint for the safe and red for those left to the night, with the count over the field. A tap goes straight on. The day’s card no longer repeats the count.',
     ],
   },
   {
-    version: '0.102.0',
+    version: '3.11.0',
+    was: '0.102.0',
     date: '2026-12-08',
     changes: [
       'Residents who notice (K8): Tindle, Ashwick and Sprocket each have a remark that moves on with the story, and they notice a new building, the newest way out of the base and every friend brought home. Pip, Wick and Hob notice too: the dock, the lift and the stairs.',
     ],
   },
   {
-    version: '0.101.0',
+    version: '3.10.0',
+    was: '0.101.0',
     date: '2026-12-08',
     changes: [
       'Sound as information (K2): a crew lifting its haul, a Sproutling left standing idle after a job, and one in danger each have their own short cue, heard from where it happens, so fewer things need watching on screen.',
     ],
   },
   {
-    version: '0.100.0',
+    version: '3.9.0',
+    was: '0.100.0',
     date: '2026-12-08',
     changes: [
       'Shown in the world (K1): a gold ring round the haul or beast a throw at the cursor would join, and a haul’s crew count (2/4) only while it is being staffed, gone once it moves.',
@@ -353,7 +437,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.99.0',
+    version: '3.8.0',
+    was: '0.99.0',
     date: '2026-12-08',
     changes: [
       'More character in the Sproutlings (J10): each kind walks its own way. Emberlings bounce, Dewlings waddle, Stonelings stomp, Sparklings skitter, Thornlings march upright.',
@@ -361,7 +446,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.98.0',
+    version: '3.7.0',
+    was: '0.98.0',
     date: '2026-12-08',
     changes: [
       'Sharing (J13). Hosting an online room, Invite a friend sends a link that opens the game and joins the room: on a phone through the share sheet, elsewhere copied.',
@@ -369,7 +455,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.97.0',
+    version: '3.6.0',
+    was: '0.97.0',
     date: '2026-12-08',
     changes: [
       'Losses you can read, without stopping (J6). Where a Sproutling is lost, a small picture of what got it floats up and fades: 🔥 fire, 💧 water, ⚡ a shock, 💥 a crushing blow, 🦷 a beast’s bite. Nothing pauses.',
@@ -378,7 +465,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.96.0',
+    version: '3.5.0',
+    was: '0.96.0',
     date: '2026-12-08',
     changes: [
       'A new story is played, not read (J2): Begin the story goes straight onto the field and its opening scene, and no story day opens on a briefing any more. Set off from the ship and you are in.',
@@ -387,7 +475,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.95.0',
+    version: '3.4.0',
+    was: '0.95.0',
     date: '2026-12-08',
     changes: [
       'A calm HUD (J3). The squad chip shows the kind you throw and your total; changing kind (or tapping it) opens each kind’s count for a moment, then it folds back.',
@@ -396,7 +485,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.94.0',
+    version: '3.3.1',
+    was: '0.94.0',
     date: '2026-12-08',
     changes: [
       'Ceremonies are kept for the big moments (J4). Back at camp, the day’s Clock parts fly up together, each just after the one before, instead of one at a time.',
@@ -404,7 +494,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.93.0',
+    version: '3.3.0',
+    was: '0.93.0',
     date: '2026-12-08',
     changes: [
       'The Escort is rebuilt (J1a). Each day starts quiet, to prepare: no beast is out until you lift the relic, so break the gates and build the bridges first. Once it moves, the beasts come in waves.',
@@ -414,7 +505,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.92.0',
+    version: '3.2.0',
+    was: '0.92.0',
     date: '2026-12-07',
     changes: [
       'The Mission and the Dandori Challenge are now part of the Treasure Hunt (J1a). They were the same day scored three ways; now there is one rule (treasure, survivors and time left) and 36 fields to play it on, in order of the test player’s pace.',
@@ -423,7 +515,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.91.0',
+    version: '3.1.0',
+    was: '0.91.0',
     date: '2026-12-07',
     changes: [
       'Challenges open on a row of doors alike (J1): one for each challenge, and Time Attack and Battles among them. Back from anything behind a door comes to the doors again.',
@@ -432,7 +525,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.90.0',
+    version: '3.0.0',
+    was: '0.90.0',
     date: '2026-12-07',
     changes: [
       'The front menu has three doors now (J1): the story, the challenges and the settings. Time Attack, Battles and the leaderboards are tabs behind Challenges, and joining for two is the P2 chip at the top right, as before.',
@@ -442,7 +536,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.89.0',
+    version: '2.30.0',
+    was: '0.89.0',
     date: '2026-12-07',
     changes: [
       'Each new place has a plot for a building of its own (I3), one of two, for coins and spare parts. Pond Island: a fish weir (+15 coins with every homecoming) or a boat shed (+1 spare part). The Hill Garden: a beehive (2 more of the smallest grow overnight) or an herb terrace (1 more of the day’s lost finds the way back). The Clock’s crown: a clockmaker’s bench (+2 spare parts with each Clock part home) or a cradle loft (the Nursery raises 1 more a night).',
@@ -450,7 +545,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.88.0',
+    version: '2.29.0',
+    was: '0.88.0',
     date: '2026-12-07',
     changes: [
       'Each new place has a little game of its own (I3), with a best score, medals and coins the first time each is won. On Pond Island, skip stones: throw as the meter nears the top, then tap each time the stone touches the water, just as its ring closes. In the Clock’s crown, four coloured bells play a tune; ring it back, a note longer every round.',
@@ -458,7 +554,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.87.0',
+    version: '2.28.0',
+    was: '0.87.0',
     date: '2026-12-07',
     changes: [
       'The second Warden is Fern (I8): a slate-blue coat with brass, a hood, a little taller and quicker on her feet. Whichever Warden you are playing, each looks like themself, and the one standing aside is drawn in full.',
@@ -471,7 +568,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.86.0',
+    version: '2.27.0',
+    was: '0.86.0',
     date: '2026-12-07',
     changes: [
       'The home grows (I3). Every relic you bring home comes in a crate, and the spare parts (🔩) pile up on the dock by the pier. A story already under way finds a crate on the dock for every relic it has home.',
@@ -481,7 +579,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.85.0',
+    version: '2.26.0',
+    was: '0.85.0',
     date: '2026-12-07',
     changes: [
       'Every building has its own thing to do (I2). Walk up to it and press the button: ring for breakfast in the Bunkhouse and the sleepers bounce awake; water the seedlings in the Nursery; trim the lamp in the Rest Ward; fill the nectar trough; ring for a bout in the Sparring Ring; start a haul in the Carry Yard; stoke the green kiln; and in each kind’s hall fan the coal, stir the pool, lift the stone, open the jar or prune the briar.',
@@ -490,7 +589,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.84.0',
+    version: '2.25.0',
+    was: '0.84.0',
     date: '2026-12-07',
     changes: [
       'Controls made for each device (I7). Thornlings get their own number key, 5, like the other four kinds; throwing whoever stands nearest moves to 6. Saved controls that still had the old 5 move along by themselves; a key you chose is kept.',
@@ -500,7 +600,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.83.0',
+    version: '2.24.0',
+    was: '0.83.0',
     date: '2026-12-07',
     changes: [
       'Fewer buttons, more gestures on a phone (I5). Press and hold the Warden to whistle: the ring starts under your finger and grows, and dragging carries it out over the field. Double-tap the Warden to dismiss. With two Wardens, tap the other one to switch, or flick from yours onto them to split the squad.',
@@ -522,7 +623,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.82.0',
+    version: '2.23.1',
+    was: '0.82.0',
     date: '2026-12-07',
     changes: [
       'Press and hold works on every phone (I5a). A long press anywhere in the game, on a button, a card, the home base’s ground or the field, no longer selects text, pops up the copy menu or the link callout, or starts dragging a picture. Text boxes still work as before, and an online room’s code can still be selected to copy.',
@@ -530,7 +632,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.81.0',
+    version: '2.23.0',
+    was: '0.81.0',
     date: '2026-12-07',
     changes: [
       'The map is reached by zooming out (I4). Pinch out (or turn the wheel, or hold zoom out on the keys or the D-pad) as far as the view goes and keep going, and the camera jumps out to the map of the whole field with a whoosh. Zoom back in past the map’s nearest and it drops back down to the Warden.',
@@ -539,7 +642,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.80.0',
+    version: '2.22.0',
+    was: '0.80.0',
     date: '2026-12-07',
     changes: [
       'Building at home shows the work (I1). A building site’s scaffold rises from its footings when you pay, a crane turns over it with a crate swinging from its hook, and Sproutlings stand on the boards hammering away: walk close and you hear them.',
@@ -549,7 +653,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.79.0',
+    version: '2.21.0',
+    was: '0.79.0',
     date: '2026-12-04',
     changes: [
       'Ranks re-tiered (C8). A new expert test player throws on the move from full range and sends full crews (twice a haul’s weight carries it nearly twice as fast). Every lesson and timed challenge is measured with it and the old player, eight styles in all, and Platinum is now the fastest clear among them: about where Diamond used to be. Diamond asks for 85% of that, beyond any of the bots.',
@@ -560,7 +665,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.78.0',
+    version: '2.20.0',
+    was: '0.78.0',
     date: '2026-12-04',
     changes: [
       'The Frostglass Observatory rebuilt (C3). Fuse boxes feed its spark lines: break one open and the lines it feeds go dark for good. One stands at the end of the dome’s new gantry, one by the Orrery’s rings. Sparklings, or a Warden in the Insulated Boots, can get past live lines to reach them first.',
@@ -572,7 +678,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.77.0',
+    version: '2.19.0',
+    was: '0.77.0',
     date: '2026-12-04',
     changes: [
       'The globe’s places are table-top models: pick a place and its card shows the whole section as a little diorama turning on its stand, with its hills, river valleys, ponds and walls. A Map button still shows the plan.',
@@ -581,7 +688,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.76.1',
+    version: '2.18.1',
+    was: '0.76.1',
     date: '2026-12-04',
     changes: [
       'The new beasts are placed where they have work: the Quad’s Snatchwhisker now prowls by two of the Bowling Green’s finds, the Foundry’s Lugbeetles wait by its berry bushes (they had been set down by the old map and had nothing near), and the Deer Park’s Duskprowler hunts anywhere in its patch, so it finds its quarry.',
@@ -589,7 +697,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.76.0',
+    version: '2.18.0',
+    was: '0.76.0',
     date: '2026-12-04',
     changes: [
       'The field camera: on a story day, when a beast is in view a camera button appears (U on a keyboard). Each kind of beast has three photos worth taking, a portrait, a close-up and one of it in action, and they fill its panel in the vault and its page in the field guide.',
@@ -597,14 +706,16 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.75.0',
+    version: '2.17.0',
+    was: '0.75.0',
     date: '2026-12-04',
     changes: [
       'A new beast: the Duskprowler, a lean, dark hunter with glowing amber eyes. It preys on the other beasts of its patch, the grazers, beetles, Snatchwhiskers and Mossbacks, and leaves what it brings down as a carcass to haul home. It leaves the squad alone until struck, then bites like any beast and doesn’t forget. One stalks the Wilds’ Deer Park, one the Observatory’s Mossback ground. With it the five new kinds of beast (a scavenger, a grazer, a pollinator, a hauler and a predator) are all in the field and the field guide.',
     ],
   },
   {
-    version: '0.74.0',
+    version: '2.16.0',
+    was: '0.74.0',
     date: '2026-12-04',
     changes: [
       'A new beast: the Lugbeetle, broad and slow with a back flat as a cart bed, that never fights. Bring it a berry, carried to it or set down beside it, and it eats it, then carries the nearest loose hauls home to the Kiln by itself, three for one berry. A berry spent on it is a spray you won’t have, so it is a choice. Two wait by the Foundry’s berry bushes and one by the Wilds’ Hedge Maze.',
@@ -612,7 +723,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.73.0',
+    version: '2.15.0',
+    was: '0.73.0',
     date: '2026-12-04',
     changes: [
       'A new beast: the Glowbumble, a round, fuzzy pollinator with a glowing tail that never stings. Where a Glowcap wilted before anyone lifted it, a Glowbumble nearby settles on the spot until the Glowcap grows back, a few times a day. Two hum about the Orchard and two the Observatory.',
@@ -620,14 +732,16 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.72.0',
+    version: '2.14.0',
+    was: '0.72.0',
     date: '2026-12-04',
     changes: [
       'A new beast: the Mossgrazer, big, mild and mossy-backed, that never fights back. It shies away from the Warden, so walking at it herds it, and it settles wherever it is driven. Herd one onto the pasture round the Kiln and it leaves a Glowcap behind every so often as it grazes, for more Sproutlings. Two graze by the Wilds’ Gatehouse, one in the Deer Park and one in the Wild Quad’s middle field.',
     ],
   },
   {
-    version: '0.71.0',
+    version: '2.13.0',
+    was: '0.71.0',
     date: '2026-12-04',
     changes: [
       'A new beast: the Snatchwhisker, a scavenger that never bites. It sniffs out any haul lying or carried in its patch (but never one close to the Kiln), chases the carriers off and drags the find back to its den. Grab the haul back with Sproutlings, or strike it, and it lets go and slinks off for a moment. Two prowl the Orchard and one the Wild Quad, and it has a habitat in the vault once beaten.',
@@ -635,7 +749,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.70.0',
+    version: '2.12.0',
+    was: '0.70.0',
     date: '2026-12-04',
     changes: [
       'Weather in the story. Every day after the first has its own sky, told on the morning’s briefing, on the globe for each place, and the evening before at the end of the day. Rain runs the water deeper, so shallows you waded yesterday may be a Dewling’s alone today, and the drips fall faster; wind fans the Foundry’s vents into flaring more often; frost at the Observatory freezes the ponds over until midday, too thin to walk and too hard to swim; mist hangs low over the ground.',
@@ -643,28 +758,32 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.69.0',
+    version: '2.11.0',
+    was: '0.69.0',
     date: '2026-12-04',
     changes: [
       'Every relic in the vault stands on a little diorama of where it was found: a disc of its section’s ground with a puddle from the Orchard, a cog from the Foundry, a frost crystal from the Observatory, a fallen leaf from the Wilds, and a rock arch over the ones that came up from a cave.',
     ],
   },
   {
-    version: '0.68.0',
+    version: '2.10.0',
+    was: '0.68.0',
     date: '2026-12-04',
     changes: [
       'Practise dodging in the vault: stand by any beast you have beaten and tap “Practise dodging”. It winds up its own attack at you, with its real tell and timing (a bite’s ring, a charge’s lane, a spit’s landing spot, a slam all round), and you step clear before it lands. Eight at a time, with slow motion while you learn the tells.',
     ],
   },
   {
-    version: '0.67.0',
+    version: '2.9.0',
+    was: '0.67.0',
     date: '2026-12-04',
     changes: [
       'The end of every story day now gives a lead for tomorrow: a thin Kiln to fill, a sluice still holding water back or a belt still jammed, the nearest Clock part still out (which way from the Kiln, and how far), a boss still carrying its gear, or ground nobody has walked yet.',
     ],
   },
   {
-    version: '0.66.0',
+    version: '2.8.0',
+    was: '0.66.0',
     date: '2026-12-04',
     changes: [
       'The Frostglass Observatory’s spark lines are strung between instruments beside the finds they guard, and its skating pond and comet pond lie on real ground: shallow at the margins, deep in the middle.',
@@ -673,7 +792,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.65.0',
+    version: '2.7.0',
+    was: '0.65.0',
     date: '2026-12-04',
     changes: [
       'The Clockwork Foundry, reworked: a brick partition now runs across the Bell Hall with three gaps, two flues in each, firing in turn from west to east. Time the wave, or take the long way round by the west door.',
@@ -682,7 +802,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.64.0',
+    version: '2.6.0',
+    was: '0.64.0',
     date: '2026-12-04',
     changes: [
       'The Sunken Orchard is rebuilt on real ground. Watering Can Island rises out of a deep ring channel; the drains are narrow deep slots; the millrace is a real race; the marsh ponds have shallow margins you can wade and deep middles only Dewlings swim; the overflow channel through the hedge is shallow enough for anyone to wade, slowly.',
@@ -692,7 +813,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.63.0',
+    version: '2.5.0',
+    was: '0.63.0',
     date: '2026-12-04',
     changes: [
       'The pod garden beside your cottage: plant a cutting from any kind in the Kiln, and two days later pick the pod for a new Sproutling of that kind. Three beds, and one more for every level of the Nursery.',
@@ -700,7 +822,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.62.0',
+    version: '2.4.0',
+    was: '0.62.0',
     date: '2026-12-04',
     changes: [
       'A throwing range: use the practice target in your cottage, or the range in the Drill Yard. Ten throws at three swinging targets; a Sproutling takes a moment to land, so lead them. Bronze, silver and gold medals, and coins the first time each is won.',
@@ -708,7 +831,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.61.0',
+    version: '2.3.1',
+    was: '0.61.0',
     date: '2026-12-04',
     changes: [
       'Building is easy to find on a phone: an empty plot says “Build the … here” and opens its page straight away, and inside every building an Upgrade button shows what the next level costs.',
@@ -721,7 +845,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.60.0',
+    version: '2.3.0',
+    was: '0.60.0',
     date: '2026-12-04',
     changes: [
       'Beasts get on with each other on story days. Two Ramhorns, Hedgehogs or Shellbacks near each other square up and spar, head to head, a few clashes and then a rest. Spitters come to cover a Mossback or Ramhorn that is after the squad, and Skitters run with their own. Mossbacks, Shellbacks and Slugs graze as a herd. Every beast backs away from a flaring vent.',
@@ -733,7 +858,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.59.0',
+    version: '2.2.0',
+    was: '0.59.0',
     date: '2026-12-03',
     changes: [
       'The vault’s Hall of Beasts is a menagerie now: every kind of beast has its own fenced habitat, dressed after the place it comes from (a lawn, a marsh with a pool, the foundry floor, frost, autumn leaves), and the beasts you have beaten live in it, wandering, pausing and turning to watch you go by. Bosses have the big pens along the back.',
@@ -743,7 +869,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.58.0',
+    version: '2.1.0',
+    was: '0.58.0',
     date: '2026-12-03',
     changes: [
       'Bosses carry the Warden’s gear, kept for good once they are beaten: the Gravelmaw in the Quad the Insulated Boots (spark arcs no longer hurt the Warden), the Mire Lord the Diving Bell (the Warden walks through deep water), the Galewing the Ember Mantle (flame vents no longer burn the Warden) and the Bellwether the Grapple Vine (the Warden climbs cliffs and ledges). Gear protects the Warden alone: the squad still needs its kinds. It shows beside the Warden’s hearts.',
@@ -752,7 +879,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.57.0',
+    version: '2.0.0',
+    was: '0.57.0',
     date: '2026-12-03',
     changes: [
       'The ground has depth now, and it is part of the rules: hills, valleys, cliffs and slopes. Cliffs cannot be climbed, low ones can be jumped down (a long drop costs the Warden a heart), uphill is slower, throws fall short of ledges too high for the kind (Sparklings reach highest) and stop against ridges, and beasts see farther from high ground and not at all over a ridge.',
@@ -763,7 +891,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.56.0',
+    version: '1.37.0',
+    was: '0.56.0',
     date: '2026-12-03',
     changes: [
       'Walk into every building: each has a real room to wander, with its own furniture, stations to use, and the Sproutlings who live there. The camera comes in close, and stepping out of the door brings you back where you went in.',
@@ -775,7 +904,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.55.0',
+    version: '1.36.0',
+    was: '0.55.0',
     date: '2026-12-01',
     changes: [
       'The home base is a place now: walk the grounds by the lake (keys, a stick, or tap where to go), with the Great Clock’s tower in the middle, Sprout Row, the Yards, the Hall Terrace, Thorn Glen and the Banner Green. Press M for a map of it all.',
@@ -787,7 +917,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.54.0',
+    version: '1.35.0',
+    was: '0.54.0',
     date: '2026-12-01',
     changes: [
       'The Sunken Orchard, the Clockwork Foundry and the Frostglass Observatory have grown like the Wild Quad, each kept whole in a corner and thinned out: the Orchard’s Cider Press, Walled Kitchen Garden and Willow Marsh; the Foundry’s Coal Yard, Bell Hall and the Flue cave; the Observatory’s Orrery Lawn, Frost Terraces and the Star Vault cave.',
@@ -798,7 +929,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.53.0',
+    version: '1.34.0',
+    was: '0.53.0',
     date: '2026-12-01',
     changes: [
       'The Great Clock now stands at the home base, and the working day is left alone: a part home gets a sting and a word. After each day the results lead Home, where the day’s haul arrives: each part flies up into its place on the Clock, relics go into the new Vault, and new Sproutlings walk off to the bunks, gardens and yards. Skip ends it.',
@@ -810,7 +942,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.52.0',
+    version: '1.33.0',
+    was: '0.52.0',
     date: '2026-12-01',
     changes: [
       'Story: each kind has its own coloured Kiln. New Sproutlings grown during a day are shot out of their kind’s Kiln and land as sprouts to pluck (a key press, held to sweep a patch, or a Pluck button on touch screens). Past the field’s limit they go straight into the Kiln.',
@@ -822,7 +955,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.51.0',
+    version: '1.32.0',
+    was: '0.51.0',
     date: '2026-11-29',
     changes: [
       'The moth has left the base camp page: it is in the Story’s fields now, very small, from the third day. Catch it three times.',
@@ -830,7 +964,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.50.0',
+    version: '1.31.0',
+    was: '0.50.0',
     date: '2026-11-29',
     changes: [
       'Story: every Sproutling you have waits in the Kiln each morning, every kind, with no choosing a party first.',
@@ -840,7 +975,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.49.0',
+    version: '1.30.0',
+    was: '0.49.0',
     date: '2026-11-29',
     changes: [
       'Story: no more plucking. Each morning your Sproutlings wait inside the Kiln, and new ones go in there as it grows them. Stand at the Kiln to call them out (ten, all, or one of a kind) and to send the squad back in, from a panel of buttons that works on touch screens too. Those inside are safe at sunset.',
@@ -848,7 +984,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.48.0',
+    version: '1.29.0',
+    was: '0.48.0',
     date: '2026-11-27',
     changes: [
       'Twelve new Escort roads, each written by hand: a gated yard, a footbridge to build, flowerpot steps, a scullery belt, a crossroads, a lantern way, a moat, a labyrinth and more, all longer than before.',
@@ -859,7 +996,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.47.0',
+    version: '1.28.0',
+    was: '0.47.0',
     date: '2026-11-27',
     changes: [
       'Sixty new challenge fields, every one written by hand around its own idea, and no two alike across any challenge: a sundial’s shadow-walls, a lake of stepping stones, library aisles with a secret panel, a scullery of moving belts, a hedge maze, a moated keep, a spiral, a night market of Glowcaps, a clock face; herds in pens, a Ramhorn run, a wasp orchard, moths over lanterns, a burrow of Grubs and four boss arenas; a river to bridge, sap works, a ring of gates, chasms to throw across, a bailey and keep, the clockworks; causeways over chasms, ember alcoves, a flooded crypt, sleeping giants; raised beds, pod islands, a kind garden, a far nursery of beacons, and more.',
@@ -867,7 +1005,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.46.0',
+    version: '1.27.0',
+    was: '0.46.0',
     date: '2026-11-26',
     changes: [
       'New fields for the Treasure Hunt, Mission, Dandori Challenge, Lean Squad Trial and Growing Season: sixty in all, each a set of six to twelve walled gardens with more than one way round. Break bramble gates, crack crystal doors with Stonelings, bridge streams with logs (or wade them with Dewlings), and plan a route past hoards, raised shelves, ponds, flame and coil nooks, beast dens, seed-pod gardens and, at the top, a Gravelmaw.',
@@ -876,7 +1015,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.45.0',
+    version: '1.26.0',
+    was: '0.45.0',
     date: '2026-11-26',
     changes: [
       'The challenge fields have been reworked: the small ones are bigger, each challenge now runs from its easiest field to its hardest, and fields that score treasure have a Glowcap sprouting on the far side, worth points of its own but a detour that costs time. Medal times are measured afresh, so the challenge boards start over.',
@@ -884,7 +1024,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.44.0',
+    version: '1.25.0',
+    was: '0.44.0',
     date: '2026-11-25',
     changes: [
       'A new challenge, Expedition: no clock, and a way down at the far end of the field into two or three floors of caves, each deeper than the last. Bring every floor\u2019s treasure up. Twelve fields, five achievements and two outfits.',
@@ -898,7 +1039,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.43.0',
+    version: '1.24.0',
+    was: '0.43.0',
     date: '2026-11-25',
     changes: [
       'Everything from the other lines of work, together: the Academy board has a home of its own, a small server that keeps every Warden\u2019s best run for good (the relay and the backup file remain as fallbacks, and runs are still verified by replay).',
@@ -908,7 +1050,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.42.0',
+    version: '1.23.0',
+    was: '0.42.0',
     date: '2026-11-25',
     changes: [
       'Story: every section now has three buried relics (watch for a faint sparkle on a mound) and a high ledge in a corner that only a thrown Sparkling can reach.',
@@ -922,7 +1065,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.41.0',
+    version: '1.22.0',
+    was: '0.41.0',
     date: '2026-11-25',
     changes: [
       'Settings: keep your save synced to a file of your own as you play (in browsers that allow it). Put it in a cloud-drive folder to carry your progress between computers.',
@@ -930,7 +1074,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.40.0',
+    version: '1.21.0',
+    was: '0.40.0',
     date: '2026-11-25',
     changes: [
       'The daily challenge: a new Treasure Hunt field every day, the same for every Warden, with its own board.',
@@ -942,7 +1087,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.39.0',
+    version: '1.20.0',
+    was: '0.39.0',
     date: '2026-11-25',
     changes: [
       'Local co-op in the story and the challenges: a second player on a gamepad gets a Warden of their own and half the squad, on the same screen.',
@@ -950,7 +1096,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.38.0',
+    version: '1.19.0',
+    was: '0.38.0',
     date: '2026-11-25',
     changes: [
       'Replays: every Time Attack and challenge day is recorded. Watch it again from the results, or your best run on any field from the Leaderboard tab, from a quarter speed to eight times, scrubbing along the day, following the Warden or roaming free.',
@@ -959,7 +1106,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.37.0',
+    version: '1.18.0',
+    was: '0.37.0',
     date: '2026-11-25',
     changes: [
       'Story: the first morning is guided. A fenced lawn round the Kiln, one step at a time, each waiting for you; bring the first Clock part home and the gate opens to the Quad. Returning players can skip it.',
@@ -970,7 +1118,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.36.0',
+    version: '1.17.0',
+    was: '0.36.0',
     date: '2026-11-25',
     changes: [
       'A title screen: the Academy courtyard at dusk, the Great Clock turning. Press any key.',
@@ -982,7 +1131,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.35.0',
+    version: '1.16.0',
+    was: '0.35.0',
     date: '2026-11-25',
     changes: [
       'Story: every section hides a secret glade behind a cracked stretch of wall. Break through to find a relic found nowhere else.',
@@ -991,7 +1141,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.34.0',
+    version: '1.15.0',
+    was: '0.34.0',
     date: '2026-11-25',
     changes: [
       'Story: a second Warden, the Great Clock’s eighth gift. Switch between them with H, send half your squad to the other with G, and walk them together to merge.',
@@ -1001,7 +1152,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.33.0',
+    version: '1.14.0',
+    was: '0.33.0',
     date: '2026-11-25',
     changes: [
       'Time Attack remastered: every clear earns a time medal from Bronze to Diamond, shown on the map, which also adds up your Academy time over every lesson.',
@@ -1011,7 +1163,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.32.0',
+    version: '1.13.1',
+    was: '0.32.0',
     date: '2026-11-25',
     changes: [
       'Every challenge field is now dressed for its setting, with walls and giant everyday objects round its edges. Nothing about how they play has changed.',
@@ -1019,7 +1172,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.31.0',
+    version: '1.13.0',
+    was: '0.31.0',
     date: '2026-11-25',
     changes: [
       'Sound in space: everything you hear comes from where it happens round the Warden, and fades with distance.',
@@ -1029,7 +1183,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.30.0',
+    version: '1.12.0',
+    was: '0.30.0',
     date: '2026-11-25',
     changes: [
       'A new score: the music is played on real-sounding instruments (piano, pizzicato strings, harp, celesta, marimba, flute, clarinet and upright bass), made in the game itself, so nothing extra is downloaded.',
@@ -1039,7 +1194,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.29.1',
+    version: '1.11.0',
+    was: '0.29.1',
     date: '2026-11-25',
     changes: [
       'Shellback Beetles now appear in two challenge fields, Gravelmaw’s Den and Four Kinds, whose targets have been re-measured and whose leaderboards start afresh.',
@@ -1047,7 +1203,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.29.0',
+    version: '1.10.0',
+    was: '0.29.0',
     date: '2026-11-25',
     changes: [
       'The story’s characters come into the world: short scenes play at its beats (the first morning, each section’s first day, every Clock part coming home), with Headmaster Sprocket, Proctor Ashwick on the radio, Tindle the first Emberling, and a new face, Warden Quill. Click to move on, or skip.',
@@ -1057,7 +1214,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.28.0',
+    version: '1.9.0',
+    was: '0.28.0',
     date: '2026-11-25',
     changes: [
       'Two more story sections, completing the Great Clock’s 42 parts: the Clockwork Foundry, where conveyor belts carry hauls and Sproutlings where they run and the Galewing roosts on the bell tower; and the Frostglass Observatory, with spark coils, Lodestones and a great telescope that shows hidden relics when you look through it.',
@@ -1066,7 +1224,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.27.0',
+    version: '1.8.0',
+    was: '0.27.0',
     date: '2026-11-25',
     changes: [
       'A new story section: the Sunken Orchard, an old fruit orchard half drowned by a burst cistern. It opens once six Clock parts are home.',
@@ -1076,7 +1235,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.26.0',
+    version: '1.7.0',
+    was: '0.26.0',
     date: '2026-11-25',
     changes: [
       'The story is ready for more of the grounds: each section keeps its own progress, and the base camp lists them, opening each once enough Clock parts are home. Your story so far carries on as the Wild Quad’s.',
@@ -1086,7 +1246,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.25.0',
+    version: '1.6.0',
+    was: '0.25.0',
     date: '2026-11-25',
     changes: [
       'Bosses are now set pieces: the first time you rouse one on a field, it gets an intro with its name and title (click to skip), and every boss fights in three phases, marked on its health bar.',
@@ -1097,7 +1258,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.24.0',
+    version: '1.5.0',
+    was: '0.24.0',
     date: '2026-11-25',
     changes: [
       'Eight new beasts, each with a trick of its own: the Pollen Moth (flies out of reach of anyone on foot and carries Sproutlings off), the Burrow Grub (hides underground and erupts under hauls), the Shellback Beetle (flip it with Stonelings), the Sleeper Slug (beat it before it wakes), the Pike Newt (hunts in and beside water), the Thornback Hedgehog (spines, unless it is curled up), the Mimic Cap (a Glowcap that bites) and the Spark Wasp Nest (its wasps cannot sting Sparklings).',
@@ -1106,7 +1268,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.23.1',
+    version: '1.4.1',
+    was: '0.23.1',
     date: '2026-11-25',
     changes: [
       'A lost Sproutling’s last moment now shows how it went: burned to ash, sinking under the water, jolted rigid by a spark, or flattened.',
@@ -1114,7 +1277,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.23.0',
+    version: '1.4.0',
+    was: '0.23.0',
     date: '2026-11-25',
     changes: [
       'Story: your Sproutlings now wait in the ground round the Kiln each morning. Pluck them with the interact key, or hold it to sweep up a whole patch.',
@@ -1126,7 +1290,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.22.0',
+    version: '1.3.0',
+    was: '0.22.0',
     date: '2026-11-25',
     changes: [
       'The ground comes alive: paths of bare soil worn from the Kiln to every treasure, soil round the feet of walls and along the water, and moss in the shade of walls.',
@@ -1138,7 +1303,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.21.0',
+    version: '1.2.0',
+    was: '0.21.0',
     date: '2026-11-25',
     changes: [
       'A new look for the whole game: soft toon shading in three bands with a warm rim light on everything, and ink outlines round walls, creatures, Sproutlings and treasure on medium and high graphics.',
@@ -1147,7 +1313,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.20.1',
+    version: '1.1.1',
+    was: '0.20.1',
     date: '2026-11-24',
     changes: [
       'Plays offline once opened, and installs to a home screen or desktop like an app, with its own icon.',
@@ -1159,7 +1326,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.20.0',
+    version: '1.1.0',
+    was: '0.20.0',
     date: '2026-11-24',
     changes: [
       'Gamepads: play the whole game on a controller. The left stick moves, the right stick aims (with aim assist that snaps onto a nearby job, which can be turned off), RT throws, LT whistles, A charges, B dismisses, X goes down or knocks, LB and RB step through the kinds, Y pulls out to the tactical view, View fast-forwards and Menu pauses. In menus the D-pad or left stick moves between buttons, A chooses and B goes back. Prompts on screen show the pad\u2019s buttons while a pad is in use.',
@@ -1172,7 +1340,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.19.1',
+    version: '1.0.1',
+    was: '0.19.1',
     date: '2026-11-24',
     changes: [
       'Much faster to start: the first screen now loads about a tenth of what it did (190 KB instead of 2.2 MB, gzipped). The 3D scene and the physics engine load quietly in the background while you are on the menus, and a glowing Kiln shows if a day is ready before they are.',
@@ -1182,7 +1351,8 @@ export const CHANGELOG: readonly Release[] = [
     ],
   },
   {
-    version: '0.19.0',
+    version: '1.0.0',
+    was: '0.19.0',
     date: '2026-11-24',
     changes: [
       'A new Story, in the spirit of the first game of the genre: an open expedition into the Wild Quad beyond the Academy\u2019s east gate, to bring home the twelve parts of the stopped Great Clock. Go anywhere, in any order, over as many days as it takes. Everything you do stays done: relics brought home, beasts beaten, gates broken (or half broken), bridges built (or half built) and beacons lit are still that way the next day.',

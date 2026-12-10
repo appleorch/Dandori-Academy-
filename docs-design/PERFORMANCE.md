@@ -1,6 +1,6 @@
 # Performance budgets (H2)
 
-Measured in 0.129 in headless Chromium at 1280x720, with the F3 overlay's figures (draw calls and
+Measured in 3.32.2 in headless Chromium at 1280x720, with the F3 overlay's figures (draw calls and
 triangles per frame, every post-processing pass included). Frame times from a headless browser
 mean nothing; draw calls and triangles do, as they are what a phone's CPU and GPU pay for.
 

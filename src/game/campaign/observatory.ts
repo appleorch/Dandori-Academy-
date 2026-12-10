@@ -18,7 +18,7 @@ const GALLERIES = terraces(
   ]),
 );
 
-/** The Observatory as it was before it grew (0.52), in its own coordinates; moved whole below. */
+/** The Observatory as it was before it grew (1.33), in its own coordinates; moved whole below. */
 const OLD = {
   id: 'campaign-observatory',
   stage: 0,
@@ -309,7 +309,7 @@ const ORRERY = [
 ];
 
 /**
- * The Frostglass Observatory, grown (0.53). The old Observatory is whole in the north-east (the
+ * The Frostglass Observatory, grown (1.34). The old Observatory is whole in the north-east (the
  * west and middle halls, the dome and its galleries); beyond it:
  *
  * - **The Orrery Lawn** (west, behind the observatory's west wall): an outdoor orrery of rings
@@ -354,7 +354,7 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
   ledges: [...OBS_LEDGE.ledges, ...(was.ledges ?? []), ...FROST.ledges, ...GANTRY.ledges],
   gates: [
     ...was.gates,
-    // New (0.53): the west wall's bramble gate, and the south wall's crystal gate.
+    // New (1.34): the west wall's bramble gate, and the south wall's crystal gate.
     { x: -52, z: 0, w: 2, d: 16, hp: 260 },
     { x: 100, z: 22, w: 24, d: 2, hp: 260, style: 'crystal' },
     // New (C3): fuse boxes. The dome's, at the gantry's north end, feeds the gantry's lines and
@@ -362,7 +362,7 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     { x: 177, z: -99, w: 3, d: 2, hp: 220, style: 'fuse', cuts: [6, 11, 12] },
     { x: -74, z: -60, w: 2, d: 3, hp: 200, style: 'fuse', cuts: [7, 8, 9] },
   ],
-  // The skating pond and the comet pond, on the ground's own terms (0.66): shallow at the
+  // The skating pond and the comet pond, on the ground's own terms (2.8): shallow at the
   // margins, deep in the middle.
   water: [],
   terrain: [
@@ -393,7 +393,7 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     { x: -120, z: 90, w: 46, d: 28, surface: -0.2 },
     { x: 40, z: 115, w: 44, d: 24, surface: -0.2 },
   ],
-  // Spark lines strung between instruments' pylons, each one guarding a find (0.66).
+  // Spark lines strung between instruments' pylons, each one guarding a find (2.8).
   coils: [
     // By the suspension spring, and over the old lamp-post by the south door.
     { a: { x: 30, z: -90 }, b: { x: 30, z: -78 }, period: 4, offset: 0 },
@@ -413,7 +413,7 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     { a: { x: 124, z: 20 }, b: { x: 136, z: 20 }, period: 4, offset: 3 },
     ...GANTRY_LINES,
   ],
-  // Each drip over a find (0.66).
+  // Each drip over a find (2.8).
   drips: [
     { x: -18, z: -87, period: 4, offset: 0 },
     { x: 62, z: -127, period: 3, offset: 1 },
@@ -442,7 +442,7 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
       .map((t) => (t.id === 'part-sun-hand' ? { ...t, x: -121, z: -40 } : t)),
     ...Object.entries(MOVED).map(([id, spot]) => ({ id, ...spot })),
     // (The Hour Wheel is below, in the Star Vault.)
-    // New finds (0.53).
+    // New finds (1.34).
     { id: 'relic-30', x: -150, z: -10, weight: 2 },
     { id: 'relic-31', x: -70, z: -60, weight: 3 },
     { id: 'relic-32', x: -170, z: 20, weight: 2 },
@@ -459,7 +459,7 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
   ],
   enemies: [
     ...was.enemies.map((enemy, i) => (MOVED_BEASTS[i] ? { ...enemy, ...MOVED_BEASTS[i] } : enemy)),
-    // New (0.53).
+    // New (1.34).
     { x: -120, z: -90, kind: 'mossback' },
     { x: -70, z: -30, kind: 'spitter' },
     { x: -110, z: -40, kind: 'shellback' },
@@ -470,10 +470,10 @@ export const FROSTGLASS_OBSERVATORY: LevelSpec = {
     { x: 100, z: 80, kind: 'hedgehog' },
     { x: 170, z: 100, kind: 'mound', drop: 3 },
     { x: -20, z: 60, kind: 'moth' },
-    // New (0.73): Glowbumbles by two of the Glowcap spots.
+    // New (2.15): Glowbumbles by two of the Glowcap spots.
     { x: 14, z: 54, kind: 'bumble' },
     { x: -164, z: 114, kind: 'bumble' },
-    // New (0.75): a Duskprowler on the Mossback's ground.
+    // New (2.17): a Duskprowler on the Mossback's ground.
     { x: -104, z: -74, kind: 'prowler' },
   ],
 };

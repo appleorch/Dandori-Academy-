@@ -1,7 +1,7 @@
 {
   "name": "dandori-academy",
   "private": true,
-  "version": "0.144.0",
+  "version": "3.46.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
     "balance": "VITE_BALANCE=1 vitest run src/game/world/balance.report.test.ts -u",
     "board:collect": "vite build --ssr scripts/collect-board.ts --outDir .board-build --emptyOutDir --logLevel warn && node .board-build/collect-board.js",
     "paces": "VITE_PACES=1 vitest run src/game/modes/challengePace.report.test.ts",
+    "changelog": "UPDATE_CHANGELOG=1 vitest run src/game/core/changelogMarkdown.test.ts",
     "paces:expert": "VITE_EXPERT_OUT=expert-paces.jsonl vitest run src/game/world/expertPace.report.test.ts",
     "test:levels": "vitest run levels.test",
     "test:all": "vitest run",

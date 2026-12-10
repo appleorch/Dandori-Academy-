@@ -287,7 +287,7 @@ const THE_BELLWETHER: LevelSpec = {
   width: 70,
   depth: 44,
   dayLength: 420,
-  // Re-measured in 0.42.0, when the pillars began to crumble after two charges.
+  // Re-measured in 1.23.0, when the pillars began to crumble after two charges.
   platinumTime: 171,
   seed: 16,
   startingWorkers: 20,

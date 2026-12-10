@@ -338,7 +338,7 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
   word. After the day the results lead Home, where the homecoming plays (`ui/Homecoming.tsx`,
   `CampaignState.homecoming`): each part flies into its place, relics go into the Vault, and new
   Sproutlings walk to the buildings; Skip ends it.
-- **The grown sections** (0.53–0.54): each old section is kept whole and moved into a corner of a
+- **The grown sections** (1.34–1.35): each old section is kept whole and moved into a corner of a
   field two to three times the size (`campaign/grow.ts`, `shiftBy`), with new grounds round it and
   a cave each. The Wild Quad (`campaign/quad.ts`, 340 by 240): the Sunken Lane, the Greenhouse,
   the Bowling Green, the Ice House. The Sunken Orchard (360 by 260): the Cider Press, the Walled
@@ -348,14 +348,14 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
 - **The Autumn Wilds** (`campaign/wilds.ts`, 360 by 300) is a fifth section with no Clock parts,
   open from thirty parts home: a hedge maze, the Ridge, a ruined chapel and its Crypt, a deer
   park behind a ha-ha (a `pit` wall: thrown over, never carried across) kept by the Bellwether.
-- **The home base as a place** (`game/hub/`, `ui/hub/`, 0.55): the story's grounds as a 3D level
+- **The home base as a place** (`game/hub/`, `ui/hub/`, 1.36): the story's grounds as a 3D level
   to walk round (`layout.ts`: plots, landmarks, districts and their gates, what can be used;
   `walk.ts`: keys, stick and tap-to-walk on the nav grid). Buildings are drawn by stage and level
   (`BuildingMesh.tsx`: ruin, lot, site, built), rooms to walk into (`Interior.tsx`), residents'
   lines (`talk.ts`), and the ship's globe (`ui/hub/GlobePanel.tsx`) where a day is set off with
   supplies packed (`setOff` in campaign.ts). Paid-for buildings are `sites` until the next day is
   settled (`finishBuilding`). The old camp screen is the Ledger.
-- **Rooms, the museum and the town** (0.56): every building is a room to walk round (`rooms.ts`:
+- **Rooms, the museum and the town** (1.37): every building is a room to walk round (`rooms.ts`:
   furniture and stations per building; `Interior.tsx`), the vault a museum of plinths by section
   and a Hall of Beasts (`museum.ts`), Sproutlings on planned rounds about the town (`townLife.ts`)
   and the plaza and houses (`Town.tsx`). Static scenery is merged into a few draws by `Baked`
@@ -363,7 +363,7 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
 - **The Grounds Collection** (`story/groundsRelics.ts`): 96 story-only relics, dealt out first, so
   no relic name repeats anywhere in the story.
 - **The plan** for what comes next is `ROADMAP.md`. Earlier plans and the request tracker up to
-  0.56 are kept for reference in `docs-design/archive/`.
+  1.37 are kept for reference in `docs-design/archive/`.
 - **Money and the home base.** What comes home is money (coins on the HUD and the results).
   Between days, with no clock running, the home base (`campaign/homeBase.ts`, `ui/HomeBase.tsx`)
   spends it on buildings: the Bunkhouse (the field holds 40 at first, up to 100), a Nursery, Rest
@@ -473,7 +473,7 @@ camp**, which shows a map of the Quad, the Kiln's stock by kind and the Clock's 
   seen, kept per section in the save as a small bitset.
 
 **Time Attack.** The Academy's thirty numbered lessons in order (this was the story until
-0.19.0), chosen on the illustrated map of the Academy grounds (`src/ui/StoryMap.tsx`,
+1.0.0), chosen on the illustrated map of the Academy grounds (`src/ui/StoryMap.tsx`,
 `src/ui/academyMap.ts`): one region a term round the Academy, the trail winding through the
 lessons, the Undercroft beneath the Academy, and caves appearing beside the lessons that lead
 down to them once found. Bring every Sunshard home to clear a lesson and open the next. Every
@@ -504,7 +504,7 @@ opens with a medal on the one before. Challenges are always played on the Normal
 | Dandori Challenge | Yes   | When everything is in     | 10 per point of weight home; 1 per second left once everything is collected                                                   | Gates, bridges, beacons, ledges: jobs that unlock jobs  |
 | Lean Squad Trial  | No    | When every Sunshard is in | 10 per point of Sunshard weight home; once every Sunshard is home, 50 per Sproutling alive. The Kiln grows nothing            | Hazards that punish the wrong kind, beasts on the prize |
 
-**Hand-written fields** (0.47.0). The Treasure Hunt, Mission, Dandori Challenge, Lean Squad Trial
+**Hand-written fields** (1.28.0). The Treasure Hunt, Mission, Dandori Challenge, Lean Squad Trial
 and Growing Season fields are each written by hand around an idea of their own, with a small kit
 (`levels/challenges/build.ts`: walls by their corners with a look of their own, lines of wall
 with gaps, pens, streams, bridge sites, gates, terraces, belts, vents, coils, drips, beacons,
@@ -539,7 +539,7 @@ Diamond, and that every field is laid out soundly (`src/game/modes/modes.test.ts
 `src/game/world/level.test.ts`). To see where the test player gets stuck on a field you are
 building, run `VITE_DEBUG_LEVEL=<field id> npx vitest run src/game/modes/debugbot.report.test.ts --silent=false`.
 
-Until 0.19.0 the challenges were played on the lessons. Those runs stay on the lessons' boards,
+Until 1.0.0 the challenges were played on the lessons. Those runs stay on the lessons' boards,
 checked by the rules they were played under (`src/game/modes/paceTimes.ts`), closed to new runs.
 
 **Battles.** Race a CPU rival who works their own copy of the same field at the same time; the
@@ -801,7 +801,7 @@ changes: game improvements come first.
   same build, and drops any whose replay does not give exactly the result claimed; runs that
   pass are listed as verified in `board.json` and show a ✓. The best three replays of each board
   are kept in `leaderboard/logs/<hash>.json`, for watching and racing. Runs without a log (from
-  before 0.38.0) keep their arithmetic checks only, unmarked.
+  before 1.19.0) keep their arithmetic checks only, unmarked.
 - **Version safety.** A log carries `SIM_VERSION` (`replay.ts`) and the run its field's
   fingerprint. Bump `SIM_VERSION` with any change that could make an old log play differently
   (rules, physics, a field). Logs only replay, and runs only verify, on the version they were

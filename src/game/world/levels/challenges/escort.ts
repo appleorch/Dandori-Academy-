@@ -3,7 +3,7 @@ import { challengeFields } from './field';
 
 /**
  * Escort fields, each written by hand around the road home. One relic, a slow Lodestone, must
- * come home. Since 0.93 (J1a) the day starts quiet, to prepare: the field's beasts come out when
+ * come home. Since 3.3 (J1a) the day starts quiet, to prepare: the field's beasts come out when
  * the relic is first lifted, and its ambushes are timed from then. Once it has set off it must not
  * lie unlifted for long, or the day is lost. Every field offers a different road, and a different trouble on
  * it: a stream to bridge, steps to come down, belts, beacons, gates, chasms, a maze.

@@ -1,9 +1,9 @@
-# Dandori Academy: roadmap from 0.56
+# Dandori Academy: roadmap from 1.37
 
-This is the one plan for the game. It replaces the 0.19 roadmap, the graphics plan, the hosting
+This is the one plan for the game. It replaces the 1.0 roadmap, the graphics plan, the hosting
 handoff and the request tracker; those are kept, finished or overtaken, in `docs-design/archive/`.
 
-It comes from a design review of 0.56 (the home base, the museum, the story sections, hazards and
+It comes from a design review of 1.37 (the home base, the museum, the story sections, hazards and
 water) and the owner's answers to it. Each **chunk** is sized for one working session, says what
 to read first, and ends with what "done" means, so it can be checked. The **Status** column in the
 table at the end is kept up to date as chunks land.
@@ -177,23 +177,23 @@ fog, hazards with sources, a signature moment, and a boss fight that uses the te
   the Grapple Vine. (Their bosses' fights on ground that matters are left to C7.)
 - **C5. The caves**: every cave a hand-built puzzle dungeon, with height (shafts, galleries,
   flooded chambers).
-  _The Ice House in 0.131:_ a gallery up a ramp, behind an ice wall, with a one-way drop at its
-  end; a melt pool over the ice pit, drained by a sluice. _The Root Cellar in 0.132:_ the Kiln on
+  _The Ice House in 3.34:_ a gallery up a ramp, behind an ice wall, with a one-way drop at its
+  end; a melt pool over the ice pit, drained by a sluice. _The Root Cellar in 3.35:_ the Kiln on
   a shelf with a drop down and a ramp back, a wading pool, a root-walled pocket behind a tangle.
-  _The Sunken Cistern in 0.133:_ a deep channel to swim, bridge or go round, and a brick walk.
-  _The Flue in 0.134:_ two tiers up to the flue's mouth, a drop back, vents breathing in turn.
-  _The Star Vault in 0.135:_ the chart room behind a spark line, its fuse box up on the gallery.
-  _The Crypt in 0.136:_ a bell loft with a drop, a sump its sluice lets down. C5 done.
+  _The Sunken Cistern in 3.36:_ a deep channel to swim, bridge or go round, and a brick walk.
+  _The Flue in 3.37:_ two tiers up to the flue's mouth, a drop back, vents breathing in turn.
+  _The Star Vault in 3.38:_ the chart room behind a spark line, its fuse box up on the gallery.
+  _The Crypt in 3.39:_ a bell loft with a drop, a sump its sluice lets down. C5 done.
 - **C6. Two new sections**: candidates are the Bell Tower rooftops (vertical, wind) and the
   Ice House grounds (frozen ponds that crack under weight). Each with its own beasts and gear.
-  _Ice House Grounds done in 0.137:_ a sixth section (`icehouse.ts`, opens at 34 parts, no Clock
+  _Ice House Grounds done in 3.40:_ a sixth section (`icehouse.ts`, opens at 34 parts, no Clock
   parts) on a new `winter` look and tune. Bridges can be pond ice (`BridgeSpawn.ice`): standing at
   dawn, strained by carried weight-seconds (and by the Icebuck, four times over when charging),
   cracking into open water past their strength, frozen again next day. Its boss, the Icebuck,
   flounders on the bank if it goes through; it carries the Hobnail Boots (the Warden walks frozen
   ponds). Its own 34 Grounds relics, secret glade, Sparkling ledge, after-Clock relics, outfit and
   achievements.
-  _Bell Tower Rooftops done in 0.138:_ a seventh section (`rooftops.ts`, opens at 38 parts, no
+  _Bell Tower Rooftops done in 3.41:_ a seventh section (`rooftops.ts`, opens at 38 parts, no
   Clock parts) on a new `rooftop` look and tune, built of terraces: the leads, two ranges, the
   belfry and its top, the clock-face gallery. Gust lanes (`gustSystem.ts`, `LevelSpec.gusts`) blow
   in bursts with a warning, pushing workers, loose and carried hauls, throws in flight and the
@@ -203,18 +203,18 @@ fog, hazards with sources, a signature moment, and a boss fight that uses the te
   after-Clock relics, outfit and achievement. C6 done.
 - **C7. Boss arenas**: every boss fought on ground that matters (high ground, water, an arena that
   changes between phases).
-  _Started in 0.130:_ a boss spawn's `arena` lists what changes at each phase (lakes rising or
+  _Started in 3.33:_ a boss spawn's `arena` lists what changes at each phase (lakes rising or
   falling, belts set running, spark lines put out), for the day. The Mire Lord's pond rises round
   it at each phase (`MIRE_ARENA`). The rest already stand on ground that matters: the Quad's
   Gravelmaw on its mesa, the Galewing over the Foundry's tower top and its vent, the Observatory's
   Gravelmaw and the Hollow Warden among spark lines a fuse box puts out, the Wilds' Gravelmaw by a
   spark line and the Bellwether above the ha-ha's drop. C7 done.
 - **C8. Challenges and lessons through the new kit**: re-pace challenge fields and lessons that
-  gain terrain; keep medal times honest. _Done in 0.79:_ an expert test player (throws on the
+  gain terrain; keep medal times honest. _Done in 2.21:_ an expert test player (throws on the
   move, full crews) joins the greedy one; every lesson and timed challenge is paced at the best of
   eight styles (`npm run paces:expert`, winning style kept in `paceStyles.ts`), Diamond at 85% of
   it, Gold and Silver at 1.3 and 1.8 times it, Bronze half the haul. The Lean Squad Trial has
-  small locked squads, more beasts and medals by losses at every tier. _Done in 0.144:_ a planner. Two
+  small locked squads, more beasts and medals by losses at every tier. _Done in 3.46.1:_ a planner. Two
   more styles (`plans` in `BotStyle`) start the long hauls first, weighing each haul's way home
   against the walk to it, rather than taking jobs nearest-first; fifteen lessons and timed
   challenge fields came in faster and were re-paced. C8 done.
@@ -285,7 +285,7 @@ still out marked on it.
 
 - **F1. The cast**: better models and their own traits, walk and voice for Proctor Ashwick, the
   rival Warden and the residents.
-  _Done in 0.141:_ Warden Quill, the rival, has a model and a place at the base by the notice
+  _Done in 3.44:_ Warden Quill, the rival, has a model and a place at the base by the notice
   board once the Foundry is open (`residentsHere`), with a habit (striding, tossing a pebble,
   reading the battle boards) and lines of their own on the day's pace and idling. Every resident
   walks their own way (Ashwick's beat, Tindle's hops, Sprocket's waddle, Quill's strides) and
@@ -294,10 +294,10 @@ still out marked on it.
   and the rival; short in-engine scenes at each section's end. Relics are themed by section:
   today the collection is handed out in order, so a Foundry-sounding find (a coal-scuttle handle)
   can turn up in the Orchard.
-  _Relics themed in 0.124:_ each section deals its own corner of the Grounds Collection
+  _Relics themed in 3.29:_ each section deals its own corner of the Grounds Collection
   (`groundsFor`) and the ordinary relics that belong there (`RELIC_HOMES`) before the shared rest.
-  _The stopped Clock in 0.125:_ ivy creeps up its dais a day at a time while it is unfinished
-  (`clockIvy`), cut back by parts brought home. _Section ends in 0.126:_ each Clock section's
+  _The stopped Clock in 3.30:_ ivy creeps up its dais a day at a time while it is unfinished
+  (`clockIvy`), cut back by parts brought home. _Section ends in 3.31:_ each Clock section's
   ending scene (`endingScene`) plays the morning after its parts are all home, carrying Ashwick
   (to pride) and Quill (to ally) along their arcs. F2 done.
 - **F3. The day's log**: a card at the end of every day that sums it up and gives a lead for
@@ -307,33 +307,33 @@ still out marked on it.
 
 - **G1.** A theme for each area as a variation on the main theme, with layers that answer
   danger, finds and the time of day.
-  _Done in 0.127:_ the layers were there already (parts that join with danger, a jingle per haul
+  _Done in 3.32:_ the layers were there already (parts that join with danger, a jingle per haul
   for finds, morning, day and sunset arrangements); now each of the story's places quotes the
   Clock's theme once in every sixteen bars in its own mode and voice (`themeBar`).
 
 ## Phase H: Mobile, performance, release
 
 - **H1.** Mobile comfort: camera, touch targets, zoom and tap walking in the field and the hub.
-  _Started in 0.79:_ the field's map view fits the whole field on any screen, pans and zooms on
+  _Started in 2.21:_ the field's map view fits the whole field on any screen, pans and zooms on
   its own, rests the Warden's controls, and walks the Warden to a tapped place (the other Warden
   keeps walking when switched away). Still open: tap walking outside the map, hub touch targets.
-  _Done in 0.128:_ every button at the home base and on the globe is at least 44px tall on a touch
+  _Done in 3.32.1:_ every button at the home base and on the globe is at least 44px tall on a touch
   screen. Tap walking outside the map is dropped: in play a touch on the field throws (I5), and
   the map view is where a tap walks. H1 done.
 - **H2.** Performance budgets re-checked after Phases A–E on low, medium and high.
-  _Done in 0.129:_ measured in docs-design/PERFORMANCE.md; an e2e test holds a story field on low
+  _Done in 3.32.2:_ measured in docs-design/PERFORMANCE.md; an e2e test holds a story field on low
   graphics under 2,600 draw calls and 1.6 million triangles. Next saving if needed: instancing
   the built-in beast and prop shapes on low.
 - **H3.** Release pass: changelog, store pages, desktop builds.
-  _Checked at 0.129:_ the changelog is kept with every release and shown in the game; store pages
+  _Checked at 3.32.2:_ the changelog is kept with every release and shown in the game; store pages
   are dropped (the game is on GitHub Pages only, by the owner's decision); `npm run build:desktop`
   packs a working Linux zip from the current build (Windows the same way). H3 done.
 
 ---
 
-## Phase I: Feel and fewer buttons (owner's notes, 0.79 play test)
+## Phase I: Feel and fewer buttons (owner's notes, 2.21 play test)
 
-What the owner found on a phone after 0.79, and ideas to talk over. The aim for this phase:
+What the owner found on a phone after 2.21, and ideas to talk over. The aim for this phase:
 fewer buttons, less text, more done by touching the world itself.
 
 - **I1. Upgrades at home that show.** Fixes first:
@@ -341,7 +341,7 @@ fewer buttons, less text, more done by touching the world itself.
   - It stays live once an upgrade has started. Instead, it greys out and reads "Building…".
   - Nothing shows the work. Add scaffolding, Sproutlings hammering and a crane or frame that
     rises as it goes. The building pops into its new look when done, with a small fanfare.
-  - _Done in 0.80:_ the room bar is one short row on a phone, with the zoom buttons, cards and
+  - _Done in 2.22:_ the room bar is one short row on a phone, with the zoom buttons, cards and
     prompts stacked above it; a site's button reads "Building…", greyed. Sites raise their
     scaffold when paid for, a crane turns over them and Sproutlings hammer on the boards (heard
     close by). The homecoming tour shows each site, then the building springs up with dust and a
@@ -356,13 +356,13 @@ fewer buttons, less text, more done by touching the world itself.
   - Each building has one signature thing to do, shown and not written. Examples: the Forge
     hammering gear, the Kiln's hatchery, the museum's dioramas, the throwing range.
   - Building cards show icons and costs, and one line at most.
-  - _Done in 0.83 (with I2a):_ buildings go anywhere on open ground
+  - _Done in 2.24 (with I2a):_ buildings go anywhere on open ground
     (`src/game/hub/placement.ts`: 1-unit grid, quarter turns, a path's width between
     buildings, the door kept clear; `buildMode.ts`: closed districts, the plaza and pier kept
     clear, and a flood fill so nothing is walled off). Stored as `placed` on the story save;
     old plot trades still load. The tray's cards are an icon and a cost or rank, a hold shows
     the one line.
-  - _Done in 0.85:_ each building has its own thing to do (`roomShow.ts`, a `show` station in
+  - _Done in 2.26:_ each building has its own thing to do (`roomShow.ts`, a `show` station in
     `rooms.ts`): ring for breakfast and the sleepers bounce awake, water the seedlings, trim the
     lamp, fill the nectar trough, ring for a bout, start a haul, stoke the green kiln, and one per
     kind's hall (fan the coal, stir the pool, lift the stone, open the jar, prune the briar). The
@@ -372,7 +372,7 @@ fewer buttons, less text, more done by touching the world itself.
   build is hard on a phone, and a free camera makes rearranging easy. Drag to pan, pinch to
   zoom, and pick buildings from a tray along the bottom. Here, short explanations fit
   (tooltips on hold).
-  - _Done in 0.83:_ the Build button; the view looks at the point you drag to
+  - _Done in 2.24:_ the Build button; the view looks at the point you drag to
     (`buildPan.ts`, `BuildView.tsx`), and a carried building sits at the middle of it, so on a
     phone one finger does everything. Turn, Set down (Build here · cost for a blueprint) and
     Cancel; a tap on a building picks it up.
@@ -392,7 +392,7 @@ fewer buttons, less text, more done by touching the world itself.
     played on the home ground.
   - Expansions can be done in any order. What opens them is what you bring back from the world:
     parts, treasures, and the ideas and knowledge of the people you rescue (I8).
-  - _Done in 0.86 (first part):_ spare parts (`src/game/hub/expansions.ts`): every relic home
+  - _Done in 2.27 (first part):_ spare parts (`src/game/hub/expansions.ts`): every relic home
     brings one, stored as `grounds` on the story (old stories get one for each relic already
     home) and heaped as crates on the dock by the pier. Three ways, 12 spare parts each, in
     any order: a bridge over the Banner Green's pond to Pond Island, a lift up the cliff behind
@@ -400,15 +400,15 @@ fewer buttons, less text, more done by touching the world itself.
     crown (12 parts home). Each place is an outdoor room (`placeFor` in `rooms.ts`: water, fog
     or sky round about) with one event to make it safe: clear the brambles, shoo the grazers,
     free the great bell. Then it has its own things to do. Rescued people's ideas as keys came
-    with I8 in 0.87.
-  - _Done in 0.88 (the places' games):_ `src/game/hub/placeGames.ts` and
+    with I8 in 2.28.
+  - _Done in 2.29 (the places' games):_ `src/game/hub/placeGames.ts` and
     `src/ui/hub/PlaceGame.tsx`. Pond Island: skip stones (a power meter, then a tap on each
     touch of the water as its ring closes). The Hill Garden: the grazers are a fight (tap to
     throw; two hits send one off; keep a bed and the garden is safe), and after that the same
     at dusk, harder, is its game. The Clock's crown: four coloured bells play a tune to ring
     back, a note longer each round. Bests kept on the grounds, with medals and coins the
     first time.
-  - _Done in 0.89 (the places' buildings):_ `src/game/hub/placeBuildings.ts`: a plot in each
+  - _Done in 2.30 (the places' buildings):_ `src/game/hub/placeBuildings.ts`: a plot in each
     safe place with a choice of two (swap later at full price), for coins and spare parts,
     each helping at home overnight and never on the field: fish weir (+15 coins a homecoming)
     or boat shed (+1 spare part); beehive (2 more fed) or herb terrace (1 more of the lost back);
@@ -419,9 +419,9 @@ fewer buttons, less text, more done by touching the world itself.
   - Pinch past the furthest play zoom and the camera snaps out to the map, with a clear jump and
     a sound. In the map a tap walks the Warden there instead of throwing. Pinching back in
     returns to play.
-  - Keep the 0.79 parts: the walk ring, the other Warden walking on, and drag to pan.
+  - Keep the 2.21 parts: the walk ring, the other Warden walking on, and drag to pan.
   - Remove the Map button and the V key (a pad can keep Y as a shortcut).
-  - _Done in 0.81:_ one zoom ladder (`src/game/camera/zoomLadder.ts`): play zoom stops at 70% of
+  - _Done in 2.23:_ one zoom ladder (`src/game/camera/zoomLadder.ts`): play zoom stops at 70% of
     the map's fit, so the map always shows more; a pinch well past the end, or the wheel, keys
     or D-pad pushed against it for a moment, jumps out with a quick camera move and a whoosh,
     and the same inward drops back to play. Map button and V gone (old saved V bindings let go).
@@ -441,7 +441,7 @@ fewer buttons, less text, more done by touching the world itself.
     so there's less whistling for stragglers.
   - **Fast-forward** only when nothing needs the player (everyone busy), with a single tap.
   - **Haptics** on a phone: a light buzz for a throw, a stronger one for a hit taken.
-  - _Done in 0.83:_ a touch that starts on a Warden is a Warden gesture
+  - _Done in 2.24:_ a touch that starts on a Warden is a Warden gesture
     (`src/game/commands/wardenGesture.ts`): hold to whistle (drag carries the ring), double-tap
     to dismiss, tap the other Warden to switch, flick onto them to split. No touch throw button
     exists (the field is the throw), so the swipe went on the Kind button
@@ -457,7 +457,7 @@ fewer buttons, less text, more done by touching the world itself.
   control: no text selection, no touch callout, no default touch actions, no context menu, and
   prevent the default on touch start where needed. Check it on iOS Safari and Android Chrome
   with a test that does a long press.
-  - _Done in 0.82:_ `src/ui/pressGuard.ts` (with unit tests) stops the copy menu, selection
+  - _Done in 2.23.1:_ `src/ui/pressGuard.ts` (with unit tests) stops the copy menu, selection
     and image drags page-wide; the stylesheet turns off selection, the callout and the tap
     flash everywhere but text fields and `.selectable`; `e2e/longPress.spec.ts` long-presses
     on a phone-sized Chromium. Headless Chromium has no long-press menu to trigger, and WebKit
@@ -465,7 +465,7 @@ fewer buttons, less text, more done by touching the world itself.
 - **I6. Less text everywhere.** Briefings, tutorials and results become icons, one short line
   and showing by doing (a ghost finger that does the move once). Results show the medal with a
   short animation and three numbers at most, with the rest a tap away.
-  - _Done in 0.83:_ results open on the medal ceremony, the stamp and at most three numbers with
+  - _Done in 2.24:_ results open on the medal ceremony, the stamp and at most three numbers with
     pictures (`src/ui/resultNumbers.ts`) and one or two short lines; the rest sits behind More.
     Briefings show the field, a row of picture chips (Sunshards, squad by kind, clock) and one
     sentence (`src/ui/glance.ts`), the rest behind More. The guided morning's lines are one short
@@ -479,7 +479,7 @@ fewer buttons, less text, more done by touching the world itself.
   - **Pad:** the right stick aims, with the triggers to throw and whistle.
   - **Mouse and keyboard:** click to throw and right-click to whistle, with keys for kinds.
   - Each device gets its own tutorial prompts. Rebinding stays as it is.
-  - _Done in 0.84:_ the defaults already matched (touch from I5, RT/LT and the right stick on a
+  - _Done in 2.25:_ the defaults already matched (touch from I5, RT/LT and the right stick on a
     pad, click and right-click with number keys on a keyboard); the gaps were Thornlings with
     no number key (now 5, "any kind" moved to 6 with a save migration) and no pad buttons for
     two Wardens (R3 switches, L3 splits). The home base's hint and Map button name only the
@@ -492,7 +492,7 @@ fewer buttons, less text, more done by touching the world itself.
     in the fog. Each is one of a kind, moves into the home base, and brings a building, a
     service or an idea that opens an expansion (I3). Each has a little story told in a few
     lines.
-  - _Done in 0.87 (the Wardens):_ the second Warden is Fern (`src/game/captain/wardens.ts`),
+  - _Done in 2.28 (the Wardens):_ the second Warden is Fern (`src/game/captain/wardens.ts`),
     in a slate-blue coat, brass trim and a hood, taller and narrower with a bouncier step; the
     first wears the player's outfit. Each is drawn as themself whichever is in play (the one
     aside is a full figure now, not a capsule), has a voice chirp on being taken up, and is
@@ -506,7 +506,7 @@ fewer buttons, less text, more done by touching the world itself.
 
 ---
 
-## Phase J: Whole-game review (0.79), with the owner's answers
+## Phase J: Whole-game review (2.21), with the owner's answers
 
 - **J1. Front menu: three doors, not eight.**
   - **Players:** no card of its own. The icons at the top right ("Press Start to join", B on
@@ -524,14 +524,14 @@ fewer buttons, less text, more done by touching the world itself.
     limits.
   - **Leaderboard:** shown on hover or select of each map in the picker (top times beside the
     map), not as a full text screen of its own.
-  - _Done in 0.90 (first part):_ the main menu is three doors (story, challenges, settings);
+  - _Done in 3.0 (first part):_ the main menu is three doors (story, challenges, settings);
     Time Attack, Battles and the leaderboard are tabs behind Challenges (`MODE_SCREENS`); the
     Players card and the Extras are gone (the P2 chip stays). Journal, Field Guide, trophies
     and secrets are stations in the cottage (`HOME_SCREENS`, Back goes home to the same spot);
     the Wardrobe was already there. Settings in three tabs; the version number opens a
     pop-up of the latest version's main points (`mainPoint`); Credits screen and changelog
     removed from the menus.
-  - _Done in 0.91:_ the Challenges door opens a row of identical doors (each challenge type,
+  - _Done in 3.1:_ the Challenges door opens a row of identical doors (each challenge type,
     Time Attack, Battles); Back from anything behind them returns to the doors (`CHALLENGE_SCREENS`).
     A challenge's door opens a map picker: rules on top (folded on a phone), the twelve fields
     as pictures drawn from their layouts (`FieldSketch`), and the picked field's card with its
@@ -543,7 +543,7 @@ fewer buttons, less text, more done by touching the world itself.
   - **Time Attack, Treasure Hunt, Mission and Dandori:** is each a different game, or the same
     day with different scoring? If they can't be made truly different, merge them into one and
     let the maps' variety be the excitement.
-    - _Done in 0.92:_ they were the same day scored three ways, so the Mission and the Dandori
+    - _Done in 3.2:_ they were the same day scored three ways, so the Mission and the Dandori
       Challenge are merged into the Treasure Hunt, which keeps its rule (treasure, survivors,
       time left) and all 36 fields, ordered by the test player's re-measured pace. Medals won on
       the old fields carry over to the same field (`mergedHuntMedals`); their scores and board
@@ -556,13 +556,13 @@ fewer buttons, less text, more done by touching the world itself.
     - Scored by distance reached and time.
     - Second form: escort a person from the story while they research, collect or travel.
       Beasts spawn in, so the way can't be cleared ahead.
-    - _Done in 0.93 (first form):_ an Escort day starts quiet; the field's beasts come out when
+    - _Done in 3.3 (first form):_ an Escort day starts quiet; the field's beasts come out when
       the relic is first lifted, and its ambushes are timed from that moment. Once it has set
       off, five seconds unlifted loses the day (`relicDropped`). Scored by the share of the path
       home it came (`Simulation.escort.best`, 10 points a percent) and, once home, the time left.
       The HUD shows the way home and counts down a drop. Paces re-measured; briefs updated.
       Still open: the second form, escorting a person from the story.
-    - _Done in 0.140 (second form):_ an Escort field can have a guest (`LevelSpec.guest`: a
+    - _Done in 3.43 (second form):_ an Escort field can have a guest (`LevelSpec.guest`: a
       castaway, an errand and a route with stops) instead of a relic. They set off when the Warden
       comes to them, walk while the Warden keeps within nine paces, stop to study where the route
       says, and cower from a beast close by. Beasts go for them first and any blow that lands by
@@ -572,24 +572,24 @@ fewer buttons, less text, more done by touching the world itself.
   - **Expedition:** keep the cave diving, but make sure it plays differently from Time Attack
     with caves (for example, resources carried between floors, a squad you can't replace below,
     a choice of route down). Otherwise merge it.
-    - _Done in 0.93 (first part):_ the floors' Kilns take treasure but grow nobody (a squad you
+    - _Done in 3.3 (first part):_ the floors' Kilns take treasure but grow nobody (a squad you
       can't replace below): grow on the surface, then go down with what you have. Paces
       (headcounts) re-measured. Still open: resources carried between floors and a choice of
       route down.
-    - _Done in 0.139:_ a field or floor can have more than one way down (`LevelSpec.descents`,
+    - _Done in 3.42:_ a field or floor can have more than one way down (`LevelSpec.descents`,
       the builder's `.descent` called again); the one nearest the Warden is taken, and the squad
       comes back up it. The Catacombs and Glowcap Grotto fork to a side cave each. Seed pods and
       Sapdrops lying within four paces of the stair go down with the squad, and a pod brought
       down grows Sproutlings at a floor's Kiln, which otherwise grows nobody.
   - **Every challenge map** is rebuilt for its own type on the new kit, as the story sections
     were.
-    - _First pass in 0.142:_ raised ground where it serves the type, each re-measured by the test
+    - _First pass in 3.45:_ raised ground where it serves the type, each re-measured by the test
       player: knolls for the Sleeping Giants and a bluff for Bridge Watch (Trial: where losses
       happen), corner mounds with drops on Orchard Ring (Growing: carcasses home quicker), a
       Spitter's mound on Herd and Harvest (Hunt), and a high bank the beasts come down from on
       Two Paths (Escort). Tried and dropped: a hamper on Picnic Blanket (the test player could no
       longer clear it). Still open: the rest of the fields, field by field.
-    - _Second pass in 0.143:_ rock shelves under two of Wasp Grove's nests (Trial), a rise for
+    - _Second pass in 3.46:_ rock shelves under two of Wasp Grove's nests (Trial), a rise for
       Mound Meadow's Bogspitter and a high pasture on Beast Country (Growing), quarry benches
       on The Old Mine's surface (Expedition), Sapdrop lofts in The Sap Works and a barrow on Mound Field
       (Hunt), and a relic dais on The Crossroads (Escort).
@@ -610,17 +610,17 @@ fewer buttons, less text, more done by touching the world itself.
   - The moment the player does the thing, its highlight, hand or text goes away and never
     lingers. A quick player never waits for a tutorial, and a new player is never left without
     help.
-  - _Done in 0.96:_ a new story goes from the menu straight onto the field and its opening
+  - _Done in 3.5:_ a new story goes from the menu straight onto the field and its opening
     scene; story days have no briefing (the globe is the choice, the field the start). The
     guided morning's hints are graded: a mint ring on the field (and a glow on the phone's stick
     or button) from the start, the ghost finger after 4 seconds, the line after 10 (6 without a
     finger). Left: walking out of a gate instead of the ship's globe, and graded hints for the
     mechanics met after the first morning (the coach's tips still come as text).
-  - _Done in 0.119:_ the coach's tips about a place (`idle`, `dazed`, `boss-open`, `beacon`)
+  - _Done in 3.26:_ the coach's tips about a place (`idle`, `dazed`, `boss-open`, `beacon`)
     have a `spot`: a mint ring there (`coachRing`, drawn by WalkMarkers) for `RING_SECONDS`, said
     only if the rule still applies, dropped at once if the player has dealt with it. Left:
     walking out of a gate instead of the ship's globe.
-  - _Done in 0.123:_ the home base's south hedge has a gate past the pond (`FIELD_GATE`);
+  - _Done in 3.28:_ the home base's south hedge has a gate past the pond (`FIELD_GATE`);
     walking out through it (`throughGate`) sets off for the place last gone to, with no globe.
     The ship's globe stays for anywhere else and for packing supplies.
 - **J3. A calm HUD that opens up when it matters.** Keep the information, but condense it and
@@ -635,7 +635,7 @@ fewer buttons, less text, more done by touching the world itself.
     - pace marks show only near a rank's time.
   - The prompts merge into the one action button (I5).
   - Ask the owner when something is unclear.
-  - _Done in 0.95:_ the squad chip folds to the chosen kind and the total, opening on a change of
+  - _Done in 3.4:_ the squad chip folds to the chosen kind and the total, opening on a change of
     kind or a tap; shards, coins and health open on a change (health stays while low); the boss
     bar shows only for a roused boss, or a hurt one close by; pace marks show from 30 seconds
     before their time. The More toggle opens everything. The prompts were merged in I5.
@@ -644,7 +644,7 @@ fewer buttons, less text, more done by touching the world itself.
   - Challenge results come up at once, so replaying for a better time is never slowed down.
   - Full ceremonies are kept for the biggest events (a boss beaten, the Clock rebuilt, a new
     area opened).
-  - _Done in 0.94:_ the day's parts fly up to the Clock together, staggered a third of a second
+  - _Done in 3.3.1:_ the day's parts fly up to the Clock together, staggered a third of a second
     apart, each chiming as it is in; results for anything played for a better time (challenges,
     Time Attack, battles) come up at once with the fanfare. Story days keep the full ceremony.
 - **J5. Game feel (juice).** Go through every action for a sound, a little squash and stretch,
@@ -653,21 +653,21 @@ fewer buttons, less text, more done by touching the world itself.
   - one consistent animation language, and a limit on screen shake.
   - **Sproutlings' cheers and mourning:** never a cutscene and never a pause. A blink-and-you-
     miss-it moment, and rare: collecting and losing happen all day.
-  - _Done in 0.122: every event already had a sound and a cheer, and the shake is capped with a
+  - _Done in 3.27.2: every event already had a sound and a cheer, and the shake is capped with a
     calm setting; idle friends near a loss now bow their heads for a second._
 - **J6. Losses you can read, without stopping.** Where a Sproutling is lost, a small icon of
   what got it (fire, water, a beast's bite) floats up and fades in a second, in the field.
   The player learns the cause without anything pausing. The day's card can tally causes in
   icons. Danger also shows on the zoomed-out map. Nothing pauses the game, since losses are
   frequent.
-  - _Done in 0.97:_ each loss carries its cause (fire, water, shock, crushed, eaten); its icon
+  - _Done in 3.6:_ each loss carries its cause (fire, water, shock, crushed, eaten); its icon
     floats up where it fell and fades in a second and a half, the map shows it for three
     seconds, and the day's card counts losses by cause in icons. The map already showed beasts
     and Sproutlings in danger.
 - **J7. Goals the player picks.** The next goals can be pinned or unpinned by the player, so
   they take only the room the player wants. Medals and finds unlock decorations and outfits
   for the base and the Wardens.
-  - _Done in 0.97 (goals):_ a Goals list at the home base (the story's lead, the section's
+  - _Done in 3.6 (goals):_ a Goals list at the home base (the story's lead, the section's
     parts and relics, achievements under way, nearest first) with a pin on each, up to three;
     pinned goals show under the home base's buttons and on a story day's field (behind More on
     a phone). Outfits were already earned by medals and finds; decorations for the base earned
@@ -678,7 +678,7 @@ fewer buttons, less text, more done by touching the world itself.
   day.)**
 - **J10. More character in Sproutling models.** Extra colour and shape cues go in the
   Accessibility settings, not on the HUD.
-  - _Done in 0.99:_ a gait for each kind (bounce, waddle, stomp, skitter, march) and a Big kind
+  - _Done in 3.8:_ a gait for each kind (bounce, waddle, stomp, skitter, march) and a Big kind
     crowns setting (half as big again). The colour-blind palettes and the crowns' distinct
     outlines were already there.
 - **J11. Consistent, shallow menus (owner agreed).**
@@ -689,7 +689,7 @@ fewer buttons, less text, more done by touching the world itself.
     needs a scroll to reach.
   - Goes with J1: items move out of the menus into the story.
   - Touch, pad and keyboard checked to work alike on every screen.
-  - _Done in 0.121:_ the last of it was the phone's back gesture: `useBackGesture` keeps a
+  - _Done in 3.27.1:_ the last of it was the phone's back gesture: `useBackGesture` keeps a
     history entry and sends `popstate` to the same `back()` as Escape and B (a running day
     pauses), letting it leave the page only from the main menu. Every screen off the menu
     already had `MenuNav`'s Back (the players lobby has Done, Escape and B); e2e checks the
@@ -698,14 +698,14 @@ fewer buttons, less text, more done by touching the world itself.
   - Lines appear as speech bubbles over the character, and walking away skips them.
   - Short lines with voice sounds, at most two lines at a time.
   - Text is removed wherever showing will do.
-  - _Done in 0.120:_ scenes no longer hold the day (their `camera` was never used): the loop
+  - _Done in 3.27:_ scenes no longer hold the day (their `camera` was never used): the loop
     times each line and ends the scene once the Warden walks `SCENE_WALK_AWAY` (8) from where
     it began; start-of-day scenes queue one after another per day. Tindle's and the Warden's
     lines are a `.bubble` over the Warden (`wardenScreen`), the radio's stay along the bottom,
     raised above the touch controls.
 - **J13. Sharing (owner agreed).** A photo card or a replay link to share, and co-op invites
   from a phone.
-  - _Done in 0.98:_ the photo card was there (results, Share a card); now a board run kept
+  - _Done in 3.7:_ the photo card was there (results, Share a card); now a board run kept
     with its replay has a Share link that opens the game on that replay (`?watch=`), and hosting
     an online room offers Invite a friend, a link that opens the battles and joins the room
     (`?join=`). Both use the phone's share sheet, or copy the link. Co-op in the story is
@@ -716,13 +716,13 @@ fewer buttons, less text, more done by touching the world itself.
 - **K1. Show it in the world, not on the HUD (agreed).**
   - A small crew count over each haul as it is staffed (2/4), gone once it moves.
   - The aim ring shows which job a throw will join.
-  - _Done in 0.100:_ the crew count hides once a haul moves; a gold ring marks the haul or
+  - _Done in 3.9:_ the crew count hides once a haul moves; a gold ring marks the haul or
     beast a throw at the cursor would join, found the way a landing Sproutling finds its job.
 - **K2. Sound as information (agreed).**
   - Distinct short cues: a haul fully staffed, a Sproutling gone idle, one in danger (heard
     from its direction).
   - Fewer things need watching on screen.
-  - _Done in 0.101:_ three positional cues: a rising chime when a haul's crew lifts it, a
+  - _Done in 3.10:_ three positional cues: a rising chime when a haul's crew lifts it, a
     falling note when a Sproutling stays idle 2 s after a job (at most one every 4 s), and a
     sharp double beep when one falls into danger.
 - **K3. Sunset shown in the field (agreed, with a rule).** As sunset comes, the field shows it:
@@ -733,19 +733,19 @@ fewer buttons, less text, more done by touching the world itself.
     as now.
   - The count of the safe and the lost is shown in the field, quickly and skippable, instead of
     a tally screen.
-  - _Done in 0.103:_ when a story day ends (sunset, or called early) the field holds for about
+  - _Done in 3.12:_ when a story day ends (sunset, or called early) the field holds for about
     three seconds: rings pop up from the Kiln outwards (mint safe, amber brought in on the first
     night or spared on Relaxed, red left), with the count over the field; a tap goes on. The
     field and the settled day use one rule (`sunsetFates`). The day's card drops the two rows.
 - **K4. Free moves at home (agreed).** Moving a building costs nothing, and the last placement
   can be undone, to encourage trying layouts.
-  - _Done in 0.100:_ moves were already free; build mode now has Undo move for the last move
+  - _Done in 3.9:_ moves were already free; build mode now has Undo move for the last move
     (a new building is not unbuilt this way: it was paid for).
 - **K5. (Dropped.)** A short blurb at the top of each challenge type's map picker is enough;
   the first map teaches the rest. No separate tutorial.
 - **K6. One matching style across the game (agreed).** One style for kinds, resources,
   buttons, prompts and menus, written down as a short style guide so new screens match.
-  - _Done in 0.104:_ `docs-design/STYLE_GUIDE.md` (what each colour means, one icon per
+  - _Done in 3.12.1:_ `docs-design/STYLE_GUIDE.md` (what each colour means, one icon per
     resource, one main button, panels, prompts, a checklist); kind colours from `palette.ts`
     only (`KIND_BODY`) in the hub, menus and manual; Thornlings styled wherever kinds are, with
     a test that every kind-coloured rule covers all five.
@@ -753,7 +753,7 @@ fewer buttons, less text, more done by touching the world itself.
   screen (see J1).
 - **K8. Residents who notice (agreed).** The people in the home base change their one-line
   remarks as the story moves on, and comment on new buildings and rescued friends.
-  - _Done in 0.102:_ a remark per resident for each stage of the Clock (none, a third, two
+  - _Done in 3.11:_ a remark per resident for each stage of the Clock (none, a third, two
     thirds, nearly, whole); news of a friend brought home or a new building, then a standing
     remark about the newest friend and way; Pip, Wick and Hob each remark on the base as it is.
 - **K9. (Dropped.)** No assist options. Bronze is the gentle goal and challenges are meant to
@@ -768,7 +768,7 @@ fewer buttons, less text, more done by touching the world itself.
   - Double-tap (or double-click) a haul to send exactly the crew it needs.
   - Press and hold on it to send a full crew (twice its weight: the fastest).
   - The squad's nearest fitting kind goes. Single taps still throw one at a time.
-  - _Done in 0.110:_ `commands/crewGesture.ts` reads any throw press (click, tap, pad) for a
+  - _Done in 3.18:_ `commands/crewGesture.ts` reads any throw press (click, tap, pad) for a
     double (320 ms, same spot) or a still hold (450 ms); `sendCrew` (workers/squad.ts) picks the
     haul under the cursor within 22 units of the Warden, counts those holding it, on their way or
     in the air to it, and sends the nearest followers that can reach it (waders for water) up to
@@ -777,7 +777,7 @@ fewer buttons, less text, more done by touching the world itself.
 - **L2. Idle you can see (agreed, keeping the counter).** An idle Sproutling sits down with a
   small "?" over it, visible from the map zoom. The idle counter stays on the HUD, so the
   player knows there are some to look for. It folds away to nothing when nobody is idle (J3).
-  - _Done in 0.105:_ after 1.5 s idle a Sproutling sits (unless chatting) and gets a "?"
+  - _Done in 3.13:_ after 1.5 s idle a Sproutling sits (unless chatting) and gets a "?"
     badge, one instanced billboard sized to the camera's height; the Idle chip hides at 0
     (shown with the HUD's details).
 - **L3. A lob without a new input (agreed, changed so it doesn't clash with L1).** Holding
@@ -786,7 +786,7 @@ fewer buttons, less text, more done by touching the world itself.
     arc;
   - otherwise it is thrown flat and fast.
   - The aim ring shows which arc is coming. No hold, no extra button.
-  - _Done in 0.111:_ `isLob` (throwing/throwSystem.ts) lobs when the landing is over
+  - _Done in 3.19:_ `isLob` (throwing/throwSystem.ts) lobs when the landing is over
     `THROW.lobRise` (0.6) above the Warden's feet, a wall breaks the line (`wadeNav`), or the
     ground along it crests that far above both ends. A lob keeps the old 3.5 arc; a flat throw rises
     only 1.1. Both take the same time (a slower lob would have meant re-measuring every
@@ -797,7 +797,7 @@ fewer buttons, less text, more done by touching the world itself.
     flipped, or winded. Throwing then does extra damage.
   - A charge order sends the squad in a wedge.
   - Read-and-react rather than swarm-and-wait, without new buttons.
-  - _Done in 0.112:_ `hitFromBehind` (enemies/combat.ts): a Sproutling thrown from behind a
+  - _Done in 3.20:_ `hitFromBehind` (enemies/combat.ts): a Sproutling thrown from behind a
     beast (more than ~107° off its facing) puts it in `recover` for 1.4 s, then `openCool`
     keeps it from another stagger for 6 s; bosses and the beasts with their own openings
     (shellback, grub, hedgehog, mimic, slug, moth, galewing, wasps) are left out. Any open beast
@@ -810,13 +810,13 @@ fewer buttons, less text, more done by touching the world itself.
 - **L5. Plan on the map (agreed).** In the zoomed-out map, drop up to three numbered pins as
   the plan for the day. They show in the field as faint markers. A pin clears itself when the
   Warden reaches its spot, and a tap removes one by hand.
-  - _Done in 0.106:_ a press held 0.45 s still on the map (or a right click) drops a pin; a tap
+  - _Done in 3.14:_ a press held 0.45 s still on the map (or a right click) drops a pin; a tap
     on a pin removes it, elsewhere it still walks; pins are for the day only (`commands/plan.ts`),
     drawn as a mint ring and post with a numbered badge sized to the zoom, over the map's cloud.
 - **L6. See your day afterwards (agreed).** On the day's card (F3), a tap plays a fast-forward of
   the Warden's path over the map (already recorded as `sim.track`), with deliveries flashing
   as they land. Only on a tap.
-  - _Done in 0.107:_ the store keeps the day's `sim.track` and delivery times (story days);
+  - _Done in 3.15:_ the store keeps the day's `sim.track` and delivery times (story days);
     `DayReplay` draws them over `SectionMap` (now with an overlay and a cropped view) in 8 s,
     with Again and Close.
 
@@ -825,28 +825,28 @@ fewer buttons, less text, more done by touching the world itself.
 - **L7. Field events on revisits.** Now and then a section has an event for the day: a nectar
   shower, a beast migration across the lawn, a visiting trader at the base, fog with glowing
   finds.
-  - _Done in 0.114:_ `campaign/fieldEvents.ts`: about one revisited day in three (not before day 3) has a nectar shower (dew on every pod's plant), a migration (beaten small beasts back
+  - _Done in 3.22:_ `campaign/fieldEvents.ts`: about one revisited day in three (not before day 3) has a nectar shower (dew on every pod's plant), a migration (beaten small beasts back
     without `REGROW_DAYS`, only when some are away) or, on misty days only, a glowing fog
     (Glowcaps up by 5 s, twice as long). A trader calls about one evening in five from day 4,
     selling supplies at half price, Trading Post or not. Fixed by section and day, so forecast
     on the results screen and the globe. `dayEvent` and `dayField` in campaign.ts.
 - **L8. A dusk run, by choice.** After some days, a short optional run at dusk: glowing beasts,
   rare finds, high risk, only the safe circles to retreat to.
-  - _Done in 0.115:_ `campaign/dusk.ts`: from day 6, and three days apart, `setOff(…, atDusk)`
+  - _Done in 3.23:_ `campaign/dusk.ts`: from day 6, and three days apart, `setOff(…, atDusk)`
     marks the day a dusk run (`state.dusk`, then `lastDusk`). `dayField` makes it 40% long, Hard,
     with every returning beast back and the Glowcaps up from the start at double weight;
     `sunsetFates` then counts only the safe rings. `level.dusk` dims the light (SkyLight) and
     makes the beasts glow (EnemyMeshes).
 - **L9. After the Clock.** Once the Clock is whole: the sections remixed (beasts moved, new
   finds, harder weather) as a second round, plus the last of the collectibles.
-  - _Done in 0.116:_ `campaign/afterClock.ts`: with `clockWhole`, `dayField` swaps the
+  - _Done in 3.24:_ `campaign/afterClock.ts`: with `clockWhole`, `dayField` swaps the
     returning beasts' spots by a shuffle fixed per section (`remixBeasts`, newts only with newts,
     list places kept for the records), adds `afterTreasures` (two per section at its first parts'
     spots, relics in `story/afterRelics.ts`, settled as relics) and `weatherFor(…, after)` turns
     clear and mist to the section's rough weather.
 - **L10. A twist at the middle.** A turn halfway through the story (the Hollow Warden taking a
   section back, or a rescued character revealing why the Clock stopped), planned with F2.
-  - _Done in 0.117:_ the Hollow Warden takes a section back. `withTwist` in `settleDay`, the
+  - _Done in 3.25:_ the Hollow Warden takes a section back. `withTwist` in `settleDay`, the
     night `allPartsHome` reaches `TWIST_AT` (half the parts): the section record with the most
     gates, beacons and beasts done (`openedUp`) is `reclaim`ed (bramble gates, beacons and
     returning beasts undone) and `state.twist` is kept. `twistScene` plays the next morning;
@@ -856,13 +856,13 @@ fewer buttons, less text, more done by touching the world itself.
 
 - **L11. One currency audit.** Every currency and token (coins, Clock parts, relics, nectar,
   dock parts in I3) gets one clear use and one clear source. Any that overlap are merged.
-  - _Done in 0.113:_ `docs-design/CURRENCIES.md` lists each currency's one source and one use.
+  - _Done in 3.21:_ `docs-design/CURRENCIES.md` lists each currency's one source and one use.
     Two overlaps merged: sprays are brewed from berries only (`buySpray` and `SPRAY_PRICES`
     gone), and the places' buildings cost spare parts alone (6/6/8/8/10/10, no coins). The
     mini-games' first-medal coins stay as a one-off prize.
 - **L12. Rare sights.** Very rare variants to spot (a golden Sproutling, a beast with a
   different coat), noted in the Field Guide.
-  - _Done in 0.109:_ `rendering/rareSights.ts` rolls each Sproutling (1/800, golden) and beast
+  - _Done in 3.17:_ `rendering/rareSights.ts` rolls each Sproutling (1/800, golden) and beast
     (1/60, pale coat; not the Mimic, the nest or structures) once per day, render-side only, so
     the sim and replays never see it. Within 12 units of the Warden a sight is saved
     (`save.rareSights`), named once by the Headmaster, and listed in the Field Guide.
@@ -872,21 +872,21 @@ fewer buttons, less text, more done by touching the world itself.
 - **L13. A carry chant nearby.** Carriers hum as they go, louder and higher with a fuller crew.
   Each treasure type has its own short jingle home. The chant is heard only near the Warden:
   it fades out as they walk away, so a busy field never turns into noise.
-  - _Done in 0.108:_ the existing heave beat (nearest moving haul within range, fading with
+  - _Done in 3.16:_ the existing heave beat (nearest moving haul within range, fading with
     distance) now scales with crew fullness, in gain and pitch; deliveries carry their haul
     type on the event (`SimEvent.haul`) and play `audio.jingle` for it.
 - **L14. Readable at every zoom.** At the map zoom, crowds of Sproutlings and beasts draw as clear
   coloured blobs and icons, not specks. This is also cheaper to draw on a phone (H2).
-  - _Done in 0.108:_ `MapBlobs` clusters Sproutlings by 6-unit cells into discs in the
+  - _Done in 3.16:_ `MapBlobs` clusters Sproutlings by 6-unit cells into discs in the
     palette's kind colour (sized by count and camera height), beasts as dark-hearted red rings
     (bosses larger, gates, mounds and mimics left out, unseen ground skipped); the worker models
     are hidden at the map zoom.
 - **L15. One art direction pass.** One palette per section, the same outline and lighting rules,
   a golden-hour sunset that matches K3, and silhouettes that read at a glance (with K6).
-  - _Done in 0.118:_ each section already has its own look (`THEMES` in rendering/theme.ts:
+  - _Done in 3.25.1:_ each section already has its own look (`THEMES` in rendering/theme.ts:
     meadow, marsh, dusk, terrarium, autumn), one ink outline (PostFx) and K6's silhouettes. What
-    was off was the sunset: the marsh, dusk and terrarium skies turned at 0.88 and the dusk one
-    went magenta. Every outdoor sky now has a warm golden stop at `SUNSET_STOP` (0.85, shared
+    was off was the sunset: the marsh, dusk and terrarium skies turned at 2.29 and the dusk one
+    went magenta. Every outdoor sky now has a warm golden stop at `SUNSET_STOP` (2.26, shared
     with SkyLight's story sunset), checked by theme.test.ts.
 
 ### Playing together
@@ -912,7 +912,7 @@ fewer buttons, less text, more done by touching the world itself.
 - **L19. Phone checks on every build (agreed).** Every build is screenshot at a phone's size for
   the main screens (home, field, map zoom, menus). Buttons off screen, overlaps and text that
   doesn't fit are flagged before the owner sees them.
-  - _Done in 0.108:_ `e2e/phone.spec.ts` runs with every e2e: menu, challenges, settings, home,
+  - _Done in 3.16:_ `e2e/phone.spec.ts` runs with every e2e: menu, challenges, settings, home,
     globe and field at 390×844 with touch, each screenshot kept in the test results, failing on a
     button off the side, text wider than its button, or two buttons overlapping (inside the
     topmost dialog when one is open).
@@ -921,22 +921,22 @@ fewer buttons, less text, more done by touching the world itself.
 
 ## Order and status
 
-| Order | Chunk                                    | Depends on | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----- | ---------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | A3 Warden can be hurt (damage half)      |            | done (0.57)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 2     | A1 Terrain with depth                    |            | done (0.57)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 3     | A2 Water with depth                      | A1         | done (0.57)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 4     | A4 Hazards with a source and a purpose   | A1         | done (0.58)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 5     | A3 Warden gear                           | A1, A2     | done (0.58)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 6     | B1 The Wild Quad rebuilt, B2 review      | A1–A4      | B1 done: owner approved the Quad (0.61); B2 notes in docs-design/LEVEL_DESIGN.md (0.64)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| 7     | E1–E3 Home base, things to do, museum    |            | E1 done (0.59–0.61); E2 throwing range (0.62), pod garden and a town that changes (0.63); E3 done: garden habitats (0.61), telegraph practice (0.68), relic dioramas (0.69)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 8     | C1–C4 Sections                           | B2         | C1 Orchard rebuilt on terrain, Cistern and Mire Lord sluices (0.64); C2 Foundry flues in sequence, jammed belts (0.65); C3 Observatory and C4 Wilds water on terrain, every story hazard with a purpose (0.66); C3 fuse boxes, dome gantry, telescope deck and C4 Ridge cliffs, waterfall, ha-ha (0.78): done                                                                                                                                                                                                                                                                                                           |
-| 9     | D1–D2 Ecology and new beasts             | A1         | D1 first pass (0.60), fields regrow on revisits (0.61); D2 scavenger Snatchwhisker (0.71), grazer Mossgrazer (0.72), pollinator Glowbumble (0.73), hauler Lugbeetle (0.74), predator Duskprowler (0.75): done                                                                                                                                                                                                                                                                                                                                                                                                           |
-| 10    | C5–C8 Caves, new sections, bosses, modes | C1–C4      | C8 ranks re-tiered on the expert bot, lean trials (0.79); C7 boss arenas (0.130); C5 the Ice House (0.131), the Root Cellar (0.132), the Sunken Cistern (0.133), the Flue (0.134), the Star Vault (0.135), the Crypt (0.136): C5 done; C6 the Ice House Grounds (0.137) and the Bell Tower Rooftops (0.138); C8 planner styles (0.144): C5–C8 done                                                                                                                                                                                                                                                                      |
-| 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (0.61); D3 weather: rain, wind, frost, mist (0.70); E4 field camera with photo goals (0.76); E5 globe dioramas (0.77): done                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (0.62); F3 the day's lead for tomorrow (0.67); F2 relics themed by section (0.124), the stopped Clock's ivy (0.125), section-end scenes (0.126): F2 done; G1 (0.127); F1 Quill at the base, the cast's walks and voices (0.141): F–G done                                                                                                                                                                                                                                                                                                                                             |
-| 13    | H1–H3 Mobile, performance, release       |            | H1 map view and tap walking (0.79), touch targets (0.128): H1 done; H2 budgets (0.129); H3 checked (0.129): H done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | I1 done: sites show the work, buildings pop up on the tour, Building… state, phone room bar (0.80); I4 done: map by zooming out, no Map button (0.81); I5a long press (0.82); I5 gestures, action button, stragglers join, I2/I2a build mode, I6 less text (0.83); I7 controls per device (0.84); I2 each building's own thing to do (0.85); I3 spare parts, three ways and places (0.86); I8 Fern, the Wardens' knacks and people to rescue (0.87); I3 the places' games and the hill's fight (0.88), the places' buildings (0.89): I done, but for I5's leftover buttons, which wait on the owner trying the gestures |
-| 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1 done (0.90–0.91); J1a: Treasure Hunt merge (0.92), Escort and Expedition reworked (0.93); J2 (0.96, first part; graded tips 0.119), J3 (0.95), J4 (0.94), J6 and J7's goals (0.97), J10 (0.99), J13 (0.98), J12 (0.120), J11 (0.121), J5 (0.122), J2's gate (0.123); J1a Expedition's routes and supplies (0.139); J1a's second Escort form (0.140); J1a's maps on the new kit, first and second passes (0.142, 0.143): J done                                                                                                                                               |
-| 16    | K1–K9 Further proposals                  | J          | agreed: K1–K4, K6, K8 (K5, K7, K9 dropped); K1, K4 done (0.100); K2 (0.101); K8 (0.102); K3 (0.103); K6 (0.104): K done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| 17    | L1–L19 Critic's pass                     |            | agreed with the owner (L16 already in the game, L17 dropped, L18 reworked to learn from the owner's runs); L2 (0.105), L5 (0.106), L6 (0.107), L13, L14 and L19 (0.108), L12 (0.109), L1 (0.110), L3 (0.111), L4 (0.112), L11 (0.113), L7 (0.114), L8 (0.115), L9 (0.116), L10 (0.117), L15 (0.118) done                                                                                                                                                                                                                                                                                                                |
+| Order | Chunk                                    | Depends on | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----- | ---------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | A3 Warden can be hurt (damage half)      |            | done (2.0)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2     | A1 Terrain with depth                    |            | done (2.0)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 3     | A2 Water with depth                      | A1         | done (2.0)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 4     | A4 Hazards with a source and a purpose   | A1         | done (2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 5     | A3 Warden gear                           | A1, A2     | done (2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 6     | B1 The Wild Quad rebuilt, B2 review      | A1–A4      | B1 done: owner approved the Quad (2.3.1); B2 notes in docs-design/LEVEL_DESIGN.md (2.6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 7     | E1–E3 Home base, things to do, museum    |            | E1 done (2.2–2.3.1); E2 throwing range (2.4), pod garden and a town that changes (2.5); E3 done: garden habitats (2.3.1), telegraph practice (2.10), relic dioramas (2.11)                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 8     | C1–C4 Sections                           | B2         | C1 Orchard rebuilt on terrain, Cistern and Mire Lord sluices (2.6); C2 Foundry flues in sequence, jammed belts (2.7); C3 Observatory and C4 Wilds water on terrain, every story hazard with a purpose (2.8); C3 fuse boxes, dome gantry, telescope deck and C4 Ridge cliffs, waterfall, ha-ha (2.20): done                                                                                                                                                                                                                                                                                                                |
+| 9     | D1–D2 Ecology and new beasts             | A1         | D1 first pass (2.3), fields regrow on revisits (2.3.1); D2 scavenger Snatchwhisker (2.13), grazer Mossgrazer (2.14), pollinator Glowbumble (2.15), hauler Lugbeetle (2.16), predator Duskprowler (2.17): done                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 10    | C5–C8 Caves, new sections, bosses, modes | C1–C4      | C8 ranks re-tiered on the expert bot, lean trials (2.21); C7 boss arenas (3.33); C5 the Ice House (3.34), the Root Cellar (3.35), the Sunken Cistern (3.36), the Flue (3.37), the Star Vault (3.38), the Crypt (3.39): C5 done; C6 the Ice House Grounds (3.40) and the Bell Tower Rooftops (3.41); C8 planner styles (3.46.1): C5–C8 done                                                                                                                                                                                                                                                                                |
+| 11    | D3 Weather, E4 camera, E5 globe          |            | field fog of war in the map view (2.3.1); D3 weather: rain, wind, frost, mist (2.12); E4 field camera with photo goals (2.18); E5 globe dioramas (2.19): done                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 12    | F1–F3 Story, G1 Music                    |            | F1 residents modelled with habits (2.4); F3 the day's lead for tomorrow (2.9); F2 relics themed by section (3.29), the stopped Clock's ivy (3.30), section-end scenes (3.31): F2 done; G1 (3.32); F1 Quill at the base, the cast's walks and voices (3.44): F–G done                                                                                                                                                                                                                                                                                                                                                      |
+| 13    | H1–H3 Mobile, performance, release       |            | H1 map view and tap walking (2.21), touch targets (3.32.1): H1 done; H2 budgets (3.32.2); H3 checked (3.32.2): H done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 14    | I1–I8 Feel, fewer buttons, home rebuilt  | E1–E3      | I1 done: sites show the work, buildings pop up on the tour, Building… state, phone room bar (2.22); I4 done: map by zooming out, no Map button (2.23); I5a long press (2.23.1); I5 gestures, action button, stragglers join, I2/I2a build mode, I6 less text (2.24); I7 controls per device (2.25); I2 each building's own thing to do (2.26); I3 spare parts, three ways and places (2.27); I8 Fern, the Wardens' knacks and people to rescue (2.28); I3 the places' games and the hill's fight (2.29), the places' buildings (2.30): I done, but for I5's leftover buttons, which wait on the owner trying the gestures |
+| 15    | J1–J13 Whole-game review                 | I          | agreed with the owner (J8, J9 dropped); J1 done (3.0–3.1); J1a: Treasure Hunt merge (3.2), Escort and Expedition reworked (3.3); J2 (3.5, first part; graded tips 3.26), J3 (3.4), J4 (3.3.1), J6 and J7's goals (3.6), J10 (3.8), J13 (3.7), J12 (3.27), J11 (3.27.1), J5 (3.27.2), J2's gate (3.28); J1a Expedition's routes and supplies (3.42); J1a's second Escort form (3.43); J1a's maps on the new kit, first and second passes (3.45, 3.46): J done                                                                                                                                                              |
+| 16    | K1–K9 Further proposals                  | J          | agreed: K1–K4, K6, K8 (K5, K7, K9 dropped); K1, K4 done (3.9); K2 (3.10); K8 (3.11); K3 (3.12); K6 (3.12.1): K done                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 17    | L1–L19 Critic's pass                     |            | agreed with the owner (L16 already in the game, L17 dropped, L18 reworked to learn from the owner's runs); L2 (3.13), L5 (3.14), L6 (3.15), L13, L14 and L19 (3.16), L12 (3.17), L1 (3.18), L3 (3.19), L4 (3.20), L11 (3.21), L7 (3.22), L8 (3.23), L9 (3.24), L10 (3.25), L15 (3.25.1) done                                                                                                                                                                                                                                                                                                                              |

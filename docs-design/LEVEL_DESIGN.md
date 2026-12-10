@@ -1,6 +1,6 @@
 # Level design notes
 
-What the Wild Quad's rebuild (B1, approved by the owner in 0.61) taught, written down for the
+What the Wild Quad's rebuild (B1, approved by the owner in 2.3.1) taught, written down for the
 rest of the sections (C1–C6). Each section rebuild should be checked against this list.
 
 ## The ground

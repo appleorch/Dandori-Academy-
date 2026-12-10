@@ -1,7 +1,7 @@
 import type { Relic } from './relics';
 
 /**
- * The Grounds Collection (0.53): relics found only in the story's grounds, sixteen for each
+ * The Grounds Collection (1.34): relics found only in the story's grounds, sixteen for each
  * of the four Clock sections' corners, thirty-two for the Autumn Wilds and thirty-four each for the
  * Ice House grounds and the Bell Tower rooftops, so that with the ordinary relics and the sets every find in the story has
  * a name of its own. Dealt out before any other relic (see `storyAssigned` in relics.ts).

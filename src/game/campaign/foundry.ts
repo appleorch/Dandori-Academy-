@@ -30,7 +30,7 @@ const TIERS = terraces(
   ),
 );
 
-/** The Foundry as it was before it grew (0.52), in its own coordinates; moved whole below. */
+/** The Foundry as it was before it grew (1.33), in its own coordinates; moved whole below. */
 const OLD = {
   id: 'campaign-foundry',
   stage: 0,
@@ -257,7 +257,7 @@ const HEAPS = terraces(
 );
 
 /**
- * The Foundry's rebuild (0.65, ROADMAP C2):
+ * The Foundry's rebuild (2.7, ROADMAP C2):
  *
  * - **The flues.** A brick partition runs across the Bell Hall with three gaps, two flues in
  *   each, firing in turn from west to east: a wave to time a run through. The west door is the
@@ -278,7 +278,7 @@ const FLUE_GAPS = [60, 95, 130];
 const FLUE_PERIOD = 4.5;
 
 /**
- * The Clockwork Foundry, grown (0.53). The old Foundry is whole in the south-east (its casting
+ * The Clockwork Foundry, grown (1.34). The old Foundry is whole in the south-east (its casting
  * floor, pattern loft and tower top); beyond it:
  *
  * - **The Coal Yard** (west, behind the foundry's west wall): coal heaps to climb, a mine-cart
@@ -317,7 +317,7 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
       { x, z: -122, w: 3, d: 3 },
       { x, z: -88, w: 3, d: 3 },
     ]),
-    // New (0.65): the Bell Hall's partition, with a gap for each pair of flues.
+    // New (2.7): the Bell Hall's partition, with a gap for each pair of flues.
     { x: 49, z: -106, w: 16, d: 2 },
     { x: 77.5, z: -106, w: 29, d: 2 },
     { x: 112.5, z: -106, w: 29, d: 2 },
@@ -332,23 +332,23 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
   ledges: [...FOUNDRY_LEDGE.ledges, ...(was.ledges ?? []), ...HEAPS.ledges],
   gates: [
     ...was.gates,
-    // New (0.53): the west wall's bramble gate into the Coal Yard.
+    // New (1.34): the west wall's bramble gate into the Coal Yard.
     { x: -32, z: 35, w: 2, d: 10, hp: 260 },
     // The crystal gate in the yard wall, in front of the Bell Hall.
     { x: 120, z: -52, w: 20, d: 2, hp: 240, style: 'crystal' },
-    // New (0.65): the jammed cogs. The first holds the mine-cart belt home (belt 3), the second
+    // New (2.7): the jammed cogs. The first holds the mine-cart belt home (belt 3), the second
     // the Bell Hall's casting belt (belt 4).
     { x: -42, z: 122, w: 6, d: 3, hp: 150, style: 'jam', starts: [3] },
     { x: 95, z: -131, w: 6, d: 3, hp: 180, style: 'jam', starts: [4] },
   ],
   conveyors: [
     ...(was.conveyors ?? []),
-    // The mine-cart belt home along the yard's south, east towards the Kiln: jammed (0.65).
+    // The mine-cart belt home along the yard's south, east towards the Kiln: jammed (2.7).
     { x: -100, z: 130, w: 120, d: 6, dx: 1, dz: 0, stopped: true },
-    // Castings carried out of the Bell Hall's south door: jammed (0.65).
+    // Castings carried out of the Bell Hall's south door: jammed (2.7).
     { x: 95, z: -98, w: 6, d: 50, dx: 0, dz: 1, stopped: true },
   ],
-  // Every vent with a purpose (0.65): the old casting floor's that lie on its ways home stay,
+  // Every vent with a purpose (2.7): the old casting floor's that lie on its ways home stay,
   // the rest moved beside finds, and the Bell Hall's flues fire in turn across its partition.
   vents: [
     { x: 22, z: 97, period: 4, offset: 0 },
@@ -402,7 +402,7 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
       ),
     ...Object.entries(MOVED).map(([id, spot]) => ({ id, ...spot })),
     // (The Crutch is below, in the Flue.)
-    // New finds (0.53).
+    // New finds (1.34).
     { id: 'relic-30', x: -160, z: 40, weight: 2 },
     { id: 'relic-31', x: -80, z: 78, weight: 3 },
     { id: 'relic-32', x: -50, z: 140, weight: 2 },
@@ -419,7 +419,7 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
   ],
   enemies: [
     ...was.enemies.map((enemy, i) => (MOVED_BEASTS[i] ? { ...enemy, ...MOVED_BEASTS[i] } : enemy)),
-    // New (0.53).
+    // New (1.34).
     { x: -120, z: 10, kind: 'mossback' },
     { x: -80, z: 76, kind: 'spitter' },
     { x: -140, z: 30, kind: 'skitter' },
@@ -430,7 +430,7 @@ export const CLOCKWORK_FOUNDRY: LevelSpec = {
     { x: 70, z: -128, kind: 'shellback' },
     { x: 0, z: -100, kind: 'moth' },
     { x: 160, z: -70, kind: 'waspnest' },
-    // New (0.74): Lugbeetles by two of the berry bushes.
+    // New (2.16): Lugbeetles by two of the berry bushes.
     { x: 0, z: 110, kind: 'lugbeetle' },
     { x: 58, z: 64, kind: 'lugbeetle' },
   ],

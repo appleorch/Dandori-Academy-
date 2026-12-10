@@ -3,7 +3,7 @@ import type { FieldSpec } from './field';
 
 /**
  * Treasure Hunt fields written around doing several things at once: they were the Dandori
- * Challenge's until 0.92 (J1a), when it and the Mission became one Treasure Hunt. Every field
+ * Challenge's until 3.2 (J1a), when it and the Mission became one Treasure Hunt. Every field
  * still has jobs that run by themselves while the Warden starts the next.
  */
 

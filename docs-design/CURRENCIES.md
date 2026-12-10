@@ -1,7 +1,7 @@
 # Currencies and tokens (L11)
 
 Every thing the story counts and spends, with its one source and its one use. Where two
-overlapped, they were merged in 0.113 (noted below). Keep this table true when adding anything
+overlapped, they were merged in 3.21 (noted below). Keep this table true when adding anything
 that is earned or spent.
 
 | Thing           | Comes from                                                                                            | Is spent on / does                                                           |
@@ -16,7 +16,7 @@ that is earned or spent.
 | **Rare sights** | Spotting a golden Sproutling or a pale-coated beast (L12)                                             | The Field Guide's Rare sights list                                           |
 | **Supplies**    | Bought at the Trading Post with coins                                                                 | Packed for one day each (Lantern Oil, Nectar Flask, Survey Map, Seed Pouch)  |
 
-## Merged in 0.113
+## Merged in 3.21
 
 - **Sprays were both brewed and bought.** They are now brewed from berries only; the Trading
   Post no longer sells them. Coins buy supplies instead, which are packed for a day, so the

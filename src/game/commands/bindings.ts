@@ -298,12 +298,12 @@ export function parseBindings(value: unknown): Bindings {
       const slots = keys[action];
       if (!Array.isArray(slots) || slots.length !== 2) continue;
       const [a, b] = slots.map((slot) => (validKey(slot) ? slot : null));
-      // V was the map's own key until 0.81, when zooming out became the way there; a save
+      // V was the map's own key until 2.23, when zooming out became the way there; a save
       // still holding that old default lets it go. A key the player chose is kept.
       if (action === 'tactical' && a === 'KeyV' && b === null) continue;
       bindings.keys[action] = [a, b === a ? null : b];
     }
-    // "Any kind" was on 5 until Thornlings had their own number (0.84): a save that never
+    // "Any kind" was on 5 until Thornlings had their own number (2.25): a save that never
     // had a key for Thornlings, still holding that old default, moves it along to 6.
     if (!Array.isArray(keys.kind5) && bindings.keys.kindAny[0] === 'Digit5') {
       bindings.keys.kindAny = ['Digit6', bindings.keys.kindAny[1]];

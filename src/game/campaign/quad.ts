@@ -4,7 +4,7 @@ import { shiftBy } from './grow';
 import { terrace, terraces } from '../world/course';
 
 /**
- * The Wild Quad, rebuilt larger (0.53): the overgrown quadrangle outside the Academy's east gate.
+ * The Wild Quad, rebuilt larger (1.34): the overgrown quadrangle outside the Academy's east gate.
  *
  * The old Quad is still here, whole, in the north-west: the Kiln's lawn, the hedge garden, the lily
  * pond, the river with its two bridges and ford, and the terraces with the crystal vault. Around it
@@ -43,7 +43,7 @@ const at = (x: number, z: number) => ({ x: x + QUAD_SHIFT.x, z: z + QUAD_SHIFT.z
 const LEDGE = { top: { x: -166, z: 116 } } as const;
 
 /**
- * The Quad's ground (0.57): the land itself, which the rules read. Absolute coordinates.
+ * The Quad's ground (2.0): the land itself, which the rules read. Absolute coordinates.
  *
  * - The Kiln's lawn, with a knoll beside it to look east from.
  * - The river: a real valley down the old Quad, deep in its pools, a shallow ford at its south
@@ -258,13 +258,13 @@ export const WILD_QUAD: LevelSpec = {
       // A weak stretch of wall, cracked: the way into the secret glade.
       { x: -96, z: -62, w: 8, d: 2, hp: 140, style: 'hidden' as const },
     ]),
-    // New (0.53), after the old ones: the garden wall's bramble gate into the Sunken Lane.
+    // New (1.34), after the old ones: the garden wall's bramble gate into the Sunken Lane.
     { x: -126, z: 22, w: 8, d: 2, hp: 320 },
     // The cracked pane into the Greenhouse grounds: Stonelings' shortcut.
     { x: 32, z: -88, w: 2, d: 16, hp: 240, style: 'crystal' },
     // The glasshouse's west pane.
     { x: 50, z: -72, w: 2, d: 14, hp: 200, style: 'crystal' },
-    // New (0.57): the lily pond's sluice. Broken open, the pond drains to its shallows, and the
+    // New (2.0): the lily pond's sluice. Broken open, the pond drains to its shallows, and the
     // Pendulum in its middle can be lifted by anyone.
     { x: -81, z: -12, w: 2, d: 7, hp: 160, style: 'sluice', drains: { lake: 1, to: -1.75 } },
   ],
@@ -336,7 +336,7 @@ export const WILD_QUAD: LevelSpec = {
     { x: 100, z: -93.2, period: 4, offset: 0, source: 'pipe' },
     { x: 100, z: -76.6, period: 4, offset: 2, source: 'pipe' },
     { x: 100, z: -60.6, period: 3, offset: 1, source: 'pipe' },
-    // New (0.57): the rest of the ford's willow, and of each sprinkler line.
+    // New (2.0): the rest of the ford's willow, and of each sprinkler line.
     { x: -56, z: 16.5, period: 4, offset: 3 },
     { x: -56, z: 20, period: 3, offset: 2 },
     { x: 100, z: -90, period: 4, offset: 1, source: 'pipe' },
@@ -444,7 +444,7 @@ export const WILD_QUAD: LevelSpec = {
     { id: 'relic-20', x: -6, z: 92, weight: 3 },
     { id: 'relic-21', x: 160, z: 112, weight: 2 },
     { id: 'relic-22', x: 52, z: 18, weight: 2 },
-    // New finds (0.53).
+    // New finds (1.34).
     { id: 'relic-23', x: -140, z: 112, weight: 3 },
     { id: 'relic-24', x: 120, z: -64, weight: 2 },
     { id: 'relic-25', x: 140, z: 0, weight: 5 },
@@ -465,7 +465,7 @@ export const WILD_QUAD: LevelSpec = {
       { x: 92, z: 36, kind: 'stone' as const },
       { x: 50, z: 10, kind: 'stone' as const },
     ]),
-    // New (0.53).
+    // New (1.34).
     { x: -140, z: 30 },
     { x: 26, z: 70, kind: 'dew' },
     { x: 90, z: -20, kind: 'spark' },
@@ -517,7 +517,7 @@ export const WILD_QUAD: LevelSpec = {
     { x: -124, z: 60, kind: 'hedgehog' },
     { x: 104, z: 22, kind: 'mimic' },
     { x: 166, z: -94, kind: 'waspnest' },
-    // New (0.53).
+    // New (1.34).
     { x: -56, z: 104, kind: 'mossback' },
     { x: 120, z: -40, kind: 'spitter' },
     { x: 96, z: 70, kind: 'newt' },
@@ -525,9 +525,9 @@ export const WILD_QUAD: LevelSpec = {
     { x: -140, z: 96, kind: 'mound', reveals: 'pod' },
     // Guarding the narrow gap in the garden wall.
     { x: -62, z: 34, kind: 'ramhorn' },
-    // New (0.71): a Snatchwhisker on the Bowling Green, by two of its finds.
+    // New (2.13): a Snatchwhisker on the Bowling Green, by two of its finds.
     { x: 2, z: 72, kind: 'snatcher' },
-    // New (0.72): a Mossgrazer in the middle field, a walk from the Kiln's pasture.
+    // New (2.14): a Mossgrazer in the middle field, a walk from the Kiln's pasture.
     { ...at(-50, 12), kind: 'grazer' },
   ],
 };

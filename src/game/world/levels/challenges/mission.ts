@@ -2,7 +2,7 @@ import { Field } from './build';
 import type { FieldSpec } from './field';
 
 /**
- * Treasure Hunt fields written around their beasts: they were the Mission's until 0.92 (J1a), when
+ * Treasure Hunt fields written around their beasts: they were the Mission's until 3.2 (J1a), when
  * the Mission and the Dandori Challenge, the same day scored three ways, became one Treasure Hunt.
  * Their beasts still stand on or before the shards: which to take first, and with how many.
  */

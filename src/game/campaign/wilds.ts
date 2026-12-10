@@ -3,7 +3,7 @@ import type { TerrainFeature } from '../world/terrain';
 import type { LevelSpec } from '../world/levelTypes';
 
 /**
- * The Autumn Wilds (0.54): the old botanic grounds beyond the Academy's back wall, gone wild, the
+ * The Autumn Wilds (1.35): the old botanic grounds beyond the Academy's back wall, gone wild, the
  * story's fifth section and its only one with no part of the Clock. It is there to be explored:
  * relics, coins and beasts, and the most varied ground in the story. It opens once most of the
  * Clock is home.
@@ -161,7 +161,7 @@ export const AUTUMN_WILDS: LevelSpec = {
     // A weak stretch of wall, cracked: the way into the secret glade.
     { x: -174, z: -138, w: 12, d: 2, hp: 140, style: 'hidden' },
   ],
-  // The water on the ground's own terms (0.66): the stream past the gatehouse in a real bed,
+  // The water on the ground's own terms (2.8): the stream past the gatehouse in a real bed,
   // deep but for its ford at the north end and its bridge site; the waterfall pool under the
   // Ridge and the pond on the Leaf Drifts, shallow at the margins and deep in the middle.
   water: [],
@@ -212,7 +212,7 @@ export const AUTUMN_WILDS: LevelSpec = {
     { x: 20, z: 80 },
     { x: -100, z: -40 },
   ],
-  // Spray off the waterfall over the pool's find, and a dripping branch on the Ridge (0.66).
+  // Spray off the waterfall over the pool's find, and a dripping branch on the Ridge (2.8).
   drips: [
     { x: -116, z: -86, period: 4, offset: 0 },
     { x: -147, z: -97, period: 3, offset: 2 },
@@ -330,13 +330,13 @@ export const AUTUMN_WILDS: LevelSpec = {
     { x: 160, z: 120, kind: 'ramhorn' },
     { x: 120, z: 0, kind: 'grub' },
     { x: 170, z: -100, kind: 'moth' },
-    // New (0.72): Mossgrazers by the Gatehouse, and one in the Deer Park.
+    // New (2.14): Mossgrazers by the Gatehouse, and one in the Deer Park.
     { x: -118, z: 96, kind: 'grazer' },
     { x: -116, z: 146, kind: 'grazer' },
     { x: 150, z: 96, kind: 'grazer' },
-    // New (0.74): a Lugbeetle by the Hedge Maze's Stillberries.
+    // New (2.16): a Lugbeetle by the Hedge Maze's Stillberries.
     { x: 6, z: -64, kind: 'lugbeetle' },
-    // New (0.75): a Duskprowler stalking the Deer Park's grazer.
+    // New (2.17): a Duskprowler stalking the Deer Park's grazer.
     { x: 160, z: 84, kind: 'prowler' },
   ],
 };

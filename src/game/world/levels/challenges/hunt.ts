@@ -6,7 +6,7 @@ import { MISSION_FIELD_SPECS } from './mission';
 /**
  * Treasure Hunt fields, each written by hand around its own idea. The day ends with the last
  * Sunshard; treasure, survivors and time all score, so every field is a route to plan: where to
- * go first, what to send ahead, which shortcut is worth its price. Since 0.92 (J1a) the
+ * go first, what to send ahead, which shortcut is worth its price. Since 3.2 (J1a) the
  * Mission's and the Dandori Challenge's fields are Treasure Hunt fields too: 36 in all, in order
  * of the test player's pace.
  */

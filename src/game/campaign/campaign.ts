@@ -117,7 +117,7 @@ export interface CampaignState {
   stock: Record<SproutKind, number>;
   /**
    * How grown each of them is (see `stageOf`), most grown first, one entry per Sproutling in
-   * `stock`. Saves from before 0.23 have none: everyone is a leaf.
+   * `stock`. Saves from before 1.4 have none: everyone is a leaf.
    */
   growth: Record<SproutKind, number[]>;
   /**
@@ -1515,7 +1515,7 @@ export function parseCampaign(value: unknown): CampaignState | null {
       raw.tutorial === 'pending' || raw.tutorial === 'skipped' || raw.tutorial === 'done'
         ? raw.tutorial
         : 'done',
-    // Saves from before sections (0.19 to 0.25) are the Wild Quad's record, as they were.
+    // Saves from before sections (1.0 to 1.6) are the Wild Quad's record, as they were.
     seen: typeof raw.seen === 'string' ? raw.seen : '',
     others: records(raw.others),
     ending: endings.find((e) => e === raw.ending) ?? null,

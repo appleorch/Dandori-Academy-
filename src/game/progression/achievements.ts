@@ -39,7 +39,7 @@ const MEDAL_FIELDS = [...LEVELS, ...CHALLENGE_LEVELS];
 
 /**
  * Fields with a medal of at least `rank` in any challenge: the challenge fields, and the lessons
- * (with the medals won on them before 0.19.0, or the rank the story once gave).
+ * (with the medals won on them before 1.0.0, or the rank the story once gave).
  */
 function lessonsAtLeast(save: SaveData, rank: Rank, difficulty: Difficulty = 'normal'): number {
   return MEDAL_FIELDS.filter((level) => {
@@ -134,7 +134,7 @@ const baseLevels = (save: SaveData) =>
 const baseKinds = (save: SaveData) =>
   Object.values(plannedBuildings(save.campaign)).filter((level) => (level ?? 0) > 0).length;
 
-/** The achievements added in 0.52.0. */
+/** The achievements added in 1.33.0. */
 function HOME_ACHIEVEMENTS(): Achievement[] {
   const story = (d: DayRecord) => d.mode === 'campaign';
   return [
@@ -362,7 +362,7 @@ function HOME_ACHIEVEMENTS(): Achievement[] {
   ];
 }
 
-/** The achievements added in 0.40.0 (built late, as they use the helpers above). */
+/** The achievements added in 1.21.0 (built late, as they use the helpers above). */
 function MORE_ACHIEVEMENTS(): Achievement[] {
   const found = (save: SaveData) => recoveredRelics(save.treasuresCollected);
   const setDone = (id: string) => (save: SaveData) => {
@@ -1076,10 +1076,10 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     'All the Way In',
     'Go all in three times running in the back room, then keep going.',
   ),
-  // 0.40.0: forty more, over the daily challenge, Escort, relic sets, the story's new ways and
+  // 1.21.0: forty more, over the daily challenge, Escort, relic sets, the story's new ways and
   // playing together.
   ...MORE_ACHIEVEMENTS(),
-  // 0.52.0: the home base, plucking, the Great Clock whole, Thornlings and the secrets; and
+  // 1.33.0: the home base, plucking, the Great Clock whole, Thornlings and the secrets; and
   // what had gone without one: the later sections, the endings, the newer bosses, co-op.
   ...HOME_ACHIEVEMENTS(),
 ];

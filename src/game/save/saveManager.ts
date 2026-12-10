@@ -111,7 +111,7 @@ export interface SaveData {
   battles: Record<string, BattleRecord>;
   /**
    * The story's open expedition, kept from one day to the next. (The lesson run that was the
-   * story before 0.19.0, now Time Attack, keeps its progress in `story` and `stage`.)
+   * story before 1.0.0, now Time Attack, keeps its progress in `story` and `stage`.)
    */
   campaign: CampaignState;
   /** Fields where a boss's intro has been shown: each plays once per field per save. */
@@ -431,7 +431,7 @@ export function parseSave(value: unknown): SaveData | null {
 }
 
 /**
- * The Mission and the Dandori Challenge became one Treasure Hunt in 0.92 (J1a), their fields
+ * The Mission and the Dandori Challenge became one Treasure Hunt in 3.2 (J1a), their fields
  * with it (`mission-the-pens` is now `hunt-the-pens`). A medal won on one of them is kept as the
  * Treasure Hunt's on the same field, unless a better one is held there; scores and runs, judged
  * by the old rules, are not carried over.

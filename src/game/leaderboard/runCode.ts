@@ -79,7 +79,7 @@ export interface RunEntry {
   beastsLeft?: number;
   everything?: boolean;
   survived?: boolean;
-  /** Escort runs (since 0.93): how far home the relic came, in whole percent. */
+  /** Escort runs (since 3.3): how far home the relic came, in whole percent. */
   distance?: number;
   /** Played in local co-op, by two Wardens: on a board of its own. */
   coop?: boolean;
@@ -152,14 +152,14 @@ export function lessonOf(levelId: string, difficulty: Difficulty): LevelDefiniti
 }
 
 /**
- * Lesson Platinum times as they were when the lessons' boards closed to new runs (0.19.0), for
+ * Lesson Platinum times as they were when the lessons' boards closed to new runs (1.0.0), for
  * lessons whose time has been re-measured since. Runs on a lesson (the Classic board, and the
  * challenges as they were played on lessons) were ranked against these, so they are checked
  * against them for good.
  */
 const CLOSED_PLATINUM: Readonly<Record<string, number>> = {
   'rush-hour': 294,
-  // Re-measured in 0.25.0, when the bosses gained a third phase.
+  // Re-measured in 1.6.0, when the bosses gained a third phase.
   'gravelmaws-pit': 118,
   'three-roots': 136,
   'graduation-day': 563,
@@ -430,7 +430,7 @@ export interface BoardPost {
   run: RunEntry;
   /**
    * The SHA-256 (hex) of the run's replay log, which travels beside the post on the relay: the
-   * board replays it to check the run. Missing on posts from before replays (0.38.0).
+   * board replays it to check the run. Missing on posts from before replays (1.19.0).
    */
   log?: string;
 }

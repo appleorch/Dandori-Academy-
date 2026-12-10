@@ -21,7 +21,7 @@ import { ESCORT } from '../core/config';
 /**
  * The ways to play. The story (`campaign`) is an open expedition kept from one day to the next.
  * Time Attack (`lessons`) is the Academy's numbered lessons in order, against the clock: it was
- * the story until 0.19.0. Each challenge is played on fields built for it alone and scores the
+ * the story until 1.0.0. Each challenge is played on fields built for it alone and scores the
  * day by its own rule, for a medal. Battles race a rival Warden on a copy of a lesson.
  */
 export const MODE_IDS = [
@@ -262,7 +262,7 @@ function summonedWeight(level: Pick<LevelDefinition, 'enemies' | 'roots'>): numb
 
 /**
  * Whether a challenge's rule applies to a field. A challenge field belongs to its own challenge.
- * The lessons were played as challenges until 0.19.0; their runs are still checked by the rules
+ * The lessons were played as challenges until 1.0.0; their runs are still checked by the rules
  * they were played under, so a lesson still answers for the challenges it offered then.
  */
 export function challengeOpen(mode: ChallengeId, level: LevelDefinition): boolean {
@@ -270,7 +270,7 @@ export function challengeOpen(mode: ChallengeId, level: LevelDefinition): boolea
   return mode !== 'trial' || TRIAL_TIMES[level.id] !== undefined;
 }
 
-/** Whether a day is a Lean Squad Trial by the rule since 0.19.0: no clock, medals by losses. */
+/** Whether a day is a Lean Squad Trial by the rule since 1.0.0: no clock, medals by losses. */
 function lossTrial(mode: ChallengeId, level: LevelDefinition): boolean {
   return mode === 'trial' && level.challenge !== undefined;
 }
@@ -282,7 +282,7 @@ export function challengeTimed(mode: ChallengeId, level: LevelDefinition): boole
 
 /**
  * The finish times a challenge's medals are measured against. A challenge field carries the
- * test player's own measured time. On a lesson (runs from before 0.19.0): the story's for the
+ * test player's own measured time. On a lesson (runs from before 1.0.0): the story's for the
  * Treasure Hunt, and the measured times for collecting everything for the rest.
  */
 export function challengeTimes(

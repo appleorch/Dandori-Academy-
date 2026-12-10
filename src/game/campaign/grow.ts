@@ -1,5 +1,5 @@
 /**
- * Growing a story section (0.53): the old field is kept whole and moved into a corner of the bigger
+ * Growing a story section (1.34): the old field is kept whole and moved into a corner of the bigger
  * one, so the edges its secret glade and lawn use stay edges, and every old list keeps its order
  * (saves record what is done by place in these lists). New things are added after the old.
  */
