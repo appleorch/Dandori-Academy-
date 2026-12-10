@@ -51,8 +51,63 @@ export function mainPoint(change: string): string {
   return first.replace(/\s*\([A-L]\d+[a-z]?\)/g, '').trim();
 }
 
+/** The longest a release's headline runs in the version pop-up's history. */
+const HEADLINE_MAX = 110;
+
+/**
+ * A release's headline for the version pop-up's history: its first change's main point,
+ * cut back to its opening clause when that runs long.
+ */
+export function headline(release: Release): string {
+  const point = mainPoint(release.changes[0]);
+  if (point.length <= HEADLINE_MAX) return point;
+  const stop = point.slice(8).search(/[:;.] /);
+  if (stop >= 0 && stop + 8 <= HEADLINE_MAX) return `${point.slice(0, stop + 8)}.`;
+  const comma = point.lastIndexOf(', ', HEADLINE_MAX);
+  if (comma > 12) return `${point.slice(0, comma)}.`;
+  return `${point.slice(0, point.lastIndexOf(' ', HEADLINE_MAX - 1))}…`;
+}
+
+/** One major version in the version pop-up's history. */
+export interface Era {
+  major: number;
+  name: string;
+  about: string;
+  /** Date of its first and of its latest release, YYYY-MM-DD. */
+  from: string;
+  to: string;
+  /** How many releases it had, patches included. */
+  count: number;
+  /** Its major and minor releases, newest first: patches are left out of the summary. */
+  releases: readonly Release[];
+}
+
+/** Every major version, newest first, with its major and minor releases (J1). */
+export function eras(changelog: readonly Release[] = CHANGELOG): Era[] {
+  const out: Era[] = [];
+  for (const r of changelog) {
+    const [major, , patch] = r.version.split('.').map(Number);
+    let era = out[out.length - 1];
+    if (era?.major !== major) {
+      era = { major, ...ERAS[major], from: r.date, to: r.date, count: 0, releases: [] };
+      out.push(era);
+    }
+    era.from = r.date;
+    era.count++;
+    if (patch === 0) (era.releases as Release[]).push(r);
+  }
+  return out;
+}
+
 /** Every release, newest first. The first entry is the running version. */
 export const CHANGELOG: readonly Release[] = [
+  {
+    version: '3.47.0',
+    date: '2026-12-10',
+    changes: [
+      'The whole history is in the game (J1): tap the version number on the title screen or the main menu, and below what is new in this version is every version so far, one fold per major version, each with what it was about and a line for every release that brought something new.',
+    ],
+  },
   {
     version: '3.46.2',
     date: '2026-12-10',

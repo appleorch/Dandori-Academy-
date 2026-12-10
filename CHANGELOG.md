@@ -16,6 +16,12 @@ Until 3.46.2 every release went out as 0.N.0, whatever it held. All of them have
 
 A review of the whole game: fewer menus and modes, a calm HUD, the story told while you play, puzzle caves, two new sections and challenge maps on the new kit.
 
+### 3.47.0 (2026-12-10)
+
+_Minor._
+
+- The whole history is in the game (J1): tap the version number on the title screen or the main menu, and below what is new in this version is every version so far, one fold per major version, each with what it was about and a line for every release that brought something new.
+
 ### 3.46.2 (2026-12-10)
 
 _Patch._

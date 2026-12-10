@@ -38,7 +38,9 @@ function visible(element: HTMLElement): boolean {
 
 /** The layer a pad can act in: an open dialog, the topmost overlay, or the whole page. */
 function activeLayer(): ParentNode {
-  const dialogs = document.querySelectorAll<HTMLElement>('[role="alertdialog"], .screen.overlay');
+  const dialogs = document.querySelectorAll<HTMLElement>(
+    '[role="alertdialog"], .screen.overlay, .whats-new',
+  );
   return dialogs.length > 0 ? dialogs[dialogs.length - 1] : document;
 }
 

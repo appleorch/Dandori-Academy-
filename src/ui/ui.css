@@ -7101,6 +7101,46 @@ button.build-cancel {
 .whats-new li {
   margin-bottom: var(--space-2);
 }
+.whats-new h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+.whats-new-era {
+  border-top: 1px solid var(--line);
+}
+.whats-new-era:last-of-type {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--space-4);
+}
+.whats-new-era summary {
+  cursor: pointer;
+  padding: var(--space-2) 0;
+  min-height: 44px;
+}
+.whats-new-era summary small {
+  display: block;
+  margin-left: 1.1em;
+  opacity: 0.7;
+}
+.whats-new-era p {
+  margin: 0 0 var(--space-2);
+  opacity: 0.85;
+}
+.whats-new-era ol {
+  list-style: none;
+  padding-left: 0;
+  font-size: 0.92em;
+}
+.whats-new-era li {
+  display: grid;
+  grid-template-columns: 3.2em 1fr;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+.whats-new-version {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
 
 /* The challenges' doors and map picker (J1). */
 .doors {

@@ -954,6 +954,9 @@ export const EN = {
   'ui.versionInfo.version': 'Version',
   'ui.versionInfo.released': 'Released',
   'ui.versionInfo.revisionHistory': 'Revision history',
+  'ui.versionInfo.earlier': 'Every version',
+  'ui.versionInfo.era': '{count} releases, {from} to {to}',
+  'ui.versionInfo.eraOneMonth': '{count} releases, {from}',
 
   // Wardrobe (moved out of the JSX).
   'ui.wardrobe.wardrobe': 'Wardrobe',
